@@ -1,0 +1,5 @@
+import type {ResourceId} from '@hexlands/world';
+export const RESOURCE_IDS:ResourceId[]=['wood','brick','ore','wheat','wool','water'];
+export const RESOURCE_INFO:Record<ResourceId,{label:string;icon:string;color:string}>={wood:{label:'Wood',icon:'♣',color:'#527949'},brick:{label:'Brick',icon:'◆',color:'#ad6848'},ore:{label:'Ore',icon:'⬟',color:'#77818c'},wheat:{label:'Wheat',icon:'✳',color:'#c99e3f'},wool:{label:'Wool',icon:'●',color:'#8daa61'},water:{label:'Water',icon:'≈',color:'#5497b6'}};
+export const TERRAIN_INFO={forest:{label:'Forest',color:'#699653'},farmland:{label:'Farmland',color:'#d9b45d'},mountain:{label:'Mountain',color:'#939ba4'},clay:{label:'Clay hills',color:'#bd805c'},pasture:{label:'Pasture',color:'#a6bc72'},lake:{label:'Lake',color:'#69a9c6'}} as const;
+export const RULESET={id:'foundational',version:'0.1.0',economy:{productionCreditThreshold:6,centerProductionMultiplier:2,bankTradeRatio:4},costs:{road:{wood:1,brick:1},settlement:{wood:1,brick:1,wheat:1,wool:1,water:1},city:{ore:3,wheat:2,water:1}},victory:{requiredPoints:10,maximumRounds:200}};

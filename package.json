@@ -1,0 +1,12 @@
+{
+  "name": "hexlands",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "pnpm --filter @hexlands/web dev",
+    "build": "pnpm -r build",
+    "sim": "pnpm --filter @hexlands/simulator start",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "devDependencies": { "typescript": "^5.7.3" }
+}

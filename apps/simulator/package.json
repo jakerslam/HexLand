@@ -1,0 +1,1 @@
+{"name":"@hexlands/simulator","version":"0.1.0","private":true,"type":"module","scripts":{"start":"tsx src/index.ts","build":"tsc --noEmit -p tsconfig.json","typecheck":"tsc --noEmit -p tsconfig.json"},"dependencies":{"@hexlands/engine":"workspace:*","@hexlands/ai":"workspace:*","tsx":"^4.19.2"}}
