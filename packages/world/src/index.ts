@@ -14,6 +14,9 @@ const weights = [3,6,12,19,23,17,10,5,3,1.5,.5];
 export function seededRandom(seed:number) { let s = seed >>> 0; return () => { s += 0x6D2B79F5; let t=s; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
 export function hexDistance(a:{q:number;r:number},b:{q:number;r:number}) { return (Math.abs(a.q-b.q)+Math.abs(a.r-b.r)+Math.abs(a.q+a.r-b.q-b.r))/2; }
 export function axialToWorld(q:number,r:number) { return {x:1.5*q,y:Math.sqrt(3)*(r+q/2)}; }
+// Flat-top corners in an integer lattice matching axialToWorld. Integer
+// coordinates give neighbors canonical shared vertex IDs without trig.
+const cornerOffsets = [[2,0],[1,1],[-1,1],[-2,0],[-1,-1],[1,-1]] as const;
 export function generateWorld(seed:number,radius=2):WorldGraph {
   const rand=seededRandom(seed), coords:{q:number;r:number}[]=[];
   for(let q=-radius;q<=radius;q++) for(let r=Math.max(-radius,-q-radius);r<=Math.min(radius,-q+radius);r++) coords.push({q,r});
@@ -25,7 +28,7 @@ export function generateWorld(seed:number,radius=2):WorldGraph {
   const addNode=(id:string,type:NodeType,x:number,y:number,tileId:string)=>{const n=nodes[id]??{id,type,x,y,adjacentTileIds:[],buildable:false};if(!n.adjacentTileIds.includes(tileId))n.adjacentTileIds.push(tileId);nodes[id]=n;};
   const addConnection=(a:string,b:string,kind:'perimeter'|'interior',tileId:string)=>{const [from,to]=[a,b].sort();const id=`${kind}:${from}|${to}`;const c=connections[id]??{id,fromNodeId:from,toNodeId:to,adjacentTileIds:[],kind,buildable:true};if(!c.adjacentTileIds.includes(tileId))c.adjacentTileIds.push(tileId);connections[id]=c;};
   coords.forEach(({q,r},i)=>{const id=`${q},${r}`,terrainId=bag[i],p=axialToWorld(q,r),roll=rand()*100;let cumulative=0,rating=6;for(let k=0;k<weights.length;k++){cumulative+=weights[k];if(roll<cumulative){rating=ratings[k];break;}}tiles[id]={id,q,r,terrainId,deposits:[{id:`${id}:deposit`,resourceId:resourceFor[terrainId],productivity:rating}]};const center=`c:${id}`;addNode(center,'center',p.x,p.y,id);
-    const corners:{id:string;x:number;y:number}[]=[];for(let k=0;k<6;k++){const angle=k*Math.PI/3;const vx=Math.round(3*q+2*Math.cos(angle));const vy=Math.round(2*r+q+2*Math.sin(angle)/Math.sqrt(3));const vertexId=`v:${vx},${vy}`;const x=vx/2,y=vy*Math.sqrt(3)/2;corners.push({id:vertexId,x,y});addNode(vertexId,'vertex',x,y,id);addConnection(center,vertexId,'interior',id);}
+    const corners:{id:string;x:number;y:number}[]=[];for(const [dx,dy] of cornerOffsets){const vx=3*q+dx,vy=2*r+q+dy;const vertexId=`v:${vx},${vy}`;const x=vx/2,y=vy*Math.sqrt(3)/2;corners.push({id:vertexId,x,y});addNode(vertexId,'vertex',x,y,id);addConnection(center,vertexId,'interior',id);}
     for(let k=0;k<6;k++)addConnection(corners[k].id,corners[(k+1)%6].id,'perimeter',id);
   });
   for(const n of Object.values(nodes)){n.buildable=n.adjacentTileIds.some(id=>tiles[id].terrainId!=='lake');}
