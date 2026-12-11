@@ -78,6 +78,9 @@ importers:
 
   packages/ai:
     dependencies:
+      '@hexlands/content':
+        specifier: workspace:*
+        version: link:../content
       '@hexlands/engine':
         specifier: workspace:*
         version: link:../engine

@@ -1,19 +1,33 @@
-# Balance report
+# Foundational AI simulation baseline
 
-## 500-match stabilization sample
+This report records a reproducible same-strategy stress run for the foundational ruleset. It is an engine and economy baseline, not a claim of balance between strategies or human players.
 
-Run on 2026-12-10 with `cd apps/simulator && ./node_modules/.bin/tsx src/index.ts 500 42851`.
+## Run configuration
 
-- Seeds: 42851–43350; standard 19-hex map; four identical balanced heuristic AIs.
-- All 500 matches completed; none hit the simulator guard. 451 had a winner and 49 ended in a round-200 draw.
-- Match length: 12–200 rounds; median 21; mean 38.6. The long tail is caused by the round-limit draws.
-- Win rate by seat: seat 1 28%, seat 2 23%, seat 3 20%, seat 4 19.2%. The first seat has a measurable advantage in this sample and merits investigation.
-- Average final points by seat: 6.21, 5.93, 5.64, and 5.62.
+- Games: 1,000
+- Seeds: 50,000–50,999
+- Map: radius 2
+- Players: four balanced AI players in every game
+- Starting seat: rotated evenly (250 games per seat)
+- Maximum game length: 200 rounds, per the ruleset
 
-Among the 2,000 player-match samples, players ended with zero brick 677 times (33.9%), zero ore 554 (27.7%), zero wood 392 (19.6%), zero water 214 (10.7%), zero wheat 88 (4.4%), and zero wool 60 (3.0%). Brick and ore are the clearest resource bottlenecks in this initial heuristic.
+## Results
 
-These results measure seat order and resource pressure for one AI policy. They are not a comparison between distinct strategies and do not establish multiplayer balance. The 49 round-limit draws should guide follow-up work on production access and AI expansion choices.
+| Measure | Result |
+| --- | ---: |
+| Games completed without simulator stall | 1,000 / 1,000 |
+| Maximum-round draws | 87 (8.7%) |
+| Rounds, minimum / median / mean / maximum | 12 / 21 / 36.9 / 200 |
+| Average final points by player seat | 5.87 / 5.90 / 5.75 / 5.64 |
+| Wins by player seat | 238 / 248 / 211 / 216 |
+| Win rate by player seat | 23.8% / 24.8% / 21.1% / 21.6% |
 
-## Earlier smoke run
+No seed was stalled. The remaining 913 games ended with a winner. The 87 draws reached the configured 200-round limit.
 
-The first 500-game attempt stopped 49 games at the simulator’s 800-call guard near the round limit. Raising the guard to cover the full ruleset limit turned those into completed draws; they were not game stalls. A single earlier match (seed 42851) completed in round 9 with seat 2 winning, but that result is too small to support balance conclusions.
+The simulator also counted terminal player inventories with zero units of each resource: wood 770, brick 1,435, ore 1,086, wheat 205, wool 168, and water 474. These are counts across player inventories at game end, including draws, rather than counts of games or turn-by-turn shortages.
+
+## Interpretation and follow-up
+
+Evenly rotating the starting seat keeps the per-seat win rates within a 3.7 percentage point range in this batch. Seat two has the highest rate, so seat-order effects should be monitored in future batches. The high brick and ore zero-inventory counts suggest those resources are worth inspecting in economy telemetry, but terminal inventories alone do not establish that they constrained play.
+
+All players used the same balanced AI policy. This run does not assess strategy matchups, human experience, different world-generation settings, or the effect of proposed rules changes. The seed range and counts above make the baseline repeatable.

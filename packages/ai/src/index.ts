@@ -1,4 +1,5 @@
 import {currentPlayer,dispatch,legalActions,type GameCommand,type GameState} from '@hexlands/engine';
+import {RULESET} from '@hexlands/content';
 export interface PlayerController {chooseAction(state:GameState):GameCommand}
 const pipValue=(number:number)=>number===7?0:6-Math.abs(7-number);
 function nodeValue(state:GameState,nodeId:string){const node=state.world.nodes[nodeId],resources=new Set<string>();let pips=0;for(const tileId of node.adjacentTileIds){const deposit=state.world.tiles[tileId].deposits[0];resources.add(deposit.resourceId);pips+=pipValue(deposit.productivity);}const openEdges=Object.values(state.world.connections).filter(c=>c.buildable&&(c.fromNodeId===nodeId||c.toNodeId===nodeId)).length;return pips+resources.size*2+openEdges*.35+((state.seed+nodeId.length*31)%13)*.001;}
@@ -10,9 +11,9 @@ export class HeuristicController implements PlayerController {
    return settlements[0]??first('endTurn')!;
   }
   if(settlements[0])return settlements[0];
-  const upgrade=first('upgrade');if(upgrade&&p.victoryPoints>=7)return upgrade;
-  const settlementCost:Record<string,number>={wood:1,brick:1,wheat:1,wool:1,water:1};
-  const trades=actions.filter((a):a is Extract<GameCommand,{type:'bankTrade'}>=>a.type==='bankTrade').map(a=>({action:a,need:settlementCost[a.receive]-(p.resources[a.receive]??0),surplus:p.resources[a.give]-(settlementCost[a.give]??0)})).filter(t=>t.need>0&&t.surplus>=4).sort((a,b)=>b.need-a.need||b.surplus-a.surplus);
+  const upgrade=first('upgrade');if(upgrade&&p.victoryPoints>=RULESET.victory.requiredPoints-3)return upgrade;
+  const settlementCost=RULESET.construction.settlement as Record<string,number>;
+  const trades=actions.filter((a):a is Extract<GameCommand,{type:'bankTrade'}>=>a.type==='bankTrade').map(a=>({action:a,need:(settlementCost[a.receive]??0)-(p.resources[a.receive]??0),surplus:p.resources[a.give]-(settlementCost[a.give]??0)})).filter(t=>t.need>0&&t.surplus>=RULESET.economy.bankTradeRatio).sort((a,b)=>b.need-a.need||b.surplus-a.surplus);
   if(trades.length)return trades[0].action;
   const roads=actions.filter((a):a is Extract<GameCommand,{type:'buildRoad'}>=>a.type==='buildRoad');
   if(roads.length){roads.sort((a,b)=>roadValue(state,b.connectionId,p.id)-roadValue(state,a.connectionId,p.id));return roads[0];}
