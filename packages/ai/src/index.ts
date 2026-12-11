@@ -45,11 +45,11 @@ function tradeOffer(state:GameState,playerId:string,objective:ExpansionObjective
  return {type:'offerTrade',playerId,toPlayerId:opponents.sort((a,b)=>b.resources[wanted]-a.resources[wanted]||a.id.localeCompare(b.id))[0].id,give:{[offered]:1},request:{[wanted]:1}};
 }
 function explain(state:GameState,command:GameCommand,objective:ExpansionObjective|null){
- if(command.type==='buildSettlement')return `Founded at ${command.nodeId}; expected income ${Object.entries(expectedProductionPerRound(state,command.nodeId)).map(([resource,rate])=>`${resource} ${(rate??0).toFixed(2)}`).join(', ')} per round.`;
- if(command.type==='buildRoad')return objective?`Expansion objective: ${objective.targetNodeId}; ${objective.reason}; ${objective.connectionIds.length} road(s) remain.`:'Built a road to improve network access.';
+ if(command.type==='buildSettlement')return `Founded a village; expected production ${Object.entries(expectedProductionPerRound(state,command.nodeId)).map(([resource,rate])=>`${resource} ${(rate??0).toFixed(2)}`).join(', ')} per round.`;
+ if(command.type==='buildRoad')return objective?`Expanded toward a promising settlement site; ${objective.reason}; ${objective.connectionIds.length} road(s) remain.`:'Built a road to improve network access.';
  if(command.type==='upgrade')return `Upgraded a village for production and one victory point.`;
- if(command.type==='bankTrade')return `Traded toward expansion objective for ${objective?.targetNodeId??'a build'}.`;
- if(command.type==='offerTrade')return `Offered a surplus resource for ${Object.keys(command.request).join(', ')} needed at ${objective?.targetNodeId??'an expansion site'}.`;
+ if(command.type==='bankTrade')return 'Traded resources toward expansion.';
+ if(command.type==='offerTrade')return `Offered a surplus resource for ${Object.keys(command.request).join(', ')} needed for expansion.`;
  return command.type==='endTurn'?'Ended the turn to collect production.':'Resolved a trade response.';
 }
 
