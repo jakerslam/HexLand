@@ -1,0 +1,45 @@
+import * as THREE from 'three';
+import type {Road,Structure} from '@hexlands/engine';
+import type {WorldGraph} from '@hexlands/world';
+import type {DetailPlacement,ForestVariant,TreeModel,TreePlacement} from './forestComposition';
+import {composeForest} from './forestComposition';
+import {FOREST_PALETTE} from './forestPalette';
+import {createBroadleafGeometry,createBushGeometry,createCanopyGeometry,createFlowerGeometry,createGrassGeometry,createLogGeometry,createRockGeometry,createStumpGeometry,createTrunkGeometry} from './forestModels';
+
+export interface ForestRenderOptions{density?:number;detailDensity?:number;variant?:ForestVariant|'auto';variantByTile?:Record<string,ForestVariant>;showProductivity?:boolean;showBoundaries?:boolean;showInfrastructure?:boolean;lightDirection?:number;cameraTilt?:number;cameraRotation?:number;zoom?:number;gallery?:boolean}
+export interface ForestLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];treeCount:number;detailCount:number}
+const worldPosition=(q:number,r:number)=>({x:1.5*q,y:Math.sqrt(3)*(r+q/2)});
+
+export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,structures:Record<string,Structure>,options:ForestRenderOptions={}):ForestLayer{
+ const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],trees:Record<TreeModel,TreePlacement[]>={broadleaf:[],mature:[],medium:[],young:[]},details:Record<DetailPlacement['kind'],DetailPlacement[]>={rock:[],bush:[],log:[],grass:[],stump:[],flower:[]},clearings:THREE.Object3D[]=[];
+ const visibleRoads=options.showInfrastructure===false?{}:roads,visibleStructures=options.showInfrastructure===false?{}:structures;
+ for(const tile of Object.values(world.tiles))if(tile.terrainId==='forest'){
+  const composition=composeForest(world,tile,{density:options.density,detailDensity:options.detailDensity,variant:options.variantByTile?.[tile.id]??options.variant,roads:visibleRoads,structures:visibleStructures}),center=worldPosition(tile.q,tile.r);
+  for(const tree of composition.trees)trees[tree.model].push({...tree,x:tree.x+center.x,y:tree.y+center.y});
+  for(const detail of composition.details)details[detail.kind].push({...detail,x:detail.x+center.x,y:detail.y+center.y});
+ }
+ const makeMaterial=(color:string,extra:THREE.MeshStandardMaterialParameters={})=>{const material=new THREE.MeshStandardMaterial({color,roughness:.92,...extra});materials.push(material);return material;};
+ const addInstanced=(geometry:THREE.BufferGeometry,material:THREE.Material,items:{x:number;y:number;rotation:number;scale:THREE.Vector3;color?:string;z?:number}[],castsShadow=false)=>{
+  if(!items.length)return null;const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();geometries.push(geometry);mesh.castShadow=castsShadow;mesh.receiveShadow=false;
+  items.forEach((item,index)=>{dummy.position.set(item.x,item.y,item.z??.015);dummy.rotation.set(0,0,item.rotation);dummy.scale.copy(item.scale);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);if(item.color)mesh.setColorAt(index,new THREE.Color(item.color));});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);return mesh;
+ };
+ const allTrees=[...trees.broadleaf,...trees.mature,...trees.medium,...trees.young];
+ const trunks=createTrunkGeometry(),trunkMaterial=makeMaterial(FOREST_PALETTE.trunk);addInstanced(trunks,trunkMaterial,allTrees.map(tree=>({x:tree.x,y:tree.y,rotation:tree.rotation,scale:new THREE.Vector3(tree.width,tree.width,tree.height),z:.045})),true);
+ if(trees.broadleaf.length){const geometry=createBroadleafGeometry(),material=makeMaterial('#ffffff',{vertexColors:true,flatShading:true});addInstanced(geometry,material,trees.broadleaf.map(tree=>({x:tree.x,y:tree.y,rotation:tree.rotation,scale:new THREE.Vector3(tree.width*.62,tree.width*.62,tree.height),color:tree.color,z:.045})),true);}
+ for(const model of ['mature','medium','young'] as const){const placements=trees[model];if(!placements.length)continue;const geometry=createCanopyGeometry(model),material=makeMaterial('#ffffff',{vertexColors:true,flatShading:true});addInstanced(geometry,material,placements.map(tree=>({x:tree.x,y:tree.y,rotation:tree.rotation,scale:new THREE.Vector3(tree.width*.78,tree.width*.78,tree.height),color:tree.color,z:.045})),true);}
+ const makeItems=(kind:DetailPlacement['kind'],color?:string,size=1)=>details[kind].map(detail=>{const scale=detail.size*size,radius=kind==='rock'||kind==='bush'?scale:kind==='flower'?.06*scale:0;return{x:detail.x,y:detail.y,rotation:detail.rotation,scale:new THREE.Vector3(scale,scale,scale),color:color??detail.color,z:.05+radius};});
+ addInstanced(createRockGeometry(),makeMaterial(FOREST_PALETTE.rock),makeItems('rock',undefined,.065),true);
+ addInstanced(createBushGeometry(),makeMaterial('#ffffff'),makeItems('bush',undefined,.115),true);
+ addInstanced(createLogGeometry(),makeMaterial('#8b6845'),details.log.map(item=>({x:item.x,y:item.y,rotation:item.rotation,scale:new THREE.Vector3(item.size*.34,item.size*.22,item.size*.3),z:.08})),true);
+ addInstanced(createGrassGeometry(),makeMaterial(FOREST_PALETTE.fern,{vertexColors:true,side:THREE.DoubleSide}),makeItems('grass',FOREST_PALETTE.fern),false);
+ addInstanced(createStumpGeometry(),makeMaterial(FOREST_PALETTE.trunk),makeItems('stump'),true);
+ addInstanced(createFlowerGeometry(),makeMaterial(FOREST_PALETTE.flower),makeItems('flower',FOREST_PALETTE.flower),false);
+
+ if(options.showInfrastructure!==false){
+  const clearingGeometry=new THREE.CircleGeometry(.52,24),clearingMaterial=new THREE.MeshBasicMaterial({color:'#93a86e',depthWrite:false});geometries.push(clearingGeometry);materials.push(clearingMaterial);
+  for(const structure of Object.values(structures)){const node=world.nodes[structure.nodeId];if(!node)continue;const inForest=node.adjacentTileIds.some(tileId=>world.tiles[tileId]?.terrainId==='forest');if(!inForest)continue;const clearing=new THREE.Mesh(clearingGeometry,clearingMaterial);clearing.position.set(node.x,node.y,.055);group.add(clearing);clearings.push(clearing);}
+  const pathMaterial=new THREE.MeshBasicMaterial({color:'#8ba469',depthWrite:false});materials.push(pathMaterial);
+  for(const road of Object.values(roads)){const connection=world.connections[road.connectionId];if(!connection||!connection.adjacentTileIds.some(tileId=>world.tiles[tileId]?.terrainId==='forest'))continue;const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];if(!a||!b)continue;const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy)||1,nx=-dy/length*.12,ny=dx/length*.12,shape=new THREE.Shape();shape.moveTo(a.x+nx,a.y+ny);shape.lineTo(b.x+nx,b.y+ny);shape.lineTo(b.x-nx,b.y-ny);shape.lineTo(a.x-nx,a.y-ny);shape.closePath();const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),pathMaterial);mesh.position.z=.055;mesh.receiveShadow=true;group.add(mesh);geometries.push((mesh.geometry as THREE.BufferGeometry));}
+ }
+ return{group,geometries,materials,treeCount:allTrees.length,detailCount:Object.values(details).reduce((sum,list)=>sum+list.length,0)};
+}
