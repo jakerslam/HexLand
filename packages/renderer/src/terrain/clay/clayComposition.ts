@@ -1,0 +1,51 @@
+import {seededRandom,type HexTile,type WorldGraph} from '@hexlands/world';
+
+export interface ClayRubble{x:number;y:number;z:number;size:number;rotation:number;colorIndex:number}
+export interface ClayComposition{tileId:string;seed:number;reliefScale:number;rubble:ClayRubble[]}
+
+function hashText(text:string){let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return hash>>>0;}
+function clamp(value:number,min:number,max:number){return Math.max(min,Math.min(max,value));}
+function smoothstep(a:number,b:number,value:number){const t=clamp((value-a)/(b-a),0,1);return t*t*(3-2*t);}
+export function clayTileSeed(world:WorldGraph,tile:HexTile){return(world.seed^hashText(tile.id)^0x6ac690c5)>>>0;}
+function ellipseDistance(x:number,y:number,cx:number,cy:number,rx:number,ry:number,phase:number){
+ const dx=(x-cx)/rx,dy=(y-cy)/ry,angle=Math.atan2(dy,dx),wobble=Math.sin(angle*2+phase)*.072+Math.sin(angle*5-phase*.7)*.058+Math.sin(angle*9+phase*1.3)*.032;
+ // A broad superellipse gives the escarpments broken mesa shoulders instead of round hills.
+ return Math.pow(Math.pow(Math.abs(dx),3.1)+Math.pow(Math.abs(dy),3.1),1/3.1)*(1+wobble);
+}
+function segmentDistanceAndProgress(x:number,y:number,ax:number,ay:number,bx:number,by:number){const dx=bx-ax,dy=by-ay,length=dx*dx+dy*dy,t=length?clamp(((x-ax)*dx+(y-ay)*dy)/length,0,1):0;return{distance:Math.hypot(x-(ax+t*dx),y-(ay+t*dy)),progress:t};}
+function terracedLobe(distance:number,height:number,steps:number){
+ if(distance>=1)return 0;
+ const rise=1-distance,step=Math.floor(rise*steps)/steps;
+ return step*height;
+}
+
+/** Shared deterministic height field for both the surface mesh and rubble placement. */
+export function clayHeightAt(x:number,y:number,seed:number,reliefScale=1){
+ const phase=(seed%997)*.013,scale=clamp(reliefScale,.7,1.45),
+  mesa=terracedLobe(ellipseDistance(x,y,-.17,.44,.64,.43,phase),.72,4),
+  westRidge=terracedLobe(ellipseDistance(x,y,-.57,.08,.37,.55,phase+1.7),.45,3),
+  eastRidge=terracedLobe(ellipseDistance(x,y,.54,.22,.36,.51,phase+3.1),.48,3),
+  southRidge=terracedLobe(ellipseDistance(x,y,.3,-.58,.5,.31,phase+4.5),.34,3),
+  quarryDistance=ellipseDistance(x,y,.06,-.13,.48,.36,phase+2.1),quarryAngle=Math.atan2(y+.13,x-.06),
+  quarryOpening=1-.92*Math.exp(-Math.pow((quarryAngle+Math.PI/2)/.55,4)),
+  quarryRim=(1-smoothstep(.25,.58,Math.abs(quarryDistance-1)))*.23*quarryOpening,
+  quarryFloor=(1-smoothstep(.43,.83,quarryDistance))*.09,
+  channel=segmentDistanceAndProgress(x,y,-.48,.65,.42,-.43),
+  channelCut=(1-smoothstep(.035,.18,channel.distance))*.34*smoothstep(.03,.22,channel.progress)*(1-smoothstep(.73,.99,channel.progress)),
+  undulation=(Math.sin(x*19+y*9+phase)*Math.sin(y*16-x*7+phase*.8))*.012;
+ const landform=Math.max(mesa,westRidge,eastRidge,southRidge,quarryRim)-channelCut;
+ return .026+Math.max(0,landform-quarryFloor+undulation)*scale;
+}
+
+export function composeClay(world:WorldGraph,tile:HexTile,options:{rubbleDensity?:number;reliefScale?:number}={}):ClayComposition{
+ const seed=clayTileSeed(world,tile),random=seededRandom(seed),density=clamp(options.rubbleDensity??1.1,.45,1.8),reliefScale=clamp(options.reliefScale??1,.7,1.45),rubble:ClayRubble[]=[],center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)};
+ // Concentrate broken rock along the quarry rim and foot of the escarpments.
+ const target=Math.round(52*density);
+ for(let index=0;index<target;index++){
+  const angle=random()*Math.PI*2,ringRadius=.38+random()*.31,x=Math.cos(angle)*ringRadius+(random()-.5)*.16,y=Math.sin(angle)*ringRadius+(random()-.5)*.14;
+  if(Math.sqrt(3)*Math.abs(x)+Math.abs(y)>Math.sqrt(3)*.89)continue;
+  const size=.027+random()*.052,z=clayHeightAt(x,y,seed,reliefScale);
+  rubble.push({x:center.x+x,y:center.y+y,z:z+size*.14,size,rotation:random()*Math.PI*2,colorIndex:Math.floor(random()*7)});
+ }
+ return{tileId:tile.id,seed,reliefScale,rubble};
+}
