@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="meadow" x2=".8" y2="1"><stop stop-color="#f6f5ef"/><stop offset=".47" stop-color="#e9e8e1"/><stop offset="1" stop-color="#d9d9d2"/></linearGradient>
+    <pattern id="soft-grass" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M8 42q4-9 7-13m-5 10q-3-5-5-7m6 5q5-6 8-7M39 16q3-7 6-10m-4 8q-4-4-6-5m7 5q4-4 8-5M47 56q3-8 6-11m-5 9q-4-5-6-6" fill="none" stroke="#696a64" stroke-width="1.2" stroke-linecap="round" opacity=".2"/>
+      <path d="M22 30q3-7 6-9m-5 7q-3-4-5-5M28 59q2-5 5-7m-4 5q-3-3-5-4" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" opacity=".2"/>
+      <circle cx="52" cy="32" r="1.4" fill="#ffffff" opacity=".18"/><circle cx="15" cy="57" r="1" fill="#686963" opacity=".16"/>
+    </pattern>
+    <radialGradient id="moss"><stop stop-color="#ffffff" stop-opacity=".15"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="256" height="256" fill="url(#meadow)"/>
+  <path d="M-20 58q42-42 96-9t82 1q43-42 112-7v67q-47 28-88 1t-85 5q-51 31-117-2z" fill="#777871" opacity=".065"/>
+  <path d="M-15 174q52-41 100-7t85 1q38-32 100-11v75q-54 38-104 3t-92 2q-50 22-89-8z" fill="#ffffff" opacity=".055"/>
+  <ellipse cx="52" cy="102" rx="55" ry="32" fill="url(#moss)"/><ellipse cx="200" cy="190" rx="63" ry="39" fill="url(#moss)"/>
+  <rect width="256" height="256" fill="url(#soft-grass)" opacity=".48"/>
+  <g fill="#666760" opacity=".12"><ellipse cx="84" cy="76" rx="4" ry="2"/><ellipse cx="174" cy="132" rx="3" ry="1.7"/><ellipse cx="36" cy="218" rx="3.5" ry="2"/><ellipse cx="220" cy="54" rx="2.7" ry="1.4"/></g>
+</svg>

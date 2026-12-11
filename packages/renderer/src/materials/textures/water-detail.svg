@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="lake" x2=".8" y2="1"><stop stop-color="#ffffff"/><stop offset=".45" stop-color="#fbfcfa"/><stop offset="1" stop-color="#f4f7f5"/></linearGradient>
+    <pattern id="grain" width="256" height="256" patternUnits="userSpaceOnUse">
+      <g fill="#ffffff" opacity=".07">
+        <ellipse cx="27" cy="32" rx="2.2" ry="1.1"/><ellipse cx="163" cy="49" rx="1.5" ry=".9"/>
+        <ellipse cx="89" cy="93" rx="2.5" ry="1.1"/><ellipse cx="208" cy="119" rx="1.6" ry=".9"/>
+        <ellipse cx="44" cy="159" rx="2" ry="1"/><ellipse cx="141" cy="186" rx="2.4" ry="1.1"/>
+        <ellipse cx="223" cy="224" rx="1.7" ry=".9"/><ellipse cx="96" cy="239" rx="2.2" ry="1"/>
+      </g>
+      <g fill="#567c7b" opacity=".028">
+        <circle cx="98" cy="28" r="1"/><circle cx="226" cy="78" r="1.2"/>
+        <circle cx="29" cy="113" r=".9"/><circle cx="179" cy="149" r="1.1"/>
+        <circle cx="78" cy="209" r="1.1"/><circle cx="194" cy="251" r=".9"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="256" height="256" fill="url(#lake)"/>
+  <rect width="256" height="256" fill="url(#grain)"/>
+</svg>

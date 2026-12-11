@@ -1,29 +1,30 @@
 import * as THREE from 'three';
-import type {Road} from '@hexlands/engine';
+import type {Road,Structure} from '@hexlands/engine';
 import type {WorldGraph} from '@hexlands/world';
 import {distanceToSegment} from '../../roadGeometry';
 import {composeFarmland,type WheatPlant} from './farmlandComposition';
 import {FARMLAND_PALETTE as p} from './farmlandPalette';
+import type {MaterialRuntime} from '../../materials/materialRegistry';
 
-export interface FarmlandRenderOptions{cropDensity?:number;showInfrastructure?:boolean}
+export interface FarmlandRenderOptions{cropDensity?:number;showInfrastructure?:boolean;structures?:Record<string,Structure>}
 export interface FarmlandLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];cropCount:number}
 type RoadSegment={a:WorldGraph['nodes'][string];b:WorldGraph['nodes'][string]};
 const fieldColors=['#d6aa4c','#e3bc60','#e8c971','#c99a3d','#eed68a'].map(color=>new THREE.Color(color));
 
-export function createFarmlandLayer(world:WorldGraph,roads:Record<string,Road>,options:FarmlandRenderOptions={}):FarmlandLayer{
+export function createFarmlandLayer(world:WorldGraph,roads:Record<string,Road>,options:FarmlandRenderOptions={},materialRuntime?:MaterialRuntime):FarmlandLayer{
  const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],plants:WheatPlant[]=[],roadSegments=options.showInfrastructure===false?[]:Object.values(roads).map(road=>{const connection=world.connections[road.connectionId];if(!connection)return null;const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];return a&&b?{a,b}:null;}).filter((segment):segment is RoadSegment=>segment!==null);
- for(const tile of Object.values(world.tiles))if(tile.terrainId==='farmland')plants.push(...composeFarmland(world,tile,{density:options.cropDensity}).plants);
+ for(const tile of Object.values(world.tiles))if(tile.terrainId==='farmland')plants.push(...composeFarmland(world,tile,{density:options.cropDensity,structures:options.showInfrastructure===false?{}:options.structures}).plants);
  if(!plants.length)return{group,geometries,materials,cropCount:0};
  const geometry=createWheatClusterGeometry();geometries.push(geometry);
  const groups:[WheatPlant[],WheatPlant[]]=[[],[]];for(const plant of plants){const fades=roadSegments.some(({a,b})=>distanceToSegment(plant.x,plant.y,a.x,a.y,b.x,b.y)<.145);groups[fades?1:0].push(plant);}
- const addPlants=(items:WheatPlant[],fade:boolean)=>{if(!items.length)return;const material=new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,flatShading:true,side:THREE.DoubleSide,transparent:fade,opacity:fade?.32:1,depthWrite:!fade});materials.push(material);const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();for(const [index,plant] of items.entries()){dummy.position.set(plant.x,plant.y,.018);dummy.rotation.set(0,0,plant.rotation);dummy.scale.set(plant.scale,plant.scale,plant.scale*plant.height/.34);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);mesh.setColorAt(index,fieldColors[plant.colorIndex]);}mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=!fade;mesh.receiveShadow=false;group.add(mesh);};
+ const addPlants=(items:WheatPlant[],fade:boolean)=>{if(!items.length)return;const material=materialRuntime?.standard('vegetation.crops',{tint:'#ffffff'},{color:'#ffffff',vertexColors:true,flatShading:true,side:THREE.DoubleSide,transparent:fade,opacity:fade?.32:1,depthWrite:!fade})??new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,flatShading:true,side:THREE.DoubleSide,transparent:fade,opacity:fade?.32:1,depthWrite:!fade});materials.push(material);const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();for(const [index,plant] of items.entries()){dummy.position.set(plant.x,plant.y,.018);dummy.rotation.set(0,0,plant.rotation);dummy.scale.set(plant.scale,plant.scale,plant.scale*plant.height/.34);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);mesh.setColorAt(index,fieldColors[plant.colorIndex]);}mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=!fade;mesh.receiveShadow=false;group.add(mesh);};
  addPlants(groups[0],false);addPlants(groups[1],true);
  return{group,geometries,materials,cropCount:plants.length};
 }
 
 function createWheatClusterGeometry(){
- const positions:number[]=[],colors:number[]=[],stem=new THREE.Color(p.stem),leaf=new THREE.Color(p.leaf),grain=new THREE.Color(p.grain),grainLight=new THREE.Color(p.grainLight),grainShade=new THREE.Color(p.grainShade);
- const tri=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,color:THREE.Color)=>{for(const point of [a,b,c]){positions.push(point.x,point.y,point.z);colors.push(color.r,color.g,color.b);}};
+ const positions:number[]=[],colors:number[]=[],uvs:number[]=[],stem=new THREE.Color(p.stem),leaf=new THREE.Color(p.leaf),grain=new THREE.Color(p.grain),grainLight=new THREE.Color(p.grainLight),grainShade=new THREE.Color(p.grainShade);
+ const tri=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,color:THREE.Color)=>{for(const point of [a,b,c]){positions.push(point.x,point.y,point.z);colors.push(color.r,color.g,color.b);uvs.push(point.x*36,point.z*9);}};
  const quad=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,d:THREE.Vector3,color:THREE.Color)=>{tri(a,b,c,color);tri(a,c,d,color);};
  const kernel=(x:number,y:number,z:number,size:number,color:THREE.Color)=>{const top=new THREE.Vector3(x,y,z+size),bottom=new THREE.Vector3(x,y,z-size),east=new THREE.Vector3(x+size*.62,y,z),west=new THREE.Vector3(x-size*.62,y,z),north=new THREE.Vector3(x,y+size*.52,z),south=new THREE.Vector3(x,y-size*.52,z);for(const face of [[top,east,north],[top,north,west],[top,west,south],[top,south,east],[bottom,north,east],[bottom,west,north],[bottom,south,west],[bottom,east,south]] as THREE.Vector3[][])tri(face[0],face[1],face[2],color);};
  for(const [stalkIndex,stalkX] of [-.048,-.016,.016,.048].entries()){
@@ -38,5 +39,5 @@ function createWheatClusterGeometry(){
   for(let kernelIndex=0;kernelIndex<4;kernelIndex++){const side=kernelIndex%2?1:-1,z=.222+kernelIndex*.019+(stalkIndex===1?.012:0),offset=side*.014;kernel(x+offset,y,z,.016,kernelIndex%3===0?grainLight:grain);kernel(x-offset*.82,y,z+.006,.013,grainShade);}
   const awnTop=new THREE.Vector3(x,y,top+.025),awnBase=new THREE.Vector3(x,y,top-.015),awnLeft=new THREE.Vector3(x-.006,y-.004,top+.004),awnRight=new THREE.Vector3(x+.006,y+.004,top+.004);quad(awnBase,awnLeft,awnTop,awnRight,grainLight);
  }
- const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
 }

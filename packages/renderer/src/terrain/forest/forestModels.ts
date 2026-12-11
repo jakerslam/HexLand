@@ -11,8 +11,8 @@ const TIERS:Record<Exclude<TreeModel,'broadleaf'>,readonly Tier[]>={
 };
 
 export function createCanopyGeometry(model:Exclude<TreeModel,'broadleaf'>){
- const positions:number[]=[],colors:number[]=[],segments=9;
- const addTriangle=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,brightness:number)=>{for(const point of [a,b,c]){positions.push(point.x,point.y,point.z);colors.push(brightness,brightness,brightness);}};
+ const positions:number[]=[],colors:number[]=[],uvs:number[]=[],segments=9;
+ const addTriangle=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,brightness:number)=>{for(const point of [a,b,c]){positions.push(point.x,point.y,point.z);colors.push(brightness,brightness,brightness);uvs.push(point.x*14,point.y*14);}};
  for(const [layer,tier] of TIERS[model].entries()){
   const profile=[[0,.62],[.13,1],[.38,.91],[.72,.62],[.92,.31],[1,.035]] as const,rings:THREE.Vector3[][]=[];
   for(const [ringIndex,[progress,radiusFactor]] of profile.entries()){
@@ -27,12 +27,12 @@ export function createCanopyGeometry(model:Exclude<TreeModel,'broadleaf'>){
   const bottomCenter=new THREE.Vector3(0,0,tier.bottom+.07),topCenter=new THREE.Vector3(0,0,tier.top);
   for(let sector=0;sector<segments;sector++){const next=(sector+1)%segments;addTriangle(bottomCenter,rings[0][next],rings[0][sector],.68);addTriangle(topCenter,rings[rings.length-1][sector],rings[rings.length-1][next],1.08);}
  }
- const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
 }
 
 /** A clustered, faceted broadleaf crown to contrast the slender conifer accents. */
 export function createBroadleafGeometry(){
- const positions:number[]=[],colors:number[]=[],source=new THREE.IcosahedronGeometry(1,0).toNonIndexed();
+ const positions:number[]=[],colors:number[]=[],uvs:number[]=[],source=new THREE.IcosahedronGeometry(1,0);
  const clusters=[
   {x:0,y:0,z:.91,sx:.205,sy:.19,sz:.22,tint:1.08},
   {x:-.135,y:-.015,z:.69,sx:.205,sy:.19,sz:.205,tint:.96},
@@ -44,9 +44,9 @@ export function createBroadleafGeometry(){
  const sourcePositions=source.getAttribute('position');
  for(const cluster of clusters)for(let i=0;i<sourcePositions.count;i++){
   const x=sourcePositions.getX(i),y=sourcePositions.getY(i),z=sourcePositions.getZ(i),shade=cluster.tint*(.86+.14*Math.max(0,z));
-  positions.push(cluster.x+x*cluster.sx,cluster.y+y*cluster.sy,cluster.z+z*cluster.sz);colors.push(shade,shade,shade);
+  positions.push(cluster.x+x*cluster.sx,cluster.y+y*cluster.sy,cluster.z+z*cluster.sz);colors.push(shade,shade,shade);uvs.push(x*8,y*8);
  }
- source.dispose();const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
+ source.dispose();const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
 }
 
 export function createTrunkGeometry(){const geometry=new THREE.CylinderGeometry(.052,.082,.64,6,1,false);geometry.rotateX(Math.PI/2);geometry.translate(0,0,.32);return geometry;}
@@ -55,8 +55,8 @@ export function createBushGeometry(){return new THREE.IcosahedronGeometry(1,1);}
 export function createLogGeometry(){return new THREE.CylinderGeometry(.052,.071,1,7,1,false);}
 export function createStumpGeometry(){const geometry=new THREE.CylinderGeometry(.065,.09,.16,7,1,false);geometry.rotateX(Math.PI/2);geometry.translate(0,0,.08);return geometry;}
 export function createGrassGeometry(){
- const geometry=new THREE.BufferGeometry(),vertices:number[]=[],colors:number[]=[],blades=[[-.08,0,.14,-.018],[0,.025,.21,.012],[.07,-.015,.16,.04],[-.03,-.05,.17,-.09]] as const;
- for(const [x,y,height,bend] of blades){const base=new THREE.Vector3(x,y,0),tip=new THREE.Vector3(x+bend,y+.02,height),side=new THREE.Vector3(-.025,0,height*.3);for(const point of [base,base.clone().add(side),tip]){vertices.push(point.x,point.y,point.z);colors.push(1,1,1);}}
- geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();return geometry;
+ const geometry=new THREE.BufferGeometry(),vertices:number[]=[],colors:number[]=[],uvs:number[]=[],blades=[[-.08,0,.14,-.018],[0,.025,.21,.012],[.07,-.015,.16,.04],[-.03,-.05,.17,-.09]] as const;
+ for(const [x,y,height,bend] of blades){const base=new THREE.Vector3(x,y,0),tip=new THREE.Vector3(x+bend,y+.02,height),side=new THREE.Vector3(-.025,0,height*.3);for(const point of [base,base.clone().add(side),tip]){vertices.push(point.x,point.y,point.z);colors.push(1,1,1);uvs.push(point.x*16,point.z*16);}}
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();return geometry;
 }
 export function createFlowerGeometry(){return new THREE.IcosahedronGeometry(.06,0);}

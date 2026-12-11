@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="wood" x2="1" y2="0"><stop stop-color="#d0cfc9"/><stop offset=".18" stop-color="#e7e6df"/><stop offset=".39" stop-color="#f4f3ee"/><stop offset=".62" stop-color="#ddddda"/><stop offset=".82" stop-color="#eeede7"/><stop offset="1" stop-color="#d0cfca"/></linearGradient>
+    <pattern id="grain" width="64" height="256" patternUnits="userSpaceOnUse">
+      <path d="M7 0q-4 48 2 85t-1 92q-4 45 3 79M20 0q5 50 1 94t3 89q4 39-1 73M41 0q-5 55 1 104t-2 85q-4 41 2 67M55 0q4 45-1 96t2 91q4 39-2 69" fill="none" stroke="#4b4944" stroke-width="1.8" opacity=".16"/>
+      <path d="M12 18q3 31 0 56M35 124q-3 24 0 42M50 41q-3 18 0 33" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".24"/>
+      <ellipse cx="29" cy="68" rx="6" ry="12" fill="none" stroke="#4b4944" stroke-width="1.6" opacity=".14"/><ellipse cx="29" cy="68" rx="2" ry="5" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".22"/>
+      <path d="M4 210q15-9 28 0t28 0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".18"/>
+    </pattern>
+  </defs>
+  <rect width="256" height="256" fill="url(#wood)"/><rect width="256" height="256" fill="url(#grain)"/>
+</svg>

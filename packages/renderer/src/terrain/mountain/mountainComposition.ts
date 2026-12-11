@@ -3,41 +3,38 @@ import type {Road,Structure} from '@hexlands/engine';
 
 export interface MountainPeak{x:number;y:number;radius:number;height:number;rotation:number;snowFactor:number}
 export interface MountainBoulder{x:number;y:number;size:number;rotation:number;color:string}
-export interface MountainComposition{tileId:string;peaks:MountainPeak[];boulders:MountainBoulder[]}
+export interface MountainComposition{tileId:string;seed:number;peaks:MountainPeak[];boulders:MountainBoulder[]}
 
 function hashText(text:string){let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return hash>>>0;}
 function pointInHex(x:number,y:number,margin=.08){return Math.sqrt(3)*Math.abs(x)+Math.abs(y)<=Math.sqrt(3)*(1-margin);}
-function pointToSegmentDistance(px:number,py:number,ax:number,ay:number,bx:number,by:number){const dx=bx-ax,dy=by-ay,length=dx*dx+dy*dy,t=length?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/length)):0;return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));}
-
 export function composeMountain(world:WorldGraph,tile:HexTile,options:{peakScale?:number;snowCoverage?:number;detailDensity?:number;roads?:Record<string,Road>;structures?:Record<string,Structure>}={}):MountainComposition{
- const random=seededRandom((world.seed^hashText(tile.id)^0x3b91a4d7)>>>0),center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)},scale=Math.max(.65,Math.min(1.4,options.peakScale??1)),detailDensity=Math.max(0,Math.min(2,options.detailDensity??1)),snowCoverage=Math.max(0,Math.min(1,options.snowCoverage??.68));
- const roads=Object.values(options.roads??{}).map(road=>world.connections[road.connectionId]).filter(connection=>!!connection&&connection.adjacentTileIds.includes(tile.id)),structures=Object.values(options.structures??{}).map(structure=>world.nodes[structure.nodeId]).filter(node=>!!node&&node.adjacentTileIds.includes(tile.id));
+ const seed=(world.seed^hashText(tile.id)^0x3b91a4d7)>>>0,random=seededRandom(seed),center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)},scale=Math.max(.65,Math.min(1.5,options.peakScale??1)),detailDensity=Math.max(0,Math.min(2,options.detailDensity??1));
+ const structures=Object.values(options.structures??{}).map(structure=>({structure,node:world.nodes[structure.nodeId]})).filter((entry):entry is {structure:Structure;node:WorldGraph['nodes'][string]}=>!!entry.node&&entry.node.adjacentTileIds.includes(tile.id));
  const candidates=[
-  {x:-.34,y:.15,radius:.38,height:.75,weight:1},
-  {x:.02,y:.27,radius:.5,height:1.08,weight:1},
-  {x:.35,y:.13,radius:.38,height:.79,weight:1},
-  {x:-.49,y:.39,radius:.27,height:.55,weight:.76},
-  {x:.49,y:.36,radius:.27,height:.61,weight:.72},
-  {x:-.24,y:-.11,radius:.23,height:.4,weight:.58},
-  {x:-.53,y:-.06,radius:.29,height:.53,weight:1},
-  {x:.53,y:-.06,radius:.29,height:.5,weight:1},
+  {x:-.43,y:.27,radius:.49,height:1.12,weight:1},
+  {x:-.08,y:.43,radius:.56,height:1.38,weight:1},
+  {x:.31,y:.28,radius:.5,height:1.15,weight:1},
+  {x:-.53,y:-.03,radius:.4,height:.9,weight:.88},
+  {x:.53,y:.02,radius:.39,height:.88,weight:.86},
+  {x:-.24,y:-.08,radius:.35,height:.78,weight:.6},
+  {x:.2,y:-.08,radius:.37,height:.8,weight:.62},
  ];
  const peaks:MountainPeak[]=[];
  for(let index=0;index<candidates.length;index++){
   const candidate=candidates[index];if(random()>candidate.weight)continue;
-  const x=candidate.x+(random()-.5)*.1,y=candidate.y+(random()-.5)*.1,radius=candidate.radius*(.9+random()*.2)*scale,height=candidate.height*(.9+random()*.2)*scale;
-  if(!pointInHex(x,y,.24)||Math.hypot(x,y+.48)<.48+radius*.42)continue;
-  const blockedByStructure=structures.some(node=>Math.hypot(center.x+x-node.x,center.y+y-node.y)<.56+radius*.35);
-  const blockedByRoad=roads.some(connection=>{const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];return pointToSegmentDistance(center.x+x,center.y+y,a.x,a.y,b.x,b.y)<.32+radius*.32;});
-  if(blockedByStructure||blockedByRoad)continue;
-  peaks.push({x,y,radius,height,rotation:random()*Math.PI*2,snowFactor:.78+random()*.34});
+  const x=candidate.x+(random()-.5)*.12,y=candidate.y+(random()-.5)*.12,radius=candidate.radius*(.9+random()*.2)*scale,height=candidate.height*(.9+random()*.2)*scale;
+  if(!pointInHex(x,y,.19))continue;
+  peaks.push({x,y,radius,height,rotation:(random()-.5)*.38,snowFactor:.78+random()*.34});
  }
- const boulders:MountainBoulder[]=[];const target=Math.round(28*detailDensity);
- for(let index=0;index<target;index++){
-  const parent=peaks[Math.floor(random()*peaks.length)],angle=random()*Math.PI*2,distance=parent?parent.radius*(.88+random()*.76):random()*.84,x=(parent?.x??0)+Math.cos(angle)*distance,y=(parent?.y??0)+Math.sin(angle)*distance;if(!pointInHex(x,y,.08)||Math.hypot(x,y+.48)<.41)continue;
-  if(structures.some(node=>Math.hypot(center.x+x-node.x,center.y+y-node.y)<.48))continue;
-  if(roads.some(connection=>{const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];return pointToSegmentDistance(center.x+x,center.y+y,a.x,a.y,b.x,b.y)<.22;}))continue;
-  boulders.push({x,y,size:.052+random()*.085,rotation:random()*Math.PI*2,color:['#68747a','#7d8585','#9b9b8d','#59666b'][Math.floor(random()*4)]});
+ const boulders:MountainBoulder[]=[];const target=Math.round(34*detailDensity),baseStones=['#7c8586','#8d9691','#a4a399','#b1a78f','#747d80'];
+ for(let index=0;index<target*5&&boulders.length<target;index++){
+  const parent=peaks[Math.floor(random()*peaks.length)];if(!parent)break;
+  const angle=random()*Math.PI*2,along=Math.cos(angle)*parent.radius*(1.05+random()*.48),across=Math.sin(angle)*parent.radius*(.78+random()*.38),x=parent.x+along*Math.cos(parent.rotation)-across*Math.sin(parent.rotation),y=parent.y+along*Math.sin(parent.rotation)+across*Math.cos(parent.rotation);if(!pointInHex(x,y,.045))continue;
+  const nearestRidge=peaks.reduce((nearest,peak)=>{const dx=x-peak.x,dy=y-peak.y,localX=dx*Math.cos(peak.rotation)+dy*Math.sin(peak.rotation),localY=-dx*Math.sin(peak.rotation)+dy*Math.cos(peak.rotation);return Math.min(nearest,Math.hypot(localX/(peak.radius*1.28),localY/(peak.radius*.7)));},Infinity);
+  if(nearestRidge<.86||nearestRidge>1.8)continue;
+  if(structures.some(({structure,node})=>Math.hypot(center.x+x-node.x,center.y+y-node.y)<(structure.level===2?.49:.42)))continue;
+  if(boulders.some(rock=>Math.hypot(x-rock.x,y-rock.y)<.065))continue;
+  boulders.push({x,y,size:.024+random()*.038,rotation:random()*Math.PI*2,color:baseStones[Math.floor(random()*baseStones.length)]});
  }
- return{tileId:tile.id,peaks,boulders};
+ return{tileId:tile.id,seed,peaks,boulders};
 }

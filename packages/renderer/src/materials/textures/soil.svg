@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="earth" x2=".75" y2="1"><stop stop-color="#f3f2ed"/><stop offset=".54" stop-color="#e5e4de"/><stop offset="1" stop-color="#d5d4ce"/></linearGradient>
+    <pattern id="earthgrain" width="48" height="42" patternUnits="userSpaceOnUse">
+      <path d="M4 8q8-5 14 1m14 15q6-4 12 1M8 35q5-3 10 0" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".24"/>
+      <circle cx="24" cy="7" r="1.5" fill="#777771" opacity=".18"/><circle cx="4" cy="25" r="1.1" fill="#ffffff" opacity=".22"/><circle cx="38" cy="37" r="1.3" fill="#777771" opacity=".16"/>
+      <path d="m27 31 3-2 2 3-3 2z" fill="#ffffff" opacity=".16"/>
+    </pattern>
+  </defs>
+  <rect width="256" height="256" fill="url(#earth)"/>
+  <path d="M-12 42q42-20 83 1t74 1q45-22 132 5M-8 147q44-18 83 2t84 0q49-20 110 1" fill="none" stroke="#ffffff" stroke-width="17" opacity=".035"/>
+  <path d="M-10 93q49-17 102 4t94 0q41-12 83 4M-12 213q52-22 97 0t87 0q48-17 96 3" fill="none" stroke="#777771" stroke-width="10" opacity=".04"/>
+  <rect width="256" height="256" fill="url(#earthgrain)"/>
+</svg>

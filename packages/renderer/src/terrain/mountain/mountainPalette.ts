@@ -1,6 +1,7 @@
 export const MOUNTAIN_PALETTE={
-  ground:'#929ba0',
-  rock:['#65727b','#738088','#81898d','#626d74','#8b877c','#73746e'],
-  snow:['#f1f1e8','#e4e8e4','#cbd9dd'],
-  scree:'#59646b',
+  ground:'#a4a397',
+  rock:['#777c79','#82847e','#92938b','#aaa99f','#687175','#b8b5aa','#a3a196'],
+  snow:['#f3f1e9','#e4e5e2','#d1d9d9'],
+  scree:'#727978',
+  moss:'#85895f',
 } as const;

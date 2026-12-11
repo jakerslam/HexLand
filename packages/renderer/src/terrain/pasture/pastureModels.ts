@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 function combine(parts:THREE.BufferGeometry[]){
  const positions:number[]=[];
- for(const part of parts){const geometry=part.toNonIndexed(),position=geometry.getAttribute('position');for(let index=0;index<position.count;index++)positions.push(position.getX(index),position.getY(index),position.getZ(index));geometry.dispose();part.dispose();}
+ for(const part of parts){const geometry=part.index?part.toNonIndexed():part,position=geometry.getAttribute('position');for(let index=0;index<position.count;index++)positions.push(position.getX(index),position.getY(index),position.getZ(index));if(geometry!==part)geometry.dispose();part.dispose();}
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
 }
 function ellipsoid(x:number,y:number,z:number,sx:number,sy:number,sz:number,geometry=new THREE.SphereGeometry(1,10,7)){

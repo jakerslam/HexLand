@@ -5,19 +5,20 @@ import {distanceToSegment} from '../../roadGeometry';
 import {composePasture,type MeadowDetail,type SheepPlacement} from './pastureComposition';
 import {createGrassTuftGeometry,createMeadowFlowerGeometry,createSheepGeometries} from './pastureModels';
 import {PASTURE_PALETTE as p} from './pasturePalette';
+import type {MaterialRuntime} from '../../materials/materialRegistry';
 
 export interface PastureRenderOptions{sheepDensity?:number;grassDensity?:number;showInfrastructure?:boolean}
 export interface PastureLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];sheepCount:number;grassCount:number}
 type RoadSegment={a:WorldGraph['nodes'][string];b:WorldGraph['nodes'][string]};
 const woolColors=['#fff7e6','#eee1c8','#f8f2e3','#e8dfce'].map(color=>new THREE.Color(color));
 
-export function createPastureLayer(world:WorldGraph,roads:Record<string,Road>,structures:Record<string,Structure>,options:PastureRenderOptions={}):PastureLayer{
+export function createPastureLayer(world:WorldGraph,roads:Record<string,Road>,structures:Record<string,Structure>,options:PastureRenderOptions={},materialRuntime?:MaterialRuntime):PastureLayer{
  const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],sheep:SheepPlacement[]=[],grass:MeadowDetail[]=[],flowers:MeadowDetail[]=[],shownRoads=options.showInfrastructure===false?{}:roads,shownStructures=options.showInfrastructure===false?{}:structures,roadSegments=Object.values(shownRoads).map(road=>{const connection=world.connections[road.connectionId];if(!connection)return null;const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];return a&&b?{a,b}:null;}).filter((segment):segment is RoadSegment=>segment!==null);
  for(const tile of Object.values(world.tiles))if(tile.terrainId==='pasture'){
   const composition=composePasture(world,tile,{sheepDensity:options.sheepDensity,grassDensity:options.grassDensity,roads:shownRoads,structures:shownStructures});sheep.push(...composition.sheep);grass.push(...composition.grass);flowers.push(...composition.flowers);
  }
- const addInstances=(geometry:THREE.BufferGeometry,items:{x:number;y:number;rotation:number;scale:number;color?:THREE.Color;z?:number}[],color:string,transparent:boolean,castsShadow=false)=>{
-  if(!items.length)return;geometries.push(geometry);const vertexColors=geometry.getAttribute('color')!==undefined,material=new THREE.MeshStandardMaterial({color:vertexColors?'#ffffff':color,roughness:.96,flatShading:true,vertexColors,side:THREE.DoubleSide,transparent,opacity:transparent?.32:1,depthWrite:!transparent});materials.push(material);
+ const addInstances=(geometry:THREE.BufferGeometry,items:{x:number;y:number;rotation:number;scale:number;color?:THREE.Color;z?:number}[],color:string,transparent:boolean,castsShadow=false,materialId?:'vegetation.grass-blades'|'vegetation.broadleaf-foliage')=>{
+  if(!items.length)return;geometries.push(geometry);const vertexColors=geometry.getAttribute('color')!==undefined,parameters={color:vertexColors?'#ffffff':color,roughness:.96,flatShading:true,vertexColors,side:THREE.DoubleSide,transparent,opacity:transparent?.32:1,depthWrite:!transparent},material=materialId&&materialRuntime?materialRuntime.standard(materialId,{tint:vertexColors?'#ffffff':color},parameters):new THREE.MeshStandardMaterial(parameters);materials.push(material);
   const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();mesh.castShadow=castsShadow&&!transparent;mesh.receiveShadow=false;
   for(const [index,item] of items.entries()){dummy.position.set(item.x,item.y,item.z??.018);dummy.rotation.set(0,0,item.rotation);dummy.scale.setScalar(item.scale);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);if(item.color)mesh.setColorAt(index,item.color);}
   mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);
@@ -29,8 +30,8 @@ export function createPastureLayer(world:WorldGraph,roads:Record<string,Road>,st
   void partIndex;
  }
  const grassGroups:[MeadowDetail[],MeadowDetail[]]=[[],[]];for(const item of grass){const fades=roadSegments.some(({a,b})=>distanceToSegment(item.x,item.y,a.x,a.y,b.x,b.y)<.115);grassGroups[fades?1:0].push(item);}
- const grassGeometry=createGrassTuftGeometry();for(const [groupIndex,items] of grassGroups.entries())addInstances(grassGeometry,items.map(item=>({x:item.x,y:item.y,rotation:item.rotation,scale:item.scale,z:.016})),p.grass,groupIndex===1,false);
+ const grassGeometry=createGrassTuftGeometry();for(const [groupIndex,items] of grassGroups.entries())addInstances(grassGeometry,items.map(item=>({x:item.x,y:item.y,rotation:item.rotation,scale:item.scale,z:.016})),p.grass,groupIndex===1,false,'vegetation.grass-blades');
  const flowerGroups:[MeadowDetail[],MeadowDetail[]]=[[],[]];for(const item of flowers){const fades=roadSegments.some(({a,b})=>distanceToSegment(item.x,item.y,a.x,a.y,b.x,b.y)<.11);flowerGroups[fades?1:0].push(item);}
- const flowerGeometry=createMeadowFlowerGeometry();for(const [groupIndex,items] of flowerGroups.entries())addInstances(flowerGeometry,items.map(item=>({x:item.x,y:item.y,rotation:item.rotation,scale:item.scale,color:new THREE.Color(item.colorIndex===0?p.flower:p.flowerLight),z:.016})),'#ffffff',groupIndex===1,false);
+ const flowerGeometry=createMeadowFlowerGeometry();for(const [groupIndex,items] of flowerGroups.entries())addInstances(flowerGeometry,items.map(item=>({x:item.x,y:item.y,rotation:item.rotation,scale:item.scale,color:new THREE.Color(item.colorIndex===0?p.flower:p.flowerLight),z:.016})),'#ffffff',groupIndex===1,false,'vegetation.broadleaf-foliage');
  return{group,geometries,materials,sheepCount:sheep.length,grassCount:grass.length};
 }

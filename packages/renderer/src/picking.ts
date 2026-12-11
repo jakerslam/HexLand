@@ -1,6 +1,6 @@
 export interface ScreenPoint {x:number;y:number}
 export interface ScreenNode {id:string;point:ScreenPoint}
-export interface ScreenConnection {id:string;from:ScreenPoint;to:ScreenPoint}
+export interface ScreenConnection {id:string;from:ScreenPoint;to:ScreenPoint;path?:ScreenPoint[]}
 export const NODE_PICK_TOLERANCE_PX=24;
 export const CONNECTION_PICK_TOLERANCE_PX=24;
 
@@ -23,5 +23,5 @@ export function pickNodeAt(point:ScreenPoint,nodes:ScreenNode[],tolerance=9){
  return unambiguousNearest(nodes.map(node=>({id:node.id,distance:Math.hypot(point.x-node.point.x,point.y-node.point.y)})),tolerance);
 }
 export function pickConnectionAt(point:ScreenPoint,connections:ScreenConnection[],tolerance=7){
- return unambiguousNearest(connections.map(connection=>({id:connection.id,distance:distanceToSegment(point,connection.from,connection.to)})),tolerance);
+ return unambiguousNearest(connections.map(connection=>{const path=connection.path?.length?connection.path:[connection.from,connection.to];let distance=Infinity;for(let index=0;index<path.length-1;index++)distance=Math.min(distance,distanceToSegment(point,path[index],path[index+1]));return{id:connection.id,distance};}),tolerance);
 }

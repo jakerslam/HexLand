@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="claytile" x2="0" y2="1"><stop stop-color="#f6f5ef"/><stop offset=".35" stop-color="#ecebe5"/><stop offset="1" stop-color="#d5d5cf"/></linearGradient>
+    <pattern id="tiles" width="64" height="42" patternUnits="userSpaceOnUse">
+      <path d="M-3 2h30q5 0 5 5v26q-15 7-30 0V7q0-5-5-5M32 2h31q4 0 4 5v26q-15 7-31 0V7q0-5-4-5" fill="url(#claytile)" stroke="#514a43" stroke-width="2.5"/>
+      <path d="M-1 6h26m10 0h27" fill="none" stroke="#ffffff" stroke-width="2" opacity=".4"/>
+      <path d="M0 32q14 7 28 0m5 0q15 7 30 0" fill="none" stroke="#343536" stroke-width="3" opacity=".28"/>
+      <path d="M28 1v33m4-33v33" fill="none" stroke="#756b60" stroke-width="1.2" opacity=".3"/>
+    </pattern>
+  </defs>
+  <rect width="256" height="256" fill="#e9e8e2"/><rect width="256" height="256" fill="url(#tiles)"/>
+</svg>
