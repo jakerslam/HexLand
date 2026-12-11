@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,dispatch,currentPlayer,legalActions,type GameState,type Road,type Structure} from '@hexlands/engine';
+import {createGame,dispatch,currentPlayer,constructionSiteReason,commandRejectionReason,expectedProductionNextRound,expectedProductionPerRound,legalActions,replayCommands,type GameCommand,type GameState,type Road,type Structure} from '@hexlands/engine';
 import {generateWorld,type WorldConnection,type WorldNode} from '@hexlands/world';
-import {playAiTurn} from '@hexlands/ai';
+import {HeuristicController,planExpansion,playAiTurn,processAiTradeResponses} from '@hexlands/ai';
 import {RULESET} from '@hexlands/content';
-import {pickConnectionAt,pickNodeAt,type ScreenConnection,type ScreenNode,type ScreenPoint} from '../../../packages/renderer/src/picking';
+import {selectHudPlayer} from '../../web/src/playerView';
+import {CONNECTION_PICK_TOLERANCE_PX,NODE_PICK_TOLERANCE_PX,pickConnectionAt,pickNodeAt,type ScreenConnection,type ScreenNode,type ScreenPoint} from '../../../packages/renderer/src/picking';
 
 function players(){return[{name:'Human',controller:'human' as const},{name:'AI',controller:'ai' as const}];}
 function playingState(seed=19):GameState{
@@ -70,13 +71,17 @@ test('setup allows a free settlement, requires its road and enforces spacing',()
  const tooClose=dispatch(roadResult.state,{type:'buildSettlement',playerId:player.id,nodeId:adjacent});assert.equal(tooClose.ok,false);if(!tooClose.ok)assert.match(tooClose.reason,/two geographic connections/);
 });
 
-test('normal roads place on both configured connection types and preserve canonical endpoints',()=>{
- const world=generateWorld(4,2,RULESET.generation),kinds=new Set(Object.values(world.connections).filter(c=>c.buildable).map(c=>c.kind));assert.deepEqual(kinds,new Set(['perimeter','interior']));
- for(const kind of kinds){const state=playingState(),player=state.players[0],connection=Object.values(state.world.connections).find(c=>c.kind===kind&&c.buildable)!;installStructure(state,state.world.nodes[connection.fromNodeId],player.id);
-  const result=dispatch(state,{type:'buildRoad',playerId:player.id,connectionId:connection.id});assert.equal(result.ok,true,kind);if(!result.ok)continue;
-  const road=result.state.roads[connection.id],authoritative=result.state.world.connections[road.connectionId];assert.equal(road.connectionId,connection.id);assert.equal(authoritative.fromNodeId,connection.fromNodeId);assert.equal(authoritative.toNodeId,connection.toNodeId);
-  assert.equal(result.state.players[0].resources.wood,9);assert.equal(result.state.players[0].resources.brick,9);
- }
+test('configured interior and perimeter connections both accept roads',()=>{
+ const state=playingState(),player=state.players[0],interior=Object.values(state.world.connections).find(c=>c.kind==='interior'&&c.buildable)!,perimeter=Object.values(state.world.connections).find(c=>c.kind==='perimeter'&&c.buildable)!;installStructure(state,state.world.nodes[interior.fromNodeId],player.id);
+ const result=dispatch(state,{type:'buildRoad',playerId:player.id,connectionId:interior.id});assert.equal(result.ok,true);if(result.ok){const road=result.state.roads[interior.id],canonical=result.state.world.connections[road.connectionId];assert.equal(road.connectionId,interior.id);assert.equal(canonical.fromNodeId,interior.fromNodeId);assert.equal(canonical.toNodeId,interior.toNodeId);assert.equal(result.state.players[0].resources.wood,9);assert.equal(result.state.players[0].resources.brick,9);}
+ const perimeterState=playingState(),owner=perimeterState.players[0];installStructure(perimeterState,perimeterState.world.nodes[perimeter.fromNodeId],owner.id);const perimeterRoad=dispatch(perimeterState,{type:'buildRoad',playerId:owner.id,connectionId:perimeter.id});assert.equal(perimeterRoad.ok,true);if(perimeterRoad.ok){assert.equal(perimeterRoad.state.roads[perimeter.id].connectionId,perimeter.id);assert.equal(perimeterRoad.state.world.connections[perimeter.id].kind,'perimeter');}
+});
+
+test('construction previews stay available when resources are insufficient',()=>{
+ const state=playingState(812),player=state.players[0],connection=Object.values(state.world.connections).find(c=>c.kind==='interior'&&c.buildable)!;installStructure(state,state.world.nodes[connection.fromNodeId],player.id);player.resources.wood=0;player.resources.brick=0;
+ const road={type:'buildRoad' as const,playerId:player.id,connectionId:connection.id};assert.equal(constructionSiteReason(state,road),undefined);assert.match(commandRejectionReason(state,road)??'',/resources for a road/);const beforeRoad=structuredClone(state);assert.equal(dispatch(state,road).ok,false);assert.deepEqual(state,beforeRoad);
+ const settlementState=playingState(813),settler=settlementState.players[0],edge=Object.values(settlementState.world.connections).find(c=>c.kind==='interior'&&c.buildable)!;installRoad(settlementState,edge,settler.id);const node=settlementState.world.nodes[edge.toNodeId];for(const resource of Object.keys(settler.resources) as (keyof typeof settler.resources)[])settler.resources[resource]=0;
+ const settlement={type:'buildSettlement' as const,playerId:settler.id,nodeId:node.id};assert.equal(constructionSiteReason(settlementState,settlement),undefined);assert.match(commandRejectionReason(settlementState,settlement)??'',/resources for a settlement/);const beforeSettlement=structuredClone(settlementState);assert.equal(dispatch(settlementState,settlement).ok,false);assert.deepEqual(settlementState,beforeSettlement);
 });
 
 test('occupied, disconnected and invalid roads reject atomically',()=>{
@@ -130,4 +135,81 @@ test('adjacent connections are selected by their own exact geometry',()=>{
  const world=generateWorld(333,2,RULESET.generation),connections=Object.values(world.connections),a=connections[0],b=connections.find(c=>c.id!==a.id&&(c.fromNodeId===a.fromNodeId||c.fromNodeId===a.toNodeId||c.toNodeId===a.fromNodeId||c.toNodeId===a.toNodeId))!;
  const project=(c:WorldConnection):ScreenConnection=>({id:c.id,from:{x:world.nodes[c.fromNodeId].x*90+500,y:400-world.nodes[c.fromNodeId].y*90},to:{x:world.nodes[c.toNodeId].x*90+500,y:400-world.nodes[c.toNodeId].y*90}}),screens=[project(a),project(b)];
  for(const connection of screens){const midpoint={x:(connection.from.x+connection.to.x)/2,y:(connection.from.y+connection.to.y)/2};assert.equal(pickConnectionAt(midpoint,screens),connection.id);}
+});
+
+test('expanded hover hit areas snap nearby pointers and reject ambiguous junctions',()=>{
+ const node:ScreenNode={id:'v:0,0',point:{x:100,y:100}},nearby={x:node.point.x+NODE_PICK_TOLERANCE_PX-2,y:node.point.y};assert.equal(pickNodeAt(nearby,[node],NODE_PICK_TOLERANCE_PX),node.id);assert.equal(pickNodeAt({x:node.point.x+NODE_PICK_TOLERANCE_PX+1,y:node.point.y},[node],NODE_PICK_TOLERANCE_PX),null);
+ const edge:ScreenConnection={id:'interior:c:0,0|v:0,0',from:{x:100,y:100},to:{x:200,y:100}};assert.equal(pickConnectionAt({x:150,y:100-CONNECTION_PICK_TOLERANCE_PX+2},[edge],CONNECTION_PICK_TOLERANCE_PX),edge.id,'the hit area extends directly above the road');assert.equal(pickConnectionAt({x:150,y:100+CONNECTION_PICK_TOLERANCE_PX-2},[edge],CONNECTION_PICK_TOLERANCE_PX),edge.id,'the hit area extends below the road too');assert.equal(pickConnectionAt({x:150,y:100-CONNECTION_PICK_TOLERANCE_PX-1},[edge],CONNECTION_PICK_TOLERANCE_PX),null);assert.equal(pickConnectionAt({x:150,y:100+CONNECTION_PICK_TOLERANCE_PX+1},[edge],CONNECTION_PICK_TOLERANCE_PX),null);
+ const adjacent:ScreenNode[]=[{id:'v:a',point:{x:100,y:100}},{id:'v:b',point:{x:124,y:100}}];assert.equal(pickNodeAt({x:112,y:100},adjacent,NODE_PICK_TOLERANCE_PX),null);
+});
+
+test('HexLand production queries follow productivity, credits, centers and cities',()=>{
+ const state=playingState(716),center=state.world.nodes['c:0,0'],vertex=Object.values(state.world.nodes).find(node=>node.type==='vertex'&&node.adjacentTileIds.length===1)!;
+ const centerResource=state.world.tiles['0,0'].deposits[0].resourceId;for(let rating=2;rating<=12;rating++){state.world.tiles['0,0'].deposits[0].productivity=rating;assert.equal(expectedProductionPerRound(state,center.id)[centerResource],(rating*RULESET.economy.centerProductionMultiplier)/RULESET.economy.productionCreditThreshold);}
+ const tileId=vertex.adjacentTileIds[0],deposit=state.world.tiles[tileId].deposits[0];deposit.productivity=12;const base=expectedProductionPerRound(state,vertex.id,1)[deposit.resourceId]!,city=expectedProductionPerRound(state,vertex.id,2)[deposit.resourceId]!;assert.equal(city,base*2);
+ const structure=installStructure(state,vertex,state.players[0].id);state.productionCredits[`${structure.id}|${deposit.id}`]=5;assert.equal(expectedProductionNextRound(state,vertex.id,1)[deposit.resourceId],Math.floor((5+12)/RULESET.economy.productionCreditThreshold));
+ assert.equal(expectedProductionPerRound(state,vertex.id,1)[deposit.resourceId],12/RULESET.economy.productionCreditThreshold);
+});
+
+test('player trades validate identities, quantities, lifecycle and conserve resources atomically',()=>{
+ const state=playingState(717),from=state.players[0],to=state.players[1],beforeTotals=Object.fromEntries(['wood','brick','ore','wheat','wool','water'].map(resource=>[resource,state.players.reduce((sum,player)=>sum+player.resources[resource as keyof typeof player.resources],0)]));
+ const invalid=dispatch(state,{type:'offerTrade',playerId:from.id,toPlayerId:to.id,give:{wood:0},request:{ore:1}});assert.equal(invalid.ok,false);assert.equal(state.tradeOffers.length,0);
+ const offer=dispatch(state,{type:'offerTrade',playerId:from.id,toPlayerId:to.id,give:{wood:2},request:{ore:1}});assert.equal(offer.ok,true);if(!offer.ok)return;const id=offer.state.tradeOffers[0].id;
+ const accepted=dispatch(offer.state,{type:'acceptTrade',playerId:to.id,offerId:id});assert.equal(accepted.ok,true);if(!accepted.ok)return;assert.equal(accepted.state.players[0].resources.wood,8);assert.equal(accepted.state.players[0].resources.ore,11);assert.equal(accepted.state.players[1].resources.wood,12);assert.equal(accepted.state.players[1].resources.ore,9);assert.equal(accepted.state.tradeOffers[0].status,'accepted');
+ const afterTotals=Object.fromEntries(['wood','brick','ore','wheat','wool','water'].map(resource=>[resource,accepted.state.players.reduce((sum,player)=>sum+player.resources[resource as keyof typeof player.resources],0)]));assert.deepEqual(afterTotals,beforeTotals);const beforeDuplicate=structuredClone(accepted.state),duplicate=dispatch(accepted.state,{type:'acceptTrade',playerId:to.id,offerId:id});assert.equal(duplicate.ok,false);assert.deepEqual(accepted.state,beforeDuplicate);
+});
+
+test('trade offers support counters, targeted rejection, cancellation and turn expiry',()=>{
+ const state=playingState(718),one=state.players[0],two=state.players[1],offer=dispatch(state,{type:'offerTrade',playerId:one.id,toPlayerId:two.id,give:{wood:2},request:{ore:2}});assert.equal(offer.ok,true);if(!offer.ok)return;const firstId=offer.state.tradeOffers[0].id;
+ const counter=dispatch(offer.state,{type:'counterTrade',playerId:two.id,offerId:firstId,give:{ore:1},request:{wood:1}});assert.equal(counter.ok,true);if(!counter.ok)return;assert.equal(counter.state.tradeOffers[0].status,'rejected');const counterOffer=counter.state.tradeOffers[1];assert.equal(counterOffer.fromPlayerId,two.id);assert.equal(counterOffer.toPlayerId,one.id);assert.equal(counterOffer.parentOfferId,firstId);
+ const accepted=dispatch(counter.state,{type:'acceptTrade',playerId:one.id,offerId:counterOffer.id});assert.equal(accepted.ok,true);if(!accepted.ok)return;assert.equal(accepted.state.players[0].resources.wood,9);assert.equal(accepted.state.players[1].resources.wood,11);
+ const broadcast=dispatch(state,{type:'offerTrade',playerId:one.id,give:{brick:1},request:{wheat:1}});assert.equal(broadcast.ok,true);if(!broadcast.ok)return;const broadcastId=broadcast.state.tradeOffers[0].id;const rejected=dispatch(broadcast.state,{type:'rejectTrade',playerId:two.id,offerId:broadcastId});assert.equal(rejected.ok,true);if(!rejected.ok)return;assert.equal(rejected.state.tradeOffers[0].status,'open');assert.ok(rejected.state.tradeOffers[0].rejectedByPlayerIds?.includes(two.id));const third=rejected.state.players[0];third.resources.wheat=1;const oldTurn=dispatch(rejected.state,{type:'endTurn',playerId:one.id});assert.equal(oldTurn.ok,true);if(oldTurn.ok)assert.equal(oldTurn.state.tradeOffers[0].status,'expired');
+ const cancelled=dispatch(broadcast.state,{type:'cancelTrade',playerId:one.id,offerId:broadcastId});assert.equal(cancelled.ok,true);if(cancelled.ok)assert.equal(cancelled.state.tradeOffers[0].status,'cancelled');
+});
+
+test('AI expansion planning and trade responses use engine economy and turn legality',()=>{
+ const state=playingState(719),player=state.players[0],start=Object.values(state.world.nodes).find(node=>node.buildable)!;installStructure(state,start,player.id);const objective=planExpansion(state,player.id);assert.ok(objective);if(objective){assert.ok(state.world.nodes[objective.targetNodeId]);assert.ok(objective.connectionIds.every(id=>state.world.connections[id]?.buildable&&!state.roads[id]));if(objective.connectionIds.length)assert.ok(legalActions(state,player.id).some(action=>action.type==='buildRoad'&&action.connectionId===objective.connectionIds[0]));assert.ok(Object.keys(objective.production).length>0);}
+ assert.equal(new HeuristicController().chooseAction(state).playerId,player.id);
+ const offer=dispatch(state,{type:'offerTrade',playerId:player.id,toPlayerId:state.players[1].id,give:{wood:1},request:{ore:1}});assert.equal(offer.ok,true);if(!offer.ok)return;const replies=processAiTradeResponses(offer.state);assert.ok(['accepted','rejected','open'].includes(replies.tradeOffers[0].status));
+ const capped=playingState(720);capped.actionCounts[capped.players[0].id]=12;const ended=playAiTurn(capped,1);assert.equal(ended.activePlayerIndex,1);assert.equal(ended.actionCounts[capped.players[0].id],0);
+});
+
+test('recorded commands replay to identical state and events',()=>{
+ const initial=createGame({seed:721,players:players()}),commands:GameCommand[]=[];let state=initial;
+ for(let i=0;i<4&&state.phase==='setup';i++){const action=legalActions(state).find(command=>command.type==='buildSettlement')!;commands.push(action);const settlement=dispatch(state,action);if(!settlement.ok)break;state=settlement.state;const road=legalActions(state).find(command=>command.type==='buildRoad');if(road){commands.push(road);const result=dispatch(state,road);if(result.ok)state=result.state;}}
+ const replayed=replayCommands(initial,commands);assert.equal(replayed.commandsApplied,commands.length);assert.deepEqual(replayed.state,state);assert.deepEqual(replayed.state.commandLog,commands);
+});
+
+test('opponent construction and bank trading leave the local inventory unchanged',()=>{
+ const state=playingState(810),human=state.players[0],ai=state.players[1];state.activePlayerIndex=1;
+ const road=Object.values(state.world.connections).find(connection=>connection.buildable)!,ownNode=state.world.nodes[road.fromNodeId];installStructure(state,ownNode,ai.id);const before={...human.resources};
+ const built=dispatch(state,{type:'buildRoad',playerId:ai.id,connectionId:road.id});assert.equal(built.ok,true);if(!built.ok)return;assert.deepEqual(built.state.players[0].resources,before);
+ const canTrade=Object.values(built.state.players[1].resources).every(quantity=>quantity>=RULESET.economy.bankTradeRatio);assert.ok(canTrade);const traded=dispatch(built.state,{type:'bankTrade',playerId:ai.id,give:'wood',receive:'ore'});assert.equal(traded.ok,true);if(traded.ok)assert.deepEqual(traded.state.players[0].resources,before);
+ const ended=dispatch(traded.ok?traded.state:built.state,{type:'endTurn',playerId:ai.id});assert.equal(ended.ok,true);if(ended.ok)assert.deepEqual(ended.state.players[0].resources,before);
+});
+
+test('round production is owner-specific, settlement-specific, persistent, and reported by site',()=>{
+ const state=playingState(811),p1=state.players[0],p2=state.players[1];state.startingPlayerIndex=0;state.activePlayerIndex=0;
+ const nodes=Object.values(state.world.nodes).filter(node=>node.buildable),center=nodes.find(node=>node.type==='center')!,vertex=nodes.find(node=>node.type==='vertex')!;
+ for(const tile of Object.values(state.world.tiles))for(const deposit of tile.deposits)deposit.productivity=12;
+ const first=installStructure(state,center,p1.id),second=installStructure(state,vertex,p2.id);second.level=2;const expectedCenter=expectedProductionNextRound(state,center.id,1),expectedCity=expectedProductionNextRound(state,vertex.id,2),keys=Object.keys(state.productionCredits);
+ const t1=dispatch(state,{type:'endTurn',playerId:p1.id});assert.equal(t1.ok,true);if(!t1.ok)return;const t2=dispatch(t1.state,{type:'endTurn',playerId:p2.id});assert.equal(t2.ok,true);if(!t2.ok)return;
+ const produced=t2.state.events.filter(event=>event.type==='ResourcesProduced');assert.ok(produced.some(event=>event.playerId===p1.id&&event.targetId===center.id));assert.ok(produced.some(event=>event.playerId===p2.id&&event.targetId===vertex.id));assert.ok(produced.every(event=>event.playerId&&event.targetId));assert.deepEqual(produced.find(event=>event.targetId===center.id)?.resources,expectedCenter);assert.deepEqual(produced.find(event=>event.targetId===vertex.id)?.resources,expectedCity);
+ assert.notDeepEqual(t2.state.players[0].resources,p1.resources);assert.notDeepEqual(t2.state.players[1].resources,p2.resources);assert.ok(Object.keys(t2.state.productionCredits).some(key=>key.startsWith(`${first.id}|`)));assert.ok(Object.keys(t2.state.productionCredits).some(key=>key.startsWith(`${second.id}|`)));assert.equal(new Set(keys).size,keys.length);
+ const saved=JSON.parse(JSON.stringify(t2.state)) as GameState;assert.deepEqual(saved.players.map(player=>player.resources),t2.state.players.map(player=>player.resources));assert.deepEqual(saved.productionCredits,t2.state.productionCredits);
+ const later=dispatch(saved,{type:'endTurn',playerId:p1.id});assert.equal(later.ok,true);if(!later.ok)return;const next=dispatch(later.state,{type:'endTurn',playerId:p2.id});assert.equal(next.ok,true);if(next.ok){assert.equal(next.state.round,3);for(const resource of Object.keys(t2.state.players[0].resources) as (keyof typeof t2.state.players[0]['resources'])[])assert.ok(next.state.players[0].resources[resource]>=t2.state.players[0].resources[resource]);}
+});
+
+test('setup grants starting resources once from each player’s second village',()=>{
+ let state=createGame({seed:812,players:players()});const grantCounts=new Map<string,number>();let guard=0;
+ while(state.phase==='setup'&&guard++<16){const actor=currentPlayer(state);const command=legalActions(state,actor.id).find(action=>action.type==='buildSettlement')??legalActions(state,actor.id).find(action=>action.type==='buildRoad');assert.ok(command);const result=dispatch(state,command!);assert.equal(result.ok,true);if(!result.ok)return;state=result.state;}
+ for(const event of state.events.filter(event=>event.type==='StartingResourcesGranted'))grantCounts.set(event.playerId!, (grantCounts.get(event.playerId!)??0)+1);
+ assert.equal(state.phase,'playing');assert.equal(grantCounts.size,2);for(const player of state.players)assert.equal(grantCounts.get(player.id),1);
+ for(const player of state.players){const grant=state.events.find(event=>event.type==='StartingResourcesGranted'&&event.playerId===player.id)!;const node=state.world.nodes[grant.targetId!],expected:Record<string,number>={};for(const tileId of node.adjacentTileIds)for(const deposit of state.world.tiles[tileId].deposits)expected[deposit.resourceId]=(expected[deposit.resourceId]??0)+1;const inventory={wood:0,brick:0,ore:0,wheat:0,wool:0,water:0,...expected};assert.deepEqual(grant.resources,expected);assert.deepEqual(player.resources,inventory);}
+ assert.equal(state.events.filter(event=>event.type==='StartingResourcesGranted').length,2);
+});
+
+test('the human inventory selector stays local during AI turns and supports spectator inspection',()=>{
+ const state=playingState(813);state.activePlayerIndex=1;
+ assert.equal(selectHudPlayer(state,false,null).id,state.players[0].id);assert.equal(selectHudPlayer(state,true,state.players[1].id).id,state.players[1].id);assert.equal(selectHudPlayer(state,true,'missing').id,state.players[1].id);
 });

@@ -1,6 +1,8 @@
 export interface ScreenPoint {x:number;y:number}
 export interface ScreenNode {id:string;point:ScreenPoint}
 export interface ScreenConnection {id:string;from:ScreenPoint;to:ScreenPoint}
+export const NODE_PICK_TOLERANCE_PX=24;
+export const CONNECTION_PICK_TOLERANCE_PX=24;
 
 function distanceToSegment(point:ScreenPoint,a:ScreenPoint,b:ScreenPoint){
  const dx=b.x-a.x,dy=b.y-a.y,lengthSquared=dx*dx+dy*dy;
