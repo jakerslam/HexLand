@@ -1,8 +1,8 @@
 export const FOREST_PALETTE={
- grass:'#739653',lightGrass:'#91ad65',darkGrass:'#567744',
- foliage:'#56864a',lightFoliage:'#76a85a',deepFoliage:'#426c46',
- trunk:'#79583d',soil:'#a18a61',rock:'#8a9182',
- moss:'#78975a',fern:'#668d4f',flower:'#e9c56b',
+ grass:'#7fa451',lightGrass:'#9bbb62',darkGrass:'#5f8447',
+ foliage:'#5f934c',lightFoliage:'#84b65c',deepFoliage:'#4c7947',
+ trunk:'#896445',soil:'#b59a69',rock:'#989d89',
+ moss:'#86a95d',fern:'#719952',flower:'#f0cf72',
 } as const;
 
-export const FOLIAGE_COLORS=[FOREST_PALETTE.foliage,FOREST_PALETTE.lightFoliage,FOREST_PALETTE.deepFoliage,'#5f914b','#7ca85a'] as const;
+export const FOLIAGE_COLORS=[FOREST_PALETTE.foliage,FOREST_PALETTE.lightFoliage,FOREST_PALETTE.deepFoliage,'#679b4f','#8ab85c'] as const;

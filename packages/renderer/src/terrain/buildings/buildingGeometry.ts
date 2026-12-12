@@ -22,19 +22,19 @@ class GeometryBuilder{
  quad(a:Point,b:Point,c:Point,d:Point,color:string,light=1,materialId:MaterialId='architecture.plaster'){this.triangle(a,b,c,color,light,materialId);this.triangle(a,c,d,color,light,materialId);}
  box(originX:number,originY:number,x:number,y:number,z:number,width:number,depth:number,height:number,color:string,light=1,materialId:MaterialId='architecture.plaster'){
   const x0=originX+x-width/2,x1=originX+x+width/2,y0=originY+y-depth/2,y1=originY+y+depth/2,z0=z,z1=z+height;
-  this.quad({x:x0,y:y0,z:z0},{x:x1,y:y0,z:z0},{x:x1,y:y0,z:z1},{x:x0,y:y0,z:z1},color,.91*light,materialId);
-  this.quad({x:x1,y:y1,z:z0},{x:x0,y:y1,z:z0},{x:x0,y:y1,z:z1},{x:x1,y:y1,z:z1},color,.78*light,materialId);
-  this.quad({x:x0,y:y1,z:z0},{x:x0,y:y0,z:z0},{x:x0,y:y0,z:z1},{x:x0,y:y1,z:z1},color,.84*light,materialId);
-  this.quad({x:x1,y:y0,z:z0},{x:x1,y:y1,z:z0},{x:x1,y:y1,z:z1},{x:x1,y:y0,z:z1},color,.96*light,materialId);
-  this.quad({x:x0,y:y0,z:z1},{x:x1,y:y0,z:z1},{x:x1,y:y1,z:z1},{x:x0,y:y1,z:z1},color,1.08*light,materialId);
-  this.quad({x:x0,y:y1,z:z0},{x:x1,y:y1,z:z0},{x:x1,y:y0,z:z0},{x:x0,y:y0,z:z0},color,.66*light,materialId);
+  this.quad({x:x0,y:y0,z:z0},{x:x1,y:y0,z:z0},{x:x1,y:y0,z:z1},{x:x0,y:y0,z:z1},color,.94*light,materialId);
+  this.quad({x:x1,y:y1,z:z0},{x:x0,y:y1,z:z0},{x:x0,y:y1,z:z1},{x:x1,y:y1,z:z1},color,.86*light,materialId);
+  this.quad({x:x0,y:y1,z:z0},{x:x0,y:y0,z:z0},{x:x0,y:y0,z:z1},{x:x0,y:y1,z:z1},color,.9*light,materialId);
+  this.quad({x:x1,y:y0,z:z0},{x:x1,y:y1,z:z0},{x:x1,y:y1,z:z1},{x:x1,y:y0,z:z1},color,1*light,materialId);
+  this.quad({x:x0,y:y0,z:z1},{x:x1,y:y0,z:z1},{x:x1,y:y1,z:z1},{x:x0,y:y1,z:z1},color,1.05*light,materialId);
+  this.quad({x:x0,y:y1,z:z0},{x:x1,y:y1,z:z0},{x:x1,y:y0,z:z0},{x:x0,y:y0,z:z0},color,.78*light,materialId);
  }
  geometry(groupMaterials=false){const geometry=new THREE.BufferGeometry(),positions:number[]=[],colors:number[]=[],uvs:number[]=[];let offset=0;for(const [materialIndex,id] of BUILDING_SURFACE_MATERIALS.entries()){const surface=this.surfaces.get(id);if(!surface||!surface.positions.length)continue;positions.push(...surface.positions);colors.push(...surface.colors);uvs.push(...surface.uvs);if(groupMaterials)geometry.addGroup(offset,surface.positions.length/3,materialIndex);offset+=surface.positions.length/3;}geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;}
 }
 
 function roof(builder:GeometryBuilder,originX:number,originY:number,x:number,y:number,baseZ:number,width:number,depth:number,eaves:number,rise:number,color:string,ownerTint=color,roofMaterial:MaterialId='architecture.roof-tiles'){
  const x0=originX+x-width/2,x1=originX+x+width/2,front=originY+y-depth/2,back=originY+y+depth/2,ridgeY=originY+y,peakZ=baseZ+eaves+rise;
- const roofTint=new THREE.Color(color).lerp(new THREE.Color(ownerTint),.2).getStyle();
+ const roofTint=new THREE.Color(ownerTint).lerp(new THREE.Color(color),.08).lerp(new THREE.Color('#fff4d8'),.16).getStyle();
  builder.quad({x:x0,y:front,z:baseZ+eaves},{x:x1,y:front,z:baseZ+eaves},{x:x1,y:ridgeY,z:peakZ},{x:x0,y:ridgeY,z:peakZ},roofTint,.94,roofMaterial);
  builder.quad({x:x1,y:back,z:baseZ+eaves},{x:x0,y:back,z:baseZ+eaves},{x:x0,y:ridgeY,z:peakZ},{x:x1,y:ridgeY,z:peakZ},roofTint,.77,roofMaterial);
  builder.triangle({x:x0,y:front,z:baseZ+eaves},{x:x0,y:back,z:baseZ+eaves},{x:x0,y:ridgeY,z:peakZ},'#eadfc7',.94);
@@ -46,7 +46,7 @@ function roof(builder:GeometryBuilder,originX:number,originY:number,x:number,y:n
 
 function cottage(builder:GeometryBuilder,originX:number,originY:number,baseZ:number,x:number,y:number,width:number,depth:number,wallHeight:number,roofRise:number,roofColor:string,withDetails:boolean,rotation=0,ownerAccent=roofColor,roofMaterial:MaterialId='architecture.roof-tiles',foundationMaterial:MaterialId='architecture.cut-stone'){
  builder.transformAt(originX+x,originY+y,rotation);
- const wall='#eddfc2',door='#79553a',window='#83b7c0',wood='#8a6240',stone='#928975',wallBase=baseZ+.045,eaves=wallBase+wallHeight+.025,frontY=y-depth/2;
+ const wall='#fff0d3',door='#795036',window='#82c4d3',wood='#795033',stone='#b0a58b',wallBase=baseZ+.045,eaves=wallBase+wallHeight+.025,frontY=y-depth/2;
  builder.box(originX,originY,x,y,baseZ,width+.035,depth+.035,.055,stone,1,foundationMaterial);
  builder.box(originX,originY,x,y,wallBase,width,depth,wallHeight,wall,1,'architecture.plaster');
  const x0=x-width/2,x1=x+width/2;
@@ -77,21 +77,22 @@ function windowWidth(width:number){return Math.max(.012,width*.05);}
 
 function addVillage(builder:GeometryBuilder,x:number,y:number,color:string,baseZ:number,random:()=>number){
  const platformTop=baseZ;
- // A Village is a small hamlet: three separate cottages on a shared plot.
- cottage(builder,x,y,platformTop,0,.18,.18,.14,.18,.13,'#94704d',true,(random()-.5)*.45,color,'architecture.roof-tiles','architecture.cut-stone');
- cottage(builder,x,y,platformTop,-.135,-.08,.18,.14,.17,.12,'#876344',true,(random()-.5)*.45,color,'architecture.roof-shingles','architecture.rough-stone');
- cottage(builder,x,y,platformTop,.135,-.08,.18,.14,.19,.13,'#9c7651',true,(random()-.5)*.45,color,'architecture.roof-shingles','architecture.cut-stone');
+ // Three readable cottages form a compact hamlet instead of one stacked block.
+ cottage(builder,x,y,platformTop,0,.19,.215,.17,.205,.155,'#d47c4c',true,(random()-.5)*.34,color,'architecture.roof-tiles','architecture.cut-stone');
+ cottage(builder,x,y,platformTop,-.155,-.085,.20,.16,.19,.145,'#c96a45',true,(random()-.5)*.34,color,'architecture.roof-shingles','architecture.rough-stone');
+ cottage(builder,x,y,platformTop,.155,-.085,.20,.16,.20,.15,'#df9655',true,(random()-.5)*.34,color,'architecture.roof-shingles','architecture.cut-stone');
 }
 
 function addCity(builder:GeometryBuilder,x:number,y:number,color:string,baseZ:number,random:()=>number){
  const platformTop=baseZ;
  const shade=(amount:number)=>`#${new THREE.Color(color).multiplyScalar(amount).getHexString()}`;
- // A central civic hall and two larger cottages give the city a distinct silhouette.
- cottage(builder,x,y,platformTop,0,.105,.31,.245,.31,.235,'#846044',true,(random()-.5)*.22,color,'architecture.roof-tiles','architecture.rough-stone');
+ // A civic hall and three larger cottages give the city a distinct skyline.
+ cottage(builder,x,y,platformTop,0,.105,.31,.245,.31,.235,'#d27849',true,(random()-.5)*.22,color,'architecture.roof-tiles','architecture.rough-stone');
  builder.box(x,y,0,.105,platformTop+.57,.105,.10,.13,'#a58f68');
  builder.box(x,y,0,.105,platformTop+.72,.13,.125,.025,shade(.92));
- cottage(builder,x,y,platformTop,-.205,-.18,.245,.19,.245,.17,'#96704e',true,(random()-.5)*.5,color);
- cottage(builder,x,y,platformTop,.205,-.18,.245,.19,.255,.18,'#8d6749',true,(random()-.5)*.5,color);
+ cottage(builder,x,y,platformTop,-.205,-.18,.245,.19,.245,.17,'#cf6b45',true,(random()-.5)*.5,color);
+ cottage(builder,x,y,platformTop,.205,-.18,.245,.19,.255,.18,'#df9655',true,(random()-.5)*.5,color);
+ cottage(builder,x,y,platformTop,0,.345,.18,.15,.19,.145,'#c96a45',true,(random()-.5)*.34,color,'architecture.roof-shingles','architecture.cut-stone');
 }
 
 export function createBuildingPieceGeometry(level:1|2,color='#fff1ad',seed=42851,baseZ=0){

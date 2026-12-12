@@ -5,9 +5,16 @@ export const ART_CAMERA_PRESETS={
 } as const;
 
 export const ART_LIGHTING_PRESETS={
- daylight:{direction:315,intensity:2.15,ambient:.72,shadows:true,background:'#5797b3'},
- warmEvening:{direction:255,intensity:2.35,ambient:.58,shadows:true,background:'#bd8b67'},
- overcast:{direction:315,intensity:1.05,ambient:1.08,shadows:false,background:'#84959c'},
+ daylight:{direction:315,intensity:1.65,ambient:.78,light:'#fff9ed',sky:'#e3f1fb',ground:'#8c8170',shadows:true,shadowIntensity:.19,background:'#a9d3e1'},
+ softDaylight:{direction:315,intensity:1.18,ambient:.94,light:'#fffdf7',sky:'#edf4f4',ground:'#a7a294',shadows:true,shadowIntensity:.09,background:'#c7d9d8'},
+ warmAfternoon:{direction:255,intensity:1.55,ambient:.72,light:'#ffe2b8',sky:'#f5e6d0',ground:'#88725f',shadows:true,shadowIntensity:.17,background:'#d8b99c'},
+ materialInspection:{direction:315,intensity:1.1,ambient:1.02,light:'#ffffff',sky:'#f4f5f1',ground:'#a4a39a',shadows:false,shadowIntensity:0,background:'#d9e3e3'},
+ // Legacy keys remain aliases so saved presets from the previous Art Studio
+ // version continue to load without being rewritten.
+ warmEvening:{direction:255,intensity:1.55,ambient:.72,light:'#ffe2b8',sky:'#f5e6d0',ground:'#88725f',shadows:true,shadowIntensity:.17,background:'#d8b99c'},
+ overcast:{direction:315,intensity:1.08,ambient:.98,light:'#ffffff',sky:'#e9f0f0',ground:'#9c9b91',shadows:false,shadowIntensity:0,background:'#c5d1d1'},
 } as const;
 
-export const ROAD_ART={width:.16,surfaceLift:.02,railWidth:.012,junctionRadiusScale:.82} as const;
+export type ArtLightingPreset=keyof typeof ART_LIGHTING_PRESETS;
+
+export const ROAD_ART={width:.18,surfaceLift:.02,railWidth:.02,junctionRadiusScale:.95} as const;

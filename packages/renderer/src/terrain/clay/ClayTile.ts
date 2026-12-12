@@ -9,15 +9,14 @@ export interface ClayRenderOptions{reliefScale?:number;rubbleDensity?:number;sho
 export interface ClayLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];rubbleCount:number}
 type RoadSegment={a:WorldGraph['nodes'][string];b:WorldGraph['nodes'][string]};
 
-const strata=['#9c5940','#aa6245','#b86d4a','#c77b50','#d38b5d','#a75f44','#d99a6b'].map(color=>new THREE.Color(color));
-const surfaceTones=['#cf8c62','#d99a6b','#dfaa78','#c98258','#e2b17f','#ca825d'].map(color=>new THREE.Color(color));
+const clayLow=new THREE.Color('#b96d49'),clayMid=new THREE.Color('#cf8759'),clayHigh=new THREE.Color('#e0aa75'),clayShade=new THREE.Color('#96573f');
 const rubbleColors=['#9b6247','#aa6949','#b87550','#c17d54','#d09162','#a8664c','#d8a477'].map(color=>new THREE.Color(color));
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 
 function surfaceColor(height:number,slope:number,variation:number){
- const band=Math.floor((height+variation*.013)*17),color=slope>.48?strata[Math.abs(band)%strata.length].clone():surfaceTones[Math.floor(variation*surfaceTones.length)].clone();
- if(slope>.3)color.lerp(new THREE.Color('#87553f'),clamp((slope-.3)*.16,0,.1));
- color.multiplyScalar(.96+variation*.1);
+ const weathering=clamp(.42+variation*.42+height*.12,0,1),color=weathering<.58?clayLow.clone().lerp(clayMid,weathering/.58):clayMid.clone().lerp(clayHigh,(weathering-.58)/.42),sediment=.5+.5*Math.sin(height*5.4+variation*2.7);
+ const strata=Math.cos(height*29+variation*.65);color.lerp(clayShade,clamp((strata-.52)*.065,0,.03));color.lerp(clayHigh,clamp((-strata-.76)*.04,0,.01));
+ color.lerp(clayShade,clamp((slope-.34)*.11,0,.045));color.multiplyScalar(.97+sediment*.055);
  return color;
 }
 
@@ -58,9 +57,10 @@ export function createClayLayer(world:WorldGraph,roads:Record<string,Road>,optio
  for(const tile of Object.values(world.tiles))if(tile.terrainId==='clay')rubble.push(...composeClay(world,tile,{rubbleDensity:options.rubbleDensity,reliefScale,structures:options.showInfrastructure===false?{}:options.structures}).rubble);
  const surface=makeSurfaceGeometry(world,roadSegments,reliefScale),surfaceMaterial=materialRuntime?.standard('terrain.clay',{tint:'#ffffff'},{color:'#ffffff',vertexColors:true,roughness:1,metalness:0,side:THREE.DoubleSide})??new THREE.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:1,metalness:0,side:THREE.DoubleSide});
  materials.push(surfaceMaterial);
- if(surface.solid){geometries.push(surface.solid);const mesh=new THREE.Mesh(surface.solid,surfaceMaterial);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);}
+ if(surface.solid){geometries.push(surface.solid);const mesh=new THREE.Mesh(surface.solid,surfaceMaterial);mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);}
  if(surface.faded){geometries.push(surface.faded);const fadedMaterial=materialRuntime?.standard('terrain.clay',{tint:'#ffffff'},{color:'#ffffff',vertexColors:true,roughness:1,side:THREE.DoubleSide,transparent:true,opacity:.36,depthWrite:false})??new THREE.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:1,side:THREE.DoubleSide,transparent:true,opacity:.36,depthWrite:false});materials.push(fadedMaterial);const mesh=new THREE.Mesh(surface.faded,fadedMaterial);mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);}
- if(rubble.length){const geometry=new THREE.IcosahedronGeometry(1,0),vertexColors=new Float32Array(geometry.attributes.position.count*3);vertexColors.fill(1);geometry.setAttribute('color',new THREE.BufferAttribute(vertexColors,3));geometries.push(geometry);const groups:[ClayRubble[],ClayRubble[]]=[[],[]];for(const rock of rubble){const fades=roadSegments.some(({a,b})=>distanceToSegment(rock.x,rock.y,a.x,a.y,b.x,b.y)<rock.size+.1);groups[fades?1:0].push(rock);}
+ if(rubble.length){const shadowGeometry=new THREE.CircleGeometry(1,12),shadowMaterial=new THREE.MeshBasicMaterial({color:'#604332',transparent:true,opacity:.13,depthWrite:false}),shadows=new THREE.InstancedMesh(shadowGeometry,shadowMaterial,rubble.length),shadowDummy=new THREE.Object3D();geometries.push(shadowGeometry);materials.push(shadowMaterial);shadows.renderOrder=1;shadows.castShadow=false;shadows.receiveShadow=false;for(const [index,rock] of rubble.entries()){shadowDummy.position.set(rock.x,rock.y,rock.z-rock.size*.13+.004);shadowDummy.rotation.z=rock.rotation;shadowDummy.scale.set(rock.size*1.18,rock.size*.8,1);shadowDummy.updateMatrix();shadows.setMatrixAt(index,shadowDummy.matrix);}shadows.instanceMatrix.needsUpdate=true;shadows.computeBoundingSphere();group.add(shadows);
+  const geometry=new THREE.IcosahedronGeometry(1,0),vertexColors=new Float32Array(geometry.attributes.position.count*3);vertexColors.fill(1);geometry.setAttribute('color',new THREE.BufferAttribute(vertexColors,3));geometries.push(geometry);const groups:[ClayRubble[],ClayRubble[]]=[[],[]];for(const rock of rubble){const fades=roadSegments.some(({a,b})=>distanceToSegment(rock.x,rock.y,a.x,a.y,b.x,b.y)<rock.size+.1);groups[fades?1:0].push(rock);}
   const addRubble=(items:ClayRubble[],fade:boolean)=>{if(!items.length)return;const material=materialRuntime?.standard('terrain.gravel',{tint:'#ffffff'},{color:'#ffffff',flatShading:true,vertexColors:true,transparent:fade,opacity:fade?.34:1,depthWrite:!fade})??new THREE.MeshLambertMaterial({color:'#ffffff',flatShading:true,transparent:fade,opacity:fade?.34:1,depthWrite:!fade});materials.push(material);const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();mesh.castShadow=!fade;mesh.receiveShadow=false;for(const [index,rock] of items.entries()){dummy.position.set(rock.x,rock.y,rock.z);dummy.rotation.set((index%3)*.08,(index%2)*.1,rock.rotation);dummy.scale.set(rock.size,rock.size*.78,rock.size*.56);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);mesh.setColorAt(index,rubbleColors[rock.colorIndex]);}mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);};
   addRubble(groups[0],false);addRubble(groups[1],true);
  }

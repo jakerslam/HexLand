@@ -11,22 +11,22 @@ export function clayTileSeed(world:WorldGraph,tile:HexTile){return(world.seed^ha
 function ellipseDistance(x:number,y:number,cx:number,cy:number,rx:number,ry:number,phase:number){
  const dx=(x-cx)/rx,dy=(y-cy)/ry,angle=Math.atan2(dy,dx),wobble=Math.sin(angle*2+phase)*.072+Math.sin(angle*5-phase*.7)*.058+Math.sin(angle*9+phase*1.3)*.032;
  // A broad superellipse gives the escarpments broken mesa shoulders instead of round hills.
- return Math.pow(Math.pow(Math.abs(dx),3.1)+Math.pow(Math.abs(dy),3.1),1/3.1)*(1+wobble);
+ return Math.pow(Math.pow(Math.abs(dx),2.35)+Math.pow(Math.abs(dy),2.35),1/2.35)*(1+wobble);
 }
 function segmentDistanceAndProgress(x:number,y:number,ax:number,ay:number,bx:number,by:number){const dx=bx-ax,dy=by-ay,length=dx*dx+dy*dy,t=length?clamp(((x-ax)*dx+(y-ay)*dy)/length,0,1):0;return{distance:Math.hypot(x-(ax+t*dx),y-(ay+t*dy)),progress:t};}
 function terracedLobe(distance:number,height:number,steps:number){
  if(distance>=1)return 0;
- const rise=1-distance,step=Math.floor(rise*steps)/steps;
- return step*height;
+ const bands=(1-distance)*steps,step=Math.floor(bands),phase=bands-step,ledge=smoothstep(0,1,clamp((phase-.23)/.54,0,1));
+ return((step+ledge)/steps)*height;
 }
 
 /** Shared deterministic height field for both the surface mesh and rubble placement. */
 export function clayHeightAt(x:number,y:number,seed:number,reliefScale=1){
  const phase=(seed%997)*.013,scale=clamp(reliefScale,.7,1.45),
-  mesa=terracedLobe(ellipseDistance(x,y,-.12,.58,.68,.46,phase),.3,5),
-  westRidge=terracedLobe(ellipseDistance(x,y,-.59,.16,.34,.4,phase+1.7),.2,4),
-  eastRidge=terracedLobe(ellipseDistance(x,y,.57,.4,.31,.34,phase+3.1),.13,4),
-  southRidge=terracedLobe(ellipseDistance(x,y,.34,-.66,.42,.25,phase+4.5),.06,3),
+  mesa=terracedLobe(ellipseDistance(x,y,-.12,.58,.68,.46,phase),.48,5),
+  westRidge=terracedLobe(ellipseDistance(x,y,-.59,.16,.34,.4,phase+1.7),.34,4),
+  eastRidge=terracedLobe(ellipseDistance(x,y,.57,.4,.31,.34,phase+3.1),.23,4),
+  southRidge=terracedLobe(ellipseDistance(x,y,.34,-.66,.42,.25,phase+4.5),.14,3),
   quarryDistance=ellipseDistance(x,y,.06,-.13,.48,.36,phase+2.1),quarryAngle=Math.atan2(y+.13,x-.06),
   quarryOpening=1-.92*Math.exp(-Math.pow((quarryAngle+Math.PI/2)/.55,4)),
   quarryCut=(1-smoothstep(.38,1.02,quarryDistance))*.02*quarryOpening,

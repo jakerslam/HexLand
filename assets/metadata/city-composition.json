@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "id": "hexland.medieval-city.v1",
+  "sourceProject": "assets/blender/hexland-city-windmill.blend",
+  "runtimeAsset": "apps/web/public/assets/buildings/hexland-city.glb",
+  "units": "meters",
+  "coordinateSystem": {
+    "authoring": "Blender Z-up; ground plane is XY",
+    "runtime": "glTF Y-up, rotated +90 degrees around X by the renderer",
+    "origin": "Canonical settlement anchor at ground level; root translation is zero"
+  },
+  "landmarkSlot": "city-landmark",
+  "parts": [
+    {
+      "id": "town-hall",
+      "asset": "apps/web/public/assets/buildings/hexland-town-hall.glb",
+      "sourceObject": "City_TownHall",
+      "position": [
+        -0.29,
+        0.16,
+        0.0
+      ],
+      "rotationEulerRadians": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.3,
+        0.3,
+        0.3
+      ]
+    },
+    {
+      "id": "residence-a",
+      "asset": "apps/web/public/assets/buildings/hexland-city.glb#City_Residence_A",
+      "position": [
+        -0.005,
+        0.15,
+        0.0
+      ],
+      "rotationEulerRadians": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.2962,
+        0.2962,
+        0.31
+      ]
+    },
+    {
+      "id": "residence-b",
+      "asset": "apps/web/public/assets/buildings/hexland-city.glb#City_Residence_B",
+      "position": [
+        -0.24,
+        -0.15,
+        0.0
+      ],
+      "rotationEulerRadians": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.2622,
+        0.269,
+        0.3496
+      ]
+    },
+    {
+      "id": "residence-c",
+      "asset": "apps/web/public/assets/buildings/hexland-city.glb#City_Residence_C",
+      "position": [
+        -0.005,
+        -0.11,
+        0.0
+      ],
+      "rotationEulerRadians": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.3168,
+        0.248,
+        0.2893
+      ]
+    },
+    {
+      "id": "marketplace",
+      "asset": "apps/web/public/assets/buildings/hexland-marketplace.glb",
+      "sourceObject": "City_Marketplace",
+      "position": [
+        0.285,
+        -0.13,
+        0.0
+      ],
+      "rotationEulerRadians": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.18,
+        0.18,
+        0.18
+      ]
+    },
+    {
+      "id": "city-landmark-windmill",
+      "asset": "apps/web/public/assets/buildings/hexland-windmill.glb",
+      "sourceObject": "City_Landmark_Windmill",
+      "slot": "city-landmark",
+      "position": [
+        0.26,
+        0.14,
+        0.0
+      ],
+      "rotationEulerRadians": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.22,
+        0.22,
+        0.22
+      ],
+      "animation": {
+        "clip": "Windmill_Rotation_12s",
+        "rotorNode": "Windmill_Rotor",
+        "secondsPerRevolution": 12,
+        "presentationOnly": true
+      }
+    },
+    {
+      "id": "street-network",
+      "asset": "apps/web/public/assets/buildings/hexland-city.glb#City_Street_Network",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotationEulerRadians": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "additionalReusableAssets": {
+    "brewery": "apps/web/public/assets/buildings/hexland-brewery.glb",
+    "furnace": "apps/web/public/assets/buildings/hexland-furnace.glb"
+  },
+  "ownershipMaterial": "HexLand_Owner_Roof"
+}
