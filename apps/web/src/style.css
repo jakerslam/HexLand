@@ -25,3 +25,28 @@
 .gallery-inspection-toggle{display:flex;align-items:center;gap:7px;margin:6px 0;color:#62553f;font-size:10px;font-weight:700}.gallery-inspection-toggle input{accent-color:#598449}
 @media(max-width:700px){.gallery-motion-toggle{min-height:32px;font-size:10px}}
 .gallery-save-capture{width:100%;min-height:36px;margin-top:9px;background:#598449;color:#fff4dc;border-color:#416b34;box-shadow:0 2px 0 #416b34;font-size:11px}
+
+/* Compact, at-a-glance costs below each construction tool. */
+.actions .build-tool{min-height:74px;gap:2px;padding:4px 7px}
+.actions .build-tool>.build-tool-label{margin:0;font-size:10px;line-height:1.1}
+.actions .build-tool>.build-tool-costs{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:3px;min-height:16px;margin:0;font-size:10px;line-height:1}
+.build-tool-cost{display:inline-flex;align-items:center;gap:1px;color:#fff7e7;font-size:11px;line-height:1}
+.actions .build-tool .build-tool-cost{margin:0;font-size:11px}
+.build-tool-cost .resource-icon{width:14px!important;height:14px!important}
+.build-tool-cost.missing{color:#ff7267}
+.build-tool-cost.missing .resource-icon{opacity:.95}
+.build-tool-costs>small{color:#ddd0b2;font-size:9px}
+.resource{position:relative}
+.resource>.resource-gain-float{position:absolute;z-index:8;left:50%;bottom:calc(100% - 5px);display:flex;align-items:center;gap:2px;white-space:nowrap;color:#fff7e7;font-size:12px;font-weight:800;line-height:1;text-shadow:0 1px 4px #183728cc;pointer-events:none;animation:resource-gain-rise 2.15s cubic-bezier(.2,.68,.32,1) both}
+.resource>.resource-gain-float b{font-size:12px;font-variant-numeric:tabular-nums}
+.resource>.resource-gain-float .resource-icon{width:17px!important;height:17px!important;filter:drop-shadow(0 1px 2px #183728aa)}
+.resource>.resource-gain-float i{color:#63e36e;font-size:19px;font-style:normal;font-weight:900;text-shadow:0 1px 4px #183728dd}
+@keyframes resource-gain-rise{0%{opacity:0;transform:translate(-50%,14px) scale(.92)}15%{opacity:1}75%{opacity:.95}100%{opacity:0;transform:translate(-50%,-40px) scale(1.04)}}
+
+/* The menu uses a repeating SVG hex lattice that can scroll without a visible reset. */
+.menu{background:#4f92ad}
+.menu-map{overflow:visible;opacity:.94;filter:saturate(.95)}
+.decorative-map{display:block;position:absolute;top:-5%;left:-5%;width:calc(100% + 540px);height:110%;margin:0;transform:translateX(0);animation:menu-hex-drift 68s linear infinite}
+@keyframes menu-hex-drift{from{transform:translateX(0)}to{transform:translateX(-540px)}}
+@media(max-width:700px){.actions .build-tool{min-width:64px;min-height:62px;padding:2px 4px;gap:1px}.actions .build-tool>.building-art{width:22px;height:22px}.actions .build-tool>.build-tool-label{font-size:8px}.actions .build-tool>.build-tool-costs{gap:1px;min-height:15px}.actions .build-tool .build-tool-cost{gap:0;font-size:9px}.build-tool-cost .resource-icon{width:12px!important;height:12px!important}.build-tool-costs>small{font-size:8px}.resource>.resource-gain-float{bottom:calc(100% - 2px);gap:1px}.resource>.resource-gain-float b{font-size:10px}.resource>.resource-gain-float .resource-icon{width:14px!important;height:14px!important}.resource>.resource-gain-float i{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.decorative-map{animation:none}.resource>.resource-gain-float{animation-duration:.01ms}}
