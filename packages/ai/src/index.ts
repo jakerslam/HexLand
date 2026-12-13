@@ -20,6 +20,22 @@ function siteScore(state: GameState, nodeId: string, playerId: string) {
   const resources = new Set<ResourceId>(); let score = 0;
   for (const resource of RESOURCE_IDS) { const rate = production[resource] ?? 0; score += rate * needWeight(state, playerId, resource); if (rate > 0) resources.add(resource); score += rate * .2 / (1 + (owned.get(resource) ?? 0)); }
   score += resources.size * .34;
+  const portAtSite = state.ports.find(port => {
+    const connection = state.world.connections[port.connectionId];
+    return connection.fromNodeId === nodeId || connection.toNodeId === nodeId;
+  });
+  if (portAtSite) {
+    const ownsPort = state.ports.some(port => {
+      const connection = state.world.connections[port.connectionId];
+      return state.structures[connection.fromNodeId]?.ownerId === playerId || state.structures[connection.toNodeId]?.ownerId === playerId;
+    });
+    score += ownsPort ? .12 : .65;
+  }
+  const contested = Object.values(state.roads).some(road => {
+    const connection = state.world.connections[road.connectionId];
+    return road.ownerId !== playerId && (connection.fromNodeId === nodeId || connection.toNodeId === nodeId);
+  });
+  if (contested) score += .35;
   score += ((state.seed + nodeId.length * 31) % 13) * .0001;
   return score;
 }
@@ -96,7 +112,10 @@ export class HeuristicController implements PlayerController {
   chooseAction(state: GameState): GameCommand {
     const player = currentPlayer(state), playerId = player.id, actions = legalActions(state, playerId), first = (type: GameCommand['type']) => actions.find(action => action.type === type);
     if (state.phase === 'setup') {
-      if (state.pendingSetupSettlementNodeId) return actions.find((action): action is Extract<GameCommand, { type: 'buildRoad' }> => action.type === 'buildRoad' && (() => { const connection = state.world.connections[action.connectionId]!; return connection.fromNodeId === state.pendingSetupSettlementNodeId || connection.toNodeId === state.pendingSetupSettlementNodeId; })()) ?? { type: 'endTurn', playerId };
+      if (state.pendingSetupSettlementNodeId) return actions.filter((action): action is Extract<GameCommand, { type: 'buildRoad' }> => action.type === 'buildRoad' && (() => { const connection = state.world.connections[action.connectionId]!; return connection.fromNodeId === state.pendingSetupSettlementNodeId || connection.toNodeId === state.pendingSetupSettlementNodeId; })()).sort((a,b)=>{
+        const destination=(connectionId:string)=>{const connection=state.world.connections[connectionId]!;return connection.fromNodeId===state.pendingSetupSettlementNodeId?connection.toNodeId:connection.fromNodeId;};
+        return siteScore(state,destination(b.connectionId),playerId)-siteScore(state,destination(a.connectionId),playerId);
+      })[0] ?? { type: 'endTurn', playerId };
       return actions.filter((action): action is Extract<GameCommand, { type: 'buildSettlement' }> => action.type === 'buildSettlement').sort((a, b) => siteScore(state, b.nodeId, playerId) - siteScore(state, a.nodeId, playerId))[0] ?? { type: 'endTurn', playerId };
     }
     if (state.turnStep === 'discard') return discardCommand(state, playerId);
@@ -144,8 +163,6 @@ export class HeuristicController implements PlayerController {
         if (picked.length) return { type: 'playDevelopmentCard', playerId, cardId: roadsCard.id, roadConnectionIds: picked };
       }
     }
-    const roads = actions.filter((action): action is Extract<GameCommand, { type: 'buildRoad' }> => action.type === 'buildRoad');
-    if (roads.length) return roads[0]!;
     if (first('buyDevelopmentCard')) return first('buyDevelopmentCard')!;
     return { type: 'endTurn', playerId };
   }

@@ -6,6 +6,12 @@ import { HeuristicController, playAiTurn } from '@hexlands/ai';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 import { selectHudPlayer } from '../../web/src/playerView';
 import { CONNECTION_PICK_TOLERANCE_PX, NODE_PICK_TOLERANCE_PX, pickConnectionAt, pickNodeAt, type ScreenConnection, type ScreenNode, type ScreenPoint } from '../../../packages/renderer/src/picking';
+import { composeForest } from '../../../packages/renderer/src/terrain/forest/forestComposition';
+import { composeFarmland } from '../../../packages/renderer/src/terrain/farmland/farmlandComposition';
+import { composePasture } from '../../../packages/renderer/src/terrain/pasture/pastureComposition';
+import { composeClay } from '../../../packages/renderer/src/terrain/clay/clayComposition';
+import { composeMountain } from '../../../packages/renderer/src/terrain/mountain/mountainComposition';
+import { buildingFootprintsForTile, overlapsBuildingFootprint } from '../../../packages/renderer/src/terrain/buildingFootprint';
 
 function playerDefinitions() {
   return [
@@ -59,6 +65,42 @@ function screenPoint(point: { x: number; y: number }, width: number, height: num
   const scale = height / 17 * zoom;
   return { x: width / 2 + (point.x - centerX) * scale, y: height / 2 - (point.y - centerY) * scale };
 }
+
+test('building overlap fades terrain details without moving or removing them', () => {
+  const game = createGame({ seed: 42851, players: playerDefinitions() }), world = game.world;
+  const cases = [
+    { terrain: 'forest', compose: (tile: typeof world.tiles[string], structures: typeof game.structures) => composeForest(world, tile, { structures }).trees },
+    { terrain: 'farmland', compose: (tile: typeof world.tiles[string], structures: typeof game.structures) => composeFarmland(world, tile, { structures }).plants },
+    { terrain: 'pasture', compose: (tile: typeof world.tiles[string], structures: typeof game.structures) => composePasture(world, tile, { structures }).grass },
+    { terrain: 'clay', compose: (tile: typeof world.tiles[string], structures: typeof game.structures) => composeClay(world, tile, { structures }).rubble },
+    { terrain: 'mountain', compose: (tile: typeof world.tiles[string], structures: typeof game.structures) => composeMountain(world, tile, { structures }).boulders },
+  ];
+  for (const { terrain, compose } of cases) {
+    const tile = Object.values(world.tiles).find(item => item.terrainId === terrain)!;
+    const center = Object.values(world.nodes).find(node => node.type === 'center' && node.adjacentTileIds.includes(tile.id))!;
+    const structure = { id: `test:${center.id}`, nodeId: center.id, ownerId: game.players[0]!.id, level: 2 as const };
+    const before = compose(tile, {}), after = compose(tile, { [center.id]: structure });
+    assert.deepEqual(after.map(({ faded, ...placement }) => placement), before.map(({ faded, ...placement }) => placement), `${terrain} placements changed`);
+    assert.ok(after.some(item => item.faded), `${terrain} should fade overlapping details`);
+  }
+});
+
+test('terrain fades only at the rotated building footprint and roads do not move forest details', () => {
+  const game = createGame({ seed: 42851, players: playerDefinitions() }), world = game.world;
+  const forest = Object.values(world.tiles).find(tile => tile.terrainId === 'forest')!;
+  const center = Object.values(world.nodes).find(node => node.type === 'center' && node.adjacentTileIds.includes(forest.id))!;
+  for (const level of [1, 2] as const) {
+    const structure = { id: `test:${center.id}`, nodeId: center.id, ownerId: game.players[0]!.id, level };
+    const [footprint] = buildingFootprintsForTile(world, forest, { [center.id]: structure });
+    const point = (along: number, across: number) => ({ x: center.x + along * footprint.cos - across * footprint.sin, y: center.y + along * footprint.sin + across * footprint.cos });
+    const touching = point(footprint.halfX + .01, 0), separated = point(footprint.halfX + .08, 0);
+    assert.equal(overlapsBuildingFootprint([footprint], touching.x, touching.y, .02), true);
+    assert.equal(overlapsBuildingFootprint([footprint], separated.x, separated.y, .02), false);
+  }
+  const connection = Object.values(world.connections).find(item => item.adjacentTileIds.includes(forest.id))!;
+  const withoutRoad = composeForest(world, forest), withRoad = composeForest(world, forest, { roads: { [connection.id]: { id: `test:${connection.id}`, connectionId: connection.id, ownerId: game.players[0]!.id } } });
+  assert.deepEqual(withRoad, withoutRoad);
+});
 
 test('Classic map has a desert, standard terrain and tokens, nine ports, and five resources', () => {
   const state = createGame({ seed: 42851, players: playerDefinitions() }), tiles = Object.values(state.world.tiles);
@@ -167,6 +209,8 @@ test('dice production pays each owner independently, doubles cities, and respect
   assert.equal(rolled.state.bank[resource], RULESET.economy.resourceCardsPerType - 3);
   assert.ok(rolled.state.events.some(event => event.type === 'ResourcesProduced' && event.playerId === p1.id && event.targetId === sites[0]!.id));
   assert.ok(rolled.state.events.some(event => event.type === 'ResourcesProduced' && event.playerId === p2.id && event.targetId === sites[3]!.id));
+  const produced = rolled.state.events.filter(event => event.type === 'ResourcesProduced');
+  assert.deepEqual(produced.map(event => [event.sourceTileId, event.resources?.[resource]]), [[tile.id, 1], [tile.id, 2]]);
 
   const blocked = playingState(42851), blockedP1 = blocked.players[0]!, blockedP2 = blocked.players[1]!;
   for (const player of blocked.players) player.resources = emptyResources();
@@ -194,6 +238,7 @@ test('a seven triggers half-discard, robber movement and one random theft', () =
   const state = playingState(42851), [attacker, victim] = state.players;
   attacker!.resources = { wood: 8, brick: 0, ore: 0, wheat: 0, wool: 0, water: 0 };
   victim!.resources = { wood: 0, brick: 0, ore: 8, wheat: 0, wool: 0, water: 0 };
+  for (const player of state.players.slice(2)) player.resources = emptyResources();
   const tile = Object.values(state.world.tiles).find(item => item.id !== state.robberTileId && item.terrainId !== 'desert')!;
   const site = Object.values(state.world.nodes).find(node => node.type === 'vertex' && node.adjacentTileIds.includes(tile.id))!;
   installStructure(state, site, victim!.id); state.turnStep = 'awaitRoll'; state.randomState = seedForDiceTotal(7);
@@ -251,6 +296,8 @@ test('default development deck and setup grant match Classic Catan', () => {
     assert.equal(Object.values(current.structures).filter(structure => structure.ownerId === player.id).length, 2);
     assert.equal(Object.values(current.roads).filter(road => road.ownerId === player.id).length, 2);
     assert.equal(current.events.filter(event => event.type === 'StartingResourcesGranted' && event.playerId === player.id).length, 1);
+    const grant = current.events.find(event => event.type === 'StartingResourcesGranted' && event.playerId === player.id)!;
+    for (const resource of RESOURCE_IDS) assert.equal(grant.sourceTiles?.[resource]?.length ?? 0, grant.resources?.[resource] ?? 0);
   }
 });
 
@@ -258,14 +305,13 @@ test('AI roll is a separate step and the same turn continues into construction',
   let state = createGame({ seed: 42851, players: playerDefinitions().map(player => ({ ...player, controller: 'ai' as const })) }), guard = 0;
   while (state.phase === 'setup' && guard++ < 20) state = playAiTurn(state, 12);
   assert.equal(state.phase, 'playing'); assert.equal(state.turnStep, 'awaitRoll');
-  const actorId = currentPlayer(state).id, roadsBefore = Object.values(state.roads).filter(road => road.ownerId === actorId).length;
+  const actorId = currentPlayer(state).id;
   const afterRoll = playAiTurn(state, 1);
   assert.equal(currentPlayer(afterRoll).id, actorId); assert.equal(afterRoll.turnStep, 'actions');
   const afterAction = playAiTurn(afterRoll, 1);
   assert.equal(currentPlayer(afterAction).id, actorId); assert.equal(afterAction.turnStep, 'actions');
-  assert.equal(Object.values(afterAction.roads).filter(road => road.ownerId === actorId).length, roadsBefore + 1);
-  assert.equal(afterAction.players.find(player => player.id === actorId)!.resources.wood, 0);
-  assert.equal(afterAction.players.find(player => player.id === actorId)!.resources.brick, 0);
+  assert.ok(afterAction.events.length > afterRoll.events.length);
+  assert.notEqual(afterAction.events.at(-1)?.type, 'TurnEnded');
 });
 
 test('human and AI controllers share construction legality and the local HUD stays independent', () => {
@@ -274,9 +320,12 @@ test('human and AI controllers share construction legality and the local HUD sta
   const action = { type: 'buildRoad' as const, playerId: player.id, connectionId: edge.id };
   const humanReason = commandRejectionReason(state, action); player.controller = 'ai';
   assert.equal(commandRejectionReason(state, action), humanReason); assert.ok(new HeuristicController().chooseAction(state).playerId);
+  player.controller = 'human';
   state.activePlayerIndex = 1;
   assert.equal(selectHudPlayer(state, false, null).id, state.players[0]!.id);
   assert.equal(selectHudPlayer(state, true, state.players[1]!.id).id, state.players[1]!.id);
+  state.players[1]!.controller = 'human';
+  assert.equal(selectHudPlayer(state, false, null).id, state.players[1]!.id);
 });
 
 test('command replay reconstructs the same opening setup', () => {

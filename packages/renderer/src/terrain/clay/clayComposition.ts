@@ -1,7 +1,8 @@
 import {seededRandom,type HexTile,type WorldGraph} from '@hexlands/world';
 import type {Structure} from '@hexlands/engine';
+import {buildingFootprintsForTile,overlapsBuildingFootprint} from '../buildingFootprint';
 
-export interface ClayRubble{x:number;y:number;z:number;size:number;rotation:number;colorIndex:number}
+export interface ClayRubble{x:number;y:number;z:number;size:number;rotation:number;colorIndex:number;faded:boolean}
 export interface ClayComposition{tileId:string;seed:number;reliefScale:number;rubble:ClayRubble[]}
 
 function hashText(text:string){let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return hash>>>0;}
@@ -39,14 +40,14 @@ export function clayHeightAt(x:number,y:number,seed:number,reliefScale=1){
 
 export function composeClay(world:WorldGraph,tile:HexTile,options:{rubbleDensity?:number;reliefScale?:number;structures?:Record<string,Structure>}={}):ClayComposition{
  const seed=clayTileSeed(world,tile),random=seededRandom(seed),density=clamp(options.rubbleDensity??1.1,.45,1.8),reliefScale=clamp(options.reliefScale??1,.7,1.45),rubble:ClayRubble[]=[],center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)};
- const buildingSites=Object.values(options.structures??{}).map(structure=>({node:world.nodes[structure.nodeId],level:structure.level})).filter(entry=>!!entry.node&&entry.node.adjacentTileIds.includes(tile.id));
+ const buildings=buildingFootprintsForTile(world,tile,options.structures??{});
  // Concentrate broken rock along the quarry rim and foot of the escarpments.
  const target=Math.round(52*density);
  for(let index=0;index<target;index++){
   const angle=random()*Math.PI*2,ringRadius=.38+random()*.31,x=Math.cos(angle)*ringRadius+(random()-.5)*.16,y=Math.sin(angle)*ringRadius+(random()-.5)*.14;
-  if(Math.sqrt(3)*Math.abs(x)+Math.abs(y)>Math.sqrt(3)*.89||buildingSites.some(({node,level})=>Math.hypot(center.x+x-node!.x,center.y+y-node!.y)<(level===2?.5:.42)))continue;
+  if(Math.sqrt(3)*Math.abs(x)+Math.abs(y)>Math.sqrt(3)*.89)continue;
   const size=.027+random()*.052,z=clayHeightAt(x,y,seed,reliefScale);
-  rubble.push({x:center.x+x,y:center.y+y,z:z+size*.14,size,rotation:random()*Math.PI*2,colorIndex:Math.floor(random()*7)});
+  rubble.push({x:center.x+x,y:center.y+y,z:z+size*.14,size,rotation:random()*Math.PI*2,colorIndex:Math.floor(random()*7),faded:overlapsBuildingFootprint(buildings,center.x+x,center.y+y,size)});
  }
  return{tileId:tile.id,seed,reliefScale,rubble};
 }

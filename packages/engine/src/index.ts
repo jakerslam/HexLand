@@ -16,7 +16,7 @@ export interface Road { id: string; connectionId: string; ownerId: string }
 export type GameEvent = {
   sequence: number; round: number;
   type: 'GameStarted' | 'RoadConstructed' | 'SettlementConstructed' | 'SettlementUpgraded' | 'StartingResourcesGranted' | 'DiceRolled' | 'ResourcesProduced' | 'ResourcesShortage' | 'BankTradeCompleted' | 'RobberMoved' | 'ResourceStolen' | 'ResourcesDiscarded' | 'DevelopmentCardBought' | 'DevelopmentCardPlayed' | 'LongestRoadChanged' | 'LargestArmyChanged' | 'TurnEnded' | 'GameWon';
-  playerId?: string; targetId?: string; resources?: Partial<Record<ResourceId, number>>; otherPlayerId?: string;
+  playerId?: string; targetId?: string; sourceTileId?: string; sourceTiles?: Partial<Record<ResourceId, string[]>>; resources?: Partial<Record<ResourceId, number>>; otherPlayerId?: string;
   cardType?: DevelopmentCardType; roll?: number; dice?: [number, number];
 };
 export interface GameState {
@@ -316,28 +316,27 @@ function random(state: GameState) {
   return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
 }
 function produceForRoll(state: GameState, roll: number) {
-  const claims: { playerId: string; nodeId: string; resources: Partial<Record<ResourceId, number>> }[] = [];
+  const claims: { playerId: string; nodeId: string; tileId: string; resource: ResourceId; amount: number }[] = [];
   for (const structure of Object.values(state.structures)) {
     const node = state.world.nodes[structure.nodeId]!;
-    const resources: Partial<Record<ResourceId, number>> = {};
     for (const tileId of node.adjacentTileIds) {
       const tile = state.world.tiles[tileId]!;
-      if (!tile.numberToken || tile.numberToken !== roll || RULESET.mechanics.robberBlocksProduction && tile.id === state.robberTileId) continue;
-      const deposit = tile.deposits[0]; if (!deposit) continue;
-      resources[deposit.resourceId] = (resources[deposit.resourceId] ?? 0) + structure.level;
+      if (tile.numberToken !== roll || RULESET.mechanics.robberBlocksProduction && tile.id === state.robberTileId) continue;
+      const deposit = tile.deposits[0];
+      if (deposit) claims.push({ playerId: structure.ownerId, nodeId: structure.nodeId, tileId, resource: deposit.resourceId, amount: structure.level });
     }
-    if (Object.keys(resources).length) claims.push({ playerId: structure.ownerId, nodeId: structure.nodeId, resources });
   }
   for (const resource of RESOURCE_IDS) {
-    const total = claims.reduce((sum, claim) => sum + (claim.resources[resource] ?? 0), 0);
+    const resourceClaims = claims.filter(claim => claim.resource === resource);
+    const total = resourceClaims.reduce((sum, claim) => sum + claim.amount, 0);
     if (!total) continue;
     if (state.bank[resource] < total && RULESET.mechanics.bankShortageCancelsResourceType) { emitGameEvent(state, { type: 'ResourcesShortage', targetId: resource }); continue; }
-    for (const claim of claims) {
-      const amount = Math.min(claim.resources[resource] ?? 0, state.bank[resource]);
+    for (const claim of resourceClaims) {
+      const amount = Math.min(claim.amount, state.bank[resource]);
       if (!amount) continue;
       const owner = state.players.find(player => player.id === claim.playerId)!;
       owner.resources[resource] += amount; state.bank[resource] -= amount;
-      emitGameEvent(state, { type: 'ResourcesProduced', playerId: claim.playerId, targetId: claim.nodeId, resources: { [resource]: amount } });
+      emitGameEvent(state, { type: 'ResourcesProduced', playerId: claim.playerId, targetId: claim.nodeId, sourceTileId: claim.tileId, resources: { [resource]: amount } });
     }
   }
 }
@@ -413,12 +412,12 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
       for (const owner of next.players) {
         const second = Object.values(next.structures).filter(structure => structure.ownerId === owner.id).at(-1);
         if (!second) continue;
-        const resources: Partial<Record<ResourceId, number>> = {};
+        const resources: Partial<Record<ResourceId, number>> = {}, sourceTiles: Partial<Record<ResourceId, string[]>> = {};
         if (RULESET.mechanics.grantResourcesAtSecondSettlement) for (const tileId of next.world.nodes[second.nodeId]!.adjacentTileIds) {
           const deposit = next.world.tiles[tileId]!.deposits[0];
-          if (deposit && next.bank[deposit.resourceId] > 0) { owner.resources[deposit.resourceId]++; next.bank[deposit.resourceId]--; resources[deposit.resourceId] = (resources[deposit.resourceId] ?? 0) + 1; }
+          if (deposit && next.bank[deposit.resourceId] > 0) { owner.resources[deposit.resourceId]++; next.bank[deposit.resourceId]--; resources[deposit.resourceId] = (resources[deposit.resourceId] ?? 0) + 1; (sourceTiles[deposit.resourceId] ??= []).push(tileId); }
         }
-        emitGameEvent(next, { type: 'StartingResourcesGranted', playerId: owner.id, targetId: second.nodeId, resources });
+        emitGameEvent(next, { type: 'StartingResourcesGranted', playerId: owner.id, targetId: second.nodeId, resources, sourceTiles });
       }
     } else next.activePlayerIndex = next.setupOrder[next.setupIndex]!;
   } else if (command.type === 'rollDice') {

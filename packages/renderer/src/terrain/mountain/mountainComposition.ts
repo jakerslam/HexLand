@@ -1,15 +1,16 @@
 import {seededRandom,type HexTile,type WorldGraph} from '@hexlands/world';
 import type {Road,Structure} from '@hexlands/engine';
+import {buildingFootprintsForTile,overlapsBuildingFootprint} from '../buildingFootprint';
 
 export interface MountainPeak{x:number;y:number;radius:number;height:number;rotation:number;snowFactor:number}
-export interface MountainBoulder{x:number;y:number;size:number;rotation:number;color:string}
+export interface MountainBoulder{x:number;y:number;size:number;rotation:number;color:string;faded:boolean}
 export interface MountainComposition{tileId:string;seed:number;peaks:MountainPeak[];boulders:MountainBoulder[]}
 
 function hashText(text:string){let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return hash>>>0;}
 function pointInHex(x:number,y:number,margin=.08){return Math.sqrt(3)*Math.abs(x)+Math.abs(y)<=Math.sqrt(3)*(1-margin);}
 export function composeMountain(world:WorldGraph,tile:HexTile,options:{peakScale?:number;snowCoverage?:number;detailDensity?:number;roads?:Record<string,Road>;structures?:Record<string,Structure>}={}):MountainComposition{
  const seed=(world.seed^hashText(tile.id)^0x3b91a4d7)>>>0,random=seededRandom(seed),center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)},scale=Math.max(.65,Math.min(1.5,options.peakScale??1)),detailDensity=Math.max(0,Math.min(2,options.detailDensity??1));
- const structures=Object.values(options.structures??{}).map(structure=>({structure,node:world.nodes[structure.nodeId]})).filter((entry):entry is {structure:Structure;node:WorldGraph['nodes'][string]}=>!!entry.node&&entry.node.adjacentTileIds.includes(tile.id));
+ const buildings=buildingFootprintsForTile(world,tile,options.structures??{});
  const candidates=[
   {x:-.43,y:.27,radius:.49,height:1.12,weight:1},
   {x:-.08,y:.43,radius:.56,height:1.38,weight:1},
@@ -32,9 +33,8 @@ export function composeMountain(world:WorldGraph,tile:HexTile,options:{peakScale
   const angle=random()*Math.PI*2,along=Math.cos(angle)*parent.radius*(1.05+random()*.48),across=Math.sin(angle)*parent.radius*(.78+random()*.38),x=parent.x+along*Math.cos(parent.rotation)-across*Math.sin(parent.rotation),y=parent.y+along*Math.sin(parent.rotation)+across*Math.cos(parent.rotation);if(!pointInHex(x,y,.045))continue;
   const nearestRidge=peaks.reduce((nearest,peak)=>{const dx=x-peak.x,dy=y-peak.y,localX=dx*Math.cos(peak.rotation)+dy*Math.sin(peak.rotation),localY=-dx*Math.sin(peak.rotation)+dy*Math.cos(peak.rotation);return Math.min(nearest,Math.hypot(localX/(peak.radius*1.28),localY/(peak.radius*.7)));},Infinity);
   if(nearestRidge<.86||nearestRidge>1.8)continue;
-  if(structures.some(({structure,node})=>Math.hypot(center.x+x-node.x,center.y+y-node.y)<(structure.level===2?.49:.42)))continue;
   if(boulders.some(rock=>Math.hypot(x-rock.x,y-rock.y)<.065))continue;
-  boulders.push({x,y,size:.024+random()*.038,rotation:random()*Math.PI*2,color:baseStones[Math.floor(random()*baseStones.length)]});
+  const size=.024+random()*.038;boulders.push({x,y,size,rotation:random()*Math.PI*2,color:baseStones[Math.floor(random()*baseStones.length)],faded:overlapsBuildingFootprint(buildings,center.x+x,center.y+y,size)});
  }
  return{tileId:tile.id,seed,peaks,boulders};
 }
