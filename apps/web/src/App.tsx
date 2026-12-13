@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {createGame,dispatch,currentPlayer,commandRejectionReason,GAME_STATE_FORMAT_VERSION,describeGameEvent,expectedProductionPerRound,type GameCommand,type GameState} from '@hexlands/engine';
 import {playAiTurn,resolveAiDiscards} from '@hexlands/ai';
 import {RESOURCE_IDS,RESOURCE_INFO,TERRAIN_INFO,RULESET} from '@hexlands/content';
@@ -72,16 +72,43 @@ export default function App(){
   {showGuide&&<BuildingReference player={player} onClose={()=>setShowGuide(false)}/>} {showDevelopment&&<DevelopmentDialog game={game} onCommand={act} onClose={()=>setShowDevelopment(false)}/>} {humanDiscardPlayer&&humanDiscard>0&&<DiscardDialog player={humanDiscardPlayer} required={humanDiscard} onCommand={act}/>} {selectedRobberTileId&&robberVictims.length>1&&<div className="overlay robber-victim-overlay"><section className="robber-victim-picker" role="dialog" aria-modal="true"><header>Choose an opponent to rob</header><p>Steal one random resource card from a settlement beside this hex.</p>{robberVictims.map(ownerId=>{const victim=game.players.find(item=>item.id===ownerId)!;return <button key={ownerId} onClick={()=>act({type:'moveRobber',playerId:activePlayer.id,tileId:selectedRobberTileId,stealFromPlayerId:ownerId})}><i style={{background:victim.color}}/>{victim.name} · {RESOURCE_IDS.reduce((sum,resource)=>sum+victim.resources[resource],0)} cards</button>})}<button onClick={()=>setSelectedRobberTileId(null)}>Choose another hex</button></section></div>} {!activeHuman&&!spectator&&!humanDiscardPlayer&&<div className="ai-toast">{activePlayer.name} is planning…</div>}{viewNotice&&<div className="resource-toast" aria-live="polite">{viewNotice.changes.map(({resource,delta})=><span className={delta>0?'gain':'deduction'} key={resource}><ResourceIcon resource={resource} size={19}/>{delta>0?'+':''}{delta}</span>)}<small>{viewNotice.cause}</small></div>}{message&&<div className="toast" onClick={()=>setMessage('')}>{message} <b>×</b></div>}
   {game.phase==='finished'&&<div className="overlay"><section className="victory"><div className="crest">✦</div><h2>{game.players.find(item=>item.id===game.winnerId)?.name} wins!</h2><p>After {game.round} rounds · {game.players.map(item=>`${item.name} ${item.victoryPoints}`).join(' · ')}</p><button className="primary" onClick={()=>setScreen('menu')}>Main Menu</button><button onClick={start}>Play Again</button></section></div>}{modal&&<TradeDialog game={game} onCommand={act} onClose={()=>setModal(false)}/>}</main>;
 }
-const MENU_PATTERN_WIDTH=180,MENU_PATTERN_HEIGHT=312;
 function DecorativeMap(){
- const colors=['#3f7190','#4e879f','#72a7ad','#839d89','#658b75','#a5b47c'];
- const tiles=Array.from({length:6},(_,index)=>{
-  const q=index%2,r=Math.floor(index/2),x=90*q,y=52*q+104*r;
-  const points=[[x+60,y],[x+30,y+52],[x-30,y+52],[x-60,y],[x-30,y-52],[x+30,y-52]].map(([pointX,pointY])=>`${pointX},${pointY}`).join(' ');
-  const color=colors[(q+2*r)%colors.length];
-  return <polygon key={index} points={points} fill={color} stroke="#d7e8d577" strokeWidth="2"/>;
- });
- return <svg className="decorative-map" style={{'--menu-hex-period':`${MENU_PATTERN_WIDTH}px`} as CSSProperties} aria-hidden="true" focusable="false"><defs><pattern id="menu-hex-pattern" width={MENU_PATTERN_WIDTH} height={MENU_PATTERN_HEIGHT} patternUnits="userSpaceOnUse">{tiles}</pattern></defs><rect width="100%" height="100%" fill="url(#menu-hex-pattern)"/></svg>;
+ const canvasRef=useRef<HTMLCanvasElement>(null);
+ useEffect(()=>{
+  const canvas=canvasRef.current;
+  const context=canvas?.getContext('2d');
+  if(!canvas||!context)return;
+  const colors=['#3f7190','#4e879f','#72a7ad','#839d89','#658b75','#a5b47c'];
+  let frame=0,started=0,width=0,height=0,scale=1;
+  const resize=()=>{
+   const bounds=canvas.getBoundingClientRect();
+   scale=Math.min(window.devicePixelRatio||1,2);width=bounds.width;height=bounds.height;
+   canvas.width=Math.round(width*scale);canvas.height=Math.round(height*scale);
+  };
+  const draw=(time:number)=>{
+   if(!started)started=time;
+   const drift=((time-started)*0.018)%180;
+   context.setTransform(scale,0,0,scale,0,0);
+   context.clearRect(0,0,width,height);
+   const minQ=Math.floor((-width-120+drift)/90),maxQ=Math.ceil((width+120+drift)/90);
+   for(let q=minQ;q<=maxQ;q++)for(let r=Math.floor((-120-q*52)/104);r<=Math.ceil((height+120-q*52)/104);r++){
+    const x=q*90-drift,y=q*52+r*104;
+    context.beginPath();
+    for(let side=0;side<6;side++){
+     const angle=side*Math.PI/3;
+     const px=x+60*Math.cos(angle),py=y+52*Math.sin(angle);
+     if(side===0)context.moveTo(px,py);else context.lineTo(px,py);
+    }
+    context.closePath();context.fillStyle=colors[((q+2*r)%6+6)%6];context.fill();
+    context.strokeStyle='#d7e8d577';context.lineWidth=2;context.stroke();
+   }
+   frame=requestAnimationFrame(draw);
+  };
+  resize();const observer=new ResizeObserver(resize);observer.observe(canvas);
+  frame=requestAnimationFrame(draw);
+  return()=>{cancelAnimationFrame(frame);observer.disconnect()};
+ },[]);
+ return <canvas ref={canvasRef} className="decorative-map" aria-hidden="true"/>;
 }
 function BookIcon(){return <svg className="book-icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5c3.4-.9 6-.5 8 1.2v13c-2-1.7-4.6-2.1-8-1.2zM20 5.5c-3.4-.9-6-.5-8 1.2v13c2-1.7 4.6-2.1 8-1.2z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M7 9h2m-2 3h2m6-3h2m-2 3h2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>}
 function formatProduction(game:GameState,nodeId:string,level:1|2){const rates=expectedProductionPerRound(game,nodeId,level);return <div className="selected-rate-list">{RESOURCE_IDS.filter(resource=>(rates[resource]??0)>0).map(resource=><span key={resource}><ResourceIcon resource={resource} size={18}/>{(rates[resource]??0).toFixed(1)}</span>)}</div>}
