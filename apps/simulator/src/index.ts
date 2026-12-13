@@ -1,19 +1,31 @@
-import {createGame,currentPlayer,dispatch} from '@hexlands/engine';
-import {playAiTurn,type AiDiagnostic} from '@hexlands/ai';
-import {RESOURCE_IDS,RULESET} from '@hexlands/content';
-import type {ResourceId} from '@hexlands/world';
+import { createGame, currentPlayer, dispatch } from '@hexlands/engine';
+import { playAiTurn, type AiDiagnostic } from '@hexlands/ai';
+import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 
-const games=Math.max(1,Number(process.argv[2]??1000)),firstSeed=Number(process.argv[3]??50000),roundCounts:number[]=[],winsBySeat=Array<number>(4).fill(0),scoresBySeat=Array<number>(4).fill(0),startingSeatGames=Array<number>(4).fill(0),winsByStartingPosition=Array<number>(4).fill(0),zeroResourceCounts:Record<string,number>={},productionByResource:Record<string,number>={},stalledSeeds:number[]=[],structureCounts={roads:0,settlements:0,cities:0,centerSettlements:0,vertexSettlements:0},tradeCounts={bank:0,offered:0,countered:0,accepted:0,rejected:0,cancelled:0,expired:0},diagnostics:Record<AiDiagnostic,number>={invalidAction:0,actionLimit:0,expansionRoad:0,objectiveCompleted:0};let draws=0,stalled=0,won=0;
-for(let i=0;i<games;i++){
- const players=Array.from({length:4},(_,seat)=>({name:`AI ${seat+1}`,controller:'ai' as const,strategy:'balanced'})),startingPlayerIndex=i%4;startingSeatGames[startingPlayerIndex]++;let state=createGame({seed:firstSeed+i,radius:2,players,startingPlayerIndex}),guard=0;
- const guardLimit=RULESET.victory.maximumRounds*4*15+16;
- while(state.phase!=='finished'&&guard++<guardLimit){const actor=currentPlayer(state);if(actor.controller==='ai')state=playAiTurn(state,12,event=>diagnostics[event]++);else{const result=dispatch(state,{type:'endTurn',playerId:actor.id});if(result.ok)state=result.state;}}
- const winner=state.players.find(player=>player.id===state.winnerId);if(winner){won++;const seat=state.players.indexOf(winner);winsBySeat[seat]++;winsByStartingPosition[(seat-startingPlayerIndex+4)%4]++;}else if(state.phase==='finished')draws++;else{stalled++;stalledSeeds.push(state.seed);}
- roundCounts.push(state.round);state.players.forEach((player,seat)=>{scoresBySeat[seat]+=player.victoryPoints;for(const resource of RESOURCE_IDS)if(player.resources[resource]===0)zeroResourceCounts[resource]=(zeroResourceCounts[resource]??0)+1;});
- for(const event of state.events){if(event.type==='ResourcesProduced')for(const [resource,quantity]of Object.entries(event.resources??{}))productionByResource[resource]=(productionByResource[resource]??0)+(quantity??0);if(event.type==='RoadConstructed')structureCounts.roads++;if(event.type==='SettlementConstructed'){structureCounts.settlements++;const node=state.world.nodes[event.targetId??''];if(node?.type==='center')structureCounts.centerSettlements++;if(node?.type==='vertex')structureCounts.vertexSettlements++;}if(event.type==='SettlementUpgraded')structureCounts.cities++;if(event.type==='BankTradeCompleted')tradeCounts.bank++;if(event.type==='TradeOffered')tradeCounts.offered++;if(event.type==='TradeRejected')tradeCounts.rejected++;if(event.type==='TradeCancelled')tradeCounts.cancelled++;if(event.type==='TradeExpired')tradeCounts.expired++;}
- for(const offer of state.tradeOffers){if(offer.parentOfferId)tradeCounts.countered++;if(offer.status==='accepted')tradeCounts.accepted++;}
- if((i+1)%100===0)process.stderr.write(`Simulated ${i+1}/${games} games\n`);
+const games = Math.max(1, Number(process.argv[2] ?? 1000)), firstSeed = Number(process.argv[3] ?? 50000);
+const rounds: number[] = [], winsBySeat = Array<number>(4).fill(0), scoresBySeat = Array<number>(4).fill(0), startingSeatGames = Array<number>(4).fill(0), winsByStartingPosition = Array<number>(4).fill(0);
+const zeroResourceCounts: Record<string, number> = {}, productionByResource: Record<string, number> = {};
+const stalledSeeds: number[] = [], structures = { roads: 0, settlements: 0, cities: 0 }, diagnostics: Record<AiDiagnostic, number> = { invalidAction: 0, actionLimit: 0, expansionRoad: 0, objectiveCompleted: 0 };
+let stalled = 0, won = 0;
+for (let gameIndex = 0; gameIndex < games; gameIndex++) {
+  const players = Array.from({ length: 4 }, (_, seat) => ({ name: `AI ${seat + 1}`, controller: 'ai' as const, strategy: 'balanced' })), startingPlayerIndex = gameIndex % 4;
+  startingSeatGames[startingPlayerIndex]++;
+  let state = createGame({ seed: firstSeed + gameIndex, players, startingPlayerIndex }), turns = 0;
+  const turnLimit = 5000;
+  while (state.phase !== 'finished' && turns++ < turnLimit) state = playAiTurn(state, 12, event => diagnostics[event]++);
+  const winner = state.players.find(player => player.id === state.winnerId);
+  if (winner) { won++; const seat = state.players.indexOf(winner); winsBySeat[seat]++; winsByStartingPosition[(seat - startingPlayerIndex + 4) % 4]++; }
+  else { stalled++; stalledSeeds.push(state.seed); }
+  rounds.push(state.round);
+  state.players.forEach((player, seat) => { scoresBySeat[seat] += player.victoryPoints; for (const resource of RESOURCE_IDS) if (player.resources[resource] === 0) zeroResourceCounts[resource] = (zeroResourceCounts[resource] ?? 0) + 1; });
+  for (const event of state.events) {
+    if (event.type === 'ResourcesProduced') for (const [resource, amount] of Object.entries(event.resources ?? {})) productionByResource[resource] = (productionByResource[resource] ?? 0) + (amount ?? 0);
+    if (event.type === 'RoadConstructed') structures.roads++;
+    if (event.type === 'SettlementConstructed') structures.settlements++;
+    if (event.type === 'SettlementUpgraded') structures.cities++;
+  }
+  if ((gameIndex + 1) % 100 === 0) process.stderr.write(`Simulated ${gameIndex + 1}/${games} games\n`);
 }
-const sorted=[...roundCounts].sort((a,b)=>a-b),roundTotal=roundCounts.reduce((sum,round)=>sum+round,0),denominator=Math.max(1,games);
-const averaged=(values:Record<string,number>)=>Object.fromEntries(Object.entries(values).map(([key,value])=>[key,Number((value/denominator).toFixed(2))]));
-console.log(JSON.stringify({games,seedRange:[firstSeed,firstSeed+games-1],rulesetVersion:RULESET.version,startingSeatGames:Object.fromEntries(startingSeatGames.map((count,seat)=>[`Seat ${seat+1}`,count])),completed:games-stalled,stalled,stalledSeeds,draws,drawRate:Number((100*draws/denominator).toFixed(2)),wins:won,winsBySeat:Object.fromEntries(winsBySeat.map((count,seat)=>[`Seat ${seat+1}`,count])),winRateBySeat:Object.fromEntries(winsBySeat.map((count,seat)=>[`Seat ${seat+1}`,Number((100*count/denominator).toFixed(2))])),winsByStartingPosition:Object.fromEntries(winsByStartingPosition.map((count,position)=>[`Position ${position+1}`,count])),rounds:{min:sorted[0],median:sorted[Math.floor(sorted.length/2)],average:Number((roundTotal/denominator).toFixed(2)),max:sorted.at(-1)},averagePointsBySeat:scoresBySeat.map(points=>Number((points/denominator).toFixed(2))),zeroResourceInventories:zeroResourceCounts,productionByResource,structures:{total:structureCounts,averagePerGame:averaged(structureCounts)},trades:{totals:tradeCounts,averagePerGame:averaged(tradeCounts)},aiDiagnostics:diagnostics,expansionObjectiveCompletionRate:diagnostics.expansionRoad?Number((100*diagnostics.objectiveCompleted/diagnostics.expansionRoad).toFixed(2)):0},null,2));
+const sorted = [...rounds].sort((a, b) => a - b), roundTotal = rounds.reduce((sum, round) => sum + round, 0), denominator = Math.max(1, games);
+const averaged = (values: Record<string, number>) => Object.fromEntries(Object.entries(values).map(([key, value]) => [key, Number((value / denominator).toFixed(2))]));
+console.log(JSON.stringify({ games, seedRange: [firstSeed, firstSeed + games - 1], rulesetVersion: RULESET.version, startingSeatGames: Object.fromEntries(startingSeatGames.map((count, seat) => [`Seat ${seat + 1}`, count])), completed: games - stalled, stalled, stalledSeeds, wins: won, winRate: Number((100 * won / denominator).toFixed(2)), winsBySeat: Object.fromEntries(winsBySeat.map((count, seat) => [`Seat ${seat + 1}`, count])), winsByStartingPosition: Object.fromEntries(winsByStartingPosition.map((count, position) => [`Position ${position + 1}`, count])), rounds: { min: sorted[0], median: sorted[Math.floor(sorted.length / 2)], average: Number((roundTotal / denominator).toFixed(2)), max: sorted.at(-1) }, averagePointsBySeat: scoresBySeat.map(points => Number((points / denominator).toFixed(2))), zeroResourceInventories: zeroResourceCounts, productionByResource, structures: { total: structures, averagePerGame: averaged(structures) }, aiDiagnostics: diagnostics }, null, 2));

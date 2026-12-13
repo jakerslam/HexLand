@@ -89,7 +89,7 @@ The browser terrain sweep covered Forest, Mountain, Farmland, Clay hills, Pastur
 - Blender MCP import, mesh/material adjustment, renders, `.blend` save and GLB export were completed; the exported GLB was re-imported into a separate Blender scene and inspected.
 - Browser Art Studio reviewed the KayKit and procedural versions on the same fixture and camera; the village was also inspected over Lake and Forest terrain.
 - A browser setup-placement check confirmed the hover preview and the placed village both remain upright after the click; the tightened cluster is visible on the board. The production build uses the same exported model for the gallery, preview, and placed structure.
-- Browser gameplay used the standard 19-hex game with seed `42851`, one human and three AI players. A legal center village was placed; the engine accepted the setup command, awarded its point, left the opening inventory at zero, and advanced to setup road placement.
+- Historical browser gameplay used the pre-Catan HexLand ruleset on seed `42851`, where center villages were legal. Classic Catan v1 now disables center settlements; this art-pipeline check is not a current gameplay-rules reference.
 - No changes were made to `packages/engine`, `packages/world`, `packages/ai`, or `packages/content`. No new gameplay rules were introduced.
 
 ## Reuse checklist

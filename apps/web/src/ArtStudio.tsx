@@ -1,6 +1,7 @@
 import {useMemo,useRef,useState} from 'react';
 import {createGame,type Road,type Structure} from '@hexlands/engine';
-import type {ResourceId,TerrainId} from '@hexlands/world';
+import type {TerrainId} from '@hexlands/world';
+import {setPreviewTerrain} from './galleryWorld';
 import {ART_CAMERA_PRESETS,ART_LIGHTING_PRESETS,MATERIAL_DEFINITIONS,MATERIAL_IDS,WorldView,type ForestRenderStats,type ForestVariant,type ArtLightingPreset,type MaterialId,type MaterialSettings,type MaterialSettingsById} from '@hexlands/renderer';
 import './art-studio.css';
 
@@ -24,7 +25,6 @@ const ASSETS:Record<StudioCategory,string[]>={
  'World composition':['Single hex','Adjacent pair','Mixed terrain 19','Standard board 19','Board 37','Board 61','Developed network'],
 };
 const TERRAIN_BY_ASSET:Record<string,TerrainId>={Forest:'forest',Mountain:'mountain',Farmland:'farmland','Clay hills':'clay',Pasture:'pasture',Lake:'lake','Pine woodland':'forest','Broadleaf grove':'forest','Meadow grass':'pasture','Wheat crop':'farmland','Sheep pasture':'pasture','Shore reeds':'lake','Foothill scree':'mountain','Forest clearing':'forest','Roadside verge':'pasture','Rocky quarry':'clay',Shallows:'lake',Wildflowers:'pasture'};
-const RESOURCE_BY_TERRAIN:Record<TerrainId,ResourceId>={forest:'wood',clay:'brick',mountain:'ore',farmland:'wheat',pasture:'wool',lake:'water'};
 const TERRAIN_CYCLE:TerrainId[]=['forest','mountain','farmland','clay','pasture','lake'];
 const COMPOSITIONS:{id:Composition;label:string;radius:number}[]=[{id:'single',label:'Single hex',radius:0},{id:'pair',label:'Adjacent pair',radius:1},{id:'mixed19',label:'Mixed terrain · 19 hexes',radius:2},{id:'standard19',label:'Standard board · 19 hexes',radius:2},{id:'board37',label:'Board · 37 hexes',radius:3},{id:'board61',label:'Board · 61 hexes',radius:4},{id:'developed19',label:'Developed network · 19 hexes',radius:2}];
 const PRESET_KEY='hexlands-art-studio-presets-v1';
@@ -41,23 +41,23 @@ function lightingOverrides(asset:string):Partial<StudioConfig>{
 }
 
 function readPresets():SavedPreset[]{try{const value=localStorage.getItem(PRESET_KEY);if(!value)return[];return(JSON.parse(value) as SavedPreset[]).map(preset=>({name:preset.name,config:{...DEFAULT,...preset.config,materialOverrides:preset.config.materialOverrides??{}}}));}catch{return[];}}
-function setTerrain(game:ReturnType<typeof createGame>,terrain:TerrainId){for(const tile of Object.values(game.world.tiles)){tile.terrainId=terrain;tile.deposits[0].resourceId=RESOURCE_BY_TERRAIN[terrain];}}
+function setTerrain(game:ReturnType<typeof createGame>,terrain:TerrainId){for(const tile of Object.values(game.world.tiles))setPreviewTerrain(tile,terrain);}
 function addStructure(game:ReturnType<typeof createGame>,nodeId:string,level:1|2,ownerId='p1'){const structure:Structure={id:`studio:${nodeId}`,nodeId,ownerId,level};game.structures[nodeId]=structure;}
 function addRoad(game:ReturnType<typeof createGame>,connectionId:string,ownerId='p1'){const road:Road={id:`studio:${connectionId}`,connectionId,ownerId};game.roads[connectionId]=road;}
 
 function createStudioGame(config:StudioConfig){
- const composition=COMPOSITIONS.find(item=>item.id===config.composition)??COMPOSITIONS[2],game=createGame({seed:config.seed||42851,radius:composition.radius,players:[{name:'Studio Blue',controller:'human'},{name:'Studio Red',controller:'ai'},{name:'Studio Gold',controller:'ai'}]});
+ const composition=COMPOSITIONS.find(item=>item.id===config.composition)??COMPOSITIONS[2],game=createGame({seed:config.seed||42851,radius:composition.radius,preview:true,players:[{name:'Studio Blue',controller:'human'},{name:'Studio Red',controller:'ai'},{name:'Studio Gold',controller:'ai'}]});
  game.players[0].color=config.ownershipColor;
  const tiles=Object.values(game.world.tiles).sort((a,b)=>a.q-b.q||a.r-b.r),forcedTerrain=TERRAIN_BY_ASSET[config.asset];
- if(config.category==='Terrain'&&forcedTerrain){if(config.composition==='single')setTerrain(game,forcedTerrain);else{const centerIndex=Math.floor(tiles.length/2),alternatives=TERRAIN_CYCLE.filter(terrain=>terrain!==forcedTerrain),seedOffset=Math.abs(config.seed)%alternatives.length;let fallbackIndex=0;for(const [index,tile] of tiles.entries()){const selectedTerrain=config.composition==='pair'?index===centerIndex||index===0:index===centerIndex||index%6===0,terrain=selectedTerrain?forcedTerrain:alternatives[(fallbackIndex+seedOffset)%alternatives.length];if(!selectedTerrain)fallbackIndex++;tile.terrainId=terrain;tile.deposits[0].resourceId=RESOURCE_BY_TERRAIN[terrain];}}}
+ if(config.category==='Terrain'&&forcedTerrain){if(config.composition==='single')setTerrain(game,forcedTerrain);else{const centerIndex=Math.floor(tiles.length/2),alternatives=TERRAIN_CYCLE.filter(terrain=>terrain!==forcedTerrain),seedOffset=Math.abs(config.seed)%alternatives.length;let fallbackIndex=0;for(const [index,tile] of tiles.entries()){const selectedTerrain=config.composition==='pair'?index===centerIndex||index===0:index===centerIndex||index%6===0,terrain=selectedTerrain?forcedTerrain:alternatives[(fallbackIndex+seedOffset)%alternatives.length];if(!selectedTerrain)fallbackIndex++;setPreviewTerrain(tile,terrain);}}}
  else if(config.category==='Vegetation'||config.category==='Environment'){if(forcedTerrain)setTerrain(game,forcedTerrain);}
  else if(config.category==='Materials')setTerrain(game,MATERIAL_TERRAIN[config.materialId]??'pasture');
- else if(config.category==='Architecture'||config.category==='Infrastructure'){const centerTile=tiles.find(tile=>tile.q===0&&tile.r===0);if(centerTile){centerTile.terrainId=config.siteTerrain;centerTile.deposits[0].resourceId=RESOURCE_BY_TERRAIN[config.siteTerrain];}}
+ else if(config.category==='Architecture'||config.category==='Infrastructure'){const centerTile=tiles.find(tile=>tile.q===0&&tile.r===0);if(centerTile)setPreviewTerrain(centerTile,config.siteTerrain);}
  else if(config.category==='World composition'){
   const offset=Math.abs(config.seed)%TERRAIN_CYCLE.length,alternatives=TERRAIN_CYCLE.filter(terrain=>terrain!==(config.terrainMix==='forestHeavy'?'forest':'farmland'));
   for(const [index,tile] of tiles.entries()){
    const terrain=config.terrainMix==='balanced'?TERRAIN_CYCLE[(index+offset)%TERRAIN_CYCLE.length]:index%5!==offset%5?config.terrainMix==='forestHeavy'?'forest':'farmland':alternatives[(Math.floor(index/5)+offset)%alternatives.length];
-   tile.terrainId=terrain;tile.deposits[0].resourceId=RESOURCE_BY_TERRAIN[terrain];
+   setPreviewTerrain(tile,terrain);
   }
  }
  else if(['Forest route','Mountain route','Field route','Shore route'].includes(config.asset)){const terrain=({ 'Forest route':'forest','Mountain route':'mountain','Field route':'farmland','Shore route':'lake'} as Record<string,TerrainId>)[config.asset];setTerrain(game,terrain);}

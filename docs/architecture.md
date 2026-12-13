@@ -1,27 +1,33 @@
 # Architecture
 
-Hexlands is a local-first TypeScript monorepo. The game engine owns serializable state and applies validated commands. The browser and headless simulator use the same engine and AI package.
+HexLand is a local-first TypeScript monorepo. Classic Catan v1 is the current default ruleset. The browser and headless simulator use the same engine and AI.
 
-## Boundaries
+## Package boundaries
 
-- `world`: axial hex generation, canonical nodes, connections and terrain/deposits.
-- `content`: versioned rules and data-driven costs, production thresholds and visual definitions.
-- `engine`: player state, starting setup, production, legality, commands, turns and victory.
-- `ai`: selects commands exposed by the engine; AI cannot mutate state.
-- `renderer`: Three.js view of read-only map/game state.
-- `apps/web`: menu, setup, HUD, local save, interaction and responsive layout.
-- `apps/simulator`: Node entry point using the same engine and controllers.
+- `packages/world`: axial hex geometry, canonical nodes and connections, and seeded map generation.
+- `packages/content`: versioned ruleset JSON, resource and terrain metadata, and building values.
+- `packages/engine`: serializable game state, resource bank, validated commands, turns, production, cards, robber, ports and victory.
+- `packages/ai`: chooses engine commands; it does not mutate game state directly.
+- `packages/renderer`: Three.js presentation and picking over read-only world and engine data.
+- `apps/web`: new-game flow, HUD, construction and trade UI, local save, interaction, and responsive layout.
+- `apps/simulator`: headless games and opening-economy reports using the same engine and AI.
 
-The dependency direction is world/content → engine → AI/renderer → applications. The world and engine do not import React, Three.js, browser storage, clocks or networking. Commands return a new state and structured validation failure, so rejected actions cannot partially apply.
+Dependencies flow inward: web and simulator can consume the packages; AI consumes engine/world; engine consumes world/content; world and content stay independent. The engine does not import React, Three.js, browser storage, clocks or networking.
 
 ## World model
 
-Tiles use axial `(q,r)` coordinates. Hex centers and corners receive integer lattice IDs; shared vertices therefore resolve to one graph node. Connections are stored independently from built roads. Each tile contains terrain and an extensible array of resource deposits. Seeded random generation is isolated from game progression.
+Tiles use axial `(q,r)` coordinates. Tile centers and corners have canonical IDs, so shared corners resolve to the same graph node. The graph contains both perimeter and interior connections, while the active ruleset decides which node and connection types can be built on. Each tile records terrain, an optional dice number and terrain deposit data. Classic Catan uses vertex settlements, perimeter roads, five resources and a single desert; the previous HexLand fork's center nodes, interior roads, lakes and water remain in its archived ruleset values.
 
-## State and saves
+## State, commands and saves
 
-`GameState` is plain serializable data: seed, ruleset version, world, players, structures, roads, per-settlement production credits, turn and history. The web shell stores a snapshot locally and resumes it. Production is integer based: productivity × structure level × center multiplier is added to a per-settlement/deposit credit balance, then converted at the configured threshold.
+`GameState` holds the seed and ruleset version, world, player inventories, finite bank, structures, roads, ports, robber, development cards, dice-turn state, awards, ordered events, command log and seeded random state. `dispatch` validates a command before cloning and returning a new state. Invalid commands do not partially apply. Both people and AI use this path.
+
+The browser stores a JSON snapshot locally. It resumes only a save with the current format and ruleset identifiers; incompatible saves are rejected with a prompt to start a new game. Save migrations are not implemented.
+
+## Determinism and presentation
+
+Equal seeds, ruleset versions and command sequences produce the same simulation outcomes. Animation, camera movement and spectator playback speed are presentation-only. The renderer receives state and world data and cannot authoritatively alter them.
 
 ## Current limits
 
-This is an initial working foundation, not the full proposed game. Player-to-player trade, save migration/replay, richer AI planning, simulation charts, IndexedDB, and full spectator playback remain future work. Center production balance and generated terrain distribution need simulation-based review.
+Classic Catan v1 is the only ruleset wired to the active engine and UI. The old HexLand JSON preserves its former values but cannot yet be selected without adapting the engine's dice, production, resource and turn systems. Online multiplayer, save migration, richer AI strategy, and replay across ruleset versions remain future work.

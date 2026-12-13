@@ -1,4 +1,6 @@
-# Foundational AI simulation baseline
+# Archived foundational AI simulation baseline
+
+> Historical report for the pre-Catan HexLand economy. It does not describe the current Classic Catan v1 ruleset; its round-credit production, water resource, draw limit, and 1,000-game results are retained only for the later custom fork.
 
 This report records a reproducible same-strategy stress run for the foundational ruleset. It is an engine and economy baseline, not a claim of balance between strategies or human players.
 

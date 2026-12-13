@@ -8,7 +8,7 @@ import waterUrl from './textures/water-detail.svg?url';
 
 export type MaterialCategory='terrain'|'vegetation'|'architecture'|'infrastructure'|'water';
 export type MaterialId=
- |'terrain.grass'|'terrain.forest-soil'|'terrain.exposed-dirt'|'terrain.agricultural-soil'|'terrain.clay'|'terrain.mountain-rock'|'terrain.gravel'|'terrain.shoreline-sand'
+ |'terrain.grass'|'terrain.forest-soil'|'terrain.exposed-dirt'|'terrain.agricultural-soil'|'terrain.clay'|'terrain.mountain-rock'|'terrain.gravel'|'terrain.shoreline-sand'|'terrain.desert-sand'
  |'vegetation.tree-bark'|'vegetation.conifer-foliage'|'vegetation.broadleaf-foliage'|'vegetation.bush-foliage'|'vegetation.grass-blades'|'vegetation.crops'
  |'architecture.timber'|'architecture.wood-planks'|'architecture.plaster'|'architecture.rough-stone'|'architecture.cut-stone'|'architecture.brick'|'architecture.roof-shingles'|'architecture.roof-tiles'|'architecture.painted-wood'|'architecture.metal'
  |'infrastructure.worn-dirt'|'infrastructure.compacted-soil'|'infrastructure.gravel-road'|'infrastructure.cobblestone'
@@ -43,6 +43,7 @@ export const MATERIAL_DEFINITIONS:Record<MaterialId,MaterialDefinition>={
  'terrain.mountain-rock':def('terrain.mountain-rock','Mountain stone','terrain','stone','#a3adb5',.96,.95,'Cool mineral facets, layered weathering and soft edge lights.',0,.46),
  'terrain.gravel':def('terrain.gravel','Gravel','terrain','stone','#999c96',.96,1.5,'Small broken stone variation over a quiet gray earth base.'),
  'terrain.shoreline-sand':def('terrain.shoreline-sand','Shoreline sand','terrain','grass','#e1cf9f',.9,1.05,'Warm pale sand with sparse pebble and grass transitions.'),
+ 'terrain.desert-sand':def('terrain.desert-sand','Desert sand','terrain','soil','#dfc582',.99,1.35,'Warm dry sand with soft ochre variation and no vegetation.',0,.3),
  'vegetation.tree-bark':def('vegetation.tree-bark','Tree bark','vegetation','timber','#a8794c',.93,1.1,'Exaggerated vertical grain, soft knots and warm trunk color.'),
  'vegetation.conifer-foliage':def('vegetation.conifer-foliage','Conifer foliage','vegetation','grass','#79a850',.9,1.1,'Layered evergreen greens with subtle painted light variation.',0,.38),
  'vegetation.broadleaf-foliage':def('vegetation.broadleaf-foliage','Broadleaf foliage','vegetation','grass','#7aa853',.91,1.05,'Soft canopy highlights and darker inner foliage.',0,.38),

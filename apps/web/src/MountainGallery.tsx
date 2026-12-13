@@ -1,19 +1,19 @@
 import {useMemo,useState} from 'react';
 import {createGame,type Road,type Structure} from '@hexlands/engine';
-import type {ResourceId,TerrainId} from '@hexlands/world';
+import type {TerrainId} from '@hexlands/world';
+import {setPreviewTerrain} from './galleryWorld';
 import {WorldView,type ForestRenderStats,type MountainRenderOptions} from '@hexlands/renderer';
 
 type Layout='single'|'range'|'mixed'|'village'|'road'|'stress19'|'stress37'|'stress61';
 const radiusByLayout:Record<Layout,number>={single:0,range:1,mixed:1,village:0,road:0,stress19:2,stress37:3,stress61:4};
 const zoomByRadius:Record<number,number>={0:3.1,1:1.7,2:1.17,3:.96,4:.82};
-const resources:Record<TerrainId,ResourceId>={forest:'wood',clay:'brick',mountain:'ore',farmland:'wheat',pasture:'wool',lake:'water'};
 const fillers:TerrainId[]=['pasture','farmland','clay','lake'];
 
 function makeMountainGame(layout:Layout,seed:number){
- const game=createGame({seed,radius:radiusByLayout[layout],players:[{name:'Gallery Blue',controller:'human'},{name:'Gallery Red',controller:'ai'}]}),tiles=Object.values(game.world.tiles).sort((a,b)=>a.q-b.q||a.r-b.r);
+ const game=createGame({seed,radius:radiusByLayout[layout],preview:true,players:[{name:'Gallery Blue',controller:'human'},{name:'Gallery Red',controller:'ai'}]}),tiles=Object.values(game.world.tiles).sort((a,b)=>a.q-b.q||a.r-b.r);
  for(const [index,tile] of tiles.entries()){
   const mountain=layout!=='mixed'||(tile.q===0&&tile.r===0)||Math.abs(tile.q*2+tile.r*3+index)%3===0,terrain:TerrainId=mountain?'mountain':fillers[Math.abs(tile.q*7+tile.r*11+index)%fillers.length];
-  tile.terrainId=terrain;tile.deposits[0].resourceId=resources[terrain];
+  setPreviewTerrain(tile,terrain);
  }
  game.phase='playing';
  if(layout==='village'){

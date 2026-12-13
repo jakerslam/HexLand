@@ -1,215 +1,305 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,dispatch,currentPlayer,constructionSiteReason,commandRejectionReason,expectedProductionNextRound,expectedProductionPerRound,legalActions,replayCommands,type GameCommand,type GameState,type Road,type Structure} from '@hexlands/engine';
-import {generateWorld,type WorldConnection,type WorldNode} from '@hexlands/world';
-import {HeuristicController,planExpansion,playAiTurn,processAiTradeResponses} from '@hexlands/ai';
-import {RULESET} from '@hexlands/content';
-import {selectHudPlayer} from '../../web/src/playerView';
-import {CONNECTION_PICK_TOLERANCE_PX,NODE_PICK_TOLERANCE_PX,pickConnectionAt,pickNodeAt,type ScreenConnection,type ScreenNode,type ScreenPoint} from '../../../packages/renderer/src/picking';
+import { bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, createGame, currentPlayer, dispatch, expectedProductionPerRound, legalActions, replayCommands, type GameCommand, type GameState } from '@hexlands/engine';
+import { generateWorld, hexDistance, seededRandom, type WorldConnection, type WorldNode } from '@hexlands/world';
+import { HeuristicController, playAiTurn } from '@hexlands/ai';
+import { RESOURCE_IDS, RULESET } from '@hexlands/content';
+import { selectHudPlayer } from '../../web/src/playerView';
+import { CONNECTION_PICK_TOLERANCE_PX, NODE_PICK_TOLERANCE_PX, pickConnectionAt, pickNodeAt, type ScreenConnection, type ScreenNode, type ScreenPoint } from '../../../packages/renderer/src/picking';
 
-function players(){return[{name:'Human',controller:'human' as const},{name:'AI',controller:'ai' as const}];}
-function playingState(seed=19):GameState{
- const state=createGame({seed,players:players()});state.phase='playing';state.setupOrder=[];state.setupIndex=0;state.pendingSetupSettlementNodeId=undefined;state.structures={};state.roads={};
- for(const p of state.players){p.resources={wood:10,brick:10,ore:10,wheat:10,wool:10,water:10};p.victoryPoints=0;}return state;
+function playerDefinitions() {
+  return [
+    { name: 'Human', controller: 'human' as const },
+    { name: 'Rowan', controller: 'ai' as const },
+    { name: 'Ash', controller: 'ai' as const },
+    { name: 'Oak', controller: 'ai' as const },
+  ];
 }
-function adjacentConnections(state:GameState,nodeId:string){return Object.values(state.world.connections).filter(c=>c.fromNodeId===nodeId||c.toNodeId===nodeId);}
-function graphDistance(state:GameState,from:string,to:string){const queue:[[string,number]]=[[from,0]],seen=new Set([from]);while(queue.length){const [node,distance]=queue.shift()!;if(node===to)return distance;for(const c of adjacentConnections(state,node)){const other=c.fromNodeId===node?c.toNodeId:c.fromNodeId;if(!seen.has(other)){seen.add(other);queue.push([other,distance+1]);}}}return Infinity;}
-function installStructure(state:GameState,node:WorldNode,ownerId:string):Structure{const s={id:`s:${node.id}`,nodeId:node.id,ownerId,level:1 as const};state.structures[node.id]=s;state.players.find(p=>p.id===ownerId)!.victoryPoints++;return s;}
-function installRoad(state:GameState,connection:WorldConnection,ownerId:string):Road{const r={id:`r:${connection.id}`,connectionId:connection.id,ownerId};state.roads[connection.id]=r;return r;}
-function screenPoint(point:{x:number;y:number},width:number,height:number,zoom:number,centerX=0,centerY=0):ScreenPoint{const scale=height/17*zoom;return{x:width/2+(point.x-centerX)*scale,y:height/2-(point.y-centerY)*scale};}
-
-test('hex topology has shared canonical boundaries at several radii and seeds',()=>{
- for(const radius of [1,2,3,4])for(const seed of [0,71,42851]){
-  const world=generateWorld(seed,radius,RULESET.generation),tiles=Object.values(world.tiles),expectedTiles=3*radius*(radius+1)+1;
-  assert.equal(tiles.length,expectedTiles);
-  assert.equal(new Set(Object.values(world.nodes).map(n=>n.id)).size,Object.keys(world.nodes).length);
-  assert.equal(new Set(Object.values(world.connections).map(c=>c.id)).size,Object.keys(world.connections).length);
-  for(const connection of Object.values(world.connections)){
-   assert.ok(world.nodes[connection.fromNodeId]);assert.ok(world.nodes[connection.toNodeId]);
-   assert.ok(connection.adjacentTileIds.length>=1&&connection.adjacentTileIds.length<=2);
+function emptyResources() { return { wood: 0, brick: 0, ore: 0, wheat: 0, wool: 0, water: 0 }; }
+function playingState(seed = 19): GameState {
+  const state = createGame({ seed, players: playerDefinitions() });
+  state.phase = 'playing'; state.turnStep = 'actions'; state.setupOrder = []; state.setupIndex = 0;
+  state.pendingSetupSettlementNodeId = undefined; state.structures = {}; state.roads = {};
+  state.activePlayerIndex = 0; state.pendingDiscards = {}; state.freeRoadsRemaining = 0;
+  for (const player of state.players) { player.resources = { wood: 10, brick: 10, ore: 10, wheat: 10, wool: 10, water: 0 }; player.victoryPoints = 0; }
+  return state;
+}
+function adjacentConnections(state: GameState, nodeId: string) { return Object.values(state.world.connections).filter(connection => (connection.fromNodeId === nodeId || connection.toNodeId === nodeId) && connection.kind === 'perimeter'); }
+function otherNode(connection: WorldConnection, nodeId: string) { return connection.fromNodeId === nodeId ? connection.toNodeId : connection.fromNodeId; }
+function installStructure(state: GameState, node: WorldNode, ownerId: string, level: 1 | 2 = 1) {
+  const structure = { id: `s:${node.id}`, nodeId: node.id, ownerId, level };
+  state.structures[node.id] = structure;
+  return structure;
+}
+function installRoad(state: GameState, connection: WorldConnection, ownerId: string) {
+  const road = { id: `r:${connection.id}`, connectionId: connection.id, ownerId };
+  state.roads[connection.id] = road;
+  return road;
+}
+function twoEdgePath(state: GameState) {
+  for (const firstNode of Object.values(state.world.nodes).filter(node => node.type === 'vertex' && node.buildable)) {
+    for (const firstEdge of adjacentConnections(state, firstNode.id)) {
+      const middle = otherNode(firstEdge, firstNode.id);
+      for (const secondEdge of adjacentConnections(state, middle)) {
+        const end = otherNode(secondEdge, middle);
+        if (end !== firstNode.id && state.world.nodes[end]?.buildable) return { firstNode, middle, end: state.world.nodes[end]!, firstEdge, secondEdge };
+      }
+    }
   }
-  for(const tile of tiles){
-   const center=world.nodes[`c:${tile.id}`];assert.ok(center);assert.equal(center.type,'center');assert.deepEqual(center.adjacentTileIds,[tile.id]);
-   const vertices=Object.values(world.nodes).filter(n=>n.type==='vertex'&&n.adjacentTileIds.includes(tile.id));assert.equal(vertices.length,6);
+  throw new Error('Expected a two-edge path on the Classic board.');
+}
+function seedForDiceTotal(total: number) {
+  for (let seed = 1; seed < 100_000; seed++) {
+    const random = seededRandom(seed), roll = Math.floor(random() * 6) + 1 + Math.floor(random() * 6) + 1;
+    if (roll === total) return seed;
   }
-  for(let i=0;i<tiles.length;i++)for(let j=i+1;j<tiles.length;j++){
-   const a=tiles[i],b=tiles[j];if(Math.abs(a.q-b.q)+Math.abs(a.r-b.r)+Math.abs(a.q+a.r-b.q-b.r)!==2)continue;
-   const av=Object.values(world.nodes).filter(n=>n.type==='vertex'&&n.adjacentTileIds.includes(a.id)).map(n=>n.id),bv=new Set(Object.values(world.nodes).filter(n=>n.type==='vertex'&&n.adjacentTileIds.includes(b.id)).map(n=>n.id)),shared=av.filter(id=>bv.has(id));
-   assert.equal(shared.length,2,`${seed}/${radius}: ${a.id},${b.id}`);
-   const edge=Object.values(world.connections).find(c=>c.kind==='perimeter'&&c.adjacentTileIds.includes(a.id)&&c.adjacentTileIds.includes(b.id));assert.ok(edge);
-   assert.deepEqual(new Set([edge!.fromNodeId,edge!.toNodeId]),new Set(shared));
+  throw new Error(`Could not find a dice seed for ${total}.`);
+}
+function screenPoint(point: { x: number; y: number }, width: number, height: number, zoom: number, centerX = 0, centerY = 0): ScreenPoint {
+  const scale = height / 17 * zoom;
+  return { x: width / 2 + (point.x - centerX) * scale, y: height / 2 - (point.y - centerY) * scale };
+}
+
+test('Classic map has a desert, standard terrain and tokens, nine ports, and five resources', () => {
+  const state = createGame({ seed: 42851, players: playerDefinitions() }), tiles = Object.values(state.world.tiles);
+  assert.equal(state.rulesetId, 'catan-classic');
+  assert.equal(state.world.radius, 2); assert.equal(tiles.length, 19);
+  const terrainCounts = Object.fromEntries([...new Set(tiles.map(tile => tile.terrainId))].map(terrain => [terrain, tiles.filter(tile => tile.terrainId === terrain).length]));
+  assert.deepEqual(terrainCounts, { forest: 4, farmland: 4, mountain: 3, clay: 3, pasture: 4, desert: 1 });
+  const tokens = tiles.map(tile => tile.numberToken).filter((token): token is number => token !== undefined).sort((a, b) => a - b);
+  assert.deepEqual(tokens, [...RULESET.generation.productivityTokens!].sort((a, b) => a - b));
+  const desert = tiles.find(tile => tile.terrainId === 'desert')!;
+  assert.equal(desert.numberToken, undefined); assert.deepEqual(desert.deposits, []); assert.equal(state.robberTileId, desert.id);
+  assert.equal(state.ports.length, 9); assert.equal(state.ports.filter(port => !port.resourceId && port.ratio === 3).length, 4);
+  assert.equal(state.ports.filter(port => port.resourceId && port.ratio === 2).length, 5);
+  for (const tile of tiles.filter(tile => tile.numberToken === 6 || tile.numberToken === 8)) {
+    for (const neighbor of tiles) if (hexDistance(tile, neighbor) === 1) assert.notEqual(neighbor.numberToken === 6 || neighbor.numberToken === 8, true);
   }
- }
+  assert.deepEqual(RESOURCE_IDS, ['wood', 'brick', 'ore', 'wheat', 'wool']);
+  assert.deepEqual(Object.keys(state.players[0]!.resources), [...RESOURCE_IDS]);
 });
 
-test('opening setup gives two villages and roads to every player in snake order',()=>{
- const players=Array.from({length:4},(_,i)=>({name:`P${i}`,controller:'ai' as const}));let state=createGame({seed:71,players});
- assert.equal(state.phase,'setup');assert.equal(Object.keys(state.structures).length,0);
- let actions=0;while(state.phase==='setup'&&actions++<32)state=playAiTurn(state,2);
- assert.equal(state.phase,'playing');assert.equal(Object.keys(state.structures).length,8);assert.equal(Object.keys(state.roads).length,8);
- for(const p of state.players){assert.equal(Object.values(state.structures).filter(s=>s.ownerId===p.id).length,2);assert.equal(Object.values(state.roads).filter(r=>r.ownerId===p.id).length,2);assert.ok(Object.values(p.resources).some(n=>n>0));}
- assert.equal(state.round,1);assert.equal(currentPlayer(state).id,'p1');assert.ok(legalActions(state).some(a=>a.type==='endTurn'));
+test('setup is free, snake ordered, vertex-only, and requires a road after every settlement', () => {
+  const state = createGame({ seed: 9, players: playerDefinitions() }), player = currentPlayer(state);
+  assert.equal(state.phase, 'setup');
+  const center = Object.values(state.world.nodes).find(node => node.type === 'center')!;
+  assert.equal(dispatch(state, { type: 'buildSettlement', playerId: player.id, nodeId: center.id }).ok, false);
+  const settlement = legalActions(state).find((action): action is Extract<GameCommand, { type: 'buildSettlement' }> => action.type === 'buildSettlement')!;
+  assert.equal(state.world.nodes[settlement.nodeId]!.type, 'vertex');
+  const placed = dispatch(state, settlement); assert.equal(placed.ok, true); if (!placed.ok) return;
+  assert.equal(placed.state.players[0]!.victoryPoints, 1);
+  assert.equal(legalActions(placed.state).some(action => action.type === 'buildSettlement'), false);
+  const road = legalActions(placed.state).find((action): action is Extract<GameCommand, { type: 'buildRoad' }> => action.type === 'buildRoad')!;
+  assert.equal(placed.state.world.connections[road.connectionId]!.kind, 'perimeter');
+  assert.equal(dispatch(placed.state, road).ok, true);
 });
 
-test('starting-seat permutations preserve snake order and round boundaries',()=>{
- const players=Array.from({length:4},(_,i)=>({name:`P${i+1}`,controller:'ai' as const}));let state=createGame({seed:104,players,startingPlayerIndex:2});
- assert.equal(state.setupOrder[0],2);assert.deepEqual(state.setupOrder,[2,3,0,1,1,0,3,2]);
- let guard=0;while(state.phase==='setup'&&guard++<32)state=playAiTurn(state,2);
- assert.equal(state.activePlayerIndex,2);const start=state.startingPlayerIndex;
- for(let i=0;i<players.length;i++){const result=dispatch(state,{type:'endTurn',playerId:state.players[state.activePlayerIndex].id});assert.equal(result.ok,true);if(!result.ok)return;state=result.state;}
- assert.equal(state.round,2);assert.equal(state.activePlayerIndex,start);
+test('every Classic road edge places on its exact perimeter connection; interior roads are disabled', () => {
+  const base = createGame({ seed: 42851, players: playerDefinitions() });
+  const perimeter = Object.values(base.world.connections).filter(connection => connection.kind === 'perimeter');
+  assert.equal(perimeter.length, 72);
+  for (const edge of perimeter) {
+    const state = playingState(42851), player = state.players[0]!;
+    installStructure(state, state.world.nodes[edge.fromNodeId]!, player.id);
+    const result = dispatch(state, { type: 'buildRoad', playerId: player.id, connectionId: edge.id });
+    assert.equal(result.ok, true, edge.id); if (!result.ok) continue;
+    assert.equal(result.state.roads[edge.id]?.connectionId, edge.id);
+    assert.equal(result.state.world.connections[result.state.roads[edge.id]!.connectionId]!.kind, 'perimeter');
+  }
+  const state = playingState(42851), player = state.players[0]!, interior = Object.values(state.world.connections).find(connection => connection.kind === 'interior')!;
+  installStructure(state, state.world.nodes[interior.fromNodeId]!, player.id);
+  const before = structuredClone(state), rejected = dispatch(state, { type: 'buildRoad', playerId: player.id, connectionId: interior.id });
+  assert.equal(rejected.ok, false); assert.deepEqual(state, before);
 });
 
-test('setup allows a free settlement, requires its road and enforces spacing',()=>{
- const state=createGame({seed:9,players:players()}),player=currentPlayer(state),settlement=legalActions(state).find(a=>a.type==='buildSettlement');assert.ok(settlement&&settlement.type==='buildSettlement');
- const place=dispatch(state,settlement);assert.equal(place.ok,true);if(!place.ok)return;
- const occupied=place.state.pendingSetupSettlementNodeId!;
- const adjacent=adjacentConnections(place.state,occupied).map(c=>c.fromNodeId===occupied?c.toNodeId:c.fromNodeId).find(id=>place.state.world.nodes[id].buildable)!;
- assert.ok(legalActions(place.state).some(a=>a.type==='buildRoad'));assert.equal(dispatch(place.state,{type:'endTurn',playerId:player.id}).ok,false);
- const setupRoad=legalActions(place.state).find(a=>a.type==='buildRoad')!;const roadResult=dispatch(place.state,setupRoad);assert.equal(roadResult.ok,true);if(!roadResult.ok)return;
- roadResult.state.activePlayerIndex=0;roadResult.state.pendingSetupSettlementNodeId=undefined;
- const tooClose=dispatch(roadResult.state,{type:'buildSettlement',playerId:player.id,nodeId:adjacent});assert.equal(tooClose.ok,false);if(!tooClose.ok)assert.match(tooClose.reason,/two geographic connections/);
+test('settlement spacing is independent of roads and opposing settlements', () => {
+  const state = playingState(), p1 = state.players[0]!, p2 = state.players[1]!, path = twoEdgePath(state);
+  installStructure(state, path.firstNode, p2.id);
+  installRoad(state, path.firstEdge, p1.id); installRoad(state, path.secondEdge, p1.id);
+  const before = structuredClone(state), tooClose = dispatch(state, { type: 'buildSettlement', playerId: p1.id, nodeId: path.middle });
+  assert.equal(tooClose.ok, false); if (!tooClose.ok) assert.match(tooClose.reason, /two geographic connections/);
+  assert.deepEqual(state, before);
 });
 
-test('configured interior and perimeter connections both accept roads',()=>{
- const state=playingState(),player=state.players[0],interior=Object.values(state.world.connections).find(c=>c.kind==='interior'&&c.buildable)!,perimeter=Object.values(state.world.connections).find(c=>c.kind==='perimeter'&&c.buildable)!;installStructure(state,state.world.nodes[interior.fromNodeId],player.id);
- const result=dispatch(state,{type:'buildRoad',playerId:player.id,connectionId:interior.id});assert.equal(result.ok,true);if(result.ok){const road=result.state.roads[interior.id],canonical=result.state.world.connections[road.connectionId];assert.equal(road.connectionId,interior.id);assert.equal(canonical.fromNodeId,interior.fromNodeId);assert.equal(canonical.toNodeId,interior.toNodeId);assert.equal(result.state.players[0].resources.wood,9);assert.equal(result.state.players[0].resources.brick,9);}
- const perimeterState=playingState(),owner=perimeterState.players[0];installStructure(perimeterState,perimeterState.world.nodes[perimeter.fromNodeId],owner.id);const perimeterRoad=dispatch(perimeterState,{type:'buildRoad',playerId:owner.id,connectionId:perimeter.id});assert.equal(perimeterRoad.ok,true);if(perimeterRoad.ok){assert.equal(perimeterRoad.state.roads[perimeter.id].connectionId,perimeter.id);assert.equal(perimeterRoad.state.world.connections[perimeter.id].kind,'perimeter');}
+test('opposing roads do not connect settlements; a site beside the player\'s road does', () => {
+  const opponentRoadState = playingState(), p1 = opponentRoadState.players[0]!, p2 = opponentRoadState.players[1]!, edge = Object.values(opponentRoadState.world.connections).find(connection => connection.kind === 'perimeter')!;
+  installRoad(opponentRoadState, edge, p2.id);
+  const before = structuredClone(opponentRoadState), disconnected = dispatch(opponentRoadState, { type: 'buildSettlement', playerId: p1.id, nodeId: opponentRoadState.world.nodes[edge.fromNodeId]!.id });
+  assert.equal(disconnected.ok, false); if (!disconnected.ok) assert.match(disconnected.reason, /beside one of your roads/);
+  assert.deepEqual(opponentRoadState, before);
+
+  const connected = playingState(), owner = connected.players[0]!, path = twoEdgePath(connected);
+  installStructure(connected, path.firstNode, owner.id); installRoad(connected, path.firstEdge, owner.id); installRoad(connected, path.secondEdge, owner.id);
+  const built = dispatch(connected, { type: 'buildSettlement', playerId: owner.id, nodeId: path.end.id });
+  assert.equal(built.ok, true); if (built.ok) { assert.equal(built.state.structures[path.end.id]?.ownerId, owner.id); assert.equal(built.state.players[0]!.resources.wood, 9); }
 });
 
-test('construction previews stay available when resources are insufficient',()=>{
- const state=playingState(812),player=state.players[0],connection=Object.values(state.world.connections).find(c=>c.kind==='interior'&&c.buildable)!;installStructure(state,state.world.nodes[connection.fromNodeId],player.id);player.resources.wood=0;player.resources.brick=0;
- const road={type:'buildRoad' as const,playerId:player.id,connectionId:connection.id};assert.equal(constructionSiteReason(state,road),undefined);assert.match(commandRejectionReason(state,road)??'',/resources for a road/);const beforeRoad=structuredClone(state);assert.equal(dispatch(state,road).ok,false);assert.deepEqual(state,beforeRoad);
- const settlementState=playingState(813),settler=settlementState.players[0],edge=Object.values(settlementState.world.connections).find(c=>c.kind==='interior'&&c.buildable)!;installRoad(settlementState,edge,settler.id);const node=settlementState.world.nodes[edge.toNodeId];for(const resource of Object.keys(settler.resources) as (keyof typeof settler.resources)[])settler.resources[resource]=0;
- const settlement={type:'buildSettlement' as const,playerId:settler.id,nodeId:node.id};assert.equal(constructionSiteReason(settlementState,settlement),undefined);assert.match(commandRejectionReason(settlementState,settlement)??'',/resources for a settlement/);const beforeSettlement=structuredClone(settlementState);assert.equal(dispatch(settlementState,settlement).ok,false);assert.deepEqual(settlementState,beforeSettlement);
+test('an opponent settlement blocks a road from extending through its junction', () => {
+  const state = playingState(), p1 = state.players[0]!, p2 = state.players[1]!, path = twoEdgePath(state);
+  installStructure(state, path.firstNode, p1.id); installStructure(state, state.world.nodes[path.middle]!, p2.id); installRoad(state, path.firstEdge, p1.id);
+  const before = structuredClone(state), rejected = dispatch(state, { type: 'buildRoad', playerId: p1.id, connectionId: path.secondEdge.id });
+  assert.equal(rejected.ok, false); assert.deepEqual(state, before);
 });
 
-test('occupied, disconnected and invalid roads reject atomically',()=>{
- const state=playingState(),player=state.players[0],connection=Object.values(state.world.connections).find(c=>c.buildable)!,node=state.world.nodes[connection.fromNodeId];installStructure(state,node,player.id);
- const occupied=installRoad(state,connection,player.id),before=structuredClone(state),result=dispatch(state,{type:'buildRoad',playerId:player.id,connectionId:connection.id});assert.equal(result.ok,false);assert.deepEqual(state,before);assert.equal(occupied.connectionId,connection.id);
- const disconnected=playingState(),p=disconnected.players[0],remote=Object.values(disconnected.world.connections).find(c=>c.buildable)!,candidate=Object.values(disconnected.world.nodes).find(n=>n.buildable&&n.id!==remote.fromNodeId&&n.id!==remote.toNodeId)!;installStructure(disconnected,candidate,p.id);
- const otherRoad=Object.values(disconnected.world.connections).find(c=>c.buildable&&c.id!==remote.id&&c.fromNodeId!==candidate.id&&c.toNodeId!==candidate.id)!;const snap=structuredClone(disconnected),bad=dispatch(disconnected,{type:'buildRoad',playerId:p.id,connectionId:otherRoad.id});assert.equal(bad.ok,false);assert.deepEqual(disconnected,snap);
- const unknown=dispatch(state,{type:'buildRoad',playerId:player.id,connectionId:'perimeter:not-a-real-edge'});assert.equal(unknown.ok,false);assert.deepEqual(state,before);
- const invalidResource=dispatch(state,{type:'bankTrade',playerId:player.id,give:'gold',receive:'ore'} as never);assert.equal(invalidResource.ok,false);assert.deepEqual(state,before);
- const unknownCommand=dispatch(state,{type:'claimMoon',playerId:player.id} as never);assert.equal(unknownCommand.ok,false);assert.deepEqual(state,before);
+test('rejected construction preserves resources and state', () => {
+  const state = playingState(), player = state.players[0]!, edge = Object.values(state.world.connections).find(connection => connection.kind === 'perimeter')!;
+  installStructure(state, state.world.nodes[edge.fromNodeId]!, player.id);
+  player.resources.wood = 0; player.resources.brick = 0;
+  const action = { type: 'buildRoad' as const, playerId: player.id, connectionId: edge.id };
+  assert.equal(constructionSiteReason(state, action), undefined);
+  assert.match(commandRejectionReason(state, action) ?? '', /one wood and one brick/);
+  const before = structuredClone(state), rejected = dispatch(state, action);
+  assert.equal(rejected.ok, false); assert.deepEqual(state, before);
 });
 
-test('settlements require an owned road, ignore opposing roads, and accept connected sites',()=>{
- const state=playingState(),p1=state.players[0],p2=state.players[1],edge=Object.values(state.world.connections).find(c=>c.buildable)!;installRoad(state,edge,p2.id);
- const target=state.world.nodes[edge.fromNodeId],before=structuredClone(state),opponentRoad=dispatch(state,{type:'buildSettlement',playerId:p1.id,nodeId:target.id});assert.equal(opponentRoad.ok,false);if(!opponentRoad.ok)assert.match(opponentRoad.reason,/beside one of your roads/);assert.deepEqual(state,before);
- const connected=playingState(),owner=connected.players[0],ownEdge=Object.values(connected.world.connections).find(c=>c.buildable)!;installRoad(connected,ownEdge,owner.id);
- const legal=dispatch(connected,{type:'buildSettlement',playerId:owner.id,nodeId:connected.world.nodes[ownEdge.toNodeId].id});assert.equal(legal.ok,true);if(legal.ok){assert.equal(legal.state.players[0].resources.wood,9);assert.equal(legal.state.players[0].resources.brick,9);}
+test('dice production pays each owner independently, doubles cities, and respects the robber', () => {
+  const state = playingState(42851), tile = Object.values(state.world.tiles).find(item => item.numberToken === 2)!;
+  const sites = Object.values(state.world.nodes).filter(node => node.type === 'vertex' && node.adjacentTileIds.includes(tile.id));
+  const p1 = state.players[0]!, p2 = state.players[1]!, resource = tile.deposits[0]!.resourceId;
+  for (const player of state.players) player.resources = emptyResources();
+  installStructure(state, sites[0]!, p1.id, 1); installStructure(state, sites[3]!, p2.id, 2);
+  const randomState = seedForDiceTotal(2); state.randomState = randomState; state.turnStep = 'awaitRoll';
+  assert.equal(expectedProductionPerRound(state, sites[0]!.id, 1)[resource], 1 / 36);
+  assert.equal(expectedProductionPerRound(state, sites[3]!.id, 2)[resource], 2 / 36);
+  const rolled = dispatch(state, { type: 'rollDice', playerId: p1.id }); assert.equal(rolled.ok, true); if (!rolled.ok) return;
+  assert.deepEqual(rolled.state.lastRoll, [1, 1]);
+  assert.equal(rolled.state.players[0]!.resources[resource], 1); assert.equal(rolled.state.players[1]!.resources[resource], 2);
+  assert.equal(rolled.state.bank[resource], RULESET.economy.resourceCardsPerType - 3);
+  assert.ok(rolled.state.events.some(event => event.type === 'ResourcesProduced' && event.playerId === p1.id && event.targetId === sites[0]!.id));
+  assert.ok(rolled.state.events.some(event => event.type === 'ResourcesProduced' && event.playerId === p2.id && event.targetId === sites[3]!.id));
+
+  const blocked = playingState(42851), blockedP1 = blocked.players[0]!, blockedP2 = blocked.players[1]!;
+  for (const player of blocked.players) player.resources = emptyResources();
+  installStructure(blocked, sites[0]!, blockedP1.id); installStructure(blocked, sites[3]!, blockedP2.id, 2);
+  blocked.randomState = randomState; blocked.turnStep = 'awaitRoll'; blocked.robberTileId = tile.id;
+  const expectedBeforeBlock = expectedProductionPerRound(state, sites[0]!.id)[resource] ?? 0;
+  const expectedWhileBlocked = expectedProductionPerRound(blocked, sites[0]!.id)[resource] ?? 0;
+  assert.equal(expectedBeforeBlock - expectedWhileBlocked, 1 / 36);
+  const stopped = dispatch(blocked, { type: 'rollDice', playerId: blockedP1.id }); assert.equal(stopped.ok, true);
+  if (stopped.ok) { assert.equal(stopped.state.players[0]!.resources[resource], 0); assert.equal(stopped.state.players[1]!.resources[resource], 0); }
 });
 
-test('settlement spacing is geographic, ownership-independent and separate from connectivity',()=>{
- for(const existingOwnerIndex of [0,1]){const state=playingState(),player=state.players[0],owner=state.players[existingOwnerIndex],node=Object.values(state.world.nodes).find(n=>n.buildable)!,neighbor=adjacentConnections(state,node.id).map(c=>c.fromNodeId===node.id?c.toNodeId:c.fromNodeId).map(id=>state.world.nodes[id]).find(n=>n.buildable)!;installStructure(state,node,owner.id);
-  const before=structuredClone(state),result=dispatch(state,{type:'buildSettlement',playerId:player.id,nodeId:neighbor.id});assert.equal(result.ok,false);if(!result.ok)assert.match(result.reason,/two geographic connections/);assert.deepEqual(state,before);
- }
- const state=playingState(),p1=state.players[0],p2=state.players[1];let pair:{a:WorldNode;b:WorldNode;edge:WorldConnection}|undefined;
- for(const a of Object.values(state.world.nodes))for(const first of adjacentConnections(state,a.id)){const mid=first.fromNodeId===a.id?first.toNodeId:first.fromNodeId;for(const second of adjacentConnections(state,mid)){const end=second.fromNodeId===mid?second.toNodeId:second.fromNodeId;if(end!==a.id&&graphDistance(state,a.id,end)===2&&state.world.nodes[end].buildable){pair={a,b:state.world.nodes[end],edge:second};break;}}if(pair)break;if(pair)break;}
- assert.ok(pair);if(!pair)return;installStructure(state,pair.a,p2.id);installRoad(state,pair.edge,p1.id);
- const spaced=dispatch(state,{type:'buildSettlement',playerId:p1.id,nodeId:pair.b.id});assert.equal(spaced.ok,true,'a second settlement at graph distance two is allowed');
+test('bank shortage cancels all claims of that resource for the roll', () => {
+  const state = playingState(42851), tile = Object.values(state.world.tiles).find(item => item.numberToken === 2)!;
+  const sites = Object.values(state.world.nodes).filter(node => node.type === 'vertex' && node.adjacentTileIds.includes(tile.id));
+  const resource = tile.deposits[0]!.resourceId;
+  for (const player of state.players) player.resources = emptyResources();
+  installStructure(state, sites[0]!, state.players[0]!.id); installStructure(state, sites[1]!, state.players[1]!.id, 2);
+  state.bank[resource] = 2; state.randomState = seedForDiceTotal(2); state.turnStep = 'awaitRoll';
+  const result = dispatch(state, { type: 'rollDice', playerId: state.players[0]!.id }); assert.equal(result.ok, true);
+  if (result.ok) { assert.equal(result.state.players[0]!.resources[resource], 0); assert.equal(result.state.players[1]!.resources[resource], 0); assert.equal(result.state.bank[resource], 2); assert.ok(result.state.events.some(event => event.type === 'ResourcesShortage' && event.targetId === resource)); }
 });
 
-test('setup exception does not leak into regular construction',()=>{
- const setup=createGame({seed:23,players:players()}),candidate=legalActions(setup).find(a=>a.type==='buildSettlement');assert.ok(candidate);const built=dispatch(setup,candidate!);assert.equal(built.ok,true);
- const state=playingState(),player=state.players[0],node=Object.values(state.world.nodes).find(n=>n.buildable)!;const result=dispatch(state,{type:'buildSettlement',playerId:player.id,nodeId:node.id});assert.equal(result.ok,false);if(!result.ok)assert.match(result.reason,/beside one of your roads/);
+test('a seven triggers half-discard, robber movement and one random theft', () => {
+  const state = playingState(42851), [attacker, victim] = state.players;
+  attacker!.resources = { wood: 8, brick: 0, ore: 0, wheat: 0, wool: 0, water: 0 };
+  victim!.resources = { wood: 0, brick: 0, ore: 8, wheat: 0, wool: 0, water: 0 };
+  const tile = Object.values(state.world.tiles).find(item => item.id !== state.robberTileId && item.terrainId !== 'desert')!;
+  const site = Object.values(state.world.nodes).find(node => node.type === 'vertex' && node.adjacentTileIds.includes(tile.id))!;
+  installStructure(state, site, victim!.id); state.turnStep = 'awaitRoll'; state.randomState = seedForDiceTotal(7);
+  const seven = dispatch(state, { type: 'rollDice', playerId: attacker!.id }); assert.equal(seven.ok, true); if (!seven.ok) return;
+  assert.equal(seven.state.turnStep, 'discard'); assert.equal(seven.state.pendingDiscards[attacker!.id], 4); assert.equal(seven.state.pendingDiscards[victim!.id], 4);
+  const discardA = dispatch(seven.state, { type: 'discardResources', playerId: attacker!.id, resources: { wood: 4 } }); assert.equal(discardA.ok, true); if (!discardA.ok) return;
+  const discardB = dispatch(discardA.state, { type: 'discardResources', playerId: victim!.id, resources: { ore: 4 } }); assert.equal(discardB.ok, true); if (!discardB.ok) return;
+  assert.equal(discardB.state.turnStep, 'moveRobber');
+  const move = dispatch(discardB.state, { type: 'moveRobber', playerId: attacker!.id, tileId: tile.id, stealFromPlayerId: victim!.id });
+  assert.equal(move.ok, true); if (move.ok) { assert.equal(move.state.turnStep, 'actions'); assert.equal(move.state.players[0]!.resources.ore, 1); assert.equal(move.state.players[1]!.resources.ore, 3); }
 });
 
-test('human and AI controllers receive identical construction legality',()=>{
- const state=playingState(),human=currentPlayer(state),humanActions=legalActions(state,human.id).map(a=>JSON.stringify(a));human.controller='ai';const aiActions=legalActions(state,human.id).map(a=>JSON.stringify(a));assert.deepEqual(aiActions,humanActions);
+test('bank trading uses 4:1, generic 3:1 and matching resource 2:1 ports', () => {
+  const state = playingState(), player = state.players[0]!;
+  assert.equal(bankTradeRatioForPlayer(state, player.id, 'wood'), 4);
+  const specific = state.ports.find(port => port.resourceId === 'wood')!, specificEdge = state.world.connections[specific.connectionId]!;
+  installStructure(state, state.world.nodes[specificEdge.fromNodeId]!, player.id);
+  assert.equal(bankTradeRatioForPlayer(state, player.id, 'wood'), 2);
+  player.resources.wood = 2;
+  const trade = dispatch(state, { type: 'bankTrade', playerId: player.id, give: 'wood', receive: 'ore' }); assert.equal(trade.ok, true);
+  if (trade.ok) { assert.equal(trade.state.players[0]!.resources.wood, 0); assert.equal(trade.state.players[0]!.resources.ore, 11); }
+
+  const genericState = playingState(), genericPlayer = genericState.players[0]!, generic = genericState.ports.find(port => !port.resourceId)!, genericEdge = genericState.world.connections[generic.connectionId]!;
+  installStructure(genericState, genericState.world.nodes[genericEdge.toNodeId]!, genericPlayer.id);
+  assert.equal(bankTradeRatioForPlayer(genericState, genericPlayer.id, 'brick'), 3);
 });
 
-test('spatial picking stays exact across zooms and viewport sizes',()=>{
- const world=generateWorld(991,2,RULESET.generation),nodes=Object.values(world.nodes),connections=Object.values(world.connections),viewports=[[1920,1080],[1280,720],[390,844]] as const;
- for(const [width,height] of viewports)for(const zoom of [.65,1,2.5]){
-  const screenNodes:ScreenNode[]=nodes.map(n=>({id:n.id,point:screenPoint(n,width,height,zoom,2.3,-1.1)}));
-  const screenConnections:ScreenConnection[]=connections.map(c=>({id:c.id,from:screenPoint(world.nodes[c.fromNodeId],width,height,zoom,2.3,-1.1),to:screenPoint(world.nodes[c.toNodeId],width,height,zoom,2.3,-1.1)}));
-  for(const node of screenNodes)assert.equal(pickNodeAt(node.point,screenNodes),node.id,`${width}x${height} @ ${zoom}: ${node.id}`);
-  for(const connection of screenConnections){const midpoint={x:(connection.from.x+connection.to.x)/2,y:(connection.from.y+connection.to.y)/2};assert.equal(pickConnectionAt(midpoint,screenConnections),connection.id,`${width}x${height} @ ${zoom}: ${connection.id}`);}
-  assert.equal(pickNodeAt({x:width-1,y:0},screenNodes),null);assert.equal(pickConnectionAt({x:width-1,y:0},screenConnections),null);
- }
+test('opponent construction and bank trading preserve the local inventory; ending a turn does not pay resources', () => {
+  const state = playingState(810), local = state.players[0]!, opponent = state.players[1]!;
+  state.activePlayerIndex = 1;
+  const edge = Object.values(state.world.connections).find(connection => connection.kind === 'perimeter')!;
+  installStructure(state, state.world.nodes[edge.fromNodeId]!, opponent.id);
+  const initialLocal = structuredClone(local.resources);
+  const built = dispatch(state, { type: 'buildRoad', playerId: opponent.id, connectionId: edge.id }); assert.equal(built.ok, true); if (!built.ok) return;
+  assert.deepEqual(built.state.players[0]!.resources, initialLocal);
+  const traded = dispatch(built.state, { type: 'bankTrade', playerId: opponent.id, give: 'wood', receive: 'ore' }); assert.equal(traded.ok, true); if (!traded.ok) return;
+  assert.deepEqual(traded.state.players[0]!.resources, initialLocal);
+  const ended = dispatch(traded.state, { type: 'endTurn', playerId: opponent.id }); assert.equal(ended.ok, true);
+  if (ended.ok) { assert.deepEqual(ended.state.players[0]!.resources, initialLocal); assert.equal(ended.state.events.some(event => event.type === 'ResourcesProduced'), false); }
+  const legacyState = structuredClone(state); legacyState.activePlayerIndex = 1;
+  const oldTradeCommand = dispatch(legacyState, { type: 'offerTrade', playerId: opponent.id, give: { wood: 1 }, request: { ore: 1 } } as never);
+  assert.equal(oldTradeCommand.ok, false);
 });
 
-test('adjacent connections are selected by their own exact geometry',()=>{
- const world=generateWorld(333,2,RULESET.generation),connections=Object.values(world.connections),a=connections[0],b=connections.find(c=>c.id!==a.id&&(c.fromNodeId===a.fromNodeId||c.fromNodeId===a.toNodeId||c.toNodeId===a.fromNodeId||c.toNodeId===a.toNodeId))!;
- const project=(c:WorldConnection):ScreenConnection=>({id:c.id,from:{x:world.nodes[c.fromNodeId].x*90+500,y:400-world.nodes[c.fromNodeId].y*90},to:{x:world.nodes[c.toNodeId].x*90+500,y:400-world.nodes[c.toNodeId].y*90}}),screens=[project(a),project(b)];
- for(const connection of screens){const midpoint={x:(connection.from.x+connection.to.x)/2,y:(connection.from.y+connection.to.y)/2};assert.equal(pickConnectionAt(midpoint,screens),connection.id);}
+test('default development deck and setup grant match Classic Catan', () => {
+  const state = createGame({ seed: 812, players: playerDefinitions() });
+  assert.equal(state.developmentDeck.length, 25);
+  const cardCounts = Object.fromEntries([...new Set(state.developmentDeck)].map(type => [type, state.developmentDeck.filter(card => card === type).length]));
+  assert.deepEqual(cardCounts, { knight: 14, victoryPoint: 5, roadBuilding: 2, yearOfPlenty: 2, monopoly: 2 });
+  let current = state, guard = 0;
+  while (current.phase === 'setup' && guard++ < 20) current = playAiTurn(current, 12);
+  assert.equal(current.phase, 'playing'); assert.equal(current.players.length, 4); assert.equal(current.round, 1);
+  assert.equal(current.events.filter(event => event.type === 'StartingResourcesGranted').length, 4);
+  for (const player of current.players) {
+    assert.equal(Object.values(current.structures).filter(structure => structure.ownerId === player.id).length, 2);
+    assert.equal(Object.values(current.roads).filter(road => road.ownerId === player.id).length, 2);
+    assert.equal(current.events.filter(event => event.type === 'StartingResourcesGranted' && event.playerId === player.id).length, 1);
+  }
 });
 
-test('expanded hover hit areas snap nearby pointers and reject ambiguous junctions',()=>{
- const node:ScreenNode={id:'v:0,0',point:{x:100,y:100}},nearby={x:node.point.x+NODE_PICK_TOLERANCE_PX-2,y:node.point.y};assert.equal(pickNodeAt(nearby,[node],NODE_PICK_TOLERANCE_PX),node.id);assert.equal(pickNodeAt({x:node.point.x+NODE_PICK_TOLERANCE_PX+1,y:node.point.y},[node],NODE_PICK_TOLERANCE_PX),null);
- const edge:ScreenConnection={id:'interior:c:0,0|v:0,0',from:{x:100,y:100},to:{x:200,y:100}};assert.equal(pickConnectionAt({x:150,y:100-CONNECTION_PICK_TOLERANCE_PX+2},[edge],CONNECTION_PICK_TOLERANCE_PX),edge.id,'the hit area extends directly above the road');assert.equal(pickConnectionAt({x:150,y:100+CONNECTION_PICK_TOLERANCE_PX-2},[edge],CONNECTION_PICK_TOLERANCE_PX),edge.id,'the hit area extends below the road too');assert.equal(pickConnectionAt({x:150,y:100-CONNECTION_PICK_TOLERANCE_PX-1},[edge],CONNECTION_PICK_TOLERANCE_PX),null);assert.equal(pickConnectionAt({x:150,y:100+CONNECTION_PICK_TOLERANCE_PX+1},[edge],CONNECTION_PICK_TOLERANCE_PX),null);
- const adjacent:ScreenNode[]=[{id:'v:a',point:{x:100,y:100}},{id:'v:b',point:{x:124,y:100}}];assert.equal(pickNodeAt({x:112,y:100},adjacent,NODE_PICK_TOLERANCE_PX),null);
+test('AI roll is a separate step and the same turn continues into construction', () => {
+  let state = createGame({ seed: 42851, players: playerDefinitions().map(player => ({ ...player, controller: 'ai' as const })) }), guard = 0;
+  while (state.phase === 'setup' && guard++ < 20) state = playAiTurn(state, 12);
+  assert.equal(state.phase, 'playing'); assert.equal(state.turnStep, 'awaitRoll');
+  const actorId = currentPlayer(state).id, roadsBefore = Object.values(state.roads).filter(road => road.ownerId === actorId).length;
+  const afterRoll = playAiTurn(state, 1);
+  assert.equal(currentPlayer(afterRoll).id, actorId); assert.equal(afterRoll.turnStep, 'actions');
+  const afterAction = playAiTurn(afterRoll, 1);
+  assert.equal(currentPlayer(afterAction).id, actorId); assert.equal(afterAction.turnStep, 'actions');
+  assert.equal(Object.values(afterAction.roads).filter(road => road.ownerId === actorId).length, roadsBefore + 1);
+  assert.equal(afterAction.players.find(player => player.id === actorId)!.resources.wood, 0);
+  assert.equal(afterAction.players.find(player => player.id === actorId)!.resources.brick, 0);
 });
 
-test('HexLand production queries follow productivity, credits, centers and cities',()=>{
- const state=playingState(716),center=state.world.nodes['c:0,0'],vertex=Object.values(state.world.nodes).find(node=>node.type==='vertex'&&node.adjacentTileIds.length===1)!;
- const centerResource=state.world.tiles['0,0'].deposits[0].resourceId;for(let rating=2;rating<=12;rating++){state.world.tiles['0,0'].deposits[0].productivity=rating;assert.equal(expectedProductionPerRound(state,center.id)[centerResource],(rating*RULESET.economy.centerProductionMultiplier)/RULESET.economy.productionCreditThreshold);}
- const tileId=vertex.adjacentTileIds[0],deposit=state.world.tiles[tileId].deposits[0];deposit.productivity=12;const base=expectedProductionPerRound(state,vertex.id,1)[deposit.resourceId]!,city=expectedProductionPerRound(state,vertex.id,2)[deposit.resourceId]!;assert.equal(city,base*2);
- const structure=installStructure(state,vertex,state.players[0].id);state.productionCredits[`${structure.id}|${deposit.id}`]=5;assert.equal(expectedProductionNextRound(state,vertex.id,1)[deposit.resourceId],Math.floor((5+12)/RULESET.economy.productionCreditThreshold));
- assert.equal(expectedProductionPerRound(state,vertex.id,1)[deposit.resourceId],12/RULESET.economy.productionCreditThreshold);
+test('human and AI controllers share construction legality and the local HUD stays independent', () => {
+  const state = playingState(), player = state.players[0]!, edge = Object.values(state.world.connections).find(connection => connection.kind === 'perimeter')!;
+  installStructure(state, state.world.nodes[edge.fromNodeId]!, player.id);
+  const action = { type: 'buildRoad' as const, playerId: player.id, connectionId: edge.id };
+  const humanReason = commandRejectionReason(state, action); player.controller = 'ai';
+  assert.equal(commandRejectionReason(state, action), humanReason); assert.ok(new HeuristicController().chooseAction(state).playerId);
+  state.activePlayerIndex = 1;
+  assert.equal(selectHudPlayer(state, false, null).id, state.players[0]!.id);
+  assert.equal(selectHudPlayer(state, true, state.players[1]!.id).id, state.players[1]!.id);
 });
 
-test('player trades validate identities, quantities, lifecycle and conserve resources atomically',()=>{
- const state=playingState(717),from=state.players[0],to=state.players[1],beforeTotals=Object.fromEntries(['wood','brick','ore','wheat','wool','water'].map(resource=>[resource,state.players.reduce((sum,player)=>sum+player.resources[resource as keyof typeof player.resources],0)]));
- const invalid=dispatch(state,{type:'offerTrade',playerId:from.id,toPlayerId:to.id,give:{wood:0},request:{ore:1}});assert.equal(invalid.ok,false);assert.equal(state.tradeOffers.length,0);
- const offer=dispatch(state,{type:'offerTrade',playerId:from.id,toPlayerId:to.id,give:{wood:2},request:{ore:1}});assert.equal(offer.ok,true);if(!offer.ok)return;const id=offer.state.tradeOffers[0].id;
- const accepted=dispatch(offer.state,{type:'acceptTrade',playerId:to.id,offerId:id});assert.equal(accepted.ok,true);if(!accepted.ok)return;assert.equal(accepted.state.players[0].resources.wood,8);assert.equal(accepted.state.players[0].resources.ore,11);assert.equal(accepted.state.players[1].resources.wood,12);assert.equal(accepted.state.players[1].resources.ore,9);assert.equal(accepted.state.tradeOffers[0].status,'accepted');
- const afterTotals=Object.fromEntries(['wood','brick','ore','wheat','wool','water'].map(resource=>[resource,accepted.state.players.reduce((sum,player)=>sum+player.resources[resource as keyof typeof player.resources],0)]));assert.deepEqual(afterTotals,beforeTotals);const beforeDuplicate=structuredClone(accepted.state),duplicate=dispatch(accepted.state,{type:'acceptTrade',playerId:to.id,offerId:id});assert.equal(duplicate.ok,false);assert.deepEqual(accepted.state,beforeDuplicate);
+test('command replay reconstructs the same opening setup', () => {
+  const initial = createGame({ seed: 721, players: playerDefinitions() }), commands: GameCommand[] = [];
+  let state = initial;
+  for (let placement = 0; placement < 2 && state.phase === 'setup'; placement++) {
+    const settlement = legalActions(state).find((action): action is Extract<GameCommand, { type: 'buildSettlement' }> => action.type === 'buildSettlement')!;
+    commands.push(settlement); const placed = dispatch(state, settlement); assert.equal(placed.ok, true); if (!placed.ok) return; state = placed.state;
+    const road = legalActions(state).find((action): action is Extract<GameCommand, { type: 'buildRoad' }> => action.type === 'buildRoad')!;
+    commands.push(road); const built = dispatch(state, road); assert.equal(built.ok, true); if (!built.ok) return; state = built.state;
+  }
+  const replayed = replayCommands(initial, commands);
+  assert.equal(replayed.commandsApplied, commands.length); assert.deepEqual(replayed.state, state);
 });
 
-test('trade offers support counters, targeted rejection, cancellation and turn expiry',()=>{
- const state=playingState(718),one=state.players[0],two=state.players[1],offer=dispatch(state,{type:'offerTrade',playerId:one.id,toPlayerId:two.id,give:{wood:2},request:{ore:2}});assert.equal(offer.ok,true);if(!offer.ok)return;const firstId=offer.state.tradeOffers[0].id;
- const counter=dispatch(offer.state,{type:'counterTrade',playerId:two.id,offerId:firstId,give:{ore:1},request:{wood:1}});assert.equal(counter.ok,true);if(!counter.ok)return;assert.equal(counter.state.tradeOffers[0].status,'rejected');const counterOffer=counter.state.tradeOffers[1];assert.equal(counterOffer.fromPlayerId,two.id);assert.equal(counterOffer.toPlayerId,one.id);assert.equal(counterOffer.parentOfferId,firstId);
- const accepted=dispatch(counter.state,{type:'acceptTrade',playerId:one.id,offerId:counterOffer.id});assert.equal(accepted.ok,true);if(!accepted.ok)return;assert.equal(accepted.state.players[0].resources.wood,9);assert.equal(accepted.state.players[1].resources.wood,11);
- const broadcast=dispatch(state,{type:'offerTrade',playerId:one.id,give:{brick:1},request:{wheat:1}});assert.equal(broadcast.ok,true);if(!broadcast.ok)return;const broadcastId=broadcast.state.tradeOffers[0].id;const rejected=dispatch(broadcast.state,{type:'rejectTrade',playerId:two.id,offerId:broadcastId});assert.equal(rejected.ok,true);if(!rejected.ok)return;assert.equal(rejected.state.tradeOffers[0].status,'open');assert.ok(rejected.state.tradeOffers[0].rejectedByPlayerIds?.includes(two.id));const third=rejected.state.players[0];third.resources.wheat=1;const oldTurn=dispatch(rejected.state,{type:'endTurn',playerId:one.id});assert.equal(oldTurn.ok,true);if(oldTurn.ok)assert.equal(oldTurn.state.tradeOffers[0].status,'expired');
- const cancelled=dispatch(broadcast.state,{type:'cancelTrade',playerId:one.id,offerId:broadcastId});assert.equal(cancelled.ok,true);if(cancelled.ok)assert.equal(cancelled.state.tradeOffers[0].status,'cancelled');
-});
-
-test('AI expansion planning and trade responses use engine economy and turn legality',()=>{
- const state=playingState(719),player=state.players[0],start=Object.values(state.world.nodes).find(node=>node.buildable)!;installStructure(state,start,player.id);const objective=planExpansion(state,player.id);assert.ok(objective);if(objective){assert.ok(state.world.nodes[objective.targetNodeId]);assert.ok(objective.connectionIds.every(id=>state.world.connections[id]?.buildable&&!state.roads[id]));if(objective.connectionIds.length)assert.ok(legalActions(state,player.id).some(action=>action.type==='buildRoad'&&action.connectionId===objective.connectionIds[0]));assert.ok(Object.keys(objective.production).length>0);}
- assert.equal(new HeuristicController().chooseAction(state).playerId,player.id);
- const offer=dispatch(state,{type:'offerTrade',playerId:player.id,toPlayerId:state.players[1].id,give:{wood:1},request:{ore:1}});assert.equal(offer.ok,true);if(!offer.ok)return;const replies=processAiTradeResponses(offer.state);assert.ok(['accepted','rejected','open'].includes(replies.tradeOffers[0].status));
- const capped=playingState(720);capped.actionCounts[capped.players[0].id]=12;const ended=playAiTurn(capped,1);assert.equal(ended.activePlayerIndex,1);assert.equal(ended.actionCounts[capped.players[0].id],0);
-});
-
-test('recorded commands replay to identical state and events',()=>{
- const initial=createGame({seed:721,players:players()}),commands:GameCommand[]=[];let state=initial;
- for(let i=0;i<4&&state.phase==='setup';i++){const action=legalActions(state).find(command=>command.type==='buildSettlement')!;commands.push(action);const settlement=dispatch(state,action);if(!settlement.ok)break;state=settlement.state;const road=legalActions(state).find(command=>command.type==='buildRoad');if(road){commands.push(road);const result=dispatch(state,road);if(result.ok)state=result.state;}}
- const replayed=replayCommands(initial,commands);assert.equal(replayed.commandsApplied,commands.length);assert.deepEqual(replayed.state,state);assert.deepEqual(replayed.state.commandLog,commands);
-});
-
-test('opponent construction and bank trading leave the local inventory unchanged',()=>{
- const state=playingState(810),human=state.players[0],ai=state.players[1];state.activePlayerIndex=1;
- const road=Object.values(state.world.connections).find(connection=>connection.buildable)!,ownNode=state.world.nodes[road.fromNodeId];installStructure(state,ownNode,ai.id);const before={...human.resources};
- const built=dispatch(state,{type:'buildRoad',playerId:ai.id,connectionId:road.id});assert.equal(built.ok,true);if(!built.ok)return;assert.deepEqual(built.state.players[0].resources,before);
- const canTrade=Object.values(built.state.players[1].resources).every(quantity=>quantity>=RULESET.economy.bankTradeRatio);assert.ok(canTrade);const traded=dispatch(built.state,{type:'bankTrade',playerId:ai.id,give:'wood',receive:'ore'});assert.equal(traded.ok,true);if(traded.ok)assert.deepEqual(traded.state.players[0].resources,before);
- const ended=dispatch(traded.ok?traded.state:built.state,{type:'endTurn',playerId:ai.id});assert.equal(ended.ok,true);if(ended.ok)assert.deepEqual(ended.state.players[0].resources,before);
-});
-
-test('round production is owner-specific, settlement-specific, persistent, and reported by site',()=>{
- const state=playingState(811),p1=state.players[0],p2=state.players[1];state.startingPlayerIndex=0;state.activePlayerIndex=0;
- const nodes=Object.values(state.world.nodes).filter(node=>node.buildable),center=nodes.find(node=>node.type==='center')!,vertex=nodes.find(node=>node.type==='vertex')!;
- for(const tile of Object.values(state.world.tiles))for(const deposit of tile.deposits)deposit.productivity=12;
- const first=installStructure(state,center,p1.id),second=installStructure(state,vertex,p2.id);second.level=2;const expectedCenter=expectedProductionNextRound(state,center.id,1),expectedCity=expectedProductionNextRound(state,vertex.id,2),keys=Object.keys(state.productionCredits);
- const t1=dispatch(state,{type:'endTurn',playerId:p1.id});assert.equal(t1.ok,true);if(!t1.ok)return;const t2=dispatch(t1.state,{type:'endTurn',playerId:p2.id});assert.equal(t2.ok,true);if(!t2.ok)return;
- const produced=t2.state.events.filter(event=>event.type==='ResourcesProduced');assert.ok(produced.some(event=>event.playerId===p1.id&&event.targetId===center.id));assert.ok(produced.some(event=>event.playerId===p2.id&&event.targetId===vertex.id));assert.ok(produced.every(event=>event.playerId&&event.targetId));assert.deepEqual(produced.find(event=>event.targetId===center.id)?.resources,expectedCenter);assert.deepEqual(produced.find(event=>event.targetId===vertex.id)?.resources,expectedCity);
- assert.notDeepEqual(t2.state.players[0].resources,p1.resources);assert.notDeepEqual(t2.state.players[1].resources,p2.resources);assert.ok(Object.keys(t2.state.productionCredits).some(key=>key.startsWith(`${first.id}|`)));assert.ok(Object.keys(t2.state.productionCredits).some(key=>key.startsWith(`${second.id}|`)));assert.equal(new Set(keys).size,keys.length);
- const saved=JSON.parse(JSON.stringify(t2.state)) as GameState;assert.deepEqual(saved.players.map(player=>player.resources),t2.state.players.map(player=>player.resources));assert.deepEqual(saved.productionCredits,t2.state.productionCredits);
- const later=dispatch(saved,{type:'endTurn',playerId:p1.id});assert.equal(later.ok,true);if(!later.ok)return;const next=dispatch(later.state,{type:'endTurn',playerId:p2.id});assert.equal(next.ok,true);if(next.ok){assert.equal(next.state.round,3);for(const resource of Object.keys(t2.state.players[0].resources) as (keyof typeof t2.state.players[0]['resources'])[])assert.ok(next.state.players[0].resources[resource]>=t2.state.players[0].resources[resource]);}
-});
-
-test('setup grants starting resources once from each player’s second village',()=>{
- let state=createGame({seed:812,players:players()});const grantCounts=new Map<string,number>();let guard=0;
- while(state.phase==='setup'&&guard++<16){const actor=currentPlayer(state);const command=legalActions(state,actor.id).find(action=>action.type==='buildSettlement')??legalActions(state,actor.id).find(action=>action.type==='buildRoad');assert.ok(command);const result=dispatch(state,command!);assert.equal(result.ok,true);if(!result.ok)return;state=result.state;}
- for(const event of state.events.filter(event=>event.type==='StartingResourcesGranted'))grantCounts.set(event.playerId!, (grantCounts.get(event.playerId!)??0)+1);
- assert.equal(state.phase,'playing');assert.equal(grantCounts.size,2);for(const player of state.players)assert.equal(grantCounts.get(player.id),1);
- for(const player of state.players){const grant=state.events.find(event=>event.type==='StartingResourcesGranted'&&event.playerId===player.id)!;const node=state.world.nodes[grant.targetId!],expected:Record<string,number>={};for(const tileId of node.adjacentTileIds)for(const deposit of state.world.tiles[tileId].deposits)expected[deposit.resourceId]=(expected[deposit.resourceId]??0)+1;const inventory={wood:0,brick:0,ore:0,wheat:0,wool:0,water:0,...expected};assert.deepEqual(grant.resources,expected);assert.deepEqual(player.resources,inventory);}
- assert.equal(state.events.filter(event=>event.type==='StartingResourcesGranted').length,2);
-});
-
-test('the human inventory selector stays local during AI turns and supports spectator inspection',()=>{
- const state=playingState(813);state.activePlayerIndex=1;
- assert.equal(selectHudPlayer(state,false,null).id,state.players[0].id);assert.equal(selectHudPlayer(state,true,state.players[1].id).id,state.players[1].id);assert.equal(selectHudPlayer(state,true,'missing').id,state.players[1].id);
+test('spatial picking stays exact across zooms, viewport sizes and adjacent roads', () => {
+  const world = generateWorld(991, 2, RULESET.generation), nodes = Object.values(world.nodes), connections = Object.values(world.connections);
+  for (const [width, height] of [[1920, 1080], [1280, 720], [390, 844]] as const) for (const zoom of [.65, 1, 2.5]) {
+    const screenNodes: ScreenNode[] = nodes.map(node => ({ id: node.id, point: screenPoint(node, width, height, zoom, 2.3, -1.1) }));
+    const screenConnections: ScreenConnection[] = connections.map(connection => ({ id: connection.id, from: screenPoint(world.nodes[connection.fromNodeId]!, width, height, zoom, 2.3, -1.1), to: screenPoint(world.nodes[connection.toNodeId]!, width, height, zoom, 2.3, -1.1) }));
+    for (const node of screenNodes) assert.equal(pickNodeAt(node.point, screenNodes), node.id, `${width}x${height} @ ${zoom}: ${node.id}`);
+    for (const connection of screenConnections) { const midpoint = { x: (connection.from.x + connection.to.x) / 2, y: (connection.from.y + connection.to.y) / 2 }; assert.equal(pickConnectionAt(midpoint, screenConnections), connection.id, `${width}x${height} @ ${zoom}: ${connection.id}`); }
+    assert.equal(pickNodeAt({ x: width - 1, y: 0 }, screenNodes), null); assert.equal(pickConnectionAt({ x: width - 1, y: 0 }, screenConnections), null);
+  }
+  assert.equal(NODE_PICK_TOLERANCE_PX, 24); assert.equal(CONNECTION_PICK_TOLERANCE_PX, 24);
 });

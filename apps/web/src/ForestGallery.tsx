@@ -1,22 +1,22 @@
 import {useMemo,useState} from 'react';
 import {createGame} from '@hexlands/engine';
 import type {GameState,Structure,Road} from '@hexlands/engine';
-import type {ResourceId,TerrainId} from '@hexlands/world';
+import type {TerrainId} from '@hexlands/world';
+import {setPreviewTerrain} from './galleryWorld';
 import {WorldView,type ForestRenderOptions,type ForestRenderStats,type ForestVariant} from '@hexlands/renderer';
 
 type Layout='single'|'variants'|'woodland'|'mixed'|'center'|'vertex'|'interior'|'perimeter'|'stress19'|'stress37'|'stress61';
-const terrainResources:Record<TerrainId,ResourceId>={forest:'wood',clay:'brick',mountain:'ore',farmland:'wheat',pasture:'wool',lake:'water'};
 const mixedTerrains:TerrainId[]=['pasture','farmland','clay','mountain','lake'];
 const layoutRadius:Record<Layout,number>={single:0,variants:1,woodland:1,mixed:2,center:0,vertex:0,interior:0,perimeter:0,stress19:2,stress37:3,stress61:4};
 const initialZoom:Record<number,number>={0:3.2,1:1.7,2:1.17,3:.96,4:.82};
 
 function createGalleryState(layout:Layout,seed:number){
- const radius=layoutRadius[layout],game=createGame({seed,radius,players:[{name:'Gallery Blue',controller:'human'},{name:'Gallery Red',controller:'ai'}]});
+ const radius=layoutRadius[layout],game=createGame({seed,radius,preview:true,players:[{name:'Gallery Blue',controller:'human'},{name:'Gallery Red',controller:'ai'}]});
  const sortedTiles=Object.values(game.world.tiles).sort((a,b)=>a.q-b.q||a.r-b.r);
  for(const [index,tile] of sortedTiles.entries()){
   let terrain:TerrainId='forest';
   if(layout==='mixed'&&!(tile.q===0&&tile.r===0)&&((tile.q*3+tile.r+9)%3!==0))terrain=mixedTerrains[Math.abs(tile.q*7+tile.r*11+index)%mixedTerrains.length];
-  tile.terrainId=terrain;tile.deposits[0].resourceId=terrainResources[terrain];
+  setPreviewTerrain(tile,terrain);
  }
  game.phase='playing';
  const addStructure=(nodeId:string)=>{const structure:Structure={id:`gallery:${nodeId}`,nodeId,ownerId:'p1',level:1};game.structures[nodeId]=structure;};

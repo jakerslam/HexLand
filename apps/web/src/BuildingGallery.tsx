@@ -9,7 +9,7 @@ const layoutRadius:Record<Layout,number>={village:1,city:1,comparison:1,board:2,
 const ownerColors=[['blue','#376db6'],['red','#c1493e'],['purple','#8152b7'],['orange','#d89135']] as const;
 
 function createBuildingState(layout:Layout,seed:number,ownerColor:string,siteTerrain:GalleryTerrain){
- const game=createGame({seed,radius:layoutRadius[layout],players:[{name:'Gallery Blue',controller:'human'},{name:'Gallery Red',controller:'ai'},{name:'Gallery Purple',controller:'ai'},{name:'Gallery Gold',controller:'ai'}]});
+ const game=createGame({seed,radius:layoutRadius[layout],preview:true,players:[{name:'Gallery Blue',controller:'human'},{name:'Gallery Red',controller:'ai'},{name:'Gallery Purple',controller:'ai'},{name:'Gallery Gold',controller:'ai'}]});
  game.phase='playing';
  game.players[0].color=ownerColor;
  const focus=Object.values(game.world.tiles).find(tile=>tile.q===0&&tile.r===0);if(focus)focus.terrainId=siteTerrain;

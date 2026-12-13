@@ -1,14 +1,14 @@
 export type ResourceId = 'wood' | 'brick' | 'ore' | 'wheat' | 'wool' | 'water';
-export type TerrainId = 'forest' | 'clay' | 'mountain' | 'farmland' | 'pasture' | 'lake';
+export type TerrainId = 'forest' | 'clay' | 'mountain' | 'farmland' | 'pasture' | 'lake' | 'desert';
 export type NodeType = 'center' | 'vertex';
 export interface Deposit { id: string; resourceId: ResourceId; productivity: number }
-export interface HexTile { id: string; q: number; r: number; terrainId: TerrainId; deposits: Deposit[] }
+export interface HexTile { id: string; q: number; r: number; terrainId: TerrainId; numberToken?:number; deposits: Deposit[] }
 export interface WorldNode { id: string; type: NodeType; x: number; y: number; adjacentTileIds: string[]; buildable: boolean }
 export interface WorldConnection { id: string; fromNodeId: string; toNodeId: string; adjacentTileIds: string[]; kind: 'perimeter'|'interior'; buildable: boolean }
 export interface WorldGraph { seed: number; radius: number; tiles: Record<string,HexTile>; nodes: Record<string,WorldNode>; connections: Record<string,WorldConnection> }
-export interface WorldGenerationOptions {terrainCounts:Partial<Record<TerrainId,number>>;productivityWeights:Partial<Record<number,number>>}
+export interface WorldGenerationOptions {terrainCounts:Partial<Record<TerrainId,number>>;productivityWeights:Partial<Record<number,number>>;productivityTokens?:readonly number[]}
 
-const resourceFor: Record<TerrainId, ResourceId> = {forest:'wood',clay:'brick',mountain:'ore',farmland:'wheat',pasture:'wool',lake:'water'};
+const resourceFor: Partial<Record<TerrainId, ResourceId>> = {forest:'wood',clay:'brick',mountain:'ore',farmland:'wheat',pasture:'wool',lake:'water'};
 const ratings = [2,3,4,5,6,7,8,9,10,11,12];
 export function seededRandom(seed:number) { let s = seed >>> 0; return () => { s += 0x6D2B79F5; let t=s; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
 export function hexDistance(a:{q:number;r:number},b:{q:number;r:number}) { return (Math.abs(a.q-b.q)+Math.abs(a.r-b.r)+Math.abs(a.q+a.r-b.q-b.r))/2; }
@@ -27,11 +27,15 @@ export function generateWorld(seed:number,radius:number,generation:WorldGenerati
   for(const [terrain,count] of target) for(let i=0;i<count;i++) bag.push(terrain);
   if(bag.length!==coords.length)throw new Error('World generation terrain counts do not match the map size.');
   for(let i=bag.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
+  const productiveIndexes=bag.flatMap((terrain,index)=>terrain==='desert'?[]:[index]),tokenValues:number[]=[];
+  if(generation.productivityTokens){if(generation.productivityTokens.length!==productiveIndexes.length)throw new Error('The number of productivity tokens must match the productive terrain count.');tokenValues.push(...generation.productivityTokens);}
+  else {const weights=ratings.map(rating=>Math.max(0,generation.productivityWeights[rating]??0)),weightTotal=weights.reduce((sum,weight)=>sum+weight,0);if(!weightTotal)throw new Error('World generation requires a positive productivity weight.');for(let i=0;i<productiveIndexes.length;i++){const roll=rand()*weightTotal;let cumulative=0,rating=ratings[0];for(let k=0;k<weights.length;k++){cumulative+=weights[k];if(roll<cumulative){rating=ratings[k];break;}}tokenValues.push(rating);}}
+  const shuffleTokens=()=>{for(let i=tokenValues.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[tokenValues[i],tokenValues[j]]=[tokenValues[j],tokenValues[i]];}};
+  const tokenAt=new Map<number,number>();if(generation.productivityTokens){const highNeighborExists=()=>{const byCoord=new Map(coords.map((coord,index)=>[`${coord.q},${coord.r}`,index]));for(let index=0;index<productiveIndexes.length;index++){const token=tokenValues[index],tileIndex=productiveIndexes[index],coord=coords[tileIndex];if(token!==6&&token!==8)continue;for(const [dq,dr] of [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]]){const neighbor=byCoord.get(`${coord.q+dq},${coord.r+dr}`);if(neighbor!==undefined){const neighborIndex=productiveIndexes.indexOf(neighbor),neighborToken=tokenValues[neighborIndex];if(neighborIndex>=0&&(neighborToken===6||neighborToken===8))return true;}}}return false;};for(let attempt=0;attempt<4096;attempt++){shuffleTokens();if(!highNeighborExists())break;if(attempt===4095)throw new Error('Could not place the high-probability number tokens without adjacent red numbers.');}productiveIndexes.forEach((tileIndex,index)=>tokenAt.set(tileIndex,tokenValues[index]));}
   const tiles:Record<string,HexTile>={}; const nodes:Record<string,WorldNode>={}; const connections:Record<string,WorldConnection>={};
   const addNode=(id:string,type:NodeType,x:number,y:number,tileId:string)=>{const n=nodes[id]??{id,type,x,y,adjacentTileIds:[],buildable:false};if(!n.adjacentTileIds.includes(tileId))n.adjacentTileIds.push(tileId);nodes[id]=n;};
   const addConnection=(a:string,b:string,kind:'perimeter'|'interior',tileId:string)=>{const [from,to]=[a,b].sort();const id=`${kind}:${from}|${to}`;const c=connections[id]??{id,fromNodeId:from,toNodeId:to,adjacentTileIds:[],kind,buildable:true};if(!c.adjacentTileIds.includes(tileId))c.adjacentTileIds.push(tileId);connections[id]=c;};
-  const weights=ratings.map(rating=>Math.max(0,generation.productivityWeights[rating]??0)),weightTotal=weights.reduce((sum,weight)=>sum+weight,0);if(!weightTotal)throw new Error('World generation requires a positive productivity weight.');
-  coords.forEach(({q,r},i)=>{const id=`${q},${r}`,terrainId=bag[i],p=axialToWorld(q,r),roll=rand()*weightTotal;let cumulative=0,rating=ratings[0];for(let k=0;k<weights.length;k++){cumulative+=weights[k];if(roll<cumulative){rating=ratings[k];break;}}tiles[id]={id,q,r,terrainId,deposits:[{id:`${id}:deposit`,resourceId:resourceFor[terrainId],productivity:rating}]};const center=`c:${id}`;addNode(center,'center',p.x,p.y,id);
+  coords.forEach(({q,r},i)=>{const id=`${q},${r}`,terrainId=bag[i],p=axialToWorld(q,r),numberToken=generation.productivityTokens?tokenAt.get(i):tokenValues[productiveIndexes.indexOf(i)],resource=resourceFor[terrainId],deposits:Deposit[]=resource&&numberToken!==undefined?[{id:`${id}:deposit`,resourceId:resource,productivity:numberToken}]:[];tiles[id]={id,q,r,terrainId,numberToken,deposits};const center=`c:${id}`;addNode(center,'center',p.x,p.y,id);
     const corners:{id:string;x:number;y:number}[]=[];for(const [dx,dy] of cornerOffsets){const vx=3*q+dx,vy=2*r+q+dy;const vertexId=`v:${vx},${vy}`;const x=vx/2,y=vy*Math.sqrt(3)/2;corners.push({id:vertexId,x,y});addNode(vertexId,'vertex',x,y,id);addConnection(center,vertexId,'interior',id);}
     for(let k=0;k<6;k++)addConnection(corners[k].id,corners[(k+1)%6].id,'perimeter',id);
   });

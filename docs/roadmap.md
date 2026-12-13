@@ -1,12 +1,13 @@
 # Roadmap
 
-1. Validate and balance the foundational economy with repeatable simulations.
-2. Add human starting placement, player-to-player offers and responsive trade acceptance.
-3. Add spectator playback, action stepping and measured Simulation Lab charts.
-4. Improve AI planning and strategy profiles.
-5. Add replay files and versioned save migrations.
-6. Explore geography, rivers and transport.
-7. Explore settlement interiors, asynchronous combat and persistent multiplayer.
-8. Explore clans, shared infrastructure and diplomacy.
+Classic Catan is the base game. The archived HexLand foundation is the starting point for the later custom fork, not a second mode in the current UI.
 
-These are future directions, not current game features. Combat, online services, accounts, monetization and LLM opponents are out of scope for the foundation.
+1. Complete and verify the Classic Catan play loop in the browser and headless simulator.
+2. Improve AI decisions using only legal engine commands; review game length and seat balance with reproducible seeds.
+3. Improve readable board information for number tokens, ports, robber blocks, resource production and player scoring.
+4. Add versioned save migration and replay compatibility across ruleset versions.
+5. Build a ruleset selection/adapter path before making the archived HexLand fork playable. Keep physics and canonical graph laws shared.
+6. Reintroduce approved HexLand deviations one at a time through rules/content configuration: center settlements, interior roads, lakes, water and modified world generation.
+7. Explore additional world shapes, online play and shared-world features after the local Classic game is reliable.
+
+These are future tasks, not controls that currently work. Combat, accounts and monetization remain out of scope for the base game.
