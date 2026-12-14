@@ -1,37 +1,57 @@
 # HexLand
 
-HexLand is a local-first virtual board game whose current base rules are Classic Catan. The game uses a seeded 19-hex island, a desert and robber, dice-based production, bank and port trading, development cards, and the standard ten-point win condition. The former HexLand rules are retained as a starting point for the later custom fork.
+HexLand is an early-stage, local-first 3D strategy board game for the browser. Its only playable ruleset is based on Classic Catan: settle a seeded 19-hex island, collect resources from dice rolls, build roads and cities, and reach 10 victory points.
 
-## Run
+## What you can play
 
-Requires Node.js 20+ and pnpm.
+- **New Game:** Choose 3 or 4 players, set how many seats are human, and let AI fill the remaining seats. Human players share one browser and take turns on the same device. Reuse a world seed to reproduce the board.
+- **Continue:** Resume a compatible game saved in this browser. There is one local save slot; starting a new match or watching an AI match replaces that save. Older incompatible saves aren't migrated.
+- **Watch AI Game:** Spectate a four-player AI match, inspect each seat's inventory and expected production, and control playback speed.
+- **Classic mechanics:** Two-round opening placement, dice-based production, a finite resource bank, the robber, bank and port trades, development cards, Longest Road, and Largest Army.
+
+**Current limits:** No online multiplayer or direct player-to-player trades. Bank and port exchanges are available. The archived [original HexLand rules](packages/content/rulesets/foundational-v0.2.json), including lakes, water as a resource, center settlements, and interior roads, are not selectable in the game. Lake art can still be previewed in the gallery.
+
+See the [rules and implementation status](docs/physics/laws-and-ruleset.md) and [roadmap](docs/roadmap.md).
+
+## Run locally
+
+With Node.js 20+ and pnpm installed, run from the repository root:
 
 ```sh
 pnpm install
 pnpm dev
 ```
 
-Run a reproducible AI match or opening ledger:
+Open the local URL printed by Vite.
+
+## Art Studio and galleries
+
+Open **HexLand Art Studio** from the main menu to preview terrain, vegetation, buildings, roads, materials, and lighting with the same Three.js renderer used in the game. You can change the seed, camera, or scene composition, save local presets, capture a preview, and export scene settings as JSON. Studio fixtures are separate from saved matches; larger preview boards aren't playable maps.
+
+The main menu also has focused terrain galleries and a **Village & City Gallery**. See the [Art Studio guide](docs/world-art-studio.md), [material library](docs/material-library.md), and [building art notes](docs/building-art.md).
+
+## Tests and simulation
 
 ```sh
+pnpm typecheck
+pnpm build
+pnpm --filter @hexlands/simulator test
 pnpm sim 10 50000
 pnpm --filter @hexlands/simulator exec tsx src/opening-audit.ts
 ```
 
-`pnpm build` builds all workspaces. `pnpm typecheck` checks TypeScript.
+The simulator runs the same game engine without a browser. `pnpm sim 10 50000` starts 10 AI matches at consecutive seeds beginning with 50000 and reports completion, scores, and AI diagnostics. The [opening audit](docs/catan-opening-audit-42851.md) documents one seeded opening.
 
-## Packages
+## Repository layout
 
-- `packages/world`: canonical hex graph and seeded terrain/token generation.
-- `packages/content`: versioned Catan rules and game data.
-- `packages/engine`: authoritative state, inventory, legality, dice, robber, ports, cards and scoring.
-- `packages/ai`: chooses commands through the engine.
-- `packages/renderer`: read-only Three.js board and selection.
-- `apps/web`: browser game, local saves and game interface.
-- `apps/simulator`: headless AI games and reproducible opening reports.
+| Workspace | Responsibility |
+| --- | --- |
+| `apps/web` | React/Vite game UI, local saves, Art Studio, and galleries |
+| `apps/simulator` | Headless AI matches, regression tests, and opening audits |
+| `packages/world` | Canonical hex topology and seeded board generation |
+| `packages/content` | Versioned rules, resources, and balance values |
+| `packages/engine` | Authoritative game state, commands, legality, and scoring |
+| `packages/ai` | Heuristic players that act through engine commands |
+| `packages/renderer` | Three.js board rendering, picking, and art assets |
 
-## Rules and fork
-
-Classic Catan v1 is the only ruleset wired to the active game. Its values are in [`packages/content/rulesets/catan-classic-v1.json`](packages/content/rulesets/catan-classic-v1.json). The earlier HexLand rule values remain in [`packages/content/rulesets/foundational-v0.2.json`](packages/content/rulesets/foundational-v0.2.json), including center settlements, interior roads, lakes, water and modified generation. Switching between them needs a future ruleset adapter because their production and turn systems differ.
-
-The full mechanic/status record is in [`docs/physics/laws-and-ruleset.md`](docs/physics/laws-and-ruleset.md). The seed 42851 opening ledger is in [`docs/catan-opening-audit-42851.md`](docs/catan-opening-audit-42851.md).
+The active rules are in [`catan-classic-v1.json`](packages/content/rulesets/catan-classic-v1.json). A seed and command sequence make games reproducible within the same ruleset version; compatibility across versions is not guaranteed.
