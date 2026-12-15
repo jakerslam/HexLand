@@ -11,6 +11,21 @@ export interface TerrainEdgeTransition{
  zOffset?:number;
 }
 
+/** A narrow ground-color blend between neighboring hex bases with different materials. */
+export function createTerrainColorTransitionGeometry(world:WorldGraph,baseColors:Record<TerrainId,string>,width:number,heightAt:(x:number,y:number,tileId:string)=>number):THREE.BufferGeometry|null{
+ const positions:number[]=[],colors:number[]=[],color=(terrain:TerrainId)=>new THREE.Color(baseColors[terrain]),push=(point:{x:number;y:number},z:number,tint:THREE.Color)=>{positions.push(point.x,point.y,z);colors.push(tint.r,tint.g,tint.b);},offset=.018;
+ for(const connection of Object.values(world.connections)){
+  if(connection.kind!=='perimeter'||connection.adjacentTileIds.length!==2)continue;
+  const first=world.tiles[connection.adjacentTileIds[0]!],second=world.tiles[connection.adjacentTileIds[1]!];if(!first||!second||first.terrainId===second.terrainId)continue;
+  const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];if(!a||!b)continue;
+  const midpoint={x:(a.x+b.x)/2,y:(a.y+b.y)/2},center=(tile:typeof first)=>({x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)}),inset=(tile:typeof first)=>{const c=center(tile),dx=c.x-midpoint.x,dy=c.y-midpoint.y,length=Math.hypot(dx,dy)||1;return{x:dx/length*width,y:dy/length*width};},firstOffset=inset(first),secondOffset=inset(second),aFirst={x:a.x+firstOffset.x,y:a.y+firstOffset.y},bFirst={x:b.x+firstOffset.x,y:b.y+firstOffset.y},aSecond={x:a.x+secondOffset.x,y:a.y+secondOffset.y},bSecond={x:b.x+secondOffset.x,y:b.y+secondOffset.y},firstColor=color(first.terrainId),secondColor=color(second.terrainId),blend=firstColor.clone().lerp(secondColor,.5),firstZA=heightAt(aFirst.x,aFirst.y,first.id)+offset,firstZB=heightAt(bFirst.x,bFirst.y,first.id)+offset,secondZA=heightAt(aSecond.x,aSecond.y,second.id)+offset,secondZB=heightAt(bSecond.x,bSecond.y,second.id)+offset,edgeZA=Math.max(heightAt(a.x,a.y,first.id),heightAt(a.x,a.y,second.id))+offset,edgeZB=Math.max(heightAt(b.x,b.y,first.id),heightAt(b.x,b.y,second.id))+offset;
+  push(aFirst,firstZA,firstColor);push(a,edgeZA,blend);push(b,edgeZB,blend);push(aFirst,firstZA,firstColor);push(b,edgeZB,blend);push(bFirst,firstZB,firstColor);
+  push(a,edgeZA,blend);push(aSecond,secondZA,secondColor);push(bSecond,secondZB,secondColor);push(a,edgeZA,blend);push(bSecond,secondZB,secondColor);push(b,edgeZB,blend);
+ }
+ if(!positions.length)return null;
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
+}
+
 /** Builds a narrow, vertex-blended band along edges where two terrain regions meet. */
 export function createTerrainTransitionGeometry(world:WorldGraph,transition:TerrainEdgeTransition,heightAt:(x:number,y:number,tileId:string)=>number):THREE.BufferGeometry|null{
  const positions:number[]=[],colors:number[]=[],innerColor=new THREE.Color(transition.innerColor),outerColor=new THREE.Color(transition.outerColor),offset=transition.zOffset??.012,edges:{tileId:string;aId:string;bId:string;a:{x:number;y:number};b:{x:number;y:number};nx:number;ny:number}[]=[],nodeNormals=new Map<string,{x:number;y:number}[]>();
