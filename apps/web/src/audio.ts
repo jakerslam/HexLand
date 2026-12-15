@@ -1,7 +1,8 @@
 type SoundKind='dice'|'resource'|'build'|'trade'|'robber'|'victory';
 
 let context:AudioContext|undefined;
-let enabled=false;
+let effectsEnabled=false;
+let musicEnabled=false;
 let ambientNodes:AudioNode[]=[];
 let ambientTimers:number[]=[];
 
@@ -11,7 +12,6 @@ function getContext(){
 }
 
 function tone(frequency:number,start:number,duration:number,volume:number,type:OscillatorType='sine',endFrequency=frequency){
- if(!enabled)return;
  const ctx=getContext(),osc=ctx.createOscillator(),gain=ctx.createGain();
  osc.type=type;osc.frequency.setValueAtTime(frequency,start);if(endFrequency!==frequency)osc.frequency.exponentialRampToValueAtTime(Math.max(1,endFrequency),start+duration);
  gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
@@ -19,7 +19,6 @@ function tone(frequency:number,start:number,duration:number,volume:number,type:O
 }
 
 function noiseBurst(start:number,duration:number,volume:number,filterType:BiquadFilterType,frequency:number){
- if(!enabled)return;
  const ctx=getContext(),buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate),data=buffer.getChannelData(0);
  for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);
  const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
@@ -28,7 +27,7 @@ function noiseBurst(start:number,duration:number,volume:number,filterType:Biquad
 }
 
 function bird(){
- if(!enabled||!context)return;
+ if(!musicEnabled||!context)return;
  const now=context.currentTime,base=1500+Math.random()*700;
  tone(base,now,.12,.018,'sine',base*1.22);tone(base*.82,now+.15,.16,.016,'sine',base*1.08);
 }
@@ -40,7 +39,7 @@ function stopAmbience(){
 }
 
 function startAmbience(){
- if(!enabled||!context||ambientNodes.length)return;
+ if(!musicEnabled||!context||ambientNodes.length)return;
  const ctx=context;
  for(const [type,frequency,gainValue] of [['lowpass',260,.012],['bandpass',1150,.004]] as const){
   const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
@@ -48,20 +47,25 @@ function startAmbience(){
  }
  // A restrained modal, bell-like melody supplies a gentle medieval bed without audio assets.
  const notes=[392,440,523.25,659.25,523.25,440,349.23,392];let note=0;
- const musicTimer=window.setInterval(()=>{if(!enabled||!context)return;const now=context.currentTime; tone(notes[note%notes.length],now,.82,.009,'sine');tone(notes[(note+2)%notes.length]*.5,now,.92,.006,'triangle');note++;},1450);
+ const musicTimer=window.setInterval(()=>{if(!musicEnabled||!context)return;const now=context.currentTime; tone(notes[note%notes.length],now,.82,.009,'sine');tone(notes[(note+2)%notes.length]*.5,now,.92,.006,'triangle');note++;},1450);
  const birdsTimer=window.setInterval(()=>{if(Math.random()<.62)bird();},7200);
  const villageTimer=window.setInterval(()=>{if(Math.random()<.35&&context){const now=context.currentTime;tone(720,now,.12,.006,'triangle');tone(960,now+.12,.16,.005,'triangle');}},19000);
  ambientTimers=[musicTimer,birdsTimer,villageTimer];
 }
 
 export function setSoundEnabled(value:boolean){
- enabled=value;
+ effectsEnabled=value;
+ if(value){const ctx=getContext();void ctx.resume().catch(()=>{});}
+}
+
+export function setMusicEnabled(value:boolean){
+ musicEnabled=value;
  if(!value){stopAmbience();return;}
  const ctx=getContext();void ctx.resume().then(startAmbience).catch(()=>{});
 }
 
 export function playGameSound(kind:SoundKind){
- if(!enabled)return;
+ if(!effectsEnabled)return;
  const ctx=getContext();void ctx.resume().catch(()=>{});const now=ctx.currentTime;
  if(kind==='dice'){
   noiseBurst(now,.18,.055,'lowpass',950);noiseBurst(now+.16,.16,.05,'lowpass',1250);noiseBurst(now+.31,.13,.04,'lowpass',780);
@@ -69,11 +73,12 @@ export function playGameSound(kind:SoundKind){
  }else if(kind==='resource'){
   tone(880,now,.22,.026,'sine');tone(1174.66,now+.055,.28,.018,'sine');
  }else if(kind==='build'){
-  for(let i=0;i<3;i++){const at=now+i*.13;noiseBurst(at,.045,.06,'bandpass',950);tone(165-i*16,at,.075,.038,'triangle',110-i*10);}
+  // Three solid timber hammer taps with a short, bright nail ring.
+  for(let i=0;i<3;i++){const at=now+i*.17;noiseBurst(at,.065,.075,'bandpass',1250);tone(205-i*18,at,.13,.045,'triangle',105-i*8);tone(720,at+.018,.08,.009,'sine',520);}
  }else if(kind==='trade'){
   tone(880,now,.17,.028,'sine');tone(1174.66,now+.08,.2,.025,'sine');tone(1567.98,now+.17,.28,.02,'sine');
  }else if(kind==='robber'){
-  // A quiet, low, theatrical 'ha-ha' motif instead of a generic movement thud.
+  // A low, theatrical, descending laugh rather than a generic movement thud.
   noiseBurst(now,.3,.018,'lowpass',420);[0,.24,.52].forEach((offset,index)=>{const start=now+offset,base=[168,142,112][index]!;tone(base,start,.14,.045,'triangle',base*.66);tone(base*.5,start+.035,.12,.022,'square',base*.42);});
  }else{
   [392,493.88,587.33,783.99].forEach((frequency,index)=>tone(frequency,now+index*.11,.85,.025,'sine'));

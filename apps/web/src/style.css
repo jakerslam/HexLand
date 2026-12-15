@@ -338,3 +338,105 @@
 @media(max-width:700px){.menu-card{padding:21px 20px 17px;border-radius:16px}.menu-card h1{font-size:35px}.setup-card{padding:0 14px 16px}.setup-card header{margin:0 -14px 12px}.field{grid-template-columns:94px 1fr;gap:8px}}
 
 .settings-overlay{z-index:1200}.settings-panel{width:min(420px,calc(100vw - 28px));padding:0 18px 18px;border:1px solid #a99a7c;border-radius:13px;background:#f7eed9;color:#493d2c;box-shadow:0 18px 60px #1c252c88}.settings-panel>header{display:flex;align-items:center;justify-content:space-between;margin:0 -18px 7px;padding:0 18px;height:54px;background:#493c2c;color:#fff1d4;border-radius:12px 12px 0 0}.settings-panel>header h2{font-size:18px;margin:0}.settings-panel .settings-close{min-width:30px;width:30px;min-height:30px;padding:0;border:0;background:transparent;box-shadow:none;font-size:24px}.settings-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 2px;border-bottom:1px solid #d9cba9;cursor:pointer}.settings-row>span{display:grid;gap:3px}.settings-row small{color:#7d6d53;font-size:12px}.settings-row input{width:19px;height:19px;accent-color:#5d874a;flex:none}.settings-done{width:100%;margin-top:15px}.cloud-transition{position:fixed;z-index:2100;inset:0;overflow:hidden;pointer-events:none}.cloud-sheet{position:absolute;top:0;width:72vw;height:100%;fill:#f3f5ed;filter:drop-shadow(0 0 22px #eaf5f7c9)}.cloud-sheet-left{left:0;transform:translateX(-110%)}.cloud-sheet-right{right:0;transform:translateX(110%) scaleX(-1)}.cloud-transition-closing .cloud-sheet-left{animation:cloud-close-left .62s cubic-bezier(.68,0,.24,1) both}.cloud-transition-closing .cloud-sheet-right{animation:cloud-close-right .62s cubic-bezier(.68,0,.24,1) both}.cloud-transition-covered .cloud-sheet-left{transform:translateX(0)}.cloud-transition-covered .cloud-sheet-right{transform:translateX(0) scaleX(-1)}.cloud-transition-opening .cloud-sheet-left{transform:translateX(0);animation:cloud-open-left .78s cubic-bezier(.55,0,.28,1) both}.cloud-transition-opening .cloud-sheet-right{transform:translateX(0) scaleX(-1);animation:cloud-open-right .78s cubic-bezier(.55,0,.28,1) both}@keyframes cloud-close-left{to{transform:translateX(0)}}@keyframes cloud-close-right{to{transform:translateX(0) scaleX(-1)}}@keyframes cloud-open-left{to{transform:translateX(-110%)}}@keyframes cloud-open-right{to{transform:translateX(110%) scaleX(-1)}}@media(max-width:700px){.settings-panel{padding:0 14px 14px}.settings-panel>header{margin-right:-14px;margin-left:-14px;padding:0 14px}.cloud-sheet{width:78vw}}@media(prefers-reduced-motion:reduce){.cloud-transition-closing .cloud-sheet-left,.cloud-transition-closing .cloud-sheet-right,.cloud-transition-opening .cloud-sheet-left,.cloud-transition-opening .cloud-sheet-right{animation-duration:.01ms}}
+
+/* Compact two-line player standings, with the local score emphasized. */
+.player-score{height:auto;min-height:46px;display:grid;grid-template-columns:24px minmax(31px,auto);align-items:center;gap:5px;padding:4px 6px}
+.player-score>i{grid-row:1;grid-column:1;align-self:center}
+.player-score>span.score-values{grid-column:2;grid-row:1;display:grid;grid-template-rows:repeat(2,15px);align-items:center;gap:1px;min-width:31px}
+.score-values>b{display:flex;align-items:center;gap:3px;white-space:nowrap;font-size:11px;line-height:1;font-variant-numeric:tabular-nums}
+.score-victory{color:#604b25}.score-cards{color:#78694e}
+.score-cards .cards-icon{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.player-score.active{height:auto;min-height:46px;min-width:49px;grid-template-columns:26px minmax(31px,auto);gap:5px;padding:4px 6px}
+.player-score.active>span.score-values{grid-template-rows:repeat(2,15px)}
+.player-score.active .score-victory{grid-row:1 / span 2;font-size:16px;font-weight:900;color:#40351f}
+.player-score.active>i{grid-row:1;grid-column:1}
+@media(max-width:700px){.players-panel,.players-panel.open{align-items:center;gap:3px;padding:4px}.player-score,.player-score.active{min-height:42px;grid-template-columns:20px minmax(26px,auto);gap:3px;padding:3px}.player-score>i{transform:scale(.8)}.player-score>span.score-values{grid-template-rows:repeat(2,13px)}.score-values>b{font-size:9px}.player-score.active .score-victory{font-size:13px}}
+
+.build-drawer-items .development-build-tool>.development-build-art{grid-area:icon;box-sizing:border-box;width:44px;height:44px;padding:10px;display:grid;place-items:center;border-radius:7px;background:#d6c49c;color:#554932}
+.development-build-art .cards-icon{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.build-drawer-items .development-build-tool>.build-tool-label{display:grid;gap:3px}
+.build-tool-label small{color:#ddcfaf;font-size:10px;font-weight:600}
+.settings-row select{width:112px;height:34px;padding:0 9px;border:1px solid #c7b68f;border-radius:7px;background:#fff8e8;color:#493d2c;font:inherit;font-weight:700}
+
+/* End-game celebration and final standings. */
+.victory-overlay{z-index:1300;background:radial-gradient(ellipse at center,#15282a9c,#0d171de8)}
+.victory-screen{position:relative;width:min(470px,calc(100vw - 28px));overflow:hidden;padding:30px 30px 24px;border:1px solid #f0d28a;border-radius:20px;background:linear-gradient(155deg,#fff4d5 0%,#e9d7aa 100%);color:#483a28;text-align:center;box-shadow:0 24px 80px #080e13b8,0 0 0 5px #f1d27830;animation:victory-enter .7s cubic-bezier(.18,.8,.28,1) both}
+.victory-rays{position:absolute;inset:-60%;z-index:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% 26%,#dbb85b24 0deg 10deg,transparent 10deg 20deg);animation:victory-rays-spin 48s linear infinite}
+.victory-screen>*:not(.victory-rays){position:relative;z-index:1}
+.victory-crown{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 7px;border:2px solid #c9a246;border-radius:18px;background:linear-gradient(145deg,#fff2bd,#d9b65a);color:#684f1d;font-size:34px;box-shadow:0 5px 0 #a78035;animation:victory-crown 1.8s ease-in-out infinite}
+.victory-kicker{margin:4px 0;color:#987b3f;font-size:10px;font-weight:900;letter-spacing:.2em}
+.victory-screen h2{margin:7px 0;color:#443621;font-size:clamp(24px,6vw,34px);line-height:1.1}
+.victory-caption{margin:8px 0 15px;color:#796849;font-size:13px}
+.victory-trophy{display:grid;grid-template-columns:24px auto;grid-template-rows:1fr 1fr;align-items:center;justify-content:center;column-gap:7px;width:max-content;margin:0 auto 17px;padding:9px 19px;border:1px solid #d2b563;border-radius:13px;background:#f7e9bd;color:#a27a28;font-size:19px}
+.victory-trophy strong{grid-column:2;grid-row:1 / span 2;color:#493818;font-size:29px;line-height:1}
+.victory-trophy small{grid-column:1 / span 2;color:#8a7040;font-size:8px;font-weight:900;letter-spacing:.15em}
+.victory-standings{display:grid;gap:5px;margin:0 0 17px;text-align:left}
+.victory-standings>div{display:grid;grid-template-columns:12px 1fr auto;align-items:center;gap:8px;padding:8px 10px;border:1px solid #ddcfaa;border-radius:8px;background:#fff8e7a6;color:#6f6045;font-size:13px}
+.victory-standings>div.winner-row{border-color:#c8a441;background:#f5e3a9;color:#483719;font-weight:850;box-shadow:0 2px 0 #d0b256}
+.victory-standings i{width:10px;height:10px;border:1px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #776747}
+.victory-standings b{font-variant-numeric:tabular-nums}
+.victory-actions{display:flex;justify-content:center;gap:9px}
+.victory-actions button{min-width:130px;min-height:42px}
+@keyframes victory-enter{from{opacity:0;transform:translateY(18px) scale(.93)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes victory-crown{50%{transform:translateY(-4px) rotate(-2deg)}}
+@keyframes victory-rays-spin{to{transform:rotate(360deg)}}
+@media(max-width:480px){.victory-screen{padding:24px 18px 18px}.victory-actions button{min-width:0;flex:1}.victory-standings>div{padding:7px 8px}}
+@media(prefers-reduced-motion:reduce){.victory-screen,.victory-crown,.victory-rays{animation:none}}
+
+/* Subtle bevel: a bright upper lip and a darker lower edge on interface buttons. */
+button:not(.text-button):not(.settings-close):not(.build-drawer-scrim){position:relative;border-top:2px solid color-mix(in srgb,currentColor 55%,#fff 45%);border-bottom:2px solid color-mix(in srgb,currentColor 38%,#171513 62%)}
+button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer-scrim)::after{content:"";position:absolute;z-index:1;top:1px;left:3px;right:3px;height:5px;border-radius:inherit;background:linear-gradient(180deg,#ffffff55,#ffffff08);pointer-events:none}
+button:active:not(:disabled){border-top-color:color-mix(in srgb,currentColor 30%,#171513 70%);border-bottom-color:color-mix(in srgb,currentColor 55%,#fff 45%)}
+
+/* The bank trade is communicated entirely through resource symbols and quantities. */
+.symbol-trade-modal{width:min(430px,calc(100vw - 28px));padding:0 16px 16px;border-radius:15px;background:linear-gradient(155deg,#fff7e2,#eee0bf)}
+.symbol-trade-modal>header{height:48px;margin:0 -16px 13px;padding:0 16px;background:#493c2c}
+.trade-bank-mark{display:grid;place-items:center;width:31px;height:31px;color:#f0d79d}
+.trade-bank-mark svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.trade-symbols{display:grid;grid-template-columns:1fr;gap:8px}
+.trade-resource-group{min-width:0;padding:7px;border:1px solid #d2c29d;border-radius:10px;background:#e8dcc0}
+.trade-resource-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.trade-resource-choice{position:relative;display:grid;place-items:center;width:100%;min-width:0;min-height:50px;padding:4px;border:1px solid #c5b58e;border-radius:8px;background:linear-gradient(180deg,#f8efd9,#e0d1ac);color:#493d2c;box-shadow:inset 0 1px 0 #fff9,0 2px 0 #b5a47e}
+.trade-resource-choice:hover:not(:disabled){filter:brightness(1.05)}
+.trade-resource-choice.selected{border-color:#60824c;background:linear-gradient(180deg,#e3efd1,#c5d8ac);box-shadow:inset 0 0 0 2px #6d955044,0 2px 0 #8fa578}
+.trade-resource-choice .resource-icon{width:28px!important;height:28px!important}
+.trade-resource-choice>b{position:absolute;right:2px;bottom:1px;min-width:15px;padding:1px 3px;border-radius:8px;background:#25231fdc;color:white;font-size:9px;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums}
+.trade-symbol-exchange{display:grid;justify-items:center;gap:1px;padding:1px 0;color:#715d38}
+.trade-symbol-exchange>div,.trade-symbol-submit{display:flex;align-items:center;justify-content:center;gap:9px}
+.trade-symbol-arrow{color:#80673b;font-size:23px;font-weight:900;line-height:1}
+.trade-symbol-exchange>small{color:#80673b;font-size:10px;font-weight:850;line-height:1}
+.trade-icon-bundle{display:inline-flex;align-items:center;justify-content:center;gap:2px;min-height:26px}
+.trade-icon-bundle .resource-icon{width:25px!important;height:25px!important}
+.trade-symbol-submit{width:100%;min-height:48px;margin:13px 0 0!important;padding:5px 9px!important;border-radius:9px;background:linear-gradient(180deg,#79a95e,#557f43);border-color:#577946;box-shadow:inset 0 1px 0 #ffffff68,0 3px 0 #3f6035}
+.trade-symbol-submit>span[aria-hidden="true"]{font-size:24px;line-height:1;color:#fff4d2}
+.trade-symbol-submit .trade-icon-bundle{padding:0 3px;border-radius:7px;background:#ffffff22}
+@media(max-width:440px){.symbol-trade-modal{padding:0 10px 12px}.symbol-trade-modal>header{margin-right:-10px;margin-left:-10px;padding:0 10px}.trade-resource-grid{gap:3px}.trade-resource-group{padding:5px}.trade-resource-choice{min-height:44px}.trade-resource-choice .resource-icon{width:24px!important;height:24px!important}.trade-icon-bundle{gap:0}.trade-icon-bundle .resource-icon{width:21px!important;height:21px!important}}
+
+/* Mixed bank trades stay icon-only; every offered card is a separate legal rate. */
+.mixed-trade-modal{width:min(560px,calc(100vw - 24px));padding:0 12px 12px}
+.mixed-trade-modal>header{margin-right:-12px;margin-left:-12px;padding:0 12px}
+.mixed-trade-layout{display:grid;grid-template-columns:minmax(0,1fr) 25px minmax(0,1fr);align-items:center;gap:6px}
+.mixed-trade-offer{position:relative;display:grid;align-content:start;gap:5px;min-width:0;min-height:118px;padding:6px;border:1px solid #d2c29d;border-radius:10px;background:#e8dcc0}
+.mixed-trade-line{display:grid;grid-template-columns:minmax(0,1fr) auto 20px;align-items:center;gap:2px;min-height:38px;padding:3px;border:1px solid #d2c29d;border-radius:7px;background:linear-gradient(180deg,#f8efd9,#e5d7b5)}
+.mixed-trade-line.short-on-cards{border-color:#bc6556;background:#f2d8c9}
+.mixed-trade-line>.trade-icon-bundle{justify-content:flex-start;flex-wrap:wrap;gap:0;min-height:0}
+.mixed-trade-line .resource-icon{width:22px!important;height:22px!important}
+.mixed-trade-quantity{display:flex;align-items:center;gap:2px}
+.mixed-trade-quantity>button,.mixed-trade-remove{width:20px;min-width:20px;height:22px;min-height:22px;padding:0;border-radius:5px;background:#d7c69f;color:#51432f;font-size:13px;line-height:1}
+.mixed-trade-quantity>b{min-width:10px;color:#51432f;font-size:10px;text-align:center;font-variant-numeric:tabular-nums}
+.mixed-trade-remove{border:0;background:transparent;color:#78684e;font-size:16px}
+.mixed-trade-add-wrap{position:relative;justify-self:center}
+.mixed-trade-add{width:34px;min-width:34px;height:30px;min-height:30px;padding:0;border-radius:7px;background:linear-gradient(180deg,#f7ecd1,#d9c89f);color:#51432f;font-size:19px;line-height:1}
+.mixed-trade-add-menu{position:absolute;z-index:10;left:50%;bottom:calc(100% + 5px);display:grid;grid-template-columns:repeat(3,40px);gap:4px;width:max-content;padding:5px;border:1px solid #a99a7c;border-radius:9px;background:#f7eed9;box-shadow:0 5px 18px #211b1760;transform:translateX(-50%)}
+.mixed-trade-add-menu>button{position:relative;display:grid;place-items:center;width:40px;min-width:40px;height:40px;min-height:40px;padding:3px;border:1px solid #c5b58e;border-radius:6px;background:#e8dcc0;color:#493d2c}
+.mixed-trade-add-menu .resource-icon{width:26px!important;height:26px!important}
+.mixed-trade-add-menu b{position:absolute;right:0;bottom:0;padding:1px 3px;border-radius:6px;background:#25231fdc;color:white;font-size:8px;line-height:1.2}
+.mixed-trade-arrow{color:#80673b;font-size:23px;font-weight:900;text-align:center}
+.trade-resource-group-receive{padding:6px}
+.trade-resource-group-receive .trade-resource-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.trade-resource-group-receive .trade-resource-choice{min-height:49px}
+.mixed-trade-modal .trade-symbol-submit{flex-wrap:wrap;gap:4px;padding:5px 8px!important}
+.mixed-trade-modal .trade-symbol-submit .trade-icon-bundle{min-height:25px;flex-wrap:wrap;gap:0;padding:0 2px}
+.mixed-trade-modal .trade-symbol-submit .resource-icon{width:21px!important;height:21px!important}
+.mixed-trade-modal .trade-symbol-submit>span[aria-hidden="true"]{margin:0 3px}
+@media(max-width:450px){.mixed-trade-modal{padding-right:8px;padding-left:8px}.mixed-trade-modal>header{margin-right:-8px;margin-left:-8px;padding-right:8px;padding-left:8px}.mixed-trade-layout{grid-template-columns:minmax(0,1fr) 19px minmax(0,1fr);gap:3px}.mixed-trade-offer{padding:4px;gap:3px}.mixed-trade-line{grid-template-columns:minmax(0,1fr) auto 16px;gap:0;padding:2px}.mixed-trade-line .resource-icon{width:18px!important;height:18px!important}.mixed-trade-quantity>button,.mixed-trade-remove{width:16px;min-width:16px;height:20px;min-height:20px}.trade-resource-group-receive{padding:4px}.trade-resource-group-receive .trade-resource-choice{min-height:43px}.trade-resource-group-receive .trade-resource-choice .resource-icon{width:22px!important;height:22px!important}}
