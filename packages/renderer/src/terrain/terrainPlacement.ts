@@ -1,6 +1,6 @@
 import type {Structure} from '@hexlands/engine';
 import type {WorldGraph} from '@hexlands/world';
-import {clayHeightAt,clayTileSeed} from './clay/clayComposition';
+import {clayHeightAt,clayReliefForTile,clayTileSeed} from './clay/clayComposition';
 import {composeMountain,type MountainPeak} from './mountain/mountainComposition';
 import {mountainSurfaceHeight} from './mountain/mountainModels';
 
@@ -24,7 +24,7 @@ export function terrainSurfaceHeight(world:WorldGraph,x:number,y:number,tileIds:
    const key=`${tileId}:${options.mountainPeakScale??1}`;let composition=cache.get(key);
    if(!composition){const generated=composeMountain(world,tile,{peakScale:options.mountainPeakScale});composition={seed:generated.seed,peaks:generated.peaks};cache.set(key,composition);}
    height=Math.max(height,mountainSurfaceHeight(localX,localY,composition.peaks,composition.seed));
-  }else if(tile.terrainId==='clay')height=Math.max(height,clayHeightAt(localX,localY,clayTileSeed(world,tile),options.clayReliefScale));
+  }else if(tile.terrainId==='clay')height=Math.max(height,clayHeightAt(localX,localY,clayTileSeed(world,tile),clayReliefForTile(tile,options.clayReliefScale)));
  }
  return height;
 }

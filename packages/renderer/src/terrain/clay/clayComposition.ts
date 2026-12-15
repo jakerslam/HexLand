@@ -1,6 +1,7 @@
 import {seededRandom,type HexTile,type WorldGraph} from '@hexlands/world';
 import type {Structure} from '@hexlands/engine';
 import {buildingFootprintsForTile,overlapsBuildingFootprint} from '../buildingFootprint';
+import {resourceVolumeForTile} from '../resourceVolume';
 
 export interface ClayRubble{x:number;y:number;z:number;size:number;rotation:number;colorIndex:number;faded:boolean}
 export interface ClayComposition{tileId:string;seed:number;reliefScale:number;rubble:ClayRubble[]}
@@ -9,6 +10,8 @@ function hashText(text:string){let hash=2166136261;for(let i=0;i<text.length;i++
 function clamp(value:number,min:number,max:number){return Math.max(min,Math.min(max,value));}
 function smoothstep(a:number,b:number,value:number){const t=clamp((value-a)/(b-a),0,1);return t*t*(3-2*t);}
 export function clayTileSeed(world:WorldGraph,tile:HexTile){return(world.seed^hashText(tile.id)^0x6ac690c5)>>>0;}
+
+export function clayReliefForTile(tile:HexTile,reliefScale=1){const volume=resourceVolumeForTile(tile),normalizedVolume=(volume-.65)/.7;return reliefScale*(.82+normalizedVolume*.36);}
 function ellipseDistance(x:number,y:number,cx:number,cy:number,rx:number,ry:number,phase:number){
  const dx=(x-cx)/rx,dy=(y-cy)/ry,angle=Math.atan2(dy,dx),wobble=Math.sin(angle*2+phase)*.072+Math.sin(angle*5-phase*.7)*.058+Math.sin(angle*9+phase*1.3)*.032;
  // A broad superellipse gives the escarpments broken mesa shoulders instead of round hills.
@@ -39,7 +42,7 @@ export function clayHeightAt(x:number,y:number,seed:number,reliefScale=1){
 }
 
 export function composeClay(world:WorldGraph,tile:HexTile,options:{rubbleDensity?:number;reliefScale?:number;structures?:Record<string,Structure>}={}):ClayComposition{
- const seed=clayTileSeed(world,tile),random=seededRandom(seed),density=clamp(options.rubbleDensity??1.1,.45,1.8),reliefScale=clamp(options.reliefScale??1,.7,1.45),rubble:ClayRubble[]=[],center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)};
+ const seed=clayTileSeed(world,tile),random=seededRandom(seed),density=clamp(options.rubbleDensity??1.1,.45,1.8)*resourceVolumeForTile(tile),reliefScale=clamp(clayReliefForTile(tile,options.reliefScale??1),.7,1.45),rubble:ClayRubble[]=[],center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)};
  const buildings=buildingFootprintsForTile(world,tile,options.structures??{});
  // Concentrate broken rock along the quarry rim and foot of the escarpments.
  const target=Math.round(52*density);

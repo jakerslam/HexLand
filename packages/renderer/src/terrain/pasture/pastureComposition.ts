@@ -12,11 +12,26 @@ function pointInHex(x:number,y:number,margin=.1){return Math.sqrt(3)*Math.abs(x)
 export function composePasture(world:WorldGraph,tile:HexTile,options:{sheepDensity?:number;grassDensity?:number;roads?:Record<string,Road>;structures?:Record<string,Structure>}={}):PastureComposition{
  const random=seededRandom((world.seed^hashText(tile.id)^0x19a4d72b)>>>0),sheepDensity=Math.max(.4,Math.min(1.8,options.sheepDensity??1)),grassDensity=Math.max(.4,Math.min(2,options.grassDensity??1)),center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)},buildings=buildingFootprintsForTile(world,tile,options.structures??{}),sheep:SheepPlacement[]=[],grass:MeadowDetail[]=[],flowers:MeadowDetail[]=[];
  const overlapsBuilding=(x:number,y:number,radius:number)=>overlapsBuildingFootprint(buildings,center.x+x,center.y+y,radius);
- const flockCenters=[[-.43,.35],[-.02,.41],[.39,.25],[-.4,-.15],[.16,-.25]] as const,targetSheep=Math.round(5*sheepDensity);
+ const flockCenters=[[-.43,.35],[-.02,.41],[.39,.25],[-.4,-.15],[.16,-.25]] as const,targetSheep=Math.max(0,Math.floor(tile.numberToken??0));
  for(let index=0;index<targetSheep;index++){
-  const cluster=flockCenters[Math.floor(random()*flockCenters.length)],angle=random()*Math.PI*2,spread=.1+random()*.13,x=cluster[0]+Math.cos(angle)*spread,y=cluster[1]+Math.sin(angle)*spread;
-  if(!pointInHex(x,y,.16)||sheep.some(item=>Math.hypot(item.x-center.x-x,item.y-center.y-y)<.18))continue;
-  const scale=.86+random()*.23;sheep.push({x:center.x+x,y:center.y+y,rotation:random()*Math.PI*2,scale,woolColor:Math.floor(random()*4),faded:overlapsBuilding(x,y,scale*.23),tileId:tile.id});
+  let position:{x:number;y:number}|undefined;
+  // Keep the flock loosely clustered, but adapt spacing for high-number tiles so
+  // the rendered herd always matches the number token.
+  for(const minimumSpacing of [.18,.15,.12]){
+   for(let attempt=0;attempt<80&&!position;attempt++){
+    const cluster=flockCenters[Math.floor(random()*flockCenters.length)]!,angle=random()*Math.PI*2,spread=(.1+random()*.13)*(.65+sheepDensity*.35),x=cluster[0]+Math.cos(angle)*spread,y=cluster[1]+Math.sin(angle)*spread;
+    if(pointInHex(x,y,.12)&&sheep.every(item=>Math.hypot(item.x-center.x-x,item.y-center.y-y)>=minimumSpacing))position={x,y};
+   }
+   if(position)break;
+  }
+  // A final uniform search keeps the count exact even if clustered candidates
+  // happen to be crowded on a high-number pasture.
+  for(let attempt=0;attempt<200&&!position;attempt++){
+   const x=random()*1.72-.86,y=random()*1.48-.74;
+   if(pointInHex(x,y,.08)&&sheep.every(item=>Math.hypot(item.x-center.x-x,item.y-center.y-y)>=.1))position={x,y};
+  }
+  if(!position){const angle=(sheep.length/Math.max(1,targetSheep))*Math.PI*2;position={x:Math.cos(angle)*.58,y:Math.sin(angle)*.58};}
+  const {x,y}=position,scale=.86+random()*.23;sheep.push({x:center.x+x,y:center.y+y,rotation:random()*Math.PI*2,scale,woolColor:Math.floor(random()*4),faded:overlapsBuilding(x,y,scale*.23),tileId:tile.id});
  }
  const grassTarget=Math.round(92*grassDensity);
  for(let index=0;index<grassTarget;index++){

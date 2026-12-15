@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type {Road,Structure} from '@hexlands/engine';
-import type {WorldGraph} from '@hexlands/world';
+import type {HexTile,WorldGraph} from '@hexlands/world';
 import {distanceToSegment} from '../../roadGeometry';
-import {clayHeightAt,clayTileSeed,composeClay,type ClayRubble} from './clayComposition';
+import {clayHeightAt,clayReliefForTile,clayTileSeed,composeClay,type ClayRubble} from './clayComposition';
 import type {MaterialRuntime} from '../../materials/materialRegistry';
 
 export interface ClayRenderOptions{reliefScale?:number;rubbleDensity?:number;showInfrastructure?:boolean;structures?:Record<string,Structure>}
@@ -25,10 +25,10 @@ function makeSurfaceGeometry(world:WorldGraph,roads:RoadSegment[],reliefScale:nu
  const pushFace=(targetPositions:number[],targetColors:number[],targetNormals:number[],points:[number,number,number][],normals:THREE.Vector3[],colors:THREE.Color[])=>{
   for(const [index,point] of points.entries()){targetPositions.push(point[0],point[1],point[2]);const color=colors[index];targetColors.push(color.r,color.g,color.b);const normal=normals[index];targetNormals.push(normal.x,normal.y,normal.z);}
  };
- const face=(tile:{id:string;q:number;r:number},seed:number,points:[number,number,number][])=>{
+ const face=(tile:HexTile,seed:number,points:[number,number,number][])=>{
   const cx=(points[0][0]+points[1][0]+points[2][0])/3,cy=(points[0][1]+points[1][1]+points[2][1])/3,localX=cx-1.5*tile.q,localY=cy-Math.sqrt(3)*(tile.r+tile.q/2),height=(points[0][2]+points[1][2]+points[2][2])/3;
   let hash=2166136261;for(let i=0;i<tile.id.length;i++)hash=Math.imul(hash^tile.id.charCodeAt(i),16777619);
-  const phase=(hash>>>0)%97,epsilon=.025,faded=roads.some(({a,b})=>distanceToSegment(cx,cy,a.x,a.y,b.x,b.y)<.155),surfaceSamples=points.map(point=>{const x=point[0]-1.5*tile.q,y=point[1]-Math.sqrt(3)*(tile.r+tile.q/2),dx=(clayHeightAt(x+epsilon,y,seed,reliefScale)-clayHeightAt(x-epsilon,y,seed,reliefScale))/(2*epsilon),dy=(clayHeightAt(x,y+epsilon,seed,reliefScale)-clayHeightAt(x,y-epsilon,seed,reliefScale))/(2*epsilon),variation=clamp(.5+.22*Math.sin(x*6+phase)+.22*Math.sin(y*7-phase*.71),0,1);return{normal:new THREE.Vector3(-dx,-dy,1).normalize(),color:surfaceColor(point[2],Math.hypot(dx,dy),variation)};}),normals=surfaceSamples.map(sample=>sample.normal),colors=surfaceSamples.map(sample=>sample.color);
+  const tileReliefScale=clamp(clayReliefForTile(tile,reliefScale),.7,1.45),phase=(hash>>>0)%97,epsilon=.025,faded=roads.some(({a,b})=>distanceToSegment(cx,cy,a.x,a.y,b.x,b.y)<.155),surfaceSamples=points.map(point=>{const x=point[0]-1.5*tile.q,y=point[1]-Math.sqrt(3)*(tile.r+tile.q/2),dx=(clayHeightAt(x+epsilon,y,seed,tileReliefScale)-clayHeightAt(x-epsilon,y,seed,tileReliefScale))/(2*epsilon),dy=(clayHeightAt(x,y+epsilon,seed,tileReliefScale)-clayHeightAt(x,y-epsilon,seed,tileReliefScale))/(2*epsilon),variation=clamp(.5+.22*Math.sin(x*6+phase)+.22*Math.sin(y*7-phase*.71),0,1);return{normal:new THREE.Vector3(-dx,-dy,1).normalize(),color:surfaceColor(point[2],Math.hypot(dx,dy),variation)};}),normals=surfaceSamples.map(sample=>sample.normal),colors=surfaceSamples.map(sample=>sample.color);
   pushFace(faded?fadedPositions:solidPositions,faded?fadedColors:solidColors,faded?fadedNormals:solidNormals,points,normals,colors);
  };
  const clayTiles=Object.values(world.tiles).filter(tile=>tile.terrainId==='clay');
@@ -36,10 +36,10 @@ function makeSurfaceGeometry(world:WorldGraph,roads:RoadSegment[],reliefScale:nu
   const centerX=1.5*tile.q,centerY=Math.sqrt(3)*(tile.r+tile.q/2),seed=clayTileSeed(world,tile);
   const sample=(radius:number,index:number):[number,number,number]=>{
    const angle=index/angularSteps*Math.PI*2,sector=Math.floor(angle/(Math.PI/3)),normalAngle=(sector+.5)*Math.PI/3,boundaryRadius=Math.cos(Math.PI/6)/Math.cos(angle-normalAngle),r=radius*boundaryRadius*.985,x=Math.cos(angle)*r,y=Math.sin(angle)*r;
-   return[centerX+x,centerY+y,clayHeightAt(x,y,seed,reliefScale)];
+   return[centerX+x,centerY+y,clayHeightAt(x,y,seed,clayReliefForTile(tile,reliefScale))];
   };
   // Non-indexed faces retain the sediment color variation while sampled normals keep the terrain softly lit.
-  const center:[number,number,number]=[centerX,centerY,clayHeightAt(0,0,seed,reliefScale)],rows=Array.from({length:radialSteps},(_,ring)=>Array.from({length:angularSteps},(_,sector)=>sample((ring+1)/radialSteps,sector)));
+  const tileReliefScale=clayReliefForTile(tile,reliefScale),center:[number,number,number]=[centerX,centerY,clayHeightAt(0,0,seed,tileReliefScale)],rows=Array.from({length:radialSteps},(_,ring)=>Array.from({length:angularSteps},(_,sector)=>sample((ring+1)/radialSteps,sector)));
   for(let sector=0;sector<angularSteps;sector++){
    const next=(sector+1)%angularSteps;face(tile,seed,[center,rows[0][sector],rows[0][next]]);
   }

@@ -3,6 +3,7 @@ import type {Road,Structure} from '@hexlands/engine';
 import {FOLIAGE_COLORS} from './forestPalette';
 import {FOREST_VARIANTS} from './forestVariants';
 import {buildingFootprintsForTile,overlapsBuildingFootprint} from '../buildingFootprint';
+import {resourceVolumeForTile} from '../resourceVolume';
 
 export type ForestVariant='dense'|'open'|'mixed';
 export type TreeModel='broadleaf'|'mature'|'medium'|'young';
@@ -24,7 +25,7 @@ export function composeForest(world:WorldGraph,tile:HexTile,options:{density?:nu
   if(Math.hypot(x,y+.48)<.42)return false; // keep the production label legible while allowing woodland around it
   return true;
  };
- const trees:TreePlacement[]=[];const target=Math.round(config.treeCount*density);
+ const volume=resourceVolumeForTile(tile),trees:TreePlacement[]=[];const target=Math.round(config.treeCount*density*volume);
  for(let i=0;i<target;i++){
   let x=0,y=0,placed=false;
   for(let attempt=0;attempt<80;attempt++){const cluster=config.clusters[Math.floor(random()*config.clusters.length)],angle=random()*Math.PI*2,radius=Math.sqrt(random())*config.spread;x=cluster[0]+Math.cos(angle)*radius;y=cluster[1]+Math.sin(angle)*radius;if(available(x,y,.13)){placed=true;break;}}
