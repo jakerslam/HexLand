@@ -12,6 +12,9 @@ import { composePasture } from '../../../packages/renderer/src/terrain/pasture/p
 import { composeClay } from '../../../packages/renderer/src/terrain/clay/clayComposition';
 import { composeMountain } from '../../../packages/renderer/src/terrain/mountain/mountainComposition';
 import { buildingFootprintsForTile, overlapsBuildingFootprint } from '../../../packages/renderer/src/terrain/buildingFootprint';
+import { EntityRegistry } from '../../../packages/renderer/src/core/EntityRegistry';
+import { PerformanceMonitor } from '../../../packages/renderer/src/diagnostics/PerformanceMonitor';
+import type { Object3D } from 'three';
 
 function playerDefinitions() {
   return [
@@ -83,6 +86,55 @@ test('building overlap fades terrain details without moving or removing them', (
     assert.deepEqual(after.map(({ faded, ...placement }) => placement), before.map(({ faded, ...placement }) => placement), `${terrain} placements changed`);
     assert.ok(after.some(item => item.faded), `${terrain} should fade overlapping details`);
   }
+});
+
+test('scene entity registry preserves unchanged objects and only replaces changed identities', () => {
+  type Entity = { id: string; owner: string; level: number };
+  const attached: Object3D[] = [], detached: Object3D[] = [], disposed: Object3D[] = [];
+  const registry = new EntityRegistry<Object3D>(object => { attached.push(object); }, object => { detached.push(object); }, object => { disposed.push(object); });
+  const create = (entity: Entity) => ({ entity, serial: attached.length }) as unknown as Object3D;
+  const first = { id: 'node:2,1', owner: 'blue', level: 1 }, second = { id: 'node:0,0', owner: 'red', level: 1 };
+
+  registry.reconcile([first, second], item => item.id, item => `${item.owner}:${item.level}`, create);
+  const firstObject = registry.get(first.id), secondObject = registry.get(second.id);
+  assert.equal(registry.getStats().created, 2);
+
+  registry.reconcile([first, second], item => item.id, item => `${item.owner}:${item.level}`, create);
+  assert.equal(registry.get(first.id), firstObject);
+  assert.equal(registry.get(second.id), secondObject);
+  assert.equal(registry.getStats().retained, 2);
+  assert.equal(registry.getStats().created, 0);
+
+  registry.reconcile([{ ...first, level: 2 }, second], item => item.id, item => `${item.owner}:${item.level}`, create);
+  assert.notEqual(registry.get(first.id), firstObject);
+  assert.equal(registry.get(second.id), secondObject);
+  assert.equal(registry.getStats().replaced, 1);
+  assert.equal(disposed.length, 1);
+
+  registry.reconcile([{ ...first, level: 2 }], item => item.id, item => `${item.owner}:${item.level}`, create);
+  assert.equal(registry.size, 1);
+  assert.equal(registry.getStats().removed, 1);
+  assert.equal(detached.length, 2);
+  registry.clear();
+  assert.equal(registry.size, 0);
+  assert.equal(disposed.length, 3);
+});
+
+test('rolling renderer monitor bounds frame history and reports tail latency', () => {
+  const monitor = new PerformanceMonitor(4, 50, 64);
+  assert.equal(monitor.sample(0), null);
+  monitor.sample(16);
+  monitor.sample(32);
+  monitor.sample(48);
+  monitor.sample(64);
+  const report = monitor.sample(164);
+  assert.ok(report);
+  assert.equal(report.frameSamples, 4);
+  assert.equal(report.maxFrameMs, 100);
+  assert.equal(report.frameSpikes, 1);
+  assert.equal(report.p95FrameMs, 100);
+  monitor.reset();
+  assert.equal(monitor.sample(200), null);
 });
 
 test('terrain fades only at the rotated building footprint and roads do not move forest details', () => {
@@ -301,17 +353,23 @@ test('default development deck and setup grant match Classic Catan', () => {
   }
 });
 
-test('AI roll is a separate step and the same turn continues into construction', () => {
+test('AI roll is separate; it takes a legal action or ends an unaffordable turn', () => {
   let state = createGame({ seed: 42851, players: playerDefinitions().map(player => ({ ...player, controller: 'ai' as const })) }), guard = 0;
   while (state.phase === 'setup' && guard++ < 20) state = playAiTurn(state, 12);
   assert.equal(state.phase, 'playing'); assert.equal(state.turnStep, 'awaitRoll');
   const actorId = currentPlayer(state).id;
   const afterRoll = playAiTurn(state, 1);
   assert.equal(currentPlayer(afterRoll).id, actorId); assert.equal(afterRoll.turnStep, 'actions');
+  const availableAction = legalActions(afterRoll, actorId).some(action => action.type !== 'endTurn');
   const afterAction = playAiTurn(afterRoll, 1);
-  assert.equal(currentPlayer(afterAction).id, actorId); assert.equal(afterAction.turnStep, 'actions');
   assert.ok(afterAction.events.length > afterRoll.events.length);
-  assert.notEqual(afterAction.events.at(-1)?.type, 'TurnEnded');
+  if (availableAction) {
+    assert.equal(currentPlayer(afterAction).id, actorId);
+    assert.notEqual(afterAction.events.at(-1)?.type, 'TurnEnded');
+  } else {
+    assert.equal(afterAction.events.at(-1)?.type, 'TurnEnded');
+    assert.notEqual(currentPlayer(afterAction).id, actorId);
+  }
 });
 
 test('human and AI controllers share construction legality and the local HUD stays independent', () => {

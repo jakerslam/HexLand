@@ -31,7 +31,23 @@ export function generateWorld(seed:number,radius:number,generation:WorldGenerati
   if(generation.productivityTokens){if(generation.productivityTokens.length!==productiveIndexes.length)throw new Error('The number of productivity tokens must match the productive terrain count.');tokenValues.push(...generation.productivityTokens);}
   else {const weights=ratings.map(rating=>Math.max(0,generation.productivityWeights[rating]??0)),weightTotal=weights.reduce((sum,weight)=>sum+weight,0);if(!weightTotal)throw new Error('World generation requires a positive productivity weight.');for(let i=0;i<productiveIndexes.length;i++){const roll=rand()*weightTotal;let cumulative=0,rating=ratings[0];for(let k=0;k<weights.length;k++){cumulative+=weights[k];if(roll<cumulative){rating=ratings[k];break;}}tokenValues.push(rating);}}
   const shuffleTokens=()=>{for(let i=tokenValues.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[tokenValues[i],tokenValues[j]]=[tokenValues[j],tokenValues[i]];}};
-  const tokenAt=new Map<number,number>();if(generation.productivityTokens){const highNeighborExists=()=>{const byCoord=new Map(coords.map((coord,index)=>[`${coord.q},${coord.r}`,index]));for(let index=0;index<productiveIndexes.length;index++){const token=tokenValues[index],tileIndex=productiveIndexes[index],coord=coords[tileIndex];if(token!==6&&token!==8)continue;for(const [dq,dr] of [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]]){const neighbor=byCoord.get(`${coord.q+dq},${coord.r+dr}`);if(neighbor!==undefined){const neighborIndex=productiveIndexes.indexOf(neighbor),neighborToken=tokenValues[neighborIndex];if(neighborIndex>=0&&(neighborToken===6||neighborToken===8))return true;}}}return false;};for(let attempt=0;attempt<4096;attempt++){shuffleTokens();if(!highNeighborExists())break;if(attempt===4095)throw new Error('Could not place the high-probability number tokens without adjacent red numbers.');}productiveIndexes.forEach((tileIndex,index)=>tokenAt.set(tileIndex,tokenValues[index]));}
+  const tokenAt=new Map<number,number>();if(generation.productivityTokens){
+    const byCoord=new Map(coords.map((coord,index)=>[`${coord.q},${coord.r}`,index])),productiveIndexByTile=new Map(productiveIndexes.map((tileIndex,index)=>[tileIndex,index]));
+    const hasInvalidNeighbors=()=>{
+      for(let index=0;index<productiveIndexes.length;index++){
+        const tileIndex=productiveIndexes[index],coord=coords[tileIndex],token=tokenValues[index];
+        for(const [dq,dr] of [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]]){
+          const neighborTile=byCoord.get(`${coord.q+dq},${coord.r+dr}`);if(neighborTile===undefined||neighborTile<tileIndex)continue;
+          const neighborIndex=productiveIndexByTile.get(neighborTile);if(neighborIndex===undefined)continue;
+          const neighborToken=tokenValues[neighborIndex];
+          if(token===neighborToken||((token===6||token===8)&&(neighborToken===6||neighborToken===8)))return true;
+        }
+      }
+      return false;
+    };
+    for(let attempt=0;attempt<4096;attempt++){shuffleTokens();if(!hasInvalidNeighbors())break;if(attempt===4095)throw new Error('Could not place the number tokens without adjacent red or matching numbers.');}
+    productiveIndexes.forEach((tileIndex,index)=>tokenAt.set(tileIndex,tokenValues[index]));
+  }
   const tiles:Record<string,HexTile>={}; const nodes:Record<string,WorldNode>={}; const connections:Record<string,WorldConnection>={};
   const addNode=(id:string,type:NodeType,x:number,y:number,tileId:string)=>{const n=nodes[id]??{id,type,x,y,adjacentTileIds:[],buildable:false};if(!n.adjacentTileIds.includes(tileId))n.adjacentTileIds.push(tileId);nodes[id]=n;};
   const addConnection=(a:string,b:string,kind:'perimeter'|'interior',tileId:string)=>{const [from,to]=[a,b].sort();const id=`${kind}:${from}|${to}`;const c=connections[id]??{id,fromNodeId:from,toNodeId:to,adjacentTileIds:[],kind,buildable:true};if(!c.adjacentTileIds.includes(tileId))c.adjacentTileIds.push(tileId);connections[id]=c;};

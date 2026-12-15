@@ -388,7 +388,7 @@ function drawRobberTheft(state: GameState, playerId: string, victimId?: string) 
   if (!cards.length) return;
   const resource = cards[Math.floor(random(state) * cards.length)]!;
   victim.resources[resource]--; state.players.find(player => player.id === playerId)!.resources[resource]++;
-  emitGameEvent(state, { type: 'ResourceStolen', playerId, otherPlayerId: victimId, resources: { [resource]: 1 } });
+  emitGameEvent(state, { type: 'ResourceStolen', playerId, otherPlayerId: victimId, targetId: state.robberTileId, resources: { [resource]: 1 } });
 }
 
 export function dispatch(state: GameState, command: GameCommand): CommandResult {
