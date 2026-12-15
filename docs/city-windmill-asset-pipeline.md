@@ -44,7 +44,7 @@ The city root is at `[0, 0, 0]`, the canonical settlement anchor. The JSON file 
 
 Blender authors the models Z-up on an XY ground plane. GLB uses glTF's Y-up convention; the renderer rotates the clone root +90° about X. Do not bake a second axis conversion into the source mesh. `HexLand_Owner_Roof` is cloned per player and colored from the owning player's color. Plaster, stone, timber, sails, barrels and street surfaces retain their authored materials.
 
-The town hall is the primary silhouette; three compact homes, the marketplace and windmill are arranged around short streets. No circular base is exported. The Blender scene keeps source templates in a separate hidden collection and keeps the city composition editable rather than joining it into one mesh.
+The town hall is the primary silhouette; three taller cottage homes, the marketplace and windmill are arranged around short streets. The city cottages are scaled 30% taller while keeping their original footprints, so they read as larger buildings without overlapping roofs or duplicate chimneys. The embedded city windmill is scaled to 2× its previous size for a clearer landmark silhouette. No circular base is exported. The Blender scene keeps source templates in a separate hidden collection and keeps the city composition editable rather than joining it into one mesh.
 
 ## Windmill animation
 
