@@ -243,7 +243,8 @@
 
 /* Reusable attention ring: add .hint-pulse to any button or control. */
 .hint-pulse{position:relative;isolation:isolate;--hint-pulse-color:#f0c85a}
-.hint-pulse::after{content:"";position:absolute;z-index:2;inset:-3px;border:2px solid var(--hint-pulse-color);border-radius:inherit;pointer-events:none;animation:hint-pulse-ring 1.65s ease-out infinite}
+.hint-pulse::after{content:"";position:absolute;z-index:2;inset:-4px;border:3px solid var(--hint-pulse-color);border-radius:inherit;pointer-events:none;animation:hint-pulse-ring 1.65s ease-out infinite}
+.dice-pair.hint-pulse::after{border-radius:10px}
 @keyframes hint-pulse-ring{0%{opacity:.88;transform:scale(1)}72%,100%{opacity:0;transform:scale(1.55)}}
 @media(prefers-reduced-motion:reduce){.hint-pulse::after{animation:none;opacity:.8}}
 
@@ -277,3 +278,29 @@
 @media(prefers-reduced-motion:reduce){.dice-result-bottom.dice-bounce .dice-pair,.dice-result-bottom.dice-wobble .dice-pair{animation-duration:.01ms}}
 .build-drawer-toggle.hint-pulse{position:absolute}
 .renderer-diagnostics{position:absolute;left:12px;bottom:12px;z-index:30;display:grid;gap:3px;padding:8px 10px;border:1px solid #ffffff35;border-radius:7px;background:#17242ddd;color:#eff0d8;font:10px/1.25 ui-monospace,SFMono-Regular,monospace;box-shadow:0 3px 12px #101c2470;pointer-events:none}.renderer-diagnostics b{color:#f0d48e;font-size:9px;letter-spacing:.12em}.renderer-diagnostics header{display:flex;align-items:center;justify-content:space-between;gap:18px}.renderer-diagnostics header button{pointer-events:auto;border:1px solid #ffffff33;border-radius:5px;background:#ffffff12;color:inherit;padding:2px 7px;font:inherit;cursor:pointer}.renderer-frame-graph{height:34px;display:flex;align-items:end;gap:1px;overflow:hidden;border-bottom:1px solid #ffffff44}.renderer-frame-graph i{flex:1;min-width:1px;border-radius:1px 1px 0 0;opacity:.9}
+
+/* Resource-specific harbor markers use the same SVG marks as the inventory. */
+.world-port-label{display:flex;align-items:center;justify-content:center;gap:3px;min-width:50px}
+.world-port-resource-icon{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* Keep bank trading attached to the resource stack and make its hint ring reliable. */
+.topbar>.resources>.topbar-trade-button{position:relative;top:auto;right:auto;justify-self:end;margin:2px 0 0;z-index:1}
+.topbar>.resources>.topbar-trade-button.hint-pulse{position:relative}
+@media(max-width:700px){.topbar>.resources>.topbar-trade-button{width:34px;min-width:34px;height:33px;min-height:33px}}
+
+/* Make the current action unmistakable, and mark the robber at ground level. */
+.hint-pulse::before,.hint-pulse::after{content:"";position:absolute;z-index:2;inset:-6px;border:4px solid #ffe36c;border-radius:inherit;box-shadow:0 0 11px #ffd64fbf,inset 0 0 5px #ffd64f55;pointer-events:none;animation:hint-pulse-ring-strong 2.4s cubic-bezier(.16,.68,.26,1) infinite}
+.hint-pulse::before{animation-delay:1.2s}
+@keyframes hint-pulse-ring-strong{0%{opacity:1;transform:scale(.92)}40%{opacity:.95}100%{opacity:0;transform:scale(1.65)}}
+.world-robber-base-hint{position:absolute;width:32px;height:32px;border:2px solid #ffe36c;border-radius:50%;background:#ffe36c20;transform:translate(-50%,-50%);}
+.world-robber-base-hint[hidden]{display:none}
+.world-robber-base-hint::before,.world-robber-base-hint::after{inset:-5px;border-width:3px;border-radius:50%}
+@media(prefers-reduced-motion:reduce){.hint-pulse::before,.hint-pulse::after{animation:none;opacity:.9}}
+
+/* Keep the dice pair anchored to the viewport center; only the inner pair animates. */
+.dice-result-bottom{left:50vw!important;right:auto!important;width:max-content;transform:translateX(-50%)!important}
+.dice-result-bottom:hover,.dice-result-bottom:active{left:50vw!important;transform:translateX(-50%)!important}
+/* Player standings use a small head-and-shoulders silhouette instead of a dot. */
+.player-score i{position:relative;width:17px;height:18px;flex:none;border-radius:0;background:transparent!important}
+.player-score i::before{content:"";position:absolute;top:1px;left:50%;width:8px;height:8px;border-radius:50%;background:currentColor;transform:translateX(-50%)}
+.player-score i::after{content:"";position:absolute;bottom:0;left:50%;width:15px;height:8px;border-radius:8px 8px 3px 3px;background:currentColor;transform:translateX(-50%)}
