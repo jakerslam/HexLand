@@ -152,7 +152,7 @@ function portTradeRatio(state: GameState, playerId: string, resource: ResourceId
   return ratio;
 }
 export function bankTradeRatioForPlayer(state: GameState, playerId: string, resource: ResourceId) { return portTradeRatio(state, playerId, resource); }
-function matchingVictims(state: GameState, playerId: string, tileId: string) {
+export function robberVictimsForTile(state: GameState, playerId: string, tileId: string) {
   const tile = state.world.tiles[tileId];
   if (!tile) return [] as Player[];
   const ownerIds = new Set<string>();
@@ -197,7 +197,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
   if (command.type === 'moveRobber') {
     if (state.turnStep !== 'moveRobber') return 'Move the robber only when required.';
     if (!state.world.tiles[command.tileId] || command.tileId === state.robberTileId) return 'Move the robber to a different hex.';
-    const victims = matchingVictims(state, player.id, command.tileId);
+    const victims = robberVictimsForTile(state, player.id, command.tileId);
     if (victims.length && (!command.stealFromPlayerId || !victims.some(victim => victim.id === command.stealFromPlayerId))) return 'Choose an opponent with a settlement beside that hex.';
     if (!victims.length && command.stealFromPlayerId) return 'There is no eligible opponent to rob on that hex.';
     return;
