@@ -1,4 +1,4 @@
-type SoundKind='dice'|'resource'|'build'|'trade'|'robber'|'victory';
+type SoundKind='dice'|'resource'|'build'|'trade'|'robber'|'victory'|'defeat';
 
 let context:AudioContext|undefined;
 let effectsEnabled=false;
@@ -73,13 +73,18 @@ export function playGameSound(kind:SoundKind){
  }else if(kind==='resource'){
   tone(880,now,.22,.026,'sine');tone(1174.66,now+.055,.28,.018,'sine');
  }else if(kind==='build'){
-  // Three solid timber hammer taps with a short, bright nail ring.
-  for(let i=0;i<3;i++){const at=now+i*.17;noiseBurst(at,.065,.075,'bandpass',1250);tone(205-i*18,at,.13,.045,'triangle',105-i*8);tone(720,at+.018,.08,.009,'sine',520);}
+  // A hollow placement thump followed by hammer taps across the building's rise.
+  noiseBurst(now,.1,.085,'lowpass',520);tone(154,now,.24,.055,'triangle',78);
+  for(let i=0;i<3;i++){const at=now+.14+i*.22;noiseBurst(at,.075,.09,'bandpass',1050+i*90);tone(224-i*22,at,.16,.055,'triangle',112-i*11);tone(740-i*55,at+.02,.1,.012,'sine',470-i*35);}
  }else if(kind==='trade'){
   tone(880,now,.17,.028,'sine');tone(1174.66,now+.08,.2,.025,'sine');tone(1567.98,now+.17,.28,.02,'sine');
  }else if(kind==='robber'){
   // A low, theatrical, descending laugh rather than a generic movement thud.
   noiseBurst(now,.3,.018,'lowpass',420);[0,.24,.52].forEach((offset,index)=>{const start=now+offset,base=[168,142,112][index]!;tone(base,start,.14,.045,'triangle',base*.66);tone(base*.5,start+.035,.12,.022,'square',base*.42);});
+ }else if(kind==='defeat'){
+  // A quiet minor descent, with a low sustained note, gives defeat a reflective tone.
+  [392,349.23,311.13,261.63].forEach((frequency,index)=>tone(frequency,now+index*.24,.72,.018,'sine'));
+  tone(130.81,now+.08,1.05,.012,'triangle');tone(155.56,now+.08,.9,.007,'sine');
  }else{
   [392,493.88,587.33,783.99].forEach((frequency,index)=>tone(frequency,now+index*.11,.85,.025,'sine'));
  }

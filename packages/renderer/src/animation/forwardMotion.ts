@@ -6,6 +6,7 @@ export interface ForwardMotionAgent {
   targetHeading:number;
   speed:number;
   turnRate:number;
+  turnInterval:readonly [number,number];
   originX:number;
   originY:number;
   wanderRadius:number;
@@ -19,15 +20,15 @@ function random(agent:ForwardMotionAgent){
 }
 function angleDifference(from:number,to:number){return((to-from+Math.PI*3)%(Math.PI*2))-Math.PI;}
 
-export function createForwardMotionAgent(x:number,y:number,heading:number,speed:number,seed:number,options:{turnRate?:number;wanderRadius?:number}={}):ForwardMotionAgent{
+export function createForwardMotionAgent(x:number,y:number,heading:number,speed:number,seed:number,options:{turnRate?:number;turnInterval?:readonly [number,number];initialTurnDelay?:number;wanderRadius?:number}={}):ForwardMotionAgent{
  const randomState=(seed>>>0)||0x9e3779b9;
- return{x,y,heading,targetHeading:heading,speed,turnRate:options.turnRate??.8,originX:x,originY:y,wanderRadius:options.wanderRadius??1.5,nextTurnAt:0,randomState};
+ return{x,y,heading,targetHeading:heading,speed,turnRate:options.turnRate??.8,turnInterval:options.turnInterval??[1.7,4.9],originX:x,originY:y,wanderRadius:options.wanderRadius??1.5,nextTurnAt:options.initialTurnDelay??0,randomState};
 }
 
 /** Advances along the facing vector; blocked steps probe nearby headings to find a gradual escape turn. */
 export function advanceForwardMotionAgent(agent:ForwardMotionAgent,deltaSeconds:number,timeSeconds:number,canOccupy:(x:number,y:number)=>boolean){
  const dt=Math.max(0,Math.min(.06,deltaSeconds));if(!dt)return false;
- if(timeSeconds>=agent.nextTurnAt){agent.targetHeading=random(agent)*Math.PI*2;agent.nextTurnAt=timeSeconds+1.7+random(agent)*3.2;}
+ if(timeSeconds>=agent.nextTurnAt){agent.targetHeading=random(agent)*Math.PI*2;agent.nextTurnAt=timeSeconds+agent.turnInterval[0]+random(agent)*(agent.turnInterval[1]-agent.turnInterval[0]);}
  const offsetX=agent.x-agent.originX,offsetY=agent.y-agent.originY;
  if(Math.hypot(offsetX,offsetY)>agent.wanderRadius*.78)agent.targetHeading=Math.atan2(-offsetY,-offsetX);
  const difference=angleDifference(agent.heading,agent.targetHeading),turn=Math.max(-agent.turnRate*dt,Math.min(agent.turnRate*dt,difference));agent.heading+=turn;
