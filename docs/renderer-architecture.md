@@ -6,6 +6,18 @@
 
 Roads and structures are reconciled through `EntityRegistry`, keyed by canonical connection and node IDs. A matching signature retains the existing object. New objects are attached individually, upgrades replace the affected building, and removals detach their object. Road meshes use shared road materials and cached asset clones. Entity-local cleanup leaves shared asset resources alone. Robber movement and construction landing animations are registered with the existing frame loop.
 
+## World-space hint pulses
+
+`WorldView` accepts `hintPulses`, a list of ground-plane ring pulses managed in the Three.js scene. Each pulse has a stable `id`, an `anchor`, and optional `radius`, `color`, and `periodMs` values. Anchors can target a world position, tile, node, structure, road connection, or the robber. The renderer resolves geographic anchors against the current board and terrain height, so the pulse remains attached through zoom, pan, camera rotation, and robber movement. This draws in board X/Y coordinates with Z elevation; it is separate from the CSS pulses used for interface buttons.
+
+The robber selection hint is the first use. To highlight another location or piece, pass a pulse such as `{ id: 'selected-village', anchor: { type: 'structure', nodeId }, radius: 0.42, color: '#ffe36c' }` to `WorldView`. Use `type: 'position'` with explicit `x`, `y`, and optional `z` for an arbitrary world-space target.
+
+## Board motion directions and moving models
+
+`WORLD_MOTION_DIRECTIONS` defines independent sun and wind angles on the board plane: degrees measured from +X toward +Y. Directional sunlight comes from the sun vector, so cast shadows fall away from it. Ocean surface bands and white ripple lines travel along the wind vector; their lines lie perpendicular to that travel direction. Defaults are sun 315° and wind 28°.
+
+Use `createForwardMotionAgent` and `advanceForwardMotionAgent` for renderer-only wandering models. The helper exposes a board-plane heading in radians (0 points along +X), turns smoothly, advances only along its facing vector, and uses a caller-provided occupancy check to keep motion in bounds. Keep visual orientation tied to that heading; models with a different authored forward axis can apply a fixed rotation offset. It currently drives pasture sheep and the two seed-selected, freely roaming sea boats. Their placement and initial headings are deterministic for a world seed.
+
 Camera pose and lighting/background settings update the current camera and light objects. They no longer appear in the scene effect dependency list. Save serialization and `localStorage` writes are scheduled through `requestIdleCallback` when available, with a 350 ms deadline, and flushed on `pagehide`.
 
 World replacement, asset readiness changes, gallery changes, and settings that change terrain geometry/material composition can still replace the scene. These are lifecycle boundaries rather than ordinary game actions. The terrain renderer still builds category layers during world initialization; a per-tile environmental instance updater is not yet implemented. The current state reconciliation deliberately leaves those layer objects and their seeded placements unchanged during construction. Consequently, the former overlap-fade behavior does not update dynamically after a new structure is placed. This is a known gap to address before treating terrain management as fully localized.

@@ -2,7 +2,7 @@ import {seededRandom,type HexTile,type WorldGraph} from '@hexlands/world';
 import type {Road,Structure} from '@hexlands/engine';
 import {buildingFootprintsForTile,overlapsBuildingFootprint} from '../buildingFootprint';
 
-export interface SheepPlacement{x:number;y:number;rotation:number;scale:number;woolColor:number;faded:boolean}
+export interface SheepPlacement{x:number;y:number;rotation:number;scale:number;woolColor:number;faded:boolean;tileId:string}
 export interface MeadowDetail{x:number;y:number;rotation:number;scale:number;colorIndex:number;faded:boolean}
 export interface PastureComposition{tileId:string;sheep:SheepPlacement[];grass:MeadowDetail[];flowers:MeadowDetail[]}
 
@@ -16,7 +16,7 @@ export function composePasture(world:WorldGraph,tile:HexTile,options:{sheepDensi
  for(let index=0;index<targetSheep;index++){
   const cluster=flockCenters[Math.floor(random()*flockCenters.length)],angle=random()*Math.PI*2,spread=.1+random()*.13,x=cluster[0]+Math.cos(angle)*spread,y=cluster[1]+Math.sin(angle)*spread;
   if(!pointInHex(x,y,.16)||sheep.some(item=>Math.hypot(item.x-center.x-x,item.y-center.y-y)<.18))continue;
-  const scale=.86+random()*.23;sheep.push({x:center.x+x,y:center.y+y,rotation:random()*Math.PI*2,scale,woolColor:Math.floor(random()*4),faded:overlapsBuilding(x,y,scale*.23)});
+  const scale=.86+random()*.23;sheep.push({x:center.x+x,y:center.y+y,rotation:random()*Math.PI*2,scale,woolColor:Math.floor(random()*4),faded:overlapsBuilding(x,y,scale*.23),tileId:tile.id});
  }
  const grassTarget=Math.round(92*grassDensity);
  for(let index=0;index<grassTarget;index++){
