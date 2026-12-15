@@ -5,6 +5,7 @@ Audio files in this folder are incorporated into the HexLand application and are
 | File | Source / creator | License |
 | --- | --- | --- |
 | `pixabay-medieval-ambient.mp3` | [Medieval Ambient — DeusLower](https://pixabay.com/music/ambient-medieval-ambient-236809/) | [Pixabay Content License](https://pixabay.com/service/license-summary/). Integrated as the game soundtrack; do not distribute this track separately. Pixabay notes that some tracks may receive Content ID claims, even when used under its license. |
+| `town-theme-menu.mp3` | [Town Theme RPG — cynicmusic](https://opengameart.org/content/town-theme-rpg) | CC0. Calm harp and recorder theme for the main menu; attribution is optional. |
 | `wooden-dice-roll.wav` | [Wooden dice on wooden table roll — Wuzzy](https://opengameart.org/content/wooden-dice-on-wodden-table-roll) | CC0. Converted from the source FLAC to WAV for browser compatibility. |
 | `resource-pickup.ogg` | [100 CC0 SFX — rubberduck](https://opengameart.org/content/100-cc0-sfx), `plop_01.ogg` | CC0. A soft, non-bell resource gain sound. |
 | `wood-hammer-hit.ogg` | [100 CC0 metal and wood SFX — rubberduck](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), `hammer_01.ogg` | CC0. Used for the leading hammer hit as a building rises into place. |

@@ -12,7 +12,7 @@ const effects:Record<SoundKind,string>={
  uiClick:'/audio/menu-click.ogg',
 };
 const musicTracks:Record<MusicScene,string>={
- menu:'/audio/pixabay-medieval-ambient.mp3',
+ menu:'/audio/town-theme-menu.mp3',
  game:'/audio/pixabay-medieval-ambient.mp3',
 };
 
@@ -21,9 +21,12 @@ let musicEnabled=false;
 let scene:MusicScene='menu';
 let activeMusic:HTMLAudioElement|undefined;
 let musicFadeTimer:number|undefined;
+let musicLevelTimer:number|undefined;
 let ambienceTimer:number|undefined;
 let unlockListenerInstalled=false;
-const soundVolumes:Record<SoundKind,number>={dice:.52,resource:.22,build:.32,trade:.42,robber:.5,victory:.45,defeat:.38,uiClick:.18};
+let musicDucked=false;
+const musicVolume=.24;
+const soundVolumes:Record<SoundKind,number>={dice:.52,resource:.22,build:.32,trade:.42,robber:.5,victory:.45,defeat:.38,uiClick:.3};
 
 function currentTrack(){return musicTracks[scene];}
 
@@ -45,15 +48,18 @@ function beginMusic(){
   return;
  }
  if(musicFadeTimer!==undefined)window.clearInterval(musicFadeTimer);
+ if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);
+ musicLevelTimer=undefined;
  const previous=activeMusic;
+ const previousVolume=previous?.volume??0;
  const next=new Audio(url);next.loop=true;next.preload='auto';next.volume=0;
  activeMusic=next;
  void next.play().then(()=>{
   const started=performance.now();
   musicFadeTimer=window.setInterval(()=>{
    const progress=Math.min(1,(performance.now()-started)/850);
-   next.volume=.24*progress;
-   if(previous)previous.volume=.24*(1-progress);
+   next.volume=musicVolume*(musicDucked?.42:1)*progress;
+   if(previous)previous.volume=previousVolume*(1-progress);
    if(progress>=1){
     if(musicFadeTimer!==undefined)window.clearInterval(musicFadeTimer);
     musicFadeTimer=undefined;
@@ -87,15 +93,30 @@ export function setMusicEnabled(value:boolean,nextScene:MusicScene='game'){
  musicEnabled=value;scene=nextScene;
  if(!value){
   if(musicFadeTimer!==undefined)window.clearInterval(musicFadeTimer);
+  if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);
   musicFadeTimer=undefined;
+  musicLevelTimer=undefined;
   if(ambienceTimer!==undefined)window.clearInterval(ambienceTimer);
   ambienceTimer=undefined;
   activeMusic?.pause();activeMusic=undefined;
   return;
  }
+ if(sceneChanged)musicDucked=false;
  installUnlockListener();
  if(sceneChanged||(activeMusic&&!activeMusic.paused))startSceneAmbience();
  beginMusic();
+}
+
+export function setMusicDucked(value:boolean){
+ musicDucked=value;
+ if(!activeMusic||!musicEnabled||activeMusic.paused||musicFadeTimer!==undefined)return;
+ if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);
+ const from=activeMusic.volume,target=musicVolume*(value?.42:1),started=performance.now();
+ musicLevelTimer=window.setInterval(()=>{
+  const progress=Math.min(1,(performance.now()-started)/360),eased=progress*progress*(3-2*progress);
+  if(activeMusic)activeMusic.volume=from+(target-from)*eased;
+  if(progress>=1){if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);musicLevelTimer=undefined;}
+ },30);
 }
 
 export function playGameSound(kind:SoundKind){

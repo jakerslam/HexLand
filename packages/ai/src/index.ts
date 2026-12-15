@@ -1,6 +1,6 @@
-import { bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
+import { bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
-import type { ResourceId } from '@hexlands/world';
+import { seededRandom, type ResourceId } from '@hexlands/world';
 
 export interface PlayerController { chooseAction(state: GameState): GameCommand }
 export type AiDiagnostic = 'invalidAction' | 'actionLimit' | 'expansionRoad' | 'objectiveCompleted';
@@ -94,18 +94,42 @@ function discardCommand(state: GameState, playerId: string): GameCommand {
   for (const resource of cards.slice(0, required)) resources[resource] = (resources[resource] ?? 0) + 1;
   return { type: 'discardResources', playerId, resources };
 }
-function bestRobberMove(state: GameState, playerId: string): GameCommand {
-  let bestTileId = Object.values(state.world.tiles).find(tile => tile.id !== state.robberTileId)!.id, bestScore = -Infinity;
-  const ranked = Object.values(state.world.tiles).filter(tile => tile.id !== state.robberTileId).map(tile => {
-    let score = (tile.numberToken ? ({ 6: 5, 8: 5, 5: 4, 9: 4, 4: 3, 10: 3, 3: 2, 11: 2, 2: 1, 12: 1 } as Record<number, number>)[tile.numberToken] ?? 0 : 0);
-    const owners = new Set(Object.values(state.structures).filter(structure => state.world.nodes[structure.nodeId]!.adjacentTileIds.includes(tile.id) && structure.ownerId !== playerId).map(structure => structure.ownerId));
-    score *= owners.size ? 1 : .15; score += [...owners].reduce((sum, ownerId) => sum + state.players.find(item => item.id === ownerId)!.victoryPoints * .01, 0);
-    return { tile, owners, score };
-  }).sort((a, b) => b.score - a.score || a.tile.id.localeCompare(b.tile.id));
-  const choice = ranked[0]; if (choice) { bestTileId = choice.tile.id; bestScore = choice.score; }
-  void bestScore;
-  const victims = Object.values(state.structures).filter(structure => structure.ownerId !== playerId && state.world.nodes[structure.nodeId]!.adjacentTileIds.includes(bestTileId)).map(structure => state.players.find(item => item.id === structure.ownerId)!).filter((owner, index, all) => all.findIndex(item => item.id === owner.id) === index && RESOURCE_IDS.some(resource => owner.resources[resource] > 0)).sort((a, b) => b.victoryPoints - a.victoryPoints || RESOURCE_IDS.reduce((sum, resource) => sum + b.resources[resource] - a.resources[resource], 0));
-  return { type: 'moveRobber', playerId, tileId: bestTileId, stealFromPlayerId: victims[0]?.id };
+function bestRobberMove(state: GameState, playerId: string, strong: boolean): GameCommand {
+  const tiles = Object.values(state.world.tiles).filter(tile => tile.id !== state.robberTileId);
+  if (!tiles.length) return { type: 'endTurn', playerId };
+  const victimsByTile = new Map(tiles.map(tile => [tile.id, robberVictimsForTile(state, playerId, tile.id)]));
+  const victimTiles = tiles.filter(tile => victimsByTile.get(tile.id)!.length > 0);
+  if (strong && victimTiles.length) {
+    const pips: Record<number, number> = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
+    const choice = victimTiles.map(tile => {
+      const owners = new Set(Object.values(state.structures).filter(structure => state.world.nodes[structure.nodeId]!.adjacentTileIds.includes(tile.id) && structure.ownerId !== playerId && victimsByTile.get(tile.id)!.some(victim => victim.id === structure.ownerId)).map(structure => structure.ownerId));
+      const score = (pips[tile.numberToken ?? 0] ?? 0) + [...owners].reduce((sum, ownerId) => sum + (state.players.find(item => item.id === ownerId)?.victoryPoints ?? 0) * .2, 0);
+      return { tile, score };
+    }).sort((a, b) => b.score - a.score || a.tile.id.localeCompare(b.tile.id))[0]!;
+    const victims = victimsByTile.get(choice.tile.id)!.sort((a, b) => b.victoryPoints - a.victoryPoints || RESOURCE_IDS.reduce((sum, resource) => sum + b.resources[resource] - a.resources[resource], 0) || a.id.localeCompare(b.id));
+    return { type: 'moveRobber', playerId, tileId: choice.tile.id, stealFromPlayerId: victims[0]?.id };
+  }
+
+  // Beginner and standard opponents choose a victim uniformly, then choose
+  // one of that player's eligible adjacent hexes. This avoids singling out a
+  // human or leader just because they have more exposed settlements.
+  let hash = 2166136261;
+  for (const character of playerId) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+  const random = seededRandom((state.randomState ^ hash ^ Math.imul(state.turnCount + 1, 0x9e3779b9)) >>> 0);
+  const eligibleVictimIds = new Set(victimTiles.flatMap(tile => victimsByTile.get(tile.id)!.map(victim => victim.id)));
+  const eligibleVictims = state.players.filter(player => eligibleVictimIds.has(player.id));
+  if (eligibleVictims.length) {
+    const victim = eligibleVictims[Math.floor(random() * eligibleVictims.length)]!;
+    const adjacentTiles = tiles.filter(tile => victimsByTile.get(tile.id)!.some(candidate => candidate.id === victim.id));
+    if (adjacentTiles.length) {
+      const tile = adjacentTiles[Math.floor(random() * adjacentTiles.length)]!;
+      return { type: 'moveRobber', playerId, tileId: tile.id, stealFromPlayerId: victim.id };
+    }
+  }
+  const candidates = victimTiles.length ? victimTiles : tiles;
+  const tile = candidates[Math.floor(random() * candidates.length)]!;
+  const victims = victimsByTile.get(tile.id)!;
+  return { type: 'moveRobber', playerId, tileId: tile.id, ...(victims.length ? { stealFromPlayerId: victims[Math.floor(random() * victims.length)]!.id } : {}) };
 }
 
 export class HeuristicController implements PlayerController {
@@ -120,7 +144,7 @@ export class HeuristicController implements PlayerController {
       return actions.filter((action): action is Extract<GameCommand, { type: 'buildSettlement' }> => action.type === 'buildSettlement').sort((a, b) => {const score=siteScore(state,b.nodeId,playerId)-siteScore(state,a.nodeId,playerId);return beginner?-score:score;})[0] ?? { type: 'endTurn', playerId };
     }
     if (state.turnStep === 'discard') return discardCommand(state, playerId);
-    if (state.turnStep === 'moveRobber') return bestRobberMove(state, playerId);
+    if (state.turnStep === 'moveRobber') return bestRobberMove(state, playerId, strong);
     if (state.turnStep === 'awaitRoll') {
       const knight = player.developmentCards.find(card => card.type === 'knight' && !card.played && card.boughtTurn < state.turnCount);
       if (knight && !state.devCardPlayedThisTurn) return { type: 'playDevelopmentCard', playerId, cardId: knight.id };
