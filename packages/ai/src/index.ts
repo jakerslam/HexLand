@@ -111,12 +111,13 @@ function bestRobberMove(state: GameState, playerId: string): GameCommand {
 export class HeuristicController implements PlayerController {
   chooseAction(state: GameState): GameCommand {
     const player = currentPlayer(state), playerId = player.id, actions = legalActions(state, playerId), first = (type: GameCommand['type']) => actions.find(action => action.type === type);
+    const beginner = player.strategy === 'beginner', strong = player.strategy === 'strong';
     if (state.phase === 'setup') {
       if (state.pendingSetupSettlementNodeId) return actions.filter((action): action is Extract<GameCommand, { type: 'buildRoad' }> => action.type === 'buildRoad' && (() => { const connection = state.world.connections[action.connectionId]!; return connection.fromNodeId === state.pendingSetupSettlementNodeId || connection.toNodeId === state.pendingSetupSettlementNodeId; })()).sort((a,b)=>{
         const destination=(connectionId:string)=>{const connection=state.world.connections[connectionId]!;return connection.fromNodeId===state.pendingSetupSettlementNodeId?connection.toNodeId:connection.fromNodeId;};
-        return siteScore(state,destination(b.connectionId),playerId)-siteScore(state,destination(a.connectionId),playerId);
+        const score=siteScore(state,destination(b.connectionId),playerId)-siteScore(state,destination(a.connectionId),playerId);return beginner?-score:score;
       })[0] ?? { type: 'endTurn', playerId };
-      return actions.filter((action): action is Extract<GameCommand, { type: 'buildSettlement' }> => action.type === 'buildSettlement').sort((a, b) => siteScore(state, b.nodeId, playerId) - siteScore(state, a.nodeId, playerId))[0] ?? { type: 'endTurn', playerId };
+      return actions.filter((action): action is Extract<GameCommand, { type: 'buildSettlement' }> => action.type === 'buildSettlement').sort((a, b) => {const score=siteScore(state,b.nodeId,playerId)-siteScore(state,a.nodeId,playerId);return beginner?-score:score;})[0] ?? { type: 'endTurn', playerId };
     }
     if (state.turnStep === 'discard') return discardCommand(state, playerId);
     if (state.turnStep === 'moveRobber') return bestRobberMove(state, playerId);
@@ -127,11 +128,16 @@ export class HeuristicController implements PlayerController {
     }
     const settlements = actions.filter((action): action is Extract<GameCommand, { type: 'buildSettlement' }> => action.type === 'buildSettlement').sort((a, b) => siteScore(state, b.nodeId, playerId) - siteScore(state, a.nodeId, playerId));
     const objective = planExpansion(state, playerId);
-    if (settlements[0] && siteScore(state, settlements[0].nodeId, playerId) > .35) return settlements[0];
     const city = actions.filter((action): action is Extract<GameCommand, { type: 'upgrade' }> => action.type === 'upgrade').sort((a, b) => {
       const score = (nodeId: string) => Object.values(expectedProductionPerRound(state, nodeId, 1)).reduce((sum, amount) => sum + amount, 0) + .5;
       return score(b.nodeId) - score(a.nodeId);
     })[0];
+    // Strong AI values a city as an immediate point and a production boost in
+    // the endgame. Standard retains the current settlement-first heuristic;
+    // Beginner deliberately makes less productive, but still legal, choices.
+    if (strong && city && player.victoryPoints >= 7) return city;
+    if (beginner && settlements.length > 1) return settlements[settlements.length - 1]!;
+    if (settlements[0] && siteScore(state, settlements[0].nodeId, playerId) > .35) return settlements[0];
     if (city) return city;
     if (objective?.connectionIds[0]) {
       const road = actions.find((action): action is Extract<GameCommand, { type: 'buildRoad' }> => action.type === 'buildRoad' && action.connectionId === objective.connectionIds[0]);

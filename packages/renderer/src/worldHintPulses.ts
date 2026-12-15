@@ -7,6 +7,7 @@ import * as THREE from 'three';
 export type WorldHintAnchor =
   | { type: 'position'; x: number; y: number; z?: number }
   | { type: 'robber' }
+  | { type: 'port'; portId:string }
   | { type: 'tile'; tileId: string }
   | { type: 'node' | 'structure'; nodeId: string }
   | { type: 'connection'; connectionId: string };
@@ -20,9 +21,11 @@ export interface WorldHintPulse {
   color?: string;
   /** Duration of one expanding and fading wave. */
   periodMs?: number;
+  /** Keep the indicator fixed instead of animating it. */
+  pulse?: boolean;
 }
 
-type PulseEntry = { mesh: THREE.Mesh; signature: string; startedAt: number; periodMs: number; anchor: WorldHintAnchor };
+type PulseEntry = { mesh: THREE.Mesh; signature: string; startedAt: number; periodMs: number; pulse:boolean; anchor: WorldHintAnchor };
 type ResolveAnchor = (anchor: WorldHintAnchor) => THREE.Vector3 | null;
 
 /** Manages reusable, camera-independent hint pulses rendered on the board. */
@@ -42,8 +45,8 @@ export class WorldHintPulseLayer {
     }
 
     for (const hint of hints) {
-      const radius = Math.max(.04, hint.radius ?? .34), color = hint.color ?? '#ffe36c', periodMs = Math.max(250, hint.periodMs ?? 3000);
-      const signature = `${radius}:${color}:${periodMs}`;
+      const radius = Math.max(.04, hint.radius ?? .34), color = hint.color ?? '#ffe36c', periodMs = Math.max(250, hint.periodMs ?? 3000),pulse=hint.pulse!==false;
+      const signature = `${radius}:${color}:${periodMs}:${pulse}`;
       let entry = this.entries.get(hint.id);
       if (!entry || entry.signature !== signature) {
         if (entry) {
@@ -56,7 +59,7 @@ export class WorldHintPulseLayer {
         mesh.name = `WorldHintPulse:${hint.id}`;
         mesh.renderOrder = 8;
         this.scene.add(mesh);
-        entry = { mesh, signature, startedAt: now, periodMs, anchor: hint.anchor };
+        entry = { mesh, signature, startedAt: now, periodMs, pulse, anchor: hint.anchor };
         this.entries.set(hint.id, entry);
       }
       entry.anchor = hint.anchor;
@@ -68,6 +71,7 @@ export class WorldHintPulseLayer {
 
   update(now: number, resolve: ResolveAnchor) {
     for (const entry of this.entries.values()) {
+      if(!entry.pulse){entry.mesh.scale.set(1,1,1);(entry.mesh.material as THREE.MeshBasicMaterial).opacity=.95;const position=resolve(entry.anchor);entry.mesh.visible=!!position;if(position)entry.mesh.position.copy(position);continue;}
       const cycle = ((now - entry.startedAt) % entry.periodMs) / entry.periodMs;
       const scale = .82 + cycle * .72;
       entry.mesh.scale.set(scale, scale, 1);

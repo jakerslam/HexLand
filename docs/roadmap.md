@@ -11,3 +11,7 @@ Classic Catan is the base game. The archived HexLand foundation is the starting 
 7. Explore additional world shapes, online play and shared-world features after the local Classic game is reliable.
 
 These are future tasks, not controls that currently work. Combat, accounts and monetization remain out of scope for the base game.
+
+## AI difficulty scope
+
+New games currently offer Easy, Normal and Strong AI. All levels use the same rules and engine validation. Easy deliberately favors weaker legal opening and settlement choices; Normal uses the existing heuristic; Strong prioritizes city upgrades as an immediate victory point when near the endgame. Expert and Master remain future work until they have distinct multi-turn planning and measurable tournament results. Difficulty is independent from strategic personality; selectable personalities, opponent modeling and tournament tooling are not currently exposed as working controls.
