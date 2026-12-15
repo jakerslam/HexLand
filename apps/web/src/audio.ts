@@ -1,14 +1,15 @@
-type SoundKind='dice'|'resource'|'build'|'trade'|'robber'|'victory'|'defeat';
+type SoundKind='dice'|'resource'|'build'|'trade'|'robber'|'victory'|'defeat'|'uiClick';
 type MusicScene='menu'|'game';
 
 const effects:Record<SoundKind,string>={
  dice:'/audio/wooden-dice-roll.wav',
  resource:'/audio/resource-pickup.ogg',
- build:'/audio/hammer-craft.ogg',
+ build:'/audio/wood-hammer-hit.ogg',
  trade:'/audio/coin-drop.ogg',
  robber:'/audio/witch-cackle.ogg',
  victory:'/audio/victory-rise.m4a',
  defeat:'/audio/defeat-downer.m4a',
+ uiClick:'/audio/menu-click.ogg',
 };
 const musicTracks:Record<MusicScene,string>={
  menu:'/audio/pixabay-medieval-ambient.mp3',
@@ -22,7 +23,7 @@ let activeMusic:HTMLAudioElement|undefined;
 let musicFadeTimer:number|undefined;
 let ambienceTimer:number|undefined;
 let unlockListenerInstalled=false;
-const soundVolumes:Record<SoundKind,number>={dice:.52,resource:.22,build:.4,trade:.42,robber:.5,victory:.45,defeat:.38};
+const soundVolumes:Record<SoundKind,number>={dice:.52,resource:.22,build:.32,trade:.42,robber:.5,victory:.45,defeat:.38,uiClick:.18};
 
 function currentTrack(){return musicTracks[scene];}
 

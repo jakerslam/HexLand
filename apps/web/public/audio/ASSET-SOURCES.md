@@ -7,7 +7,8 @@ Audio files in this folder are incorporated into the HexLand application and are
 | `pixabay-medieval-ambient.mp3` | [Medieval Ambient — DeusLower](https://pixabay.com/music/ambient-medieval-ambient-236809/) | [Pixabay Content License](https://pixabay.com/service/license-summary/). Integrated as the game soundtrack; do not distribute this track separately. Pixabay notes that some tracks may receive Content ID claims, even when used under its license. |
 | `wooden-dice-roll.wav` | [Wooden dice on wooden table roll — Wuzzy](https://opengameart.org/content/wooden-dice-on-wodden-table-roll) | CC0. Converted from the source FLAC to WAV for browser compatibility. |
 | `resource-pickup.ogg` | [100 CC0 SFX — rubberduck](https://opengameart.org/content/100-cc0-sfx), `plop_01.ogg` | CC0. A soft, non-bell resource gain sound. |
-| `hammer-craft.ogg` | [Fast Hammer SFX — themightyglider, with bart](https://opengameart.org/content/fast-hammer-sfx), `craft.ogg` | CC0. |
+| `wood-hammer-hit.ogg` | [100 CC0 metal and wood SFX — rubberduck](https://opengameart.org/content/100-cc0-metal-and-wood-sfx), `hammer_01.ogg` | CC0. Used for the leading hammer hit as a building rises into place. |
+| `menu-click.ogg` | [Interface Sounds — Kenney](https://kenney.nl/assets/interface-sounds), `click_001.ogg` | CC0. Soft button click for the main and new-game menus. |
 | `coin-drop.ogg` | [Coin Drop — Vinrax](https://opengameart.org/content/coin-drop) | CC0. |
 | `witch-cackle.ogg` | [Witch Cackle — AntumDeluge](https://opengameart.org/content/witch-cackle) | CC0. |
 | `victory-rise.m4a`, `defeat-downer.m4a` | [Level up, power up, Coin get (13 Sounds) — wobbleboxx](https://opengameart.org/content/level-up-power-up-coin-get-13-sounds), `Rise03.aif` and `Downer01.aif` | CC0. Converted from AIF to AAC/M4A for browser playback. |
