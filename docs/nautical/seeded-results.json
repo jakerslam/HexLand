@@ -1,0 +1,58 @@
+{
+  "scenarios": 100,
+  "secondsPerScenario": 120,
+  "coastlineCollisions": 0,
+  "vesselCollisions": 0,
+  "stuckEvents": 27,
+  "successfulRecoveries": 21,
+  "failedRecoveries": 0,
+  "emergencyCorrections": 0,
+  "rejectedCoastMoves": 0,
+  "rejectedVesselMoves": 0,
+  "maximumTurnRate": 0.17999999999996083,
+  "averageCruisingSpeed": 0.14700706918850104,
+  "recoveryFollowUps": [
+    {
+      "seed": 45,
+      "pendingAt120": 1,
+      "resolved": 1,
+      "failed": 0,
+      "pendingAt150": 0
+    },
+    {
+      "seed": 52,
+      "pendingAt120": 1,
+      "resolved": 1,
+      "failed": 0,
+      "pendingAt150": 0
+    },
+    {
+      "seed": 62,
+      "pendingAt120": 1,
+      "resolved": 1,
+      "failed": 0,
+      "pendingAt150": 0
+    },
+    {
+      "seed": 69,
+      "pendingAt120": 1,
+      "resolved": 1,
+      "failed": 0,
+      "pendingAt150": 0
+    },
+    {
+      "seed": 78,
+      "pendingAt120": 1,
+      "resolved": 1,
+      "failed": 0,
+      "pendingAt150": 0
+    },
+    {
+      "seed": 95,
+      "pendingAt120": 1,
+      "resolved": 1,
+      "failed": 0,
+      "pendingAt150": 0
+    }
+  ]
+}

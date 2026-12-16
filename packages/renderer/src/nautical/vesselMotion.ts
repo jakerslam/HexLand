@@ -14,7 +14,9 @@ export function stepVessel(state:VesselState,desiredHeading:number,windTravelDir
  state.angularVelocity=Math.max(-config.maxTurnRate,Math.min(config.maxTurnRate,state.angularVelocity));state.heading=angleDifference(0,state.heading+state.angularVelocity*dt);
  const forwardX=Math.cos(state.heading),forwardY=Math.sin(state.heading),sideX=-forwardY,sideY=forwardX;
  let forwardSpeed=state.velocityX*forwardX+state.velocityY*forwardY,lateralSpeed=state.velocityX*sideX+state.velocityY*sideY;
- const sail=sailingPropulsion(state.heading,windTravelDirection,windStrength,config),acceleration=(state.propulsion*sail*config.acceleration)/Math.max(.1,config.mass);
+ // Decorative recovery propulsion prevents a boat stuck head-to-wind from
+ // remaining motionless while its rudder slowly turns it toward an escape.
+ const sail=Math.max(sailingPropulsion(state.heading,windTravelDirection,windStrength,config),state.propulsion<=.35?.32:0),acceleration=(state.propulsion*sail*config.acceleration)/Math.max(.1,config.mass);
  forwardSpeed+=acceleration*dt;forwardSpeed*=Math.exp(-config.forwardDrag*dt);lateralSpeed*=Math.exp(-config.lateralResistance*dt);
  forwardSpeed=Math.max(-config.maxSpeed*.12,Math.min(config.maxSpeed,forwardSpeed));
  state.velocityX=forwardX*forwardSpeed+sideX*lateralSpeed;state.velocityY=forwardY*forwardSpeed+sideY*lateralSpeed;

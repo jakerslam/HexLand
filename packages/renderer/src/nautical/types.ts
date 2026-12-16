@@ -6,6 +6,9 @@ export interface VesselConfig {
   lateralResistance:number;
   rudderEffectiveness:number;
   maxTurnRate:number;
+  hullLength:number;
+  hullWidth:number;
+  safetyMargin:number;
   angularDamping:number;
   windSpeed:number;
   upwindNoGoAngle:number;
@@ -29,3 +32,7 @@ export interface VesselState {
 export interface WakePoint {x:number;y:number;time:number;speed:number}
 
 export type NavigationState='Cruising'|'AvoidingCollision'|'ApproachingCoast'|'Recovering';
+
+export interface NavigationWaypoint {x:number;y:number}
+export interface NavigationRoute {waypoints:NavigationWaypoint[];direction:1|-1;radius:number}
+export interface NavigationRecovery {startedAt:number;startX:number;startY:number;lastProgressAt:number;lastProgressDistance:number;lastX:number;lastY:number;recoveryUntil:number;stuckEvents:number;successfulRecoveries:number;failedRecoveries:number}

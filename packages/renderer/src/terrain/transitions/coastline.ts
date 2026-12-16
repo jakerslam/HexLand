@@ -11,6 +11,7 @@ type Coastline={corners:Map<string,CoastCorner>;sections:CoastSample[][];tileVer
 // The outward offset exceeds the convex fillet's inset; inward corners gain
 // terrain instead of cutting holes into the two adjoining resource tiles.
 const LAND_OFFSET=.12;
+export const COASTAL_BEACH_WIDTH=.24;
 const CORNER_RADIUS=.54;
 const ARC_STEPS=24;
 const cache=new WeakMap<WorldGraph,Coastline>();
