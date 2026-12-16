@@ -65,3 +65,5 @@ export * from './orientation';
 export * from './environment';
 
 export * from './elevation';
+
+export * from './terrainInfluence';

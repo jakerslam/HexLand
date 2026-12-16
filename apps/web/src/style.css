@@ -343,33 +343,31 @@
 @media(max-width:700px){.menu-card{padding:21px 20px 17px;border-radius:16px}.menu-card h1{font-size:35px}.setup-card{padding:0 14px 16px}.setup-card header{margin:0 -14px 12px}.field{grid-template-columns:94px 1fr;gap:8px}}
 
 .settings-overlay{z-index:1200}.settings-panel{width:min(420px,calc(100vw - 28px));padding:0 18px 18px;border:1px solid #a99a7c;border-radius:13px;background:#f7eed9;color:#493d2c;box-shadow:0 18px 60px #1c252c88}.settings-panel>header{display:flex;align-items:center;justify-content:space-between;margin:0 -18px 7px;padding:0 18px;height:54px;background:#493c2c;color:#fff1d4;border-radius:12px 12px 0 0}.settings-panel>header h2{font-size:18px;margin:0}.settings-panel .settings-close{min-width:30px;width:30px;min-height:30px;padding:0;border:0;background:transparent;box-shadow:none;font-size:24px}.settings-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 2px;border-bottom:1px solid #d9cba9;cursor:pointer}.settings-row>span{display:grid;gap:3px}.settings-row small{color:#7d6d53;font-size:12px}.settings-row input{width:19px;height:19px;accent-color:#5d874a;flex:none}.settings-done{width:100%;margin-top:15px}.cloud-transition{position:fixed;z-index:2100;inset:0;overflow:hidden;pointer-events:none}
-.cloud-loading-text{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);padding:9px 16px;border:1px solid #a99a7c66;border-radius:999px;background:#f3f5edcc;color:#493c2c;font-size:13px;font-weight:750;letter-spacing:.02em;white-space:nowrap;box-shadow:0 4px 18px #26323b33;backdrop-filter:blur(4px)}.cloud-sheet{position:absolute;top:0;width:72vw;height:100%;fill:#f3f5ed;filter:drop-shadow(0 0 22px #eaf5f7c9)}.cloud-sheet-left{left:0;transform:translateX(-110%)}.cloud-sheet-right{right:0;transform:translateX(110%) scaleX(-1)}.cloud-transition-closing .cloud-sheet-left{animation:cloud-close-left .62s cubic-bezier(.68,0,.24,1) both}.cloud-transition-closing .cloud-sheet-right{animation:cloud-close-right .62s cubic-bezier(.68,0,.24,1) both}.cloud-transition-covered .cloud-sheet-left{transform:translateX(0)}.cloud-transition-covered .cloud-sheet-right{transform:translateX(0) scaleX(-1)}.cloud-transition-opening .cloud-sheet-left{transform:translateX(0);animation:cloud-open-left .78s cubic-bezier(.55,0,.28,1) both}.cloud-transition-opening .cloud-sheet-right{transform:translateX(0) scaleX(-1);animation:cloud-open-right .78s cubic-bezier(.55,0,.28,1) both}@keyframes cloud-close-left{to{transform:translateX(0)}}@keyframes cloud-close-right{to{transform:translateX(0) scaleX(-1)}}@keyframes cloud-open-left{to{transform:translateX(-110%)}}@keyframes cloud-open-right{to{transform:translateX(110%) scaleX(-1)}}@media(max-width:700px){.settings-panel{padding:0 14px 14px}.settings-panel>header{margin-right:-14px;margin-left:-14px;padding:0 14px}.cloud-sheet{width:78vw}}@media(prefers-reduced-motion:reduce){.cloud-transition-closing .cloud-sheet-left,.cloud-transition-closing .cloud-sheet-right,.cloud-transition-opening .cloud-sheet-left,.cloud-transition-opening .cloud-sheet-right{animation-duration:.01ms}}
-
-/* Actual volumetric cloud sprites add depth and motion to the transition curtain. */
-.cloud-sprite-bank{position:absolute;z-index:2;inset:0;width:100vw;height:100vh;pointer-events:none}
-.cloud-sprite-bank-left{transform:translateX(-110%)}
-.cloud-sprite-bank-right{transform:translateX(110%) scaleX(-1)}
-.cloud-transition-closing .cloud-sprite-bank-left{animation:cloud-close-left .62s cubic-bezier(.68,0,.24,1) both}
-.cloud-transition-closing .cloud-sprite-bank-right{animation:cloud-close-right .62s cubic-bezier(.68,0,.24,1) both}
+/* Two persistent cloud banks travel as a unit in both directions. */
+.cloud-loading-text{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);padding:9px 16px;border:1px solid #a99a7c66;border-radius:999px;background:#f3f5edcc;color:#493c2c;font-size:13px;font-weight:750;letter-spacing:.02em;white-space:nowrap;box-shadow:0 4px 18px #26323b33}
+.cloud-sprite-bank{position:absolute;z-index:2;inset:0;pointer-events:none;will-change:transform}
+.cloud-bank-backing{position:absolute;left:0;top:0;width:58%;height:100%;fill:#f3f5ed;filter:drop-shadow(0 0 12px #eaf5f7c9)}
+.cloud-sprite-bank-left{transform:translateX(-155vw)}
+.cloud-sprite-bank-right{transform:translateX(155vw) scaleX(-1)}
+.cloud-transition-closing .cloud-sprite-bank-left{animation:cloud-bank-close-left .62s cubic-bezier(.68,0,.24,1) both}
+.cloud-transition-closing .cloud-sprite-bank-right{animation:cloud-bank-close-right .62s cubic-bezier(.68,0,.24,1) both}
 .cloud-transition-covered .cloud-sprite-bank-left{transform:translateX(0)}
 .cloud-transition-covered .cloud-sprite-bank-right{transform:translateX(0) scaleX(-1)}
-.cloud-transition-opening .cloud-sprite-bank-left{transform:translateX(0);animation:cloud-open-left .78s cubic-bezier(.55,0,.28,1) both}
-.cloud-transition-opening .cloud-sprite-bank-right{transform:translateX(0) scaleX(-1);animation:cloud-open-right .78s cubic-bezier(.55,0,.28,1) both}
-.cloud-puff{position:absolute;display:block;background-image:url('/clouds/cumulus_loop_4x4.png');background-size:400% 400%;background-repeat:no-repeat;filter:drop-shadow(0 10px 12px #586b7a36);opacity:.86;animation:cloud-puff-drift 10s steps(1,end) infinite}
-.cloud-puff-1{left:-22%;top:-24%;width:144vw;height:39vh;animation-delay:-.15s}
-.cloud-puff-2{left:-6%;top:-7%;width:128vw;height:37vh;animation-delay:-.82s}
-.cloud-puff-3{left:-19%;top:12%;width:140vw;height:37vh;animation-delay:-1.5s}
-.cloud-puff-4{left:-4%;top:31%;width:132vw;height:38vh;animation-delay:-2.2s}
-.cloud-puff-5{left:-23%;top:52%;width:146vw;height:38vh;animation-delay:-.55s}
-.cloud-puff-6{left:-6%;top:72%;width:132vw;height:40vh;animation-delay:-1.85s}
-@keyframes cloud-puff-drift{
-0%,6.24%{background-position:0 0}6.25%,12.49%{background-position:33.333% 0}12.5%,18.74%{background-position:66.667% 0}18.75%,24.99%{background-position:100% 0}
-25%,31.24%{background-position:0 33.333%}31.25%,37.49%{background-position:33.333% 33.333%}37.5%,43.74%{background-position:66.667% 33.333%}43.75%,49.99%{background-position:100% 33.333%}
-50%,56.24%{background-position:0 66.667%}56.25%,62.49%{background-position:33.333% 66.667%}62.5%,68.74%{background-position:66.667% 66.667%}68.75%,74.99%{background-position:100% 66.667%}
-75%,81.24%{background-position:0 100%}81.25%,87.49%{background-position:33.333% 100%}87.5%,93.74%{background-position:66.667% 100%}93.75%,100%{background-position:100% 100%}
-}
-@media(max-width:700px){.cloud-puff-1{left:-35%;width:170vw}.cloud-puff-2{left:-12%;width:148vw}.cloud-puff-3{left:-32%;width:166vw}.cloud-puff-4{left:-8%;width:150vw}.cloud-puff-5{left:-35%;width:172vw}.cloud-puff-6{left:-11%;width:152vw}}
-@media(prefers-reduced-motion:reduce){.cloud-transition-closing .cloud-sprite-bank-left,.cloud-transition-closing .cloud-sprite-bank-right,.cloud-transition-opening .cloud-sprite-bank-left,.cloud-transition-opening .cloud-sprite-bank-right{animation-duration:.01ms}.cloud-puff{animation-duration:.01ms}}
+.cloud-transition-opening .cloud-sprite-bank-left{animation:cloud-bank-open-left .78s cubic-bezier(.55,0,.28,1) both}
+.cloud-transition-opening .cloud-sprite-bank-right{animation:cloud-bank-open-right .78s cubic-bezier(.55,0,.28,1) both}
+@keyframes cloud-bank-close-left{from{transform:translateX(-155vw)}to{transform:translateX(0)}}
+@keyframes cloud-bank-close-right{from{transform:translateX(155vw) scaleX(-1)}to{transform:translateX(0) scaleX(-1)}}
+@keyframes cloud-bank-open-left{from{transform:translateX(0)}to{transform:translateX(-155vw)}}
+@keyframes cloud-bank-open-right{from{transform:translateX(0) scaleX(-1)}to{transform:translateX(155vw) scaleX(-1)}}
+.cloud-puff{position:absolute;display:block;background-image:url('/clouds/cumulus_loop_4x4.png');background-size:400% 400%;background-repeat:no-repeat;filter:drop-shadow(0 10px 12px #586b7a36);opacity:.96}
+.cloud-puff-1{left:-22%;top:-24%;width:144vw;height:39vh;background-position:0 0}
+.cloud-puff-2{left:-6%;top:-7%;width:128vw;height:37vh;background-position:33.333% 0}
+.cloud-puff-3{left:-19%;top:12%;width:140vw;height:37vh;background-position:66.667% 33.333%}
+.cloud-puff-4{left:-4%;top:31%;width:132vw;height:38vh;background-position:100% 33.333%}
+.cloud-puff-5{left:-23%;top:52%;width:146vw;height:38vh;background-position:33.333% 66.667%}
+.cloud-puff-6{left:-6%;top:72%;width:132vw;height:40vh;background-position:66.667% 100%}
+@media(max-width:700px){.settings-panel{padding:0 14px 14px}.settings-panel>header{margin-right:-14px;margin-left:-14px;padding:0 14px}.cloud-puff-1{left:-35%;width:170vw}.cloud-puff-2{left:-12%;width:148vw}.cloud-puff-3{left:-32%;width:166vw}.cloud-puff-4{left:-8%;width:150vw}.cloud-puff-5{left:-35%;width:172vw}.cloud-puff-6{left:-11%;width:152vw}}
+@media(prefers-reduced-motion:reduce){.cloud-transition-closing .cloud-sprite-bank,.cloud-transition-opening .cloud-sprite-bank{animation-duration:.01ms}}
 
 /* Compact two-line player standings, with the local score emphasized. */
 .player-score{height:auto;min-height:46px;display:grid;grid-template-columns:24px minmax(31px,auto);align-items:center;gap:5px;padding:4px 6px}

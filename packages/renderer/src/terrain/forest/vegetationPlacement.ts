@@ -1,4 +1,4 @@
-import {axialToWorld,type HexTile,type WorldGraph} from '@hexlands/world';
+import {axialToWorld,sampleTerrainInfluences,sampleVegetationSuitability,type TerrainTransitionSettings,type HexTile,type WorldGraph} from '@hexlands/world';
 import {normalizeWoodlandSettings,type WoodlandSettings} from './woodlandSettings';
 
 export type TreeSpecies='oak'|'pine'|'birch';
@@ -46,6 +46,7 @@ const STEP=.31;
 type Candidate=VegetationPoint&{priority:number;accepted:boolean};
 export interface VegetationOptions{
  density?:number;profile?:WoodlandProfile;species?:'pine'|'broadleaf'|'mixed';woodland?:Partial<WoodlandSettings>;
+ transitions?:TerrainTransitionSettings;
 }
 /** Jittered world lattice with local priority thinning. No mutable random stream
  * depends on traversal order or infrastructure, so IDs survive construction. */
@@ -55,7 +56,11 @@ export function vegetationForWorld(world:WorldGraph,options:VegetationOptions={}
  const profile=(tile:HexTile)=>profileForTile?.(tile)??options.profile??'mixed';
  const make=(ix:number,iy:number):Candidate|null=>{
   const x=(ix+.12+.76*hash(world.seed,ix,iy,11))*STEP,y=(iy+.12+.76*hash(world.seed,ix,iy,12))*STEP;
-  const tile=tileAtVegetationPoint(world,x,y);if(!tile||tile.terrainId!=='forest')return null;
+  const tile=tileAtVegetationPoint(world,x,y);if(!tile||tile.terrainId==='lake'||tile.terrainId==='farmland'||tile.terrainId==='desert'||tile.terrainId==='clay')return null;
+  if(tile.terrainId!=='forest'&&!options.transitions?.enabled)return null;
+  if(tile.terrainId!=='forest'&&options.transitions?.vegetation===0)return null;
+  const suitability=options.transitions?.enabled?sampleVegetationSuitability(world,x,y,options.transitions):null;
+  if(tile.terrainId!=='forest'&&(!suitability||suitability<.025))return null;
   const center=axialToWorld(tile.q,tile.r),dx=x-center.x,dy=y-center.y;
   // Keep the token readable without creating a clearing in every hex center.
   if(Math.hypot(dx,dy+.48)<.26)return null;
@@ -68,10 +73,10 @@ export function vegetationForWorld(world:WorldGraph,options:VegetationOptions={}
    const neighbor=tileAtVegetationPoint(world,center.x+nx*1.74,center.y+ny*1.74);
    if(neighbor?.terrainId!=='forest'&&distance<edge){edge=distance;nearTerrain=neighbor?.terrainId??'lake';}
   }
-  const edgeFactor=smooth(Math.max(0,Math.min(1,edge/settings.boundaryWidth)));
+  const edgeFactor=suitability===null?smooth(Math.max(0,Math.min(1,edge/settings.boundaryWidth))):smooth(Math.max(0,Math.min(1,suitability)));
   if(nearTerrain==='lake'&&edge<.18)return null;
   const fieldFactor=Math.max(.08,1+(field-.62)*settings.clusterStrength*settings.clearingFrequency*1.3);
-  const probability=Math.min(1,cfg.density*density*1.5*fieldFactor*(.46+.54*edgeFactor));
+  const probability=Math.min(1,cfg.density*density*1.5*fieldFactor*(suitability===null?.46+.54*edgeFactor:edgeFactor)*(tile.terrainId==='forest'?1:options.transitions?.vegetation??0));
   if(hash(world.seed,ix,iy,13)>probability)return null;
   const speciesField=vegetationNoise(world.seed+91,x*.43,y*.43);
   const pineWeight=(options.species==='broadleaf'?0:cfg.pine)*settings.pineWeight*(nearTerrain==='mountain'?1.6:1),birchWeight=cfg.birch*settings.birchWeight,oakWeight=Math.max(0,1-cfg.pine-cfg.birch)*settings.oakWeight;
@@ -86,7 +91,7 @@ export function vegetationForWorld(world:WorldGraph,options:VegetationOptions={}
  };
  const candidates=new Map<string,Candidate>();
  for(const tile of Object.values(world.tiles)){
-  if(tile.terrainId!=='forest')continue;
+  if(tile.terrainId!=='forest'&&(!options.transitions?.enabled||!['pasture','mountain'].includes(tile.terrainId)))continue;
   const c=axialToWorld(tile.q,tile.r);
   for(let ix=Math.floor((c.x-1)/STEP);ix<=Math.floor((c.x+1)/STEP);ix++)
    for(let iy=Math.floor((c.y-.867)/STEP);iy<=Math.floor((c.y+.867)/STEP);iy++){

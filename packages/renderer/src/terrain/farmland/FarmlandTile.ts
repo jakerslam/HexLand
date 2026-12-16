@@ -1,4 +1,4 @@
-import {sampleTerrainHeight} from '@hexlands/world';
+import {sampleTerrainHeight,logicalTerrainAt,type TerrainTransitionSettings} from '@hexlands/world';
 import * as THREE from 'three';
 import type {Road,Structure} from '@hexlands/engine';
 import type {WorldGraph} from '@hexlands/world';
@@ -8,14 +8,20 @@ import {FARMLAND_PALETTE as p} from './farmlandPalette';
 import type {MaterialRuntime} from '../../materials/materialRegistry';
 import {WORLD_MOTION_DIRECTIONS} from '../../visualConfiguration';
 
-export interface FarmlandRenderOptions{cropDensity?:number;showInfrastructure?:boolean;structures?:Record<string,Structure>}
+export interface FarmlandRenderOptions{cropDensity?:number;showInfrastructure?:boolean;structures?:Record<string,Structure>;transitions?:TerrainTransitionSettings}
 export interface FarmlandLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];cropCount:number;update:(time:number,wind?:number,strength?:number)=>void}
 type RoadSegment={a:WorldGraph['nodes'][string];b:WorldGraph['nodes'][string]};
 const fieldColors=['#ddb44d','#efc857','#f4d977','#d8a93d','#f7df91'].map(color=>new THREE.Color(color));
 
 export function createFarmlandLayer(world:WorldGraph,roads:Record<string,Road>,options:FarmlandRenderOptions={},materialRuntime?:MaterialRuntime):FarmlandLayer{
  const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],plants:WheatPlant[]=[],roadSegments=options.showInfrastructure===false?[]:Object.values(roads).map(road=>{const connection=world.connections[road.connectionId];if(!connection)return null;const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];return a&&b?{a,b}:null;}).filter((segment):segment is RoadSegment=>segment!==null);
- for(const tile of Object.values(world.tiles))if(tile.terrainId==='farmland')plants.push(...composeFarmland(world,tile,{density:options.cropDensity,structures:options.showInfrastructure===false?{}:options.structures}).plants);
+ for(const tile of Object.values(world.tiles)){
+  const cx=1.5*tile.q,cy=Math.sqrt(3)*(tile.r+tile.q/2);
+  const margin=options.transitions?.enabled&&['pasture','forest'].includes(tile.terrainId)&&Array.from({length:6},(_,i)=>{
+   const a=(i+.5)*Math.PI/3;return logicalTerrainAt(world,cx+1.75*Math.cos(a),cy+1.75*Math.sin(a))?.terrainId;
+  }).includes('farmland');
+  if(tile.terrainId==='farmland'||margin)plants.push(...composeFarmland(world,tile,{density:options.cropDensity,transitions:options.transitions,structures:options.showInfrastructure===false?{}:options.structures}).plants);
+ }
  if(!plants.length)return{group,geometries,materials,cropCount:0,update:()=>{}};
  const cropShaders:{uniforms:{uCropTime:{value:number}}}[]=[];
  const geometry=createWheatClusterGeometry();geometries.push(geometry);

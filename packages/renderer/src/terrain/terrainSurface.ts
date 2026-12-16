@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import {sampleTerrainHeight,sampleTerrainNormal,sampleTerrainSlope,getDownhillDirection,type WorldGraph} from '@hexlands/world';
+import {sampleTerrainHeight,sampleTerrainNormal,sampleTerrainSlope,getDownhillDirection,sampleTerrainInfluences,sampleVegetationSuitability,sampleGeologicalExposure,dominantVisualTerrain,logicalTerrainAt,TERRAIN_TRANSITION_PRESETS,type TerrainId,type TerrainTransitionSettings,type WorldGraph} from '@hexlands/world';
 
 /** Tessellated coastal outline, sampled from the same world field as placement. */
 export function terrainTileGeometry(world:WorldGraph,tileId:string,shape:THREE.Shape){
  const tile=world.tiles[tileId]!,cx=1.5*tile.q,cy=Math.sqrt(3)*(tile.r+tile.q/2);
- const boundary=shape.getPoints().slice();
+ let boundary=shape.getPoints().slice();
  if(boundary.length>1&&boundary[0]!.distanceTo(boundary[boundary.length-1]!)<1e-6)boundary.pop();
+ boundary=boundary.flatMap((p,i)=>{const next=boundary[(i+1)%boundary.length]!,steps=Math.max(1,Math.ceil(p.distanceTo(next)/.15));return Array.from({length:steps},(_,j)=>p.clone().lerp(next,j/steps));});
  const positions:number[]=[],normals:number[]=[],uvs:number[]=[],indices:number[]=[],rings=8,n=boundary.length;
  const add=(x:number,y:number)=>{
   const wx=x+cx,wy=y+cy,z=sampleTerrainHeight(world,wx,wy),normal=sampleTerrainNormal(world,wx,wy);
@@ -22,16 +23,43 @@ export function terrainTileGeometry(world:WorldGraph,tileId:string,shape:THREE.S
 }
 
 /** Raise authored micro-relief onto the geographic surface, retaining its local detail. */
-export function conformTerrainRelief(world:WorldGraph,group:THREE.Group,owned:THREE.BufferGeometry[]){
+export function conformTerrainRelief(world:WorldGraph,group:THREE.Group,owned:THREE.BufferGeometry[],pigmentAt?:(x:number,y:number)=>{r:number;g:number;b:number},reliefType?:TerrainId,blendWidth=.3){
  group.updateMatrixWorld(true);
  const point=new THREE.Vector3(),inverse=new THREE.Matrix4();
+ const margins=new Map<string,{x:number;y:number;nx:number;ny:number}[]>();
+ if(pigmentAt&&reliefType)for(const tile of Object.values(world.tiles)){
+  if(tile.terrainId!==reliefType)continue;
+  const x=1.5*tile.q,y=Math.sqrt(3)*(tile.r+tile.q/2),sides=[];
+  for(let i=0;i<6;i++){
+   const angle=(i+.5)*Math.PI/3,nx=Math.cos(angle),ny=Math.sin(angle);
+   if(logicalTerrainAt(world,x+nx*1.75,y+ny*1.75)?.terrainId!==reliefType)sides.push({x,y,nx,ny});
+  }
+  margins.set(tile.id,sides);
+ }
  group.traverse(object=>{
   if(!(object instanceof THREE.Mesh)||object instanceof THREE.InstancedMesh)return;
   const source=object.geometry;if(!source.getAttribute('position'))return;
   const geometry=source.clone(),positions=geometry.getAttribute('position');
   inverse.copy(object.matrixWorld).invert();
+  const colors=geometry.getAttribute('color');
   for(let i=0;i<positions.count;i++){
    point.fromBufferAttribute(positions,i).applyMatrix4(object.matrixWorld);
+   // Bury the outer skirt where this relief meets a different region. The
+   // shared ground stays visible and the exposed rock ends in a soft apron.
+   if(margins.size){
+    const tile=logicalTerrainAt(world,point.x,point.y),sides=tile&&margins.get(tile.id);
+    if(sides?.length){
+     let distance=Infinity;
+     for(const side of sides)distance=Math.min(distance,Math.sqrt(3)/2-(point.x-side.x)*side.nx-(point.y-side.y)*side.ny);
+     const width=Math.max(.04,blendWidth*(.9+.1*Math.sin(point.x*4+point.y*3)));
+     const fade=THREE.MathUtils.smoothstep(distance,0,width);
+     point.z=point.z*fade-.035*(1-fade);
+    }
+   }
+   if(colors&&pigmentAt&&point.z<.3){
+    const pigment=pigmentAt(point.x,point.y),t=THREE.MathUtils.smoothstep(point.z,.035,.3);
+    colors.setXYZ(i,THREE.MathUtils.lerp(pigment.r,colors.getX(i),t),THREE.MathUtils.lerp(pigment.g,colors.getY(i),t),THREE.MathUtils.lerp(pigment.b,colors.getZ(i),t));
+   }
    point.z+=sampleTerrainHeight(world,point.x,point.y);
    point.applyMatrix4(inverse);positions.setXYZ(i,point.x,point.y,point.z);
   }
@@ -40,8 +68,8 @@ export function conformTerrainRelief(world:WorldGraph,group:THREE.Group,owned:TH
  });
 }
 
-export type TerrainDiagnostic='elevation'|'slope'|'triangles'|'water-depth'|'contours'|'normals'|'vertices';
-export function createTerrainDiagnostic(world:WorldGraph,mode:TerrainDiagnostic,contourInterval=.1){
+export type TerrainDiagnostic='elevation'|'slope'|'triangles'|'water-depth'|'contours'|'normals'|'vertices'|'influence'|'vegetation'|'geology';
+export function createTerrainDiagnostic(world:WorldGraph,mode:TerrainDiagnostic,contourInterval=.1,transitions:TerrainTransitionSettings=TERRAIN_TRANSITION_PRESETS.classic){
  const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];
  const material=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.72,depthWrite:false,side:THREE.DoubleSide});
  materials.push(material);
@@ -53,8 +81,9 @@ export function createTerrainDiagnostic(world:WorldGraph,mode:TerrainDiagnostic,
   const geometry=terrainTileGeometry(world,tile.id,shape),pos=geometry.getAttribute('position'),colors:number[]=[];
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i)+cx,y=pos.getY(i)+cy,z=pos.getZ(i);
-   const value=mode==='slope'?Math.min(1,sampleTerrainSlope(world,x,y).gradient):mode==='water-depth'?Math.min(1,Math.max(0,-z/.42)):Math.min(1,Math.max(0,z/.56));
-   const color=value<.5?low.clone().lerp(mid,value*2):mid.clone().lerp(high,(value-.5)*2);
+   const value=mode==='slope'?Math.min(1,sampleTerrainSlope(world,x,y).gradient):mode==='water-depth'?Math.min(1,Math.max(0,-z/.42)):mode==='vegetation'?sampleVegetationSuitability(world,x,y,transitions):mode==='geology'?sampleGeologicalExposure(world,x,y,transitions):Math.min(1,Math.max(0,z/.56));
+   const visual=mode==='influence'?dominantVisualTerrain(sampleTerrainInfluences(world,x,y,transitions)):null;
+   const color=visual?new THREE.Color(({forest:'#39754b',farmland:'#d8af48',pasture:'#91b957',clay:'#b86639',mountain:'#818c9c',desert:'#dbbf86',lake:'#428fb7'})[visual]):value<.5?low.clone().lerp(mid,value*2):mid.clone().lerp(high,(value-.5)*2);
    colors.push(color.r,color.g,color.b);pos.setZ(i,z+.022);
   }
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometries.push(geometry);
