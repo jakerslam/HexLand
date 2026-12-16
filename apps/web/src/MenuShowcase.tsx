@@ -58,7 +58,7 @@ export function MenuShowcase({staticScene}:{staticScene:boolean}){
  const game=useMemo(createMenuCoast,[]);
  return <div className="menu-showcase" aria-hidden="true">
   {staticScene?<img className="menu-still" src="/menu-coast.png" alt=""/>:
-   <WorldView state={game} mode="inspect" onPick={()=>{}} showCompass={false} showPortIndicators={false} showPlacementOptions={false}
+   <WorldView state={game} mode="inspect" onPick={()=>{}} showIndicators={false} showCompass={false} showPortIndicators={false} showPlacementOptions={false}
     forestOptions={{cameraTilt:50,cameraRotation:18,showBoundaries:false,showProductivity:false}}
     oceanOptions={{quality:'medium'}} environmentOptions={{dynamicSun:true,dynamicWind:true,speed:.35}}
     cinematicCamera/>}
