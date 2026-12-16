@@ -1,3 +1,4 @@
+import {generateElevation} from '@hexlands/world';
 import {useMemo,useState} from 'react';
 import {createGame,type Road,type Structure} from '@hexlands/engine';
 import type {TerrainId} from '@hexlands/world';
@@ -22,7 +23,7 @@ function makeMountainGame(layout:Layout,seed:number){
  if(layout==='road'){
   const connection=Object.values(game.world.connections).find(item=>item.kind==='interior');if(connection){const road:Road={id:`mountain-gallery:${connection.id}`,connectionId:connection.id,ownerId:'p1'};game.roads[connection.id]=road;}
  }
- return game;
+ game.world.elevation=generateElevation(game.world);return game;
 }
 
 export function MountainGallery({onBack}:{onBack:()=>void}){

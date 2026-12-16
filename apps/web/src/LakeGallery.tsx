@@ -1,3 +1,4 @@
+import {generateElevation} from '@hexlands/world';
 import {useMemo,useState} from 'react';
 import {createGame} from '@hexlands/engine';
 import type {TerrainId} from '@hexlands/world';
@@ -15,7 +16,7 @@ function makeLakeGame(layout:Layout,seed:number){
   const lake=layout==='shoreline'?(tile.q===0&&tile.r===0||tile.q===1&&tile.r===-1):layout==='archipelago'?(Math.abs(tile.q*5+tile.r*3+index)%4===0):true,terrain:TerrainId=lake?'lake':shoreTerrains[Math.abs(tile.q*7+tile.r*11+index)%shoreTerrains.length];
   setPreviewTerrain(tile,terrain);
  }
- game.phase='playing';return game;
+ game.phase='playing';game.world.elevation=generateElevation(game.world);return game;
 }
 
 export function LakeGallery({onBack}:{onBack:()=>void}){

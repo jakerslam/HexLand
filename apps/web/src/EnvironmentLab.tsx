@@ -1,3 +1,4 @@
+import {generateElevation} from '@hexlands/world';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ENVIRONMENT_DEFAULTS,environmentPreset,normalizeEnvironment,sampleEnvironment,type EnvironmentConfig,type EnvironmentPreset,type EnvironmentalSample} from '@hexlands/world';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
@@ -22,7 +23,7 @@ export function EnvironmentLab({onBack}:{onBack:()=>void}){
    const g=createOceanScene('Village coastline');
    if(scene==='City')Object.values(g.structures).forEach(s=>{s.level=2;});
    else Object.values(g.world.tiles).forEach(tile=>setPreviewTerrain(tile,scene==='Farmland'?'farmland':'pasture'));
-   return g;
+   g.world.elevation=generateElevation(g.world);return g;
   }
   return createOceanScene(scene);
  },[scene]),file=useRef<HTMLInputElement>(null),canvas=useRef<HTMLCanvasElement|null>(null);

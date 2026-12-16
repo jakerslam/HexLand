@@ -1,3 +1,4 @@
+import {generateElevation} from '@hexlands/world';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createGame} from '@hexlands/engine';
 import type {TerrainId} from '@hexlands/world';
@@ -24,7 +25,7 @@ export function createOceanScene(scene:Scene){
    for(const [i,node] of nodes.filter((_,i)=>i%4===0).slice(0,4).entries())game.structures[node.id]={id:'ocean:'+node.id,nodeId:node.id,ownerId:i%2?'p2':'p1',level:i===1?2:1};
   }
  }
- game.phase='playing';game.robberTileId='ocean:none';return game;
+ game.phase='playing';game.robberTileId='ocean:none';game.world.elevation=generateElevation(game.world);return game;
 }
 export function OceanLab({onBack}:{onBack:()=>void}){
  const [scene,setScene]=useState<Scene>('Village coastline'),[settings,setSettings]=useState<OceanSettings>(normalizeOcean()),[profile,setProfile]=useState<keyof typeof WATER_PROFILES>('ocean'),[route,setRoute]=useState<Route>('circuit'),[vessels,setVessels]=useState(2),[tilt,setTilt]=useState(38),[rotation,setRotation]=useState(18),[sun,setSun]=useState(315),[recording,setRecording]=useState(false),[zoom,setZoom]=useState(2.1),[paused,setPaused]=useState(false),[stats,setStats]=useState<ForestRenderStats>({fps:0,drawCalls:0,triangles:0,geometries:0,textures:0}),[error,setError]=useState('');

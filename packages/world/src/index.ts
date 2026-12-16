@@ -1,3 +1,4 @@
+import {generateElevation,type WorldElevation,type ElevationConfig} from './elevation';
 export type ResourceId = 'wood' | 'brick' | 'ore' | 'wheat' | 'wool' | 'water';
 export type TerrainId = 'forest' | 'clay' | 'mountain' | 'farmland' | 'pasture' | 'lake' | 'desert';
 export type NodeType = 'center' | 'vertex';
@@ -5,7 +6,7 @@ export interface Deposit { id: string; resourceId: ResourceId; productivity: num
 export interface HexTile { id: string; q: number; r: number; terrainId: TerrainId; numberToken?:number; deposits: Deposit[] }
 export interface WorldNode { id: string; type: NodeType; x: number; y: number; adjacentTileIds: string[]; buildable: boolean }
 export interface WorldConnection { id: string; fromNodeId: string; toNodeId: string; adjacentTileIds: string[]; kind: 'perimeter'|'interior'; buildable: boolean }
-export interface WorldGraph { seed: number; radius: number; tiles: Record<string,HexTile>; nodes: Record<string,WorldNode>; connections: Record<string,WorldConnection> }
+export interface WorldGraph { seed: number; radius: number; tiles: Record<string,HexTile>; nodes: Record<string,WorldNode>; connections: Record<string,WorldConnection>; elevation?:WorldElevation }
 export interface WorldGenerationOptions {terrainCounts:Partial<Record<TerrainId,number>>;productivityWeights:Partial<Record<number,number>>;productivityTokens?:readonly number[]}
 
 const resourceFor: Partial<Record<TerrainId, ResourceId>> = {forest:'wood',clay:'brick',mountain:'ore',farmland:'wheat',pasture:'wool',lake:'water'};
@@ -16,7 +17,7 @@ export function axialToWorld(q:number,r:number) { return {x:1.5*q,y:Math.sqrt(3)
 // Flat-top corners in an integer lattice matching axialToWorld. Integer
 // coordinates give neighbors canonical shared vertex IDs without trig.
 const cornerOffsets = [[2,0],[1,1],[-1,1],[-2,0],[-1,-1],[1,-1]] as const;
-export function generateWorld(seed:number,radius:number,generation:WorldGenerationOptions):WorldGraph {
+export function generateWorld(seed:number,radius:number,generation:WorldGenerationOptions,elevationConfig:Partial<ElevationConfig>={}):WorldGraph {
   const rand=seededRandom(seed), coords:{q:number;r:number}[]=[];
   for(let q=-radius;q<=radius;q++) for(let r=Math.max(-radius,-q-radius);r<=Math.min(radius,-q+radius);r++) coords.push({q,r});
   const base=(Object.entries(generation.terrainCounts) as [TerrainId,number][]).filter(([,count])=>Number.isFinite(count)&&count>0),total=base.reduce((sum,[,count])=>sum+count,0);
@@ -57,8 +58,10 @@ export function generateWorld(seed:number,radius:number,generation:WorldGenerati
   });
   for(const n of Object.values(nodes)){n.buildable=n.adjacentTileIds.some(id=>tiles[id].terrainId!=='lake');}
   for(const c of Object.values(connections)){c.buildable=c.kind==='perimeter'?c.adjacentTileIds.some(id=>tiles[id].terrainId!=='lake'):c.adjacentTileIds.every(id=>tiles[id].terrainId!=='lake');}
-  return {seed,radius,tiles,nodes,connections};
+  const world:WorldGraph={seed,radius,tiles,nodes,connections};world.elevation=generateElevation(world,elevationConfig);return world;
 }
 
 export * from './orientation';
 export * from './environment';
+
+export * from './elevation';

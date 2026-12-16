@@ -34,6 +34,19 @@ export default defineConfig({
    };
    server.middlewares.use('/__ocean-lab/recording',recording);
    server.middlewares.use('/__environment-lab/recording',recording);
+   server.middlewares.use('/__terrain-studio/capture',async(req,res)=>{
+    const origin=req.headers.origin,remote=req.socket.remoteAddress;
+    if(req.method!=='POST'||!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(remote??'')||!['image/png','video/webm'].some(t=>req.headers['content-type']?.startsWith(t))){res.statusCode=403;res.end();return;}
+    if(origin){try{if(new URL(origin).host!==req.headers.host){res.statusCode=403;res.end();return;}}catch{res.statusCode=403;res.end();return;}}
+    try{
+     const chunks=[];let size=0;
+     for await(const chunk of req){size+=chunk.length;if(size>30*1024*1024){res.statusCode=413;res.end();return;}chunks.push(chunk);}
+     const video=req.headers['content-type']?.startsWith('video/'),flat=req.headers['x-terrain-reference']==='flat';
+     const dir=fileURLToPath(new URL('../../docs/assets/terrain/',import.meta.url));await mkdir(dir,{recursive:true});
+     const name=(flat?'flat-reference':'elevated')+'-'+Date.now()+(video?'.webm':'.png');
+     await writeFile(dir+name,Buffer.concat(chunks));res.setHeader('Content-Type','application/json');res.end(JSON.stringify({name}));
+    }catch{res.statusCode=500;res.end();}
+   });
   }
  }]
 });

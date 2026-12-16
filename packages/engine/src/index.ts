@@ -265,7 +265,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
     if (card.type === 'monopoly' && !isResource(command.resource)) return 'Choose a resource to collect.';
     if (card.type === 'roadBuilding') {
       if (!command.roadConnectionIds || command.roadConnectionIds.length < 1 || command.roadConnectionIds.length > 2) return 'Choose one or two road locations.';
-      let projected = structuredClone(state) as GameState;
+      let projected = {...structuredClone({...state,world:undefined}),world:state.world} as GameState;
       for (const connectionId of command.roadConnectionIds) {
         const reason = legal(projected, { type: 'buildRoad', playerId: player.id, connectionId }, false);
         if (reason) return `Road Building: ${reason}`;
@@ -394,7 +394,7 @@ function drawRobberTheft(state: GameState, playerId: string, victimId?: string) 
 export function dispatch(state: GameState, command: GameCommand): CommandResult {
   const reason = legal(state, command);
   if (reason) return { ok: false, reason };
-  const next = structuredClone(state); next.world = state.world;
+  const next = {...structuredClone({...state,world:undefined}),world:state.world} as GameState;
   const player = command.type === 'discardResources' ? next.players.find(item => item.id === command.playerId)! : activePlayer(next);
   next.commandLog.push(structuredClone(command));
 

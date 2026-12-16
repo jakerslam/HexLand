@@ -1,3 +1,4 @@
+import {generateElevation} from '@hexlands/world';
 import {useMemo,useState} from 'react';
 import {createGame,type Road,type Structure} from '@hexlands/engine';
 import type {TerrainId} from '@hexlands/world';
@@ -16,7 +17,7 @@ function makeFarmlandGame(layout:Layout,seed:number){
  game.phase='playing';
  if(layout==='village'){const node=Object.values(game.world.nodes).find(item=>item.type==='center');if(node){const structure:Structure={id:`farmland-gallery:${node.id}`,nodeId:node.id,ownerId:'p1',level:1};game.structures[node.id]=structure;}}
  if(layout==='road'){const connection=Object.values(game.world.connections).find(item=>item.kind==='interior');if(connection){const road:Road={id:`farmland-gallery:${connection.id}`,connectionId:connection.id,ownerId:'p1'};game.roads[connection.id]=road;}}
- return game;
+ game.world.elevation=generateElevation(game.world);return game;
 }
 
 export function FarmlandGallery({onBack}:{onBack:()=>void}){

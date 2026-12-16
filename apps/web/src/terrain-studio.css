@@ -1,0 +1,13 @@
+.terrain-studio{position:relative;height:100dvh;overflow:hidden;background:#416e80;color:#f5e9d0}
+.terrain-studio>header{position:absolute;z-index:5;top:10px;left:10px;display:flex;align-items:center;gap:12px;background:#352c23ed;padding:8px;border-radius:10px}
+.terrain-studio>header span{font-size:12px}
+.terrain-stage{position:absolute;inset:0 300px 0 0;overflow:hidden}
+.terrain-stage>.world-view{width:100%!important;height:100%!important}
+.terrain-studio>aside{position:absolute;right:0;top:0;bottom:0;width:300px;background:#413729;padding:14px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.terrain-studio label{font-size:12px;display:grid;gap:3px}
+.terrain-studio input[type=range]{width:100%;accent-color:#a4bd78}
+.terrain-studio select,.terrain-studio input[type=number]{padding:5px;border-radius:5px;background:#efe4c9;color:#403626}
+.terrain-actions{display:flex;gap:4px;flex-wrap:wrap}
+.terrain-studio button{min-height:34px;font-size:12px;padding:4px 9px}
+.terrain-studio button:disabled{opacity:.5}
+@media(max-width:700px){.terrain-stage{inset:0 0 45dvh}.terrain-studio>aside{top:auto;width:100%;height:45dvh}.terrain-studio>header span{display:none}}

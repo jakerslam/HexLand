@@ -42,6 +42,11 @@ export function createMountainGeometry(peaks:MountainPeak[],seed:number,snowCove
  const pushTriangle=(a:[number,number,number],b:[number,number,number],c:[number,number,number],color:THREE.Color)=>{for(const point of [a,b,c]){positions.push(point[0],point[1],point[2]);colors.push(color.r,color.g,color.b);uvs.push(point[0]*.85,point[1]*.85);}};
  const addFace=(a:[number,number,number],b:[number,number,number],c:[number,number,number])=>{
   const x=(a[0]+b[0]+c[0])/3,y=(a[1]+b[1]+c[1])/3,height=(a[2]+b[2]+c[2])/3,highest=Math.max(a[2],b[2],c[2]),lowest=Math.min(a[2],b[2],c[2]),span=Math.max(.018,Math.hypot(c[0]-a[0],c[1]-a[1])),slope=(highest-lowest)/span,edge=(Math.sqrt(3)*Math.abs(x)+Math.abs(y))/Math.sqrt(3),color=faceColor(height,slope,x,y,edge,seed,snowCoverage,maxHeight);
+  // Estimate local sky occlusion from surrounding slopes at a broad enough
+  // radius to shade ravines without emphasizing individual mesh triangles.
+  const radius=.12,nearby=(dx:number,dy:number)=>mountainSurfaceHeight(x+dx,y+dy,peaks,seed);
+  const enclosure=(nearby(radius,0)+nearby(-radius,0)+nearby(0,radius)+nearby(0,-radius))*.25-height;
+  color.multiplyScalar(1-.24*smoothstep(.008,.16,enclosure));
   pushTriangle(a,b,c,color);
  };
  const sample=(radius:number,index:number):[number,number,number]=>{

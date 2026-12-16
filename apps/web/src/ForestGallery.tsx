@@ -1,3 +1,4 @@
+import {generateElevation} from '@hexlands/world';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createGame} from '@hexlands/engine';
 import type {GameState,Structure,Road} from '@hexlands/engine';
@@ -12,7 +13,7 @@ const initialZoom:Record<number,number>={0:3.2,1:1.7,2:1.17,3:.96,4:.82};
 
 function createGalleryState(layout:Layout,seed:number){
  const radius=layoutRadius[layout],game=createGame({seed,radius,preview:true,players:[{name:'Gallery Blue',controller:'human'},{name:'Gallery Red',controller:'ai'}]});
- if(layout==='classic'){game.phase='playing';return game;}
+ if(layout==='classic'){game.phase='playing';game.world.elevation=generateElevation(game.world);return game;}
  const sortedTiles=Object.values(game.world.tiles).sort((a,b)=>a.q-b.q||a.r-b.r);
  for(const [index,tile] of sortedTiles.entries()){
   let terrain:TerrainId='forest';
@@ -28,7 +29,7 @@ function createGalleryState(layout:Layout,seed:number){
  if(layout==='interior'||layout==='perimeter'){
   const kind=layout==='interior'?'interior':'perimeter',connection=Object.values(game.world.connections).find(item=>item.kind===kind);if(connection){const road:Road={id:`gallery:${connection.id}`,connectionId:connection.id,ownerId:'p1'};game.roads[connection.id]=road;}
  }
- return game;
+ game.world.elevation=generateElevation(game.world);return game;
 }
 
 export function ForestGallery({onBack}:{onBack:()=>void}){

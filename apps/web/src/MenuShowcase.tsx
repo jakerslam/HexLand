@@ -1,3 +1,4 @@
+import {generateElevation} from '@hexlands/world';
 import {useMemo} from 'react';
 import {createGame,type GameState} from '@hexlands/engine';
 import {axialToWorld,type TerrainId} from '@hexlands/world';
@@ -50,7 +51,7 @@ export function createMenuCoast(site:'valley'|'harbor'|'woodland'='valley'){
   const mid=(e:typeof a)=>{const p=world.nodes[e.fromNodeId]!,q=world.nodes[e.toNodeId]!;return Math.hypot((p.x+q.x)/2-3,(p.y+q.y)/2+2);};return mid(a)-mid(b);
  });
  const port=coast[0];if(port){game.ports=[{id:'menu-port',connectionId:port.id,ratio:3}];const n=world.nodes[port.fromNodeId]!;game.structures[n.id]={id:'menu:'+n.id,nodeId:n.id,ownerId:'p1',level:1};}
- game.phase='playing';game.robberTileId='menu:none';return game;
+ game.phase='playing';game.robberTileId='menu:none';game.world.elevation=generateElevation(game.world);return game;
 }
 
 export function MenuShowcase({staticScene}:{staticScene:boolean}){
