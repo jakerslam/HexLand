@@ -6,6 +6,8 @@ import type {DetailPlacement,ForestVariant,TreeModel,TreePlacement} from './fore
 import {composeForest} from './forestComposition';
 import {vegetationForWorld,TREE_DIMENSIONS,type TreeSpecies,type TreeAge} from './vegetationPlacement';
 import {createWoodlandTree} from './woodlandModels';
+import {createPreviousWoodlandTree} from './previousWoodlandModels';
+import {applyWoodlandSurfaces} from './woodlandMaterials';
 import {normalizeWoodlandSettings,type WoodlandSettings} from './woodlandSettings';
 import {woodlandClearings} from './woodlandClearings';
 import {createWoodlandDiagnostics,type WoodlandDiagnostic} from './woodlandDiagnostics';
@@ -14,7 +16,7 @@ import {createBushGeometry,createFernGeometry,createMushroomGeometry,createFlowe
 import {distanceToSegment} from '../../roadGeometry';
 import type {MaterialId,MaterialRuntime} from '../../materials/materialRegistry';
 
-export interface ForestRenderOptions{woodland?:Partial<WoodlandSettings>;diagnostics?:boolean;diagnosticMode?:WoodlandDiagnostic;treeFocus?:TreeSpecies|'compare-species'|'compare-ages';treeFocusAge?:TreeAge;treeFocusSpecies?:TreeSpecies;density?:number;detailDensity?:number;variant?:ForestVariant|'auto';species?:'pine'|'broadleaf'|'mixed';variantByTile?:Record<string,ForestVariant>;treeModelStyle?:'procedural'|'kaykit';treeModelPreview?:string;showProductivity?:boolean;showBoundaries?:boolean;showInfrastructure?:boolean;/** Direction from which sunlight hits the board, measured in board-plane degrees. */sunDirection?:number;/** @deprecated Use sunDirection. */lightDirection?:number;lightIntensity?:number;ambientIntensity?:number;lightColor?:string;hemisphereSkyColor?:string;hemisphereGroundColor?:string;shadowIntensity?:number;shadows?:boolean;backgroundColor?:string;cameraTilt?:number;cameraRotation?:number;zoom?:number;gallery?:boolean;wireframe?:boolean}
+export interface ForestRenderOptions{detailFocus?:'log'|'rock'|'floor';treeCraft?:'refined'|'previous';plainMaterials?:boolean;woodland?:Partial<WoodlandSettings>;diagnostics?:boolean;diagnosticMode?:WoodlandDiagnostic;treeFocus?:TreeSpecies|'compare-species'|'compare-ages';treeFocusAge?:TreeAge;treeFocusSpecies?:TreeSpecies;density?:number;detailDensity?:number;variant?:ForestVariant|'auto';species?:'pine'|'broadleaf'|'mixed';variantByTile?:Record<string,ForestVariant>;treeModelStyle?:'procedural'|'kaykit';treeModelPreview?:string;showProductivity?:boolean;showBoundaries?:boolean;showInfrastructure?:boolean;/** Direction from which sunlight hits the board, measured in board-plane degrees. */sunDirection?:number;/** @deprecated Use sunDirection. */lightDirection?:number;lightIntensity?:number;ambientIntensity?:number;lightColor?:string;hemisphereSkyColor?:string;hemisphereGroundColor?:string;shadowIntensity?:number;shadows?:boolean;backgroundColor?:string;cameraTilt?:number;cameraRotation?:number;zoom?:number;gallery?:boolean;wireframe?:boolean}
 export interface ForestLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];treeCount:number;speciesCounts:Record<TreeSpecies,number>;detailCount:number;syncInfrastructure:(roads:Record<string,Road>,structures:Record<string,Structure>)=>void;updateWind:(seconds:number,windDirection:number,paused:boolean)=>void}
 type RoadSegment={a:WorldGraph['nodes'][string];b:WorldGraph['nodes'][string]};
 const worldPosition=(q:number,r:number)=>({x:1.5*q,y:Math.sqrt(3)*(r+q/2)});
@@ -63,6 +65,13 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   for(const tree of composition.trees)trees[tree.model].push({...tree,x:tree.x+center.x,y:tree.y+center.y});
   for(const detail of options.gallery&&options.treeFocus?[]:composition.details)details[detail.kind].push({...detail,x:detail.x+center.x,y:detail.y+center.y});
  }
+ if(options.gallery&&options.detailFocus){
+  for(const list of Object.values(trees))list.length=0;
+  for(const list of Object.values(details))list.length=0;
+  if(options.detailFocus!=='floor'){
+   details[options.detailFocus].push({x:0,y:0,kind:options.detailFocus,size:2.4,rotation:.4,color:'#ffffff',faded:false});
+  }
+ }
  const makeMaterial=(id:MaterialId,color:string,extra:THREE.MeshStandardMaterialParameters={})=>{const material=materialRuntime?.standard(id,{tint:extra.vertexColors?'#ffffff':color},{roughness:.92,...extra})??new THREE.MeshStandardMaterial({color,roughness:.92,...extra});materials.push(material);return material;};
  const addInstanced=(geometry:THREE.BufferGeometry,material:THREE.Material,items:{x:number;y:number;rotation:number;scale:THREE.Vector3;color?:string;z?:number}[],castsShadow=false,target=group)=>{
   if(!items.length)return null;const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();geometries.push(geometry);mesh.castShadow=castsShadow;mesh.receiveShadow=false;
@@ -108,9 +117,10 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   material.customProgramCacheKey=()=> `hexland-woodland-wind-v2-${amplitude}-${top}`;
  };
  applyWoodlandWind(treeMaterial,.015,1.5);
+ if(options.treeCraft!=='previous'&&!options.plainMaterials)applyWoodlandSurfaces(treeMaterial,woodland);
  for(const species of ['oak','pine','birch'] as TreeSpecies[])for(const age of ['young','established','mature'] as TreeAge[]){
   const items=allTrees.filter(tree=>tree.species===species&&tree.age===age);if(!items.length)continue;
-  const geometry=createWoodlandTree(species,age);geometries.push(geometry);
+  const geometry=options.treeCraft==='previous'?createPreviousWoodlandTree(species,age):createWoodlandTree(species,age);geometries.push(geometry);
   const mesh=new THREE.InstancedMesh(geometry,treeMaterial,items.length),dummy=new THREE.Object3D(),dim=TREE_DIMENSIONS[species][age],matrices:THREE.Matrix4[]=[];
   mesh.castShadow=true;mesh.receiveShadow=true;
   items.forEach((tree,index)=>{dummy.position.set(tree.x,tree.y,.045);dummy.rotation.z=tree.rotation;dummy.scale.set(tree.radius/dim.radius,tree.radius/dim.radius,tree.height/dim.height);dummy.updateMatrix();matrices.push(dummy.matrix.clone());mesh.setMatrixAt(index,dummy.matrix);mesh.setColorAt(index,new THREE.Color().setScalar(tree.tint));});
@@ -138,9 +148,9 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   const mesh=addInstanced(geometry,material,items,castsShadow);
   if(mesh)registerVisibility(mesh,items.map(item=>({x:item.x,y:item.y,radius:Math.max(item.scale.x,item.scale.y)*.55})));
  };
- addDetails(createRockGeometry(),'terrain.gravel',FOREST_PALETTE.rock,makeItems('rock',undefined,.065),true);
+ addDetails(createRockGeometry(),'terrain.gravel',FOREST_PALETTE.rock,makeItems('rock',undefined,.065),true,{vertexColors:true,map:null});
  addDetails(createBushGeometry(),'vegetation.bush-foliage','#ffffff',makeItems('bush',undefined,.115),true);
- addDetails(createLogGeometry(),'architecture.wood-planks','#8b6845',details.log.map(item=>({x:item.x,y:item.y,rotation:item.rotation,scale:new THREE.Vector3(item.size*.34,item.size*.22,item.size*.3),z:.08,faded:item.faded})),true);
+ addDetails(createLogGeometry(),'architecture.wood-planks','#ffffff',details.log.map(item=>({x:item.x,y:item.y,rotation:item.rotation,scale:new THREE.Vector3(item.size*.34,item.size*.22,item.size*.3),z:.08,faded:item.faded})),true,{vertexColors:true,map:null,side:THREE.DoubleSide});
  addDetails(createGrassGeometry(),'vegetation.grass-blades',FOREST_PALETTE.fern,makeItems('grass',FOREST_PALETTE.fern),false,{vertexColors:true,side:THREE.DoubleSide});
  addDetails(createMushroomGeometry(),'vegetation.broadleaf-foliage','#ffffff',makeItems('mushroom'),false,{vertexColors:true,map:null});
  addDetails(createFernGeometry(),'vegetation.grass-blades',FOREST_PALETTE.fern,makeItems('fern',FOREST_PALETTE.fern),false,{vertexColors:true,side:THREE.DoubleSide});

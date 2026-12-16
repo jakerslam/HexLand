@@ -51,7 +51,24 @@ export function createBroadleafGeometry(){
 }
 
 export function createTrunkGeometry(){const geometry=new THREE.CylinderGeometry(.052,.082,.64,6,1,false);geometry.rotateX(Math.PI/2);geometry.translate(0,0,.32);return geometry;}
-export function createRockGeometry(){return new THREE.DodecahedronGeometry(1,0);}
+export function createRockGeometry(){
+ const geometry=new THREE.DodecahedronGeometry(1,2),p=geometry.getAttribute('position'),colors:number[]=[];
+ const stone=new THREE.Color('#8c8976'),moss=new THREE.Color('#738447');
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+.13*Math.sin(x*8+y*3)*Math.cos(z*7-x*2);
+  p.setXYZ(i,x*n,y*n,z*n*.76);
+  const c=stone.clone().lerp(moss,Math.max(0,z*.7)*(.55+.3*Math.sin(x*8+y*5))).multiplyScalar(.82+.15*(z+1)/2+.09*Math.sin(x*12+y*9));
+  colors.push(c.r,c.g,c.b);
+ }
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
+ const normal=geometry.getAttribute('normal');
+ for(let i=0;i<p.count;i++){
+  const smooth=new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i)/.76).normalize();
+  const face=new THREE.Vector3(normal.getX(i),normal.getY(i),normal.getZ(i));
+  face.lerp(smooth,.72).normalize();normal.setXYZ(i,face.x,face.y,face.z);
+ }
+ return geometry;
+}
 export function createBushGeometry(){
  const parts=Array.from({length:7},(_,i)=>{
   const angle=i*2.39996,r=i?Math.sqrt(i/7)*.62:0,g=new THREE.IcosahedronGeometry(1,0);
@@ -60,9 +77,53 @@ export function createBushGeometry(){
  const geometry=mergeGeometries(parts)!;parts.forEach(part=>part.dispose());return geometry;
 }
 export function createLogGeometry(){
- const trunk=new THREE.CylinderGeometry(.17,.22,1,8,1,false);trunk.rotateZ(Math.PI/2);
- const branch=new THREE.CylinderGeometry(.035,.07,.37,5,1,false);branch.rotateZ(-.8);branch.translate(.12,.14,.12);
- const geometry=mergeGeometries([trunk,branch])!;trunk.dispose();branch.dispose();return geometry;
+ const pos:number[]=[],col:number[]=[],uv:number[]=[];
+ const bark=new THREE.Color('#795335'),wood=new THREE.Color('#c19762'),moss=new THREE.Color('#718447');
+ const tri=(a:number[],b:number[],c:number[],color:THREE.Color,shade:number)=>{
+  for(const p of [a,b,c]){pos.push(...p);col.push(color.r*shade,color.g*shade,color.b*shade);uv.push(p[0],p[1]);}
+ };
+ const ring=(x:number,r:number,phase:number)=>Array.from({length:10},(_,j)=>{
+  const a=j*Math.PI/5,rough=1+.11*Math.sin(j*2.7+phase);
+  return [x+.035*Math.sin(j*2.1+phase),Math.cos(a)*r*rough,Math.sin(a)*r*rough];
+ });
+ const rings=[ring(-.5,.2,0),ring(-.22,.19,1),ring(.16,.17,2),ring(.5,.13,3)];
+ for(let k=0;k<3;k++)for(let j=0;j<10;j++){
+  const n=(j+1)%10,a=rings[k]![j]!,b=rings[k]![n]!,c=rings[k+1]![n]!,d=rings[k+1]![j]!;
+  const color=(j===2||j===3)&&k!==2?moss:bark,shade=.72+(j%3)*.13;
+  tri(a,b,c,color,shade);tri(a,c,d,color,shade);
+ }
+ for(const k of [0,3]){
+  const edge=rings[k]!,x=k===0?-.5:.5;
+  for(let j=0;j<10;j++){
+   const n=(j+1)%10,a=edge[j]!,b=edge[n]!;
+   const inner=(p:number[],f:number)=>[x,p[1]!*f,p[2]!*f];
+   for(const [lo,hi] of [[0,.34],[.34,.42],[.42,.74],[.74,.82],[.82,1]]){
+    const a0=inner(a,lo!),b0=inner(b,lo!),a1=inner(a,hi!),b1=inner(b,hi!);
+    const shade=hi===.42||hi===.82?.68:1;
+    tri(a0,a1,b1,wood,shade);tri(a0,b1,b0,wood,shade);
+   }
+  }
+ }
+ // Narrow broken strokes follow the grain across the tapered bark.
+ for(let stroke=0;stroke<44;stroke++){
+  const angle=stroke*2.39996,x=-.45+(stroke%9)*.095,length=.07+(stroke%4)*.035;
+  const point=(t:number,offset:number)=>{
+   const xx=Math.min(.48,x+t*length),a=angle+offset+.035*Math.sin(t*4+stroke);
+   const radius=(.2-(xx+.5)*.07)*1.025;
+   return [xx,Math.cos(a)*radius,Math.sin(a)*radius];
+  };
+  const tint=new THREE.Color(stroke%3===0?'#aa8050':'#533924');
+  tri(point(0,0),point(.45,.035),point(1,0),tint,.95);
+  tri(point(0,0),point(1,0),point(.45,-.025),tint,.95);
+ }
+ // Splintered branch remnant.
+ for(let j=0;j<6;j++){
+  const a=j*Math.PI/3,b=(j+1)*Math.PI/3;
+  const p=(t:number)=>[.06+Math.cos(t)*.05,.03+Math.sin(t)*.05,.10];
+  tri(p(a),p(b),[.22,.10,.29],bark,.8+(j%2)*.14);
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;
 }
 export function createStumpGeometry(){const geometry=new THREE.CylinderGeometry(.065,.09,.16,7,1,false);geometry.rotateX(Math.PI/2);geometry.translate(0,0,.08);return geometry;}
 export function createGrassGeometry(){

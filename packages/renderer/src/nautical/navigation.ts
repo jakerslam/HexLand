@@ -142,7 +142,7 @@ export function createNavigationPilot(water:NavigableWater,route:NavigationRoute
 }
 
 /** Plan from a shared snapshot, then integrate every vessel with the same bounded time step. */
-export function stepNavigationFleet(water:NavigableWater,pilots:NavigationPilot[],ports:readonly NavigationObstacle[],windDirection:number,seconds:number,dt:number,config:VesselConfig){
+export function stepNavigationFleet(water:NavigableWater,pilots:NavigationPilot[],ports:readonly NavigationObstacle[],windDirection:number,seconds:number,dt:number,config:VesselConfig,windStrength=.72){
  const decisions=pilots.map(pilot=>{
   if(!pilot.metrics.samples)pilot.nextDestinationAt=seconds+65+(pilot.variationState%35);
   if(seconds>=pilot.nextDestinationAt){pilot.variationState^=pilot.variationState<<13;pilot.variationState^=pilot.variationState>>>17;pilot.variationState^=pilot.variationState<<5;const variation=(pilot.variationState>>>0)/0x1_0000_0000;pilot.targetRouteRadius=pilot.baseRouteRadius+(variation<.4?0:.35+variation*.9);pilot.nextDestinationAt=seconds+65+variation*35;}
@@ -167,13 +167,13 @@ export function stepNavigationFleet(water:NavigableWater,pilots:NavigationPilot[
   return{pilot,obstacles};
  });
  for(const {pilot,obstacles} of decisions){
-  const previous={...pilot.motion},motion=pilot.motion;motion.propulsion=seconds<pilot.recovery.recoveryUntil?.32:pilot.plannedSafe?.62:.12;stepVessel(motion,pilot.targetHeading,windDirection,.72,dt,config);
+  const previous={...pilot.motion},motion=pilot.motion;motion.propulsion=seconds<pilot.recovery.recoveryUntil?.32:pilot.plannedSafe?.62:.12;stepVessel(motion,pilot.targetHeading,windDirection,windStrength,dt,config);
   const coastSafe=sweptHullIsNavigable(water,previous,previous.heading,motion,motion.heading,config),vesselSafe=obstacles.every(obstacle=>Math.hypot(motion.x-(obstacle.x+(obstacle.vx??0)*dt),motion.y-(obstacle.y+(obstacle.vy??0)*dt))>=obstacle.radius+config.hullLength*.5+config.safetyMargin);
   if(coastSafe&&vesselSafe){pilot.lastSafeX=motion.x;pilot.lastSafeY=motion.y;}
   else{
    // Brake translation while allowing a safe, inertial turn in place. Rolling
    // back the whole pose here would lock the rudder forever against a coast.
-   const turn={...previous,velocityX:0,velocityY:0,propulsion:.12},escape=Math.atan2(previous.y,previous.x);stepVessel(turn,escape,windDirection,.72,dt,config);
+   const turn={...previous,velocityX:0,velocityY:0,propulsion:.12},escape=Math.atan2(previous.y,previous.x);stepVessel(turn,escape,windDirection,windStrength,dt,config);
    Object.assign(motion,previous);if(sweptHullIsNavigable(water,previous,previous.heading,previous,turn.heading,config)){motion.heading=turn.heading;motion.angularVelocity=turn.angularVelocity;}
    motion.velocityX*=.55;motion.velocityY*=.55;motion.propulsion=.08;pilot.state='Recovering';if(seconds>=pilot.recovery.recoveryUntil)pilot.recovery.recoveryUntil=seconds+2;pilot.recoveryHeading=escape;pilot.avoidUntil=0;pilot.nextPlanAt=0;if(!coastSafe)pilot.metrics.rejectedCoastMoves++;if(!vesselSafe)pilot.metrics.rejectedVesselMoves++;
   }

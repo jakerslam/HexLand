@@ -3,3 +3,12 @@ Source: https://quaternius.com/packs/ships.html
 License: CC0 1.0 (public domain dedication).
 The GLB copy was sourced from the Quaternius Ships Pack model collection mirrored at:
 https://github.com/trebeljahr/quaternius-showcase/tree/main/public/glb/ships_pack
+
+HexLand adaptation
+Source GLB: quaternius-sail-ship.glb
+Editable Blender source: assets/blender/hexland-sail-ship.blend
+Export: hexland-sail-ship.glb
+Preparation script: scripts/blender/prepare-sail-ship.py
+Adds named bow, stern, waterline, port, starboard, center of mass, sail pivot,
+rudder pivot and wake origin markers. The runtime uses the waterline and hull
+dimensions from these markers. Quaternius credit is retained voluntarily.

@@ -51,7 +51,7 @@ export function createCoastalLandColorTransitionGeometry(world:WorldGraph,width:
 }
 
 /** A continuous beach ribbon with circular, tangent joins on both edges. */
-export function createCoastalBeachGeometry(world:WorldGraph,width:number,heightAt:(x:number,y:number,tileId:string)=>number,innerColor='#dfc582',outerColor='#77c5d4',waterLevel=-.145):THREE.BufferGeometry|null{
+export function createCoastalBeachGeometry(world:WorldGraph,width:number,heightAt:(x:number,y:number,tileId:string)=>number,innerColor='#dfc582',outerColor='#64b3b6',waterLevel=-.27):THREE.BufferGeometry|null{
  if(width<=0)return null;
  const sand=new THREE.Color(innerColor),water=new THREE.Color(outerColor);
  return coastalBand(world,10,(sample,t)=>{

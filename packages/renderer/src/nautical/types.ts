@@ -29,7 +29,7 @@ export interface VesselState {
   propulsion:number;
 }
 
-export interface WakePoint {x:number;y:number;time:number;speed:number}
+export interface WakePoint {x:number;y:number;time:number;speed:number;heading?:number}
 
 export type NavigationState='Cruising'|'AvoidingCollision'|'ApproachingCoast'|'Recovering';
 
