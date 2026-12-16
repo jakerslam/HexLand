@@ -187,6 +187,7 @@
 @media(max-width:700px){.topbar>.resources{right:-3px}}
 .inventory-track{z-index:1;margin-right:-6px;border-right:0;border-radius:7px;background:linear-gradient(180deg,#ffffff3d 0%,#ffffff16 45%,#11171930 100%),#121a1c73;box-shadow:inset 0 1px 1px #ffffff60,inset 0 -1px 2px #0007}
 .inventory-fill{z-index:0;background:linear-gradient(180deg,#b7d78dcc 0%,#86b36dbb 46%,#527d43d9 100%);box-shadow:inset 0 1px 1px #ffffff9c,inset 0 -1px 1px #0006}
+.inventory-fill.at-limit{background:linear-gradient(180deg,#ffd08be8 0%,#ee9c4fdd 46%,#c87432e8 100%);box-shadow:inset 0 1px 1px #fff9,inset 0 -1px 1px #0006}
 .inventory-fill.over-limit{background:linear-gradient(180deg,#ffaaa0e8 0%,#ed675edb 46%,#b93c37e8 100%);box-shadow:inset 0 1px 1px #fff8,inset 0 -1px 1px #0008}
 .inventory-track>b{z-index:2}
 .backpack-icon{position:relative;z-index:2}
@@ -476,11 +477,11 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
 .actionbar-left-controls{position:absolute;left:0;bottom:0;display:flex;align-items:center;gap:6px;pointer-events:auto}
 .actionbar-left-controls>.settings-button,.actionbar-left-controls>.manual-button{position:relative;left:auto;right:auto;bottom:auto;top:auto;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0}
 /* Keep turn guidance above the paired Settings and Instructions buttons. */
-.turn-action-prompt{position:fixed;top:auto;right:auto;bottom:66px;left:14px;transform:none;z-index:22;width:max-content;max-width:min(320px,calc(100vw - 28px));padding:10px 13px;border:1px solid #f3e5c277;border-radius:9px;background:#302b24ed;color:#fff1d4;box-shadow:0 3px 12px #15120e66;font-size:12px;font-weight:750;text-align:left;white-space:normal;pointer-events:none}
+.turn-action-prompt{position:fixed;top:auto;right:14px;bottom:66px;left:auto;transform:none;z-index:22;width:max-content;max-width:min(320px,calc(100vw - 28px));padding:10px 13px;border:1px solid #f3e5c277;border-radius:9px;background:#302b24ed;color:#fff1d4;box-shadow:0 3px 12px #15120e66;font-size:12px;font-weight:750;text-align:left;white-space:normal;pointer-events:none}
 /* Anchor dice to the viewport bottom even while auto-roll runs. */
 .dice-result-bottom{position:fixed!important;top:auto!important;left:50vw!important;right:auto!important;bottom:14px!important;z-index:20;transform:translateX(-50%)!important}
 .dice-result-bottom:hover,.dice-result-bottom:active{left:50vw!important;top:auto!important;bottom:14px!important;transform:translateX(-50%)!important}
-@media(max-width:700px){.actionbar-left-controls>.settings-button,.actionbar-left-controls>.manual-button{width:34px;min-width:34px;height:36px;min-height:36px}.turn-action-prompt{left:8px;bottom:54px;max-width:min(250px,calc(100vw - 16px));padding:8px 10px;font-size:11px}.dice-result-bottom{bottom:8px!important}.dice-result-bottom:hover,.dice-result-bottom:active{bottom:8px!important}}
+@media(max-width:700px){.actionbar-left-controls>.settings-button,.actionbar-left-controls>.manual-button{width:34px;min-width:34px;height:36px;min-height:36px}.turn-action-prompt{right:8px;bottom:54px;left:auto;width:max-content;max-width:min(250px,calc(100vw - 16px));padding:8px 10px;font-size:11px}.dice-result-bottom{bottom:8px!important}.dice-result-bottom:hover,.dice-result-bottom:active{bottom:8px!important}}
 
 /* A muted end-of-game treatment when the local player loses. */
 .defeat-screen{border-color:#68737b;background:linear-gradient(155deg,#d7dadd 0%,#aeb6bb 100%);color:#29343b;box-shadow:0 24px 80px #080e13c9,0 0 0 5px #27333c2b}

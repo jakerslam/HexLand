@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {TreeModel} from './forestComposition';
 
 type Tier={bottom:number;top:number;radius:number};
@@ -51,8 +52,18 @@ export function createBroadleafGeometry(){
 
 export function createTrunkGeometry(){const geometry=new THREE.CylinderGeometry(.052,.082,.64,6,1,false);geometry.rotateX(Math.PI/2);geometry.translate(0,0,.32);return geometry;}
 export function createRockGeometry(){return new THREE.DodecahedronGeometry(1,0);}
-export function createBushGeometry(){return new THREE.IcosahedronGeometry(1,1);}
-export function createLogGeometry(){return new THREE.CylinderGeometry(.052,.071,1,7,1,false);}
+export function createBushGeometry(){
+ const parts=Array.from({length:7},(_,i)=>{
+  const angle=i*2.39996,r=i?Math.sqrt(i/7)*.62:0,g=new THREE.IcosahedronGeometry(1,0);
+  g.scale(.43,.39,.35+(i%3)*.1);g.translate(Math.cos(angle)*r,Math.sin(angle)*r,.3+(i===0?.23:0));return g;
+ });
+ const geometry=mergeGeometries(parts)!;parts.forEach(part=>part.dispose());return geometry;
+}
+export function createLogGeometry(){
+ const trunk=new THREE.CylinderGeometry(.17,.22,1,8,1,false);trunk.rotateZ(Math.PI/2);
+ const branch=new THREE.CylinderGeometry(.035,.07,.37,5,1,false);branch.rotateZ(-.8);branch.translate(.12,.14,.12);
+ const geometry=mergeGeometries([trunk,branch])!;trunk.dispose();branch.dispose();return geometry;
+}
 export function createStumpGeometry(){const geometry=new THREE.CylinderGeometry(.065,.09,.16,7,1,false);geometry.rotateX(Math.PI/2);geometry.translate(0,0,.08);return geometry;}
 export function createGrassGeometry(){
  const geometry=new THREE.BufferGeometry(),vertices:number[]=[],colors:number[]=[],uvs:number[]=[],blades=[[-.08,0,.14,-.018],[0,.025,.21,.012],[.07,-.015,.16,.04],[-.03,-.05,.17,-.09]] as const;
@@ -60,3 +71,33 @@ export function createGrassGeometry(){
  geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();return geometry;
 }
 export function createFlowerGeometry(){return new THREE.IcosahedronGeometry(.06,0);}
+
+/** Small feathered fern fronds, reused as one instanced mesh. */
+export function createFernGeometry(){
+ const positions:number[]=[],colors:number[]=[],uvs:number[]=[];
+ const tri=(a:number[],b:number[],c:number[],shade:number)=>{for(const p of [a,b,c]){positions.push(...p);colors.push(shade,shade,shade);uvs.push(p[0],p[1]);}};
+ for(let frond=0;frond<7;frond++){
+  const angle=frond*2.39996,dx=Math.cos(angle),dy=Math.sin(angle),length=.17+(frond%3)*.025;
+  const point=(t:number,side=0)=>[dx*length*t-dy*side,dy*length*t+dx*side,Math.sin(t*Math.PI*.72)*length*.75];
+  for(let i=1;i<=5;i++){
+   const t=i/6,base=point(t),tip=point(Math.min(1,t+.21)),spread=.045*(1-t*.7);
+   for(const side of [-1,1])tri(base,point(t+.10,side*spread),tip,.76+t*.26);
+  }
+ }
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();return geometry;
+}
+
+export function createMushroomGeometry(){
+ const parts:THREE.BufferGeometry[]=[];
+ const add=(geometry:THREE.BufferGeometry,color:string)=>{
+  const c=new THREE.Color(color),colors:number[]=[];
+  for(let i=0;i<geometry.getAttribute('position').count;i++)colors.push(c.r,c.g,c.b);
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));parts.push(geometry.toNonIndexed());geometry.dispose();
+ };
+ for(let i=0;i<3;i++){
+  const x=[0,.065,-.047][i]!,y=[0,.025,.045][i]!,h=[.075,.05,.055][i]!;
+  const stem=new THREE.CylinderGeometry(.009,.014,h,6);stem.translate(x,y,h/2);add(stem,'#dfc99a');
+  const cap=new THREE.SphereGeometry(1,7,3,0,Math.PI*2,0,Math.PI/2);cap.scale(.035,.035,.025);cap.translate(x,y,h*.9);add(cap,'#bb6140');
+ }
+ const geometry=mergeGeometries(parts)!;parts.forEach(part=>part.dispose());return geometry;
+}

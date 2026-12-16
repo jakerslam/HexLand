@@ -1,6 +1,7 @@
 import {seededRandom,type HexTile,type WorldGraph} from '@hexlands/world';
 import type {Road,Structure} from '@hexlands/engine';
 import {buildingFootprintsForTile,overlapsBuildingFootprint} from '../buildingFootprint';
+import {resourcePipsForTile} from '../resourceVolume';
 
 export interface SheepPlacement{x:number;y:number;rotation:number;scale:number;woolColor:number;faded:boolean;tileId:string}
 export interface MeadowDetail{x:number;y:number;rotation:number;scale:number;colorIndex:number;faded:boolean}
@@ -10,9 +11,9 @@ function hashText(text:string){let hash=2166136261;for(let i=0;i<text.length;i++
 function pointInHex(x:number,y:number,margin=.1){return Math.sqrt(3)*Math.abs(x)+Math.abs(y)<=Math.sqrt(3)*(1-margin);}
 
 export function composePasture(world:WorldGraph,tile:HexTile,options:{sheepDensity?:number;grassDensity?:number;roads?:Record<string,Road>;structures?:Record<string,Structure>}={}):PastureComposition{
- const random=seededRandom((world.seed^hashText(tile.id)^0x19a4d72b)>>>0),sheepDensity=Math.max(.4,Math.min(1.8,options.sheepDensity??1)),grassDensity=Math.max(.4,Math.min(2,options.grassDensity??1)),center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)},buildings=buildingFootprintsForTile(world,tile,options.structures??{}),sheep:SheepPlacement[]=[],grass:MeadowDetail[]=[],flowers:MeadowDetail[]=[];
+ const random=seededRandom((world.seed^hashText(tile.id)^0x19a4d72b)>>>0),sheepDensity=Math.max(.4,Math.min(1.8,options.sheepDensity??1)),grassDensity=Math.max(.4,Math.min(2,options.grassDensity??1)),center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)},buildings=buildingFootprintsForTile(world,tile,options.structures??{}),sheep:SheepPlacement[]=[],grass:MeadowDetail[]=[],flowers:MeadowDetail[]=[],targetSheep=resourcePipsForTile(tile);
  const overlapsBuilding=(x:number,y:number,radius:number)=>overlapsBuildingFootprint(buildings,center.x+x,center.y+y,radius);
- const flockCenters=[[-.43,.35],[-.02,.41],[.39,.25],[-.4,-.15],[.16,-.25]] as const,targetSheep=Math.max(0,Math.floor(tile.numberToken??0));
+ const flockCenters=[[-.43,.35],[-.02,.41],[.39,.25],[-.4,-.15],[.16,-.25]] as const;
  for(let index=0;index<targetSheep;index++){
   let position:{x:number;y:number}|undefined;
   // Keep the flock loosely clustered, but adapt spacing for high-number tiles so

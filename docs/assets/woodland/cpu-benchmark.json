@@ -1,0 +1,49 @@
+{
+  "seed": 42851,
+  "iterations": 30,
+  "scope": "Node CPU only, no WebGL",
+  "results": [
+    {
+      "tiles": 19,
+      "trees": 201,
+      "placementMs": {
+        "p50": 0.969,
+        "p95": 1.492,
+        "p99": 1.542
+      },
+      "clearanceMs": {
+        "p50": 0.065,
+        "p95": 0.125,
+        "p99": 0.149
+      }
+    },
+    {
+      "tiles": 37,
+      "trees": 397,
+      "placementMs": {
+        "p50": 1.805,
+        "p95": 2.293,
+        "p99": 2.341
+      },
+      "clearanceMs": {
+        "p50": 0.111,
+        "p95": 0.134,
+        "p99": 0.204
+      }
+    },
+    {
+      "tiles": 61,
+      "trees": 700,
+      "placementMs": {
+        "p50": 3.032,
+        "p95": 3.44,
+        "p99": 3.541
+      },
+      "clearanceMs": {
+        "p50": 0.156,
+        "p95": 0.274,
+        "p99": 0.285
+      }
+    }
+  ]
+}

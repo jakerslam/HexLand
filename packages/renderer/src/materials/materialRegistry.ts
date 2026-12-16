@@ -78,7 +78,7 @@ export function createMaterialRuntime(settingsById:MaterialSettingsById={},alias
  const getTexture=(id:MaterialId,settings:MaterialSettings={})=>{
   const definition=MATERIAL_DEFINITIONS[id];if(!definition.texture||settings.textureVisible===false)return undefined;
   const scale=THREE.MathUtils.clamp(settings.textureScale??definition.textureScale,.2,8),rotation=THREE.MathUtils.degToRad(settings.textureRotation??0),offsetX=THREE.MathUtils.clamp(settings.textureOffsetX??0,-1,1),offsetY=THREE.MathUtils.clamp(settings.textureOffsetY??0,-1,1),key=`${definition.texture}:${scale.toFixed(3)}:${rotation.toFixed(3)}:${offsetX.toFixed(3)}:${offsetY.toFixed(3)}`;
-  let texture=textures.get(key);if(!texture){texture=new THREE.TextureLoader().load(definition.texture);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(scale,scale);texture.offset.set(offsetX,offsetY);texture.center.set(.5,.5);texture.rotation=rotation;texture.anisotropy=8;texture.needsUpdate=true;textures.set(key,texture);}return texture;
+  let texture=textures.get(key);if(!texture){texture=new THREE.TextureLoader().load(definition.texture);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=THREE.RepeatWrapping;texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(scale,scale);texture.offset.set(offsetX,offsetY);texture.center.set(.5,.5);texture.rotation=rotation;texture.anisotropy=8;textures.set(key,texture);}return texture;
  };
  return{
   texture:getTexture,

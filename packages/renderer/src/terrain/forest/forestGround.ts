@@ -9,3 +9,33 @@ export function forestGroundSvg(seed:string){
  const stones=Array.from({length:5},()=>{const x=20+random()*216,y=20+random()*216,r=2.5+random()*4;return`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.63}" fill="#8a9182" opacity=".66"/><path d="M${x-r*.5} ${y-r*.25}q${r*.4} ${-r*.6} ${r*.85} ${-.1*r}" fill="none" stroke="#c0c4b4" stroke-width="1.1" opacity=".75"/>`;}).join('');
  return`<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs><linearGradient id="canopyGround" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#91ad65"/><stop offset=".55" stop-color="#739653"/><stop offset="1" stop-color="#567744"/></linearGradient><pattern id="microGrass" width="26" height="23" patternUnits="userSpaceOnUse"><circle cx="4" cy="7" r="1" fill="#b8c980" opacity=".28"/><circle cx="18" cy="18" r=".8" fill="#435f39" opacity=".28"/></pattern></defs><rect width="256" height="256" fill="url(#canopyGround)"/><rect width="256" height="256" fill="url(#microGrass)"/>${moss}${soil}${tufts}${stones}<path d="M8 16q92-14 240 0" fill="none" stroke="#d2df9e" stroke-width="2" opacity=".18"/></svg>`;
 }
+
+import * as THREE from 'three';
+import {vegetationNoise} from './vegetationPlacement';
+
+/** Seamless, neutral woodland pigment with tiny leaf and needle marks.
+ * World-space UVs keep this texture continuous across adjacent hexes. */
+export function createWoodlandFloorTexture(leafLitter=1){
+ const size=128,data=new Uint8Array(size*size*4),marks=Array.from({length:Math.round(120*leafLitter)},(_,i)=>{
+  const rand=(salt:number)=>{let n=Math.imul(i+salt,1597334677);n=Math.imul(n^(n>>>16),2246822519);return((n^(n>>>13))>>>0)/4294967296;};
+  return{x:rand(11)*size,y:rand(29)*size,angle:rand(47)*Math.PI*2,length:1+rand(61)*3,width:.5+rand(79)*1.2,tone:rand(89)};
+ });
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  // Periodic noise on a torus avoids texture seams.
+  const a=x/size*Math.PI*2,b=y/size*Math.PI*2;
+  const n=vegetationNoise(412,Math.cos(a)*2+Math.cos(b)*2,Math.sin(a)*2+Math.sin(b)*2);
+  let value=222+n*25,red=1,green=1,blue=1;
+  for(const mark of marks){
+   const dx=((x-mark.x+size*1.5)%size)-size*.5,dy=((y-mark.y+size*1.5)%size)-size*.5;
+   if(Math.abs(dx)>5||Math.abs(dy)>5)continue;
+   const u=dx*Math.cos(mark.angle)+dy*Math.sin(mark.angle),v=-dx*Math.sin(mark.angle)+dy*Math.cos(mark.angle);
+   if(u*u/(mark.length*mark.length)+v*v/(mark.width*mark.width)<1){
+    value=mark.tone>.5?248:185;red=1.02;green=.97;blue=.88;break;
+   }
+  }
+  const i=(y*size+x)*4;data[i]=Math.min(255,value*red);data[i+1]=Math.min(255,value*green);data[i+2]=Math.min(255,value*blue);data[i+3]=255;
+ }
+ const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);
+ texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipMapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true;return texture;
+}

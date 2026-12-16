@@ -4,13 +4,18 @@ import type {Road,Structure} from '@hexlands/engine';
 import type {WorldGraph} from '@hexlands/world';
 import type {DetailPlacement,ForestVariant,TreeModel,TreePlacement} from './forestComposition';
 import {composeForest} from './forestComposition';
+import {vegetationForWorld,TREE_DIMENSIONS,type TreeSpecies,type TreeAge} from './vegetationPlacement';
+import {createWoodlandTree} from './woodlandModels';
+import {normalizeWoodlandSettings,type WoodlandSettings} from './woodlandSettings';
+import {woodlandClearings} from './woodlandClearings';
+import {createWoodlandDiagnostics,type WoodlandDiagnostic} from './woodlandDiagnostics';
 import {FOREST_PALETTE} from './forestPalette';
-import {createBroadleafGeometry,createBushGeometry,createCanopyGeometry,createFlowerGeometry,createGrassGeometry,createLogGeometry,createRockGeometry,createStumpGeometry,createTrunkGeometry} from './forestModels';
+import {createBushGeometry,createFernGeometry,createMushroomGeometry,createFlowerGeometry,createGrassGeometry,createLogGeometry,createRockGeometry,createStumpGeometry} from './forestModels';
 import {distanceToSegment} from '../../roadGeometry';
 import type {MaterialId,MaterialRuntime} from '../../materials/materialRegistry';
 
-export interface ForestRenderOptions{density?:number;detailDensity?:number;variant?:ForestVariant|'auto';species?:'pine'|'broadleaf'|'mixed';variantByTile?:Record<string,ForestVariant>;treeModelStyle?:'procedural'|'kaykit';treeModelPreview?:string;showProductivity?:boolean;showBoundaries?:boolean;showInfrastructure?:boolean;/** Direction from which sunlight hits the board, measured in board-plane degrees. */sunDirection?:number;/** @deprecated Use sunDirection. */lightDirection?:number;lightIntensity?:number;ambientIntensity?:number;lightColor?:string;hemisphereSkyColor?:string;hemisphereGroundColor?:string;shadowIntensity?:number;shadows?:boolean;backgroundColor?:string;cameraTilt?:number;cameraRotation?:number;zoom?:number;gallery?:boolean;wireframe?:boolean}
-export interface ForestLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];treeCount:number;detailCount:number}
+export interface ForestRenderOptions{woodland?:Partial<WoodlandSettings>;diagnostics?:boolean;diagnosticMode?:WoodlandDiagnostic;treeFocus?:TreeSpecies|'compare-species'|'compare-ages';treeFocusAge?:TreeAge;treeFocusSpecies?:TreeSpecies;density?:number;detailDensity?:number;variant?:ForestVariant|'auto';species?:'pine'|'broadleaf'|'mixed';variantByTile?:Record<string,ForestVariant>;treeModelStyle?:'procedural'|'kaykit';treeModelPreview?:string;showProductivity?:boolean;showBoundaries?:boolean;showInfrastructure?:boolean;/** Direction from which sunlight hits the board, measured in board-plane degrees. */sunDirection?:number;/** @deprecated Use sunDirection. */lightDirection?:number;lightIntensity?:number;ambientIntensity?:number;lightColor?:string;hemisphereSkyColor?:string;hemisphereGroundColor?:string;shadowIntensity?:number;shadows?:boolean;backgroundColor?:string;cameraTilt?:number;cameraRotation?:number;zoom?:number;gallery?:boolean;wireframe?:boolean}
+export interface ForestLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];treeCount:number;speciesCounts:Record<TreeSpecies,number>;detailCount:number;syncInfrastructure:(roads:Record<string,Road>,structures:Record<string,Structure>)=>void;updateWind:(seconds:number,windDirection:number,paused:boolean)=>void}
 type RoadSegment={a:WorldGraph['nodes'][string];b:WorldGraph['nodes'][string]};
 const worldPosition=(q:number,r:number)=>({x:1.5*q,y:Math.sqrt(3)*(r+q/2)});
 type KayKitTreeTemplate={geometry:THREE.BufferGeometry;material:THREE.Material;height:number};
@@ -38,14 +43,25 @@ function loadKayKitTreeTemplates(){
 }
 
 export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,structures:Record<string,Structure>,options:ForestRenderOptions={},materialRuntime?:MaterialRuntime):ForestLayer{
- const group=new THREE.Group(),proceduralTrees=new THREE.Group(),proceduralBroadleaf=new THREE.Group(),proceduralConifers=new THREE.Group(),assetTrees=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],trees:Record<TreeModel,TreePlacement[]>={broadleaf:[],mature:[],medium:[],young:[]},details:Record<DetailPlacement['kind'],DetailPlacement[]>={rock:[],bush:[],log:[],grass:[],stump:[],flower:[]};
+ const group=new THREE.Group(),proceduralTrees=new THREE.Group(),proceduralBroadleaf=new THREE.Group(),proceduralConifers=new THREE.Group(),assetTrees=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],trees:Record<TreeModel,TreePlacement[]>={broadleaf:[],mature:[],medium:[],young:[]},details:Record<DetailPlacement['kind'],DetailPlacement[]>={rock:[],bush:[],log:[],grass:[],stump:[],flower:[],fern:[],mushroom:[]};
  proceduralTrees.add(proceduralBroadleaf,proceduralConifers);group.add(proceduralTrees,assetTrees);assetTrees.visible=false;
  const visibleRoads=options.showInfrastructure===false?{}:roads,visibleStructures=options.showInfrastructure===false?{}:structures;
  const roadSegments=Object.values(visibleRoads).map(road=>{const connection=world.connections[road.connectionId];if(!connection)return null;const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];return a&&b?{a,b}:null;}).filter((segment):segment is RoadSegment=>segment!==null);
+ const woodland=normalizeWoodlandSettings(options.woodland);
+ let vegetation=vegetationForWorld(world,{woodland,density:options.density,profile:options.variant&&options.variant!=='auto'?options.variant:'mixed',species:options.species},tile=>options.variantByTile?.[tile.id]??(options.variant&&options.variant!=='auto'?options.variant:'mixed'));
+ if(options.gallery&&options.treeFocus){
+  const focus=options.treeFocus,tiles=Object.values(world.tiles).filter(tile=>tile.terrainId==='forest').sort((a,b)=>a.q-b.q||a.r-b.r);
+  vegetation=tiles.map((tile,index)=>{
+   const species:TreeSpecies=focus==='compare-species'?(['oak','pine','birch'] as const)[index%3]!:focus==='compare-ages'?(options.treeFocusSpecies??'oak'):focus;
+   const age:TreeAge=focus==='compare-ages'?(['young','established','mature'] as const)[index%3]!: (options.treeFocusAge??'mature');
+   const dim=TREE_DIMENSIONS[species][age],center=worldPosition(tile.q,tile.r);
+   return{id:`study:${tile.id}`,tileId:tile.id,x:center.x,y:center.y+.14,species,age,...dim,rotation:index*1.7,tint:1};
+  });
+ }
  for(const tile of Object.values(world.tiles))if(tile.terrainId==='forest'){
-  const composition=composeForest(world,tile,{density:options.density,detailDensity:options.detailDensity,variant:options.variantByTile?.[tile.id]??options.variant,species:options.species,roads:visibleRoads,structures:visibleStructures}),center=worldPosition(tile.q,tile.r);
+  const composition=composeForest(world,tile,{density:options.density,detailDensity:options.detailDensity,variant:options.variantByTile?.[tile.id]??options.variant,species:options.species,roads:visibleRoads,structures:visibleStructures,vegetation,woodland}),center=worldPosition(tile.q,tile.r);
   for(const tree of composition.trees)trees[tree.model].push({...tree,x:tree.x+center.x,y:tree.y+center.y});
-  for(const detail of composition.details)details[detail.kind].push({...detail,x:detail.x+center.x,y:detail.y+center.y});
+  for(const detail of options.gallery&&options.treeFocus?[]:composition.details)details[detail.kind].push({...detail,x:detail.x+center.x,y:detail.y+center.y});
  }
  const makeMaterial=(id:MaterialId,color:string,extra:THREE.MeshStandardMaterialParameters={})=>{const material=materialRuntime?.standard(id,{tint:extra.vertexColors?'#ffffff':color},{roughness:.92,...extra})??new THREE.MeshStandardMaterial({color,roughness:.92,...extra});materials.push(material);return material;};
  const addInstanced=(geometry:THREE.BufferGeometry,material:THREE.Material,items:{x:number;y:number;rotation:number;scale:THREE.Vector3;color?:string;z?:number}[],castsShadow=false,target=group)=>{
@@ -53,15 +69,55 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   items.forEach((item,index)=>{dummy.position.set(item.x,item.y,item.z??.015);dummy.rotation.set(0,0,item.rotation);dummy.scale.copy(item.scale);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);if(item.color)mesh.setColorAt(index,new THREE.Color(item.color));});mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();target.add(mesh);return mesh;
  };
  const allTrees=[...trees.broadleaf,...trees.mature,...trees.medium,...trees.young];
- const overlapsRoad=(tree:TreePlacement)=>roadSegments.some(({a,b})=>distanceToSegment(tree.x,tree.y,a.x,a.y,b.x,b.y)<.08+tree.width*.2),fadesTree=(tree:TreePlacement)=>tree.faded||overlapsRoad(tree),roadTrees=allTrees.filter(fadesTree),clearTrees=allTrees.filter(tree=>!fadesTree(tree));
- const clearRocks=details.rock.filter(rock=>!rock.faded&&!roadSegments.some(({a,b})=>distanceToSegment(rock.x,rock.y,a.x,a.y,b.x,b.y)<.12));
- const contactCount=clearTrees.length+clearRocks.length;if(contactCount){const geometry=new THREE.CircleGeometry(1,12),material=new THREE.MeshBasicMaterial({color:'#536441',transparent:true,opacity:.105,depthWrite:false}),shadows=new THREE.InstancedMesh(geometry,material,contactCount),dummy=new THREE.Object3D();geometries.push(geometry);materials.push(material);shadows.renderOrder=1;shadows.castShadow=false;shadows.receiveShadow=false;let index=0;for(const tree of clearTrees){dummy.position.set(tree.x,tree.y,.034);dummy.rotation.z=tree.rotation*.12;dummy.scale.set(tree.width*.24,tree.width*.17,1);dummy.updateMatrix();shadows.setMatrixAt(index++,dummy.matrix);}for(const rock of clearRocks){const scale=rock.size*.12;dummy.position.set(rock.x,rock.y,.034);dummy.rotation.z=rock.rotation;dummy.scale.set(scale,scale*.72,1);dummy.updateMatrix();shadows.setMatrixAt(index++,dummy.matrix);}shadows.instanceMatrix.needsUpdate=true;shadows.computeBoundingSphere();group.add(shadows);}
- const trunkInstances=(items:TreePlacement[])=>items.map(tree=>({x:tree.x,y:tree.y,rotation:tree.rotation,scale:new THREE.Vector3(tree.width,tree.width,tree.height),z:.045}));
- const broadleafClear=trees.broadleaf.filter(tree=>!fadesTree(tree)),broadleafFaded=trees.broadleaf.filter(fadesTree),conifers=[...trees.mature,...trees.medium,...trees.young],coniferClear=conifers.filter(tree=>!fadesTree(tree)),coniferFaded=conifers.filter(fadesTree),trunks=createTrunkGeometry();
- addInstanced(trunks,makeMaterial('vegetation.tree-bark',FOREST_PALETTE.trunk),trunkInstances(broadleafClear),true,proceduralBroadleaf);addInstanced(trunks,makeMaterial('vegetation.tree-bark',FOREST_PALETTE.trunk),trunkInstances(coniferClear),true,proceduralConifers);
- if(broadleafFaded.length)addInstanced(trunks,makeMaterial('vegetation.tree-bark',FOREST_PALETTE.trunk,{transparent:true,opacity:.3,depthWrite:false}),trunkInstances(broadleafFaded),false,proceduralBroadleaf);if(coniferFaded.length)addInstanced(trunks,makeMaterial('vegetation.tree-bark',FOREST_PALETTE.trunk,{transparent:true,opacity:.3,depthWrite:false}),trunkInstances(coniferFaded),false,proceduralConifers);
- if(trees.broadleaf.length){const geometry=createBroadleafGeometry(),instances=(items:TreePlacement[])=>items.map(tree=>({x:tree.x,y:tree.y,rotation:tree.rotation,scale:new THREE.Vector3(tree.width*.62,tree.width*.62,tree.height),color:tree.color,z:.045}));if(broadleafClear.length)addInstanced(geometry,makeMaterial('vegetation.broadleaf-foliage','#ffffff',{vertexColors:true,flatShading:true}),instances(broadleafClear),true,proceduralBroadleaf);if(broadleafFaded.length)addInstanced(geometry,makeMaterial('vegetation.broadleaf-foliage','#ffffff',{vertexColors:true,flatShading:true,transparent:true,opacity:.3,depthWrite:false}),instances(broadleafFaded),false,proceduralBroadleaf);}
- for(const model of ['mature','medium','young'] as const){const placements=trees[model],clear=placements.filter(tree=>!fadesTree(tree)),faded=placements.filter(fadesTree);if(!placements.length)continue;const geometry=createCanopyGeometry(model),instances=(items:TreePlacement[])=>items.map(tree=>({x:tree.x,y:tree.y,rotation:tree.rotation,scale:new THREE.Vector3(tree.width*.78,tree.width*.78,tree.height),color:tree.color,z:.045}));if(clear.length)addInstanced(geometry,makeMaterial('vegetation.conifer-foliage','#ffffff',{vertexColors:true,flatShading:true}),instances(clear),true,proceduralConifers);if(faded.length)addInstanced(geometry,makeMaterial('vegetation.conifer-foliage','#ffffff',{vertexColors:true,flatShading:true,transparent:true,opacity:.3,depthWrite:false}),instances(faded),false,proceduralConifers);}
+ const overlapsRoad=(tree:TreePlacement)=>roadSegments.some(({a,b})=>distanceToSegment(tree.x,tree.y,a.x,a.y,b.x,b.y)<.08+tree.width*.2),fadesTree=(tree:TreePlacement)=>tree.faded||overlapsRoad(tree);
+ const visibilityBatches:{mesh:THREE.InstancedMesh;points:{x:number;y:number;radius:number}[];matrices:THREE.Matrix4[];hidden:boolean[]}[]=[];
+ const registerVisibility=(mesh:THREE.InstancedMesh,points:{x:number;y:number;radius:number}[])=>{
+  const matrices=points.map((_,index)=>{const matrix=new THREE.Matrix4();mesh.getMatrixAt(index,matrix);return matrix;});
+  visibilityBatches.push({mesh,points,matrices,hidden:points.map(()=>false)});
+ };
+ const contactCount=allTrees.length+details.rock.length;
+ if(contactCount){
+  const geometry=new THREE.CircleGeometry(1,16),rgba:number[]=[];for(let i=0;i<geometry.getAttribute('position').count;i++)rgba.push(1,1,1,i===0?1:0);geometry.setAttribute('color',new THREE.Float32BufferAttribute(rgba,4));const material=new THREE.MeshBasicMaterial({color:'#263d23',vertexColors:true,transparent:true,opacity:Math.min(.45,.32*woodland.contactShadow),depthWrite:false}),shadows=new THREE.InstancedMesh(geometry,material,contactCount),dummy=new THREE.Object3D();
+  geometries.push(geometry);materials.push(material);shadows.renderOrder=1;
+  const points:{x:number;y:number;radius:number}[]=[];
+  for(const tree of allTrees){const sun=(options.sunDirection??315)*Math.PI/180;dummy.position.set(tree.x-Math.cos(sun)*tree.radius*.15,tree.y-Math.sin(sun)*tree.radius*.15,.039);dummy.rotation.z=sun;dummy.scale.set(tree.radius*1.05,tree.radius*.75,1);dummy.updateMatrix();shadows.setMatrixAt(points.length,dummy.matrix);points.push({x:tree.x,y:tree.y,radius:tree.radius*.65});}
+  for(const rock of details.rock){dummy.position.set(rock.x,rock.y,.039);dummy.rotation.z=rock.rotation;dummy.scale.set(rock.size*.075,rock.size*.055,1);dummy.updateMatrix();shadows.setMatrixAt(points.length,dummy.matrix);points.push({x:rock.x,y:rock.y,radius:rock.size*.065});}
+  shadows.instanceMatrix.needsUpdate=true;shadows.computeBoundingSphere();group.add(shadows);registerVisibility(shadows,points);
+ }
+ // Store the original matrices once. Infrastructure edits only change affected
+ // instance matrices, leaving tree identities and geometry untouched.
+ const windUniforms={time:{value:0},direction:{value:new THREE.Vector2(1,0)},strength:{value:1}};
+ const treeBatches:{mesh:THREE.InstancedMesh;items:TreePlacement[];matrices:THREE.Matrix4[];hidden:boolean[]}[]=[];
+ const treeMaterial=makeMaterial('vegetation.broadleaf-foliage','#ffffff',{vertexColors:true,roughness:1,side:THREE.DoubleSide,map:null});
+ const applyWoodlandWind=(material:THREE.Material,amplitude:number,top:number)=>{
+  const previous=material.onBeforeCompile;
+  material.onBeforeCompile=(shader,renderer)=>{
+   previous.call(material,shader,renderer);
+   shader.uniforms.woodlandTime=windUniforms.time;shader.uniforms.woodlandDirection=windUniforms.direction;shader.uniforms.woodlandStrength=windUniforms.strength;
+   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float woodlandTime; uniform vec2 woodlandDirection; uniform float woodlandStrength;')
+    .replace('#include <begin_vertex>',`#include <begin_vertex>
+     #ifdef USE_INSTANCING
+      vec2 origin = instanceMatrix[3].xy;
+      float phase = dot(origin, woodlandDirection) * 1.7 - woodlandTime * 0.85;
+      float bend = smoothstep(0.0, ${top.toFixed(3)}, position.z) * woodlandStrength;
+      vec2 worldBend = woodlandDirection * (sin(phase) + 0.2 * sin(phase * 2.1 + origin.y * 2.0)) * ${amplitude.toFixed(3)} * bend;
+      vec2 localBend = vec2(dot(normalize(instanceMatrix[0].xy), worldBend), dot(normalize(instanceMatrix[1].xy), worldBend));
+      transformed.xy += localBend;
+     #endif`);
+  };
+  material.customProgramCacheKey=()=> `hexland-woodland-wind-v2-${amplitude}-${top}`;
+ };
+ applyWoodlandWind(treeMaterial,.015,1.5);
+ for(const species of ['oak','pine','birch'] as TreeSpecies[])for(const age of ['young','established','mature'] as TreeAge[]){
+  const items=allTrees.filter(tree=>tree.species===species&&tree.age===age);if(!items.length)continue;
+  const geometry=createWoodlandTree(species,age);geometries.push(geometry);
+  const mesh=new THREE.InstancedMesh(geometry,treeMaterial,items.length),dummy=new THREE.Object3D(),dim=TREE_DIMENSIONS[species][age],matrices:THREE.Matrix4[]=[];
+  mesh.castShadow=true;mesh.receiveShadow=true;
+  items.forEach((tree,index)=>{dummy.position.set(tree.x,tree.y,.045);dummy.rotation.z=tree.rotation;dummy.scale.set(tree.radius/dim.radius,tree.radius/dim.radius,tree.height/dim.height);dummy.updateMatrix();matrices.push(dummy.matrix.clone());mesh.setMatrixAt(index,dummy.matrix);mesh.setColorAt(index,new THREE.Color().setScalar(tree.tint));});
+  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
+  (species==='pine'?proceduralConifers:proceduralBroadleaf).add(mesh);
+  treeBatches.push({mesh,items,matrices,hidden:items.map(()=>false)});
+ }
  if(options.treeModelStyle!=='procedural'&&allTrees.length){
   loadKayKitTreeTemplates().then(templates=>{
    if(!group.parent)return;
@@ -76,17 +132,76 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   }).catch(error=>console.warn('KayKit forest model preview failed; keeping procedural trees.',error));
  }
  const makeItems=(kind:DetailPlacement['kind'],color?:string,size=1)=>details[kind].map(detail=>{const scale=detail.size*size,radius=kind==='rock'||kind==='bush'?scale:kind==='flower'?.06*scale:0;return{x:detail.x,y:detail.y,rotation:detail.rotation,scale:new THREE.Vector3(scale,scale,scale),color:color??detail.color,z:.05+radius,faded:detail.faded};});
- const addDetails=(geometry:THREE.BufferGeometry,id:MaterialId,color:string,items:({x:number;y:number;rotation:number;scale:THREE.Vector3;color?:string;z?:number;faded:boolean})[],castsShadow:boolean,extra:THREE.MeshStandardMaterialParameters={})=>{const solid=items.filter(item=>!item.faded),faded=items.filter(item=>item.faded);if(solid.length)addInstanced(geometry,makeMaterial(id,color,extra),solid,castsShadow);if(faded.length)addInstanced(geometry,makeMaterial(id,color,{...extra,transparent:true,opacity:.3,depthWrite:false}),faded,false);};
+ const addDetails=(geometry:THREE.BufferGeometry,id:MaterialId,color:string,items:({x:number;y:number;rotation:number;scale:THREE.Vector3;color?:string;z?:number;faded:boolean})[],castsShadow:boolean,extra:THREE.MeshStandardMaterialParameters={})=>{
+  const material=makeMaterial(id,color,extra);
+  if(id==='vegetation.grass-blades')applyWoodlandWind(material,.024,.18);
+  const mesh=addInstanced(geometry,material,items,castsShadow);
+  if(mesh)registerVisibility(mesh,items.map(item=>({x:item.x,y:item.y,radius:Math.max(item.scale.x,item.scale.y)*.55})));
+ };
  addDetails(createRockGeometry(),'terrain.gravel',FOREST_PALETTE.rock,makeItems('rock',undefined,.065),true);
  addDetails(createBushGeometry(),'vegetation.bush-foliage','#ffffff',makeItems('bush',undefined,.115),true);
  addDetails(createLogGeometry(),'architecture.wood-planks','#8b6845',details.log.map(item=>({x:item.x,y:item.y,rotation:item.rotation,scale:new THREE.Vector3(item.size*.34,item.size*.22,item.size*.3),z:.08,faded:item.faded})),true);
  addDetails(createGrassGeometry(),'vegetation.grass-blades',FOREST_PALETTE.fern,makeItems('grass',FOREST_PALETTE.fern),false,{vertexColors:true,side:THREE.DoubleSide});
+ addDetails(createMushroomGeometry(),'vegetation.broadleaf-foliage','#ffffff',makeItems('mushroom'),false,{vertexColors:true,map:null});
+ addDetails(createFernGeometry(),'vegetation.grass-blades',FOREST_PALETTE.fern,makeItems('fern',FOREST_PALETTE.fern),false,{vertexColors:true,side:THREE.DoubleSide});
  addDetails(createStumpGeometry(),'vegetation.tree-bark',FOREST_PALETTE.trunk,makeItems('stump'),true);
  addDetails(createFlowerGeometry(),'vegetation.broadleaf-foliage',FOREST_PALETTE.flower,makeItems('flower',FOREST_PALETTE.flower),false);
 
- if(options.showInfrastructure!==false){
-  const pathMaterial=new THREE.MeshBasicMaterial({color:'#8ba469',depthWrite:false});materials.push(pathMaterial);
-  for(const road of Object.values(roads)){const connection=world.connections[road.connectionId];if(!connection||!connection.adjacentTileIds.some(tileId=>world.tiles[tileId]?.terrainId==='forest'))continue;const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];if(!a||!b)continue;const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy)||1,nx=-dy/length*.12,ny=dx/length*.12,shape=new THREE.Shape();shape.moveTo(a.x+nx,a.y+ny);shape.lineTo(b.x+nx,b.y+ny);shape.lineTo(b.x-nx,b.y-ny);shape.lineTo(a.x-nx,a.y-ny);shape.closePath();const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),pathMaterial);mesh.position.z=.055;mesh.receiveShadow=true;group.add(mesh);geometries.push((mesh.geometry as THREE.BufferGeometry));}
+ const diagnosticMode=options.diagnosticMode??(options.diagnostics?'radii':'off');
+ if(options.gallery&&diagnosticMode!=='off'){
+  const overlay=createWoodlandDiagnostics(world,allTrees,woodland,diagnosticMode);
+  group.add(overlay.group);geometries.push(...overlay.geometries);materials.push(...overlay.materials);
  }
- return{group,geometries,materials,treeCount:allTrees.length,detailCount:Object.values(details).reduce((sum,list)=>sum+list.length,0)};
+ const clearingGroup=new THREE.Group();group.add(clearingGroup);
+ const clearingDebugMaterial=options.gallery&&diagnosticMode==='infrastructure'?new THREE.MeshBasicMaterial({color:'#ffae45',wireframe:true,depthTest:false}):null;
+ if(clearingDebugMaterial)materials.push(clearingDebugMaterial);
+ const zero=new THREE.Matrix4().makeScale(.000001,.000001,.000001);zero.setPosition(0,0,-100);
+ let clearingGeometry:THREE.BufferGeometry|null=null,lastInfrastructure=null as string|null;
+ const clearingMaterial=new THREE.MeshStandardMaterial({color:'#796544',roughness:1,transparent:true,opacity:.48,vertexColors:true,depthWrite:false,side:THREE.DoubleSide});
+ materials.push(clearingMaterial);
+ function syncInfrastructure(nextRoads:Record<string,Road>,nextStructures:Record<string,Structure>){
+  const signature=JSON.stringify([Object.values(nextRoads).map(road=>road.connectionId).sort(),Object.values(nextStructures).map(s=>[s.nodeId,s.level]).sort()]);if(signature===lastInfrastructure)return;lastInfrastructure=signature;
+  const clearings=woodlandClearings(world,nextRoads,nextStructures,woodland),{segments,footprints}=clearings;
+  for(const batch of treeBatches){
+   let changed=false;
+   batch.items.forEach((tree,index)=>{
+    const hidden=clearings.intersects(tree.x,tree.y,tree.radius*.65);
+    if(hidden!==batch.hidden[index]){batch.hidden[index]=hidden;batch.mesh.setMatrixAt(index,hidden?zero:batch.matrices[index]!);changed=true;}
+   });
+   if(changed)batch.mesh.instanceMatrix.needsUpdate=true;
+  }
+  for(const batch of visibilityBatches){
+   let changed=false;
+   batch.points.forEach((point,index)=>{
+    const hidden=clearings.intersects(point.x,point.y,point.radius);
+    if(hidden!==batch.hidden[index]){batch.hidden[index]=hidden;batch.mesh.setMatrixAt(index,hidden?zero:batch.matrices[index]!);changed=true;}
+   });
+   if(changed)batch.mesh.instanceMatrix.needsUpdate=true;
+  }
+  // A thin earth verge follows the road footprint and small clearings frame buildings.
+  clearingGroup.clear();if(clearingGeometry){clearingGeometry.dispose();const index=geometries.indexOf(clearingGeometry);if(index>=0)geometries.splice(index,1);clearingGeometry=null;}
+  const positions:number[]=[],colors:number[]=[];
+  const triangle=(a:number[],b:number[],c:number[],alphaA:number,alphaB:number,alphaC:number)=>{
+   positions.push(...a,...b,...c);for(const alpha of [alphaA,alphaB,alphaC])colors.push(1,1,1,alpha);
+  };
+  for(const {a,b} of segments){
+   if(!a.adjacentTileIds.some(id=>world.tiles[id]?.terrainId==='forest')&&!b.adjacentTileIds.some(id=>world.tiles[id]?.terrainId==='forest'))continue;
+   const len=Math.hypot(b.x-a.x,b.y-a.y)||1,nx=-(b.y-a.y)/len,ny=(b.x-a.x)/len,z=.039;
+   const offsets=[-1,-.55,0,.55,1],alpha=[0,.8,1,.8,0],width=woodland.roadClearance*1.65;
+   const at=(p:{x:number;y:number},offset:number)=>[p.x+nx*offset*width,p.y+ny*offset*width,z];
+   for(let i=0;i<offsets.length-1;i++){
+    const p=at(a,offsets[i]!),q=at(b,offsets[i]!),r=at(b,offsets[i+1]!),s=at(a,offsets[i+1]!);
+    triangle(p,q,r,alpha[i]!,alpha[i]!,alpha[i+1]!);triangle(p,r,s,alpha[i]!,alpha[i+1]!,alpha[i+1]!);
+   }
+  }
+  for(const f of footprints)for(let i=0;i<24;i++){
+   const point=(angle:number,scale:number)=>{const x=Math.cos(angle)*f.halfX*scale,y=Math.sin(angle)*f.halfY*scale;return[f.x+x*f.cos-y*f.sin,f.y+x*f.sin+y*f.cos,.039];};
+   const a=i*Math.PI/12,b=(i+1)*Math.PI/12,p=point(a,1),q=point(b,1),r=point(a,1.5),s=point(b,1.5);
+   triangle([f.x,f.y,.039],p,q,1,1,1);triangle(p,r,s,1,0,0);triangle(p,s,q,1,0,1);
+  }
+  if(positions.length){clearingGeometry=new THREE.BufferGeometry();clearingGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));clearingGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));clearingGeometry.computeVertexNormals();geometries.push(clearingGeometry);clearingGroup.add(new THREE.Mesh(clearingGeometry,clearingMaterial));if(clearingDebugMaterial)clearingGroup.add(new THREE.Mesh(clearingGeometry,clearingDebugMaterial));}
+ }
+ const updateWind=(seconds:number,windDirection:number,paused:boolean)=>{windUniforms.time.value=seconds;const direction=options.woodland?.windDirection!==undefined?woodland.windDirection*Math.PI/180:windDirection;windUniforms.direction.value.set(Math.cos(direction),Math.sin(direction));windUniforms.strength.value=paused?0:woodland.windStrength;};
+ syncInfrastructure(visibleRoads,visibleStructures);
+ return{group,geometries,materials,treeCount:allTrees.length,speciesCounts:{oak:allTrees.filter(t=>t.species==='oak').length,pine:allTrees.filter(t=>t.species==='pine').length,birch:allTrees.filter(t=>t.species==='birch').length},detailCount:Object.values(details).reduce((sum,list)=>sum+list.length,0),syncInfrastructure,updateWind};
 }
