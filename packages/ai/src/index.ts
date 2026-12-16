@@ -88,6 +88,70 @@ function chooseBankTrade(state: GameState, playerId: string, objective: Expansio
   }
   return best;
 }
+type StrongPlan = { kind: 'city' | 'settlement' | 'road' | 'development'; cost: TradeBundle; score: number; command?: GameCommand };
+function strongCityScore(state: GameState, nodeId: string, playerId: string) {
+  const current = expectedProductionPerRound(state, nodeId, 1), upgraded = expectedProductionPerRound(state, nodeId, 2);
+  const productionGain = RESOURCE_IDS.reduce((sum, resource) => sum + Math.max(0, (upgraded[resource] ?? 0) - (current[resource] ?? 0)) * needWeight(state, playerId, resource), 0);
+  return .95 + productionGain * .48;
+}
+function rivalCanReachSiteNext(state: GameState, playerId: string, nodeId: string) {
+  return state.players.some(opponent => opponent.id !== playerId && ownedNetworkNodes(state, opponent.id).size > 0 && Object.values(state.world.connections).some(connection => {
+    if (state.roads[connection.id] || !connection.buildable || ![connection.fromNodeId, connection.toNodeId].includes(nodeId)) return false;
+    const otherNodeId = connection.fromNodeId === nodeId ? connection.toNodeId : connection.fromNodeId;
+    return ownedNetworkNodes(state, opponent.id).has(otherNodeId);
+  }));
+}
+function strongPlans(state: GameState, playerId: string, actions: GameCommand[], objective: ExpansionObjective | null): StrongPlan[] {
+  const plans: StrongPlan[] = [];
+  const settlements = actions.filter((action): action is Extract<GameCommand, { type: 'buildSettlement' }> => action.type === 'buildSettlement')
+    .map(command => ({ kind: 'settlement' as const, cost: COSTS.settlement, score: .8 + siteScore(state, command.nodeId, playerId) * .72, command }));
+  plans.push(...settlements);
+  const cities = Object.values(state.structures).filter(structure => structure.ownerId === playerId && structure.level === 1)
+    .map(structure => ({ nodeId: structure.nodeId, score: strongCityScore(state, structure.nodeId, playerId) }))
+    .sort((a, b) => b.score - a.score);
+  for (const city of cities) {
+    const command = actions.find((action): action is Extract<GameCommand, { type: 'upgrade' }> => action.type === 'upgrade' && action.nodeId === city.nodeId);
+    plans.push({ kind: 'city', cost: COSTS.city, score: city.score, ...(command ? { command } : {}) });
+  }
+  if (objective?.connectionIds.length) {
+    const cost: TradeBundle = { ...objective.cost };
+    const raceBonus = rivalCanReachSiteNext(state, playerId, objective.targetNodeId) ? .72 : 0;
+    const roadValue = Math.max(.15, objective.score + 1.15 - objective.connectionIds.length * .36 + raceBonus);
+    for (const command of actions.filter((action): action is Extract<GameCommand, { type: 'buildRoad' }> => action.type === 'buildRoad')) {
+      const projected = dispatch(state, command);
+      if (!projected.ok) continue;
+      const lengthGain = projected.state.longestRoadLengths[playerId] - state.longestRoadLengths[playerId];
+      const takesLongestRoad = projected.state.longestRoadOwnerId === playerId && state.longestRoadOwnerId !== playerId;
+      const blocksLongestRoad = state.longestRoadOwnerId && state.longestRoadOwnerId !== playerId && projected.state.longestRoadOwnerId === playerId;
+      const followsPlan = command.connectionId === objective.connectionIds[0];
+      const score = (followsPlan ? roadValue : .12) + lengthGain * .19 + (takesLongestRoad || blocksLongestRoad ? 1.7 : 0);
+      if (score > .12) plans.push({ kind: 'road', cost: COSTS.road, score, command });
+    }
+  }
+  const developmentCommand = actions.find((action): action is Extract<GameCommand, { type: 'buyDevelopmentCard' }> => action.type === 'buyDevelopmentCard');
+  if (state.developmentDeck.length) plans.push({ kind: 'development', cost: RULESET.construction.developmentCard as TradeBundle, score: .48, ...(developmentCommand ? { command: developmentCommand } : {}) });
+  return plans.sort((a, b) => b.score - a.score);
+}
+function chooseStrongBankTrade(state: GameState, playerId: string, plans: StrongPlan[]) {
+  const player = state.players.find(item => item.id === playerId)!;
+  let best: Extract<GameCommand, { type: 'bankTrade' }> | undefined, bestScore = .22;
+  for (const plan of plans) {
+    for (const receive of RESOURCE_IDS) {
+      const shortage = Math.max(0, (plan.cost[receive] ?? 0) - player.resources[receive]);
+      if (!shortage || state.bank[receive] <= 0) continue;
+      for (const give of RESOURCE_IDS) {
+        if (give === receive) continue;
+        const ratio = bankTradeRatioForPlayer(state, playerId, give);
+        if (player.resources[give] < ratio) continue;
+        const completesPlan = RESOURCE_IDS.every(resource => player.resources[resource] + (resource === receive ? 1 : 0) - (resource === give ? ratio : 0) >= (plan.cost[resource] ?? 0));
+        const score = plan.score * (completesPlan ? 1.15 : .62) + needWeight(state, playerId, receive) * Math.min(shortage, 1) - needWeight(state, playerId, give) * ratio * .62;
+        const command: Extract<GameCommand, { type: 'bankTrade' }> = { type: 'bankTrade', playerId, give, receive };
+        if (score > bestScore && !commandRejectionReason(state, command)) { bestScore = score; best = command; }
+      }
+    }
+  }
+  return best;
+}
 function discardCommand(state: GameState, playerId: string): GameCommand {
   const player = state.players.find(item => item.id === playerId)!, required = state.pendingDiscards[playerId] ?? 0, resources: TradeBundle = {};
   const cards = RESOURCE_IDS.flatMap(resource => Array.from({ length: player.resources[resource] }, () => resource)).sort((a, b) => needWeight(state, playerId, a) - needWeight(state, playerId, b));
@@ -102,8 +166,11 @@ function bestRobberMove(state: GameState, playerId: string, strong: boolean): Ga
   if (strong && victimTiles.length) {
     const pips: Record<number, number> = { 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1 };
     const choice = victimTiles.map(tile => {
-      const owners = new Set(Object.values(state.structures).filter(structure => state.world.nodes[structure.nodeId]!.adjacentTileIds.includes(tile.id) && structure.ownerId !== playerId && victimsByTile.get(tile.id)!.some(victim => victim.id === structure.ownerId)).map(structure => structure.ownerId));
-      const score = (pips[tile.numberToken ?? 0] ?? 0) + [...owners].reduce((sum, ownerId) => sum + (state.players.find(item => item.id === ownerId)?.victoryPoints ?? 0) * .2, 0);
+      const adjacent = Object.values(state.structures).filter(structure => state.world.nodes[structure.nodeId]!.adjacentTileIds.includes(tile.id));
+      const owners = new Set(adjacent.filter(structure => structure.ownerId !== playerId && victimsByTile.get(tile.id)!.some(victim => victim.id === structure.ownerId)).map(structure => structure.ownerId));
+      const enemyProduction = adjacent.filter(structure => structure.ownerId !== playerId && owners.has(structure.ownerId)).reduce((sum, structure) => sum + Object.entries(expectedProductionPerRound(state, structure.nodeId, structure.level)).reduce((value, [resource, amount]) => value + (amount ?? 0) * needWeight(state, structure.ownerId, resource as ResourceId), 0), 0);
+      const ownProductionLoss = adjacent.filter(structure => structure.ownerId === playerId).reduce((sum, structure) => sum + Object.entries(expectedProductionPerRound(state, structure.nodeId, structure.level)).reduce((value, [resource, amount]) => value + (amount ?? 0) * needWeight(state, playerId, resource as ResourceId), 0), 0);
+      const score = (pips[tile.numberToken ?? 0] ?? 0) + [...owners].reduce((sum, ownerId) => sum + (state.players.find(item => item.id === ownerId)?.victoryPoints ?? 0) * .2, 0) + enemyProduction * .42 - ownProductionLoss * .62;
       return { tile, score };
     }).sort((a, b) => b.score - a.score || a.tile.id.localeCompare(b.tile.id))[0]!;
     const victims = victimsByTile.get(choice.tile.id)!.sort((a, b) => b.victoryPoints - a.victoryPoints || RESOURCE_IDS.reduce((sum, resource) => sum + b.resources[resource] - a.resources[resource], 0) || a.id.localeCompare(b.id));
@@ -156,6 +223,15 @@ export class HeuristicController implements PlayerController {
       const score = (nodeId: string) => Object.values(expectedProductionPerRound(state, nodeId, 1)).reduce((sum, amount) => sum + amount, 0) + .5;
       return score(b.nodeId) - score(a.nodeId);
     })[0];
+    if (strong) {
+      const plans = strongPlans(state, playerId, actions, objective);
+      const buildPlans = plans.filter(plan => plan.command && plan.kind !== 'development');
+      if (buildPlans[0]?.command) return buildPlans[0].command;
+      const trade = chooseStrongBankTrade(state, playerId, plans);
+      if (trade) return trade;
+      const developmentPlan = plans.find(plan => plan.kind === 'development' && plan.command);
+      if (developmentPlan?.command) return developmentPlan.command;
+    }
     // Strong AI values a city as an immediate point and a production boost in
     // the endgame. Standard retains the current settlement-first heuristic;
     // Beginner deliberately makes less productive, but still legal, choices.
@@ -220,6 +296,14 @@ export function playAiTurn(state: GameState, limit = 8, onDiagnostic?: (event: A
     if (command.type === 'buildSettlement' && objective?.targetNodeId === command.nodeId) onDiagnostic?.('objectiveCompleted');
     if (command.type !== 'endTurn') next.history.unshift(`${currentPlayer(state).name}: ${command.type === 'rollDice' ? 'rolled the dice' : command.type === 'buildSettlement' ? 'expanded the settlement network' : command.type === 'buildRoad' ? 'extended the road network' : command.type === 'buyDevelopmentCard' ? 'bought a development card' : 'took an action'}.`);
     if (command.type === 'endTurn') break;
+    // A seven can move the game into a discard step in the middle of this
+    // batch. Resolve AI discards now, then yield if any human still needs to
+    // discard. Continuing the action loop here would submit an empty discard
+    // for the active AI and leave its turn stalled on a rejected command.
+    if (next.turnStep === 'discard') {
+      next = resolveAiDiscards(next);
+      if (Object.keys(next.pendingDiscards).length) return next;
+    }
   }
   return resolveAiDiscards(next);
 }
