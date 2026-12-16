@@ -1,0 +1,76 @@
+import {useMemo} from 'react';
+import {createGame,type GameState} from '@hexlands/engine';
+import {axialToWorld,type TerrainId} from '@hexlands/world';
+import {WorldView} from '@hexlands/renderer';
+import {setPreviewTerrain} from './galleryWorld';
+
+const TERRAIN_COLORS:Record<TerrainId,string>={forest:'#477b46',farmland:'#d6ae49',mountain:'#86929b',clay:'#b57350',pasture:'#83a65c',lake:'#438da9',desert:'#d9bd80'};
+
+/** A composed, non-playable coastal vignette using the production world assets. */
+export function createMenuCoast(site:'valley'|'harbor'|'woodland'='valley'){
+ const game=createGame({seed:42851,radius:4,preview:true,players:[{name:'Blue',controller:'human',color:'#427cc2'},{name:'Red',controller:'ai',color:'#b85d48'}]});
+ const world=game.world;
+ for(const [id,tile] of Object.entries(world.tiles)){
+  const {x,y}=axialToWorld(tile.q,tile.r);
+  // An irregular island, with open water to the south and east.
+  const edge=((x+.7)/5.1)**2+((y-.5)/4.9)**2;
+  if(edge>1+Math.sin(tile.q*2.1+tile.r*1.7)*.13){delete world.tiles[id];continue;}
+  const terrain:TerrainId=y>2.4?(x<.5?'mountain':'forest')
+   :x< -2.4?(y>-.8?'forest':'pasture')
+   :y< -2.2?(x<.1?'farmland':'pasture')
+   :x>2.5?(y>0?'forest':'clay')
+   :x<-.8&&y>0?'forest':y<.1?'farmland':'pasture';
+  setPreviewTerrain(tile,terrain);
+ }
+ for(const [id,node] of Object.entries(world.nodes)){
+  node.adjacentTileIds=node.adjacentTileIds.filter(tile=>!!world.tiles[tile]);
+  if(!node.adjacentTileIds.length)delete world.nodes[id];
+ }
+ for(const [id,edge] of Object.entries(world.connections)){
+  edge.adjacentTileIds=edge.adjacentTileIds.filter(tile=>!!world.tiles[tile]);
+  if(!edge.adjacentTileIds.length||!world.nodes[edge.fromNodeId]||!world.nodes[edge.toNodeId])delete world.connections[id];
+ }
+ const vertices=Object.values(world.nodes).filter(n=>n.type==='vertex');
+ const nearest=(x:number,y:number)=>[...vertices].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0]!;
+ const sites={valley:[[.2,-.4],[1.8,-.5],[.6,-2.2],[2.8,1.2]],harbor:[[2.8,-2],[1.5,-2.5],[3,-.5],[.6,-2.2]],woodland:[[-2,1],[-3,0],[-1.5,2],[-1,-.4]]};
+ const anchors=sites[site].map(([x,y])=>nearest(x!,y!));
+ for(const [i,n] of anchors.entries())game.structures[n.id]={id:'menu:'+n.id,nodeId:n.id,ownerId:'p1',level:i===0?2:1};
+ // Connect nearby village nodes along the canonical perimeter graph.
+ const edges=Object.values(world.connections).filter(e=>e.kind==='perimeter');
+ const connected=new Set([anchors[0]!.id]);
+ for(const destination of anchors.slice(1)){
+  const queue=[...connected].map(id=>({id,path:[] as string[]})),seen=new Set(connected);
+  let path:string[]=[];
+  while(queue.length){const item=queue.shift()!;if(item.id===destination.id){path=item.path;break;}
+   for(const e of edges){const next=e.fromNodeId===item.id?e.toNodeId:e.toNodeId===item.id?e.fromNodeId:null;if(next&&!seen.has(next)){seen.add(next);queue.push({id:next,path:[...item.path,e.id]});}}
+  }
+  for(const id of path){const e=world.connections[id]!;game.roads[id]={id:'menu:'+id,connectionId:id,ownerId:'p1'};connected.add(e.fromNodeId);connected.add(e.toNodeId);}
+ }
+ const coast=edges.filter(e=>e.adjacentTileIds.length===1).sort((a,b)=>{
+  const mid=(e:typeof a)=>{const p=world.nodes[e.fromNodeId]!,q=world.nodes[e.toNodeId]!;return Math.hypot((p.x+q.x)/2-3,(p.y+q.y)/2+2);};return mid(a)-mid(b);
+ });
+ const port=coast[0];if(port){game.ports=[{id:'menu-port',connectionId:port.id,ratio:3}];const n=world.nodes[port.fromNodeId]!;game.structures[n.id]={id:'menu:'+n.id,nodeId:n.id,ownerId:'p1',level:1};}
+ game.phase='playing';game.robberTileId='menu:none';return game;
+}
+
+export function MenuShowcase({staticScene}:{staticScene:boolean}){
+ const game=useMemo(createMenuCoast,[]);
+ return <div className="menu-showcase" aria-hidden="true">
+  {staticScene?<img className="menu-still" src="/menu-coast.png" alt=""/>:
+   <WorldView state={game} mode="inspect" onPick={()=>{}} showCompass={false} showPortIndicators={false} showPlacementOptions={false}
+    forestOptions={{cameraTilt:50,cameraRotation:18,showBoundaries:false,showProductivity:false}}
+    oceanOptions={{quality:'medium'}} environmentOptions={{dynamicSun:true,dynamicWind:true,speed:.35}}
+    cinematicCamera/>}
+ </div>;
+}
+
+export function SavePreview({game}:{game:GameState}){
+ const tiles=Object.values(game.world.tiles);
+ return <svg className="menu-save-preview" viewBox="-6 -6 12 12" aria-hidden="true">
+  {tiles.map(tile=>{const {x,y}=axialToWorld(tile.q,tile.r);return <polygon key={tile.id} points={Array.from({length:6},(_,i)=>`${x+Math.cos(i*Math.PI/3)*.95},${-y+Math.sin(i*Math.PI/3)*.95}`).join(' ')} fill={TERRAIN_COLORS[tile.terrainId]}/>;})}
+ </svg>;
+}
+
+export function MenuWordmark(){
+ return <div className="menu-wordmark"><span className="menu-wordmark-rule" aria-hidden="true"/><h1>HexLand</h1><span className="menu-wordmark-rule" aria-hidden="true"/><p>A world to make your own</p></div>;
+}

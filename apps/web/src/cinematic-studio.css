@@ -1,0 +1,14 @@
+.cinematic-studio{position:relative;height:100dvh;background:#365f70;color:#f8e9cc;overflow:hidden}
+.cinematic-studio>header{position:absolute;z-index:5;top:12px;left:12px;display:flex;align-items:center;gap:12px;padding:8px;background:#302b24ed;border-radius:10px}
+.cinematic-studio>header span{font-size:12px}
+.cinematic-stage{position:absolute;inset:0 300px 0 0;overflow:hidden}
+.cinematic-stage>.world-view{width:100%!important;height:100%!important}
+.cinematic-studio>aside{position:absolute;right:0;top:0;bottom:0;width:300px;overflow:auto;padding:16px;background:#3e3529;display:flex;flex-direction:column;gap:8px}
+.cinematic-studio h2{font-size:16px;margin:10px 0 2px}
+.cinematic-studio label{display:grid;gap:4px;font-size:12px}
+.cinematic-studio input[type=range]{width:100%;accent-color:#9eb974}
+.cinematic-actions{display:flex;gap:4px;flex-wrap:wrap}
+.cinematic-studio button{min-height:34px;padding:3px 9px;font-size:12px}
+.cinematic-studio button:disabled{opacity:.45}
+.cinematic-actions .selected{background:#638749}
+@media(max-width:700px){.cinematic-stage{inset:0 0 45dvh}.cinematic-studio>aside{top:auto;width:100%;height:45dvh}.cinematic-studio>header span{display:none}}

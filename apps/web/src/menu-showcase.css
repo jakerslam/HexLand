@@ -1,0 +1,39 @@
+.menu-showcase-shell{position:relative;width:100%;height:100dvh;overflow:hidden;background:linear-gradient(#779caa,#396e84);color:#fff1d5;isolation:isolate}
+.menu-showcase{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.menu-showcase>.world-view{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;pointer-events:none}
+.menu-still{width:100%;height:100%;object-fit:cover}
+.menu-scene-scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(17,35,37,.89) 0%,rgba(20,39,40,.77) 19%,rgba(21,42,43,.36) 37%,transparent 65%),linear-gradient(0deg,rgba(17,37,43,.46),transparent 24%)}
+.menu-navigation{position:absolute;left:clamp(28px,7.4vw,140px);top:50%;transform:translateY(-53%);width:min(360px,40vw);animation:menu-nav-enter .55s ease both}
+.menu-wordmark{color:#f8e8c7;text-align:left;margin-bottom:clamp(22px,5vh,56px)}
+.menu-wordmark h1{font-family:Rye,Georgia,serif;font-weight:900;text-transform:uppercase;font-size:clamp(45px,6.5vw,116px);line-height:.97;letter-spacing:.025em;margin:0;text-shadow:0 3px 0 #66502f,0 7px 22px #10292b9c}
+.menu-wordmark p{font-size:clamp(9px,1.25vw,20px);font-weight:650;letter-spacing:.22em;text-transform:uppercase;margin:14px 0 0;color:#f1dfb7}
+.menu-wordmark-rule{display:block;width:48px;height:2px;background:linear-gradient(90deg,#e6c57a,transparent);margin:0 0 9px}
+.menu-wordmark-rule:nth-of-type(2){display:none}
+.menu-nav-actions{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.menu-nav-actions button{position:relative;min-height:clamp(40px,6vh,65px);text-align:left;padding:0 18px;color:#f9e9ca;background:transparent;border:1px solid transparent;box-shadow:none;border-radius:9px;font-size:clamp(17px,2.05vw,34px);font-weight:550;transition:background .18s,transform .18s,color .18s}
+.menu-nav-actions button:hover,.menu-nav-actions button:focus-visible{background:#f4e2b51c;transform:translateX(5px);outline:1px solid #e4d29c72}
+.menu-nav-actions .menu-nav-primary{background:linear-gradient(#769851,#587b3f);border:1px solid #b8ce91;box-shadow:0 3px 0 #344e2c,0 8px 22px #142b2c59;font-weight:750;display:flex;align-items:center;gap:10px}
+.menu-nav-actions .menu-nav-primary:hover{background:linear-gradient(#86a960,#648847)}
+.menu-save-preview{width:38px;height:38px;flex:none;overflow:visible}
+.menu-scene-footer{position:absolute;bottom:clamp(14px,3vh,36px);left:clamp(28px,7.4vw,140px);right:24px;display:flex;justify-content:space-between;align-items:end;color:#e5d5b3;letter-spacing:.13em;text-transform:uppercase;font-size:12px;font-weight:700}
+.menu-tools{position:relative;letter-spacing:normal;text-transform:none;font-size:12px}
+.menu-tools summary{cursor:pointer;list-style:none;opacity:.8}
+.menu-tools>div{position:absolute;bottom:24px;right:0;width:190px;display:grid;gap:3px;background:#253839ed;padding:8px;border-radius:9px}
+.menu-tools button{min-height:30px;text-align:left;font-size:12px;padding:3px 7px;background:#3d5150;box-shadow:none}
+.menu-dialog{max-width:min(420px,calc(100vw - 24px))}
+.menu-mode-choice{width:100%;display:grid;gap:5px;text-align:left;padding:12px}
+.menu-mode-choice small{font-weight:400}
+.menu-help{line-height:1.5}
+.menu-tool-note{position:absolute;bottom:60px;right:24px;background:#293c3b;padding:10px;border-radius:8px}
+@keyframes menu-nav-enter{from{opacity:0;transform:translate(-10px,-53%)}to{opacity:1;transform:translateY(-53%)}}
+@media(max-width:700px){.menu-scene-scrim{background:linear-gradient(90deg,#142b30d9,#142b3099 55%,#142b3022),linear-gradient(0deg,#142b3077,transparent 35%)}.menu-navigation{left:22px;width:min(300px,72vw)}.menu-wordmark h1{font-size:clamp(42px,11vw,72px)}.menu-wordmark p{font-size:10px;letter-spacing:.16em}.menu-nav-actions button{font-size:20px}.menu-scene-footer{left:22px;right:16px}}
+@media(prefers-reduced-motion:reduce){.menu-navigation{animation:none}.menu-nav-actions button{transition:none}}
+.menu-nav-actions button::after{display:none!important}
+.menu-setup{display:grid;place-items:center}
+.menu-setup>.setup-card{position:relative;z-index:1}
+.menu-setup .setup-card{color:#443b2b}
+.menu-showcase{z-index:0;background:#487f97 url('/menu-coast.png') center/cover no-repeat}
+.menu-scene-scrim{z-index:1}
+.menu-navigation,.menu-scene-footer{z-index:2}
+.menu-tool-note{z-index:3}
+.menu-nav-actions .menu-continue-button{display:flex;align-items:center;gap:10px}
