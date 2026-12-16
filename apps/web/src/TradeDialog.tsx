@@ -16,7 +16,7 @@ export function TradeDialog({game,onCommands,onClose,preferredGive}:{game:GameSt
  const removeResource=(resource:ResourceId)=>setGiveLines(lines=>lines.filter(line=>line.resource!==resource));
  const trades:GameCommand[]=giveLines.map(line=>({type:'bankTrade',playerId:player.id,give:line.resource,receive,amount:line.amount}));
  return <div className="overlay" onClick={onClose}><section className="trade-modal bank-trade-modal symbol-trade-modal mixed-trade-modal" onClick={event=>event.stopPropagation()} role="dialog" aria-modal="true" aria-label="Trade resource cards">
-  <header><span className="trade-bank-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 12 16 5l12 7M7 13h18M8 13v11m5-11v11m6-11v11m5-11v11M5 25h22M3 28h26"/></svg></span><button onClick={onClose} aria-label="Close trading">×</button></header>
+  <header className="popup-topbar"><span className="trade-bank-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 12 16 5l12 7M7 13h18M8 13v11m5-11v11m6-11v11m5-11v11M5 25h22M3 28h26"/></svg></span><button onClick={onClose} aria-label="Close trading">×</button></header>
   <div className="mixed-trade-layout">
    <section className="mixed-trade-offer" aria-label="Resource cards to trade">
     {giveLines.map(line=>{const rate=bankTradeRatioForPlayer(game,player.id,line.resource),owned=player.resources[line.resource],needs=rate*line.amount;return <div className={`mixed-trade-line ${owned<needs?'short-on-cards':''}`} key={line.resource} aria-label={`${needs} ${RESOURCE_INFO[line.resource].label}; you have ${owned}`}>
