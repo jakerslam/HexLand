@@ -569,3 +569,46 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
 .upgrade-shortfall-popup>header h2{font-size:16px}
 .upgrade-shortfall-popup>p{margin:14px 0;color:#594a34;font-size:14px;font-weight:700}
 .upgrade-shortfall-popup>.primary{min-width:110px}
+
+/* Compact build rows: viewport spans both rows, title above two-column costs. */
+.build-drawer-items{gap:5px}
+.build-drawer-items .build-tool{position:relative;display:grid;grid-template-columns:60px minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"icon info";align-items:center;column-gap:6px;width:100%;height:64px;min-height:64px;padding:1px 2px;text-align:left;background:#80694b;color:#fff1d4;border:1px solid #9a815e;border-radius:8px;overflow:hidden}
+.build-drawer-items .build-tool:hover:not(:disabled),.build-drawer-items .build-tool.selected{background:#8a714e;border-color:#d6bd7a}
+.build-drawer-items .build-tool:disabled{opacity:.78}
+.build-drawer-items .build-tool>.building-model-preview{grid-area:icon;box-sizing:border-box;width:60px!important;height:60px!important;max-width:100%;margin:0;align-self:center;justify-self:center;overflow:hidden;border-radius:7px;background:#d6c49c}
+.build-drawer-items .build-tool>.building-model-preview canvas{width:100%!important;height:100%!important}
+.build-drawer-items .build-tool>.building-art{grid-area:icon;place-self:center;box-sizing:border-box;width:60px;height:60px;padding:15px;border-radius:7px;background:#d6c49c;color:#554932}
+.build-drawer-items .build-tool>.development-build-art{grid-area:icon;place-self:center;box-sizing:border-box;width:60px;height:60px;padding:17px;border-radius:7px;background:#d6c49c;color:#554932}
+.build-drawer-items .build-tool>.development-build-art .cards-icon{width:100%;height:100%}
+.build-drawer-items .build-tool>.build-tool-info{grid-area:info;box-sizing:border-box;min-width:0;width:auto;height:auto;align-self:stretch;margin:4px 10px 4px 5px;padding:2px 4px 2px 3px;display:grid;grid-template-columns:minmax(0,1fr) max-content;grid-template-rows:repeat(2,minmax(0,1fr));align-items:center;column-gap:6px}
+.build-drawer-items .build-tool-info>.build-tool-label{position:static;grid-area:auto;grid-column:1;grid-row:1;align-self:start;justify-self:start;min-width:0;margin:0;padding-top:1px;text-align:left;font-size:13px;line-height:1.1;text-shadow:0 1px 3px #302418aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.build-drawer-items .build-tool>.build-tool-label small{display:none}
+.build-drawer-items .build-tool-info>.build-tool-costs{position:static;grid-area:auto;grid-column:2;grid-row:1 / span 2;align-self:stretch;justify-self:end;display:grid;grid-template-columns:repeat(2,max-content);grid-template-rows:repeat(2,minmax(0,1fr));align-items:center;justify-content:end;justify-items:end;column-gap:6px;row-gap:1px;min-width:0;min-height:0;margin:0;padding:0;border-radius:0;background:transparent}
+.build-drawer-items .build-tool .build-tool-cost{gap:3px;font-size:11px}
+.build-drawer-items .build-tool .build-tool-cost .resource-icon{width:18px!important;height:18px!important}
+@media(max-width:700px){.build-drawer-items .build-tool{grid-template-columns:58px minmax(0,1fr);height:62px;min-height:62px;padding:1px;column-gap:4px}.build-drawer-items .build-tool>.building-model-preview{width:58px!important;height:58px!important}.build-drawer-items .build-tool>.building-art,.build-drawer-items .build-tool>.development-build-art{width:58px;height:58px}.build-drawer-items .build-tool>.building-art{padding:14px}.build-drawer-items .build-tool>.development-build-art{padding:16px}.build-drawer-items .build-tool-info{margin:3px 7px 3px 4px;padding:2px 3px 2px 2px;column-gap:3px}.build-drawer-items .build-tool-info>.build-tool-label{font-size:12px}.build-drawer-items .build-tool-info>.build-tool-costs{justify-self:end;column-gap:4px}.build-drawer-items .build-tool .build-tool-cost{font-size:10px}.build-drawer-items .build-tool .build-tool-cost .resource-icon{width:17px!important;height:17px!important}}
+
+/* Tighten the point and player marker grouping in the standings strip. */
+.player-score{gap:2px;padding-inline:3px}
+.player-score>span.score-values{gap:0}
+.player-score.active{gap:2px;padding-inline:3px}
+.player-score.active>span.score-values{min-width:28px}
+.player-score:not(.active){grid-template-columns:14px minmax(28px,auto);column-gap:2px}
+.player-score:not(.active)>i{justify-self:start}
+@media(max-width:700px){.player-score:not(.active){grid-template-columns:14px minmax(26px,auto);column-gap:2px}}
+
+/* Oversized dialogs scroll between a fixed title bar and fixed action row. */
+.overlay>section[role="dialog"]{box-sizing:border-box;display:flex;flex-direction:column;min-height:0;max-height:calc(100dvh - 40px);overflow:hidden}
+.overlay section[role="dialog"]>header{flex:0 0 auto}
+.overlay section[role="dialog"]>.dialog-scroll-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a99a7c transparent}
+.overlay section[role="dialog"]>.dialog-footer{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 14px;border-top:1px solid #d9cba9;background:#f7eed9}
+.settings-panel{padding:0 18px 0}
+.settings-panel>.dialog-scroll-body{margin:0 -18px;padding:0 18px}
+.settings-panel>.settings-dialog-footer{margin:0 -18px;padding:10px 18px 14px;border-radius:0 0 12px 12px}
+.settings-dialog-footer .settings-done{margin:0}
+.victory-screen>.dialog-scroll-body{padding:0;text-align:center}
+.victory-screen>.victory-actions{margin:8px -30px -24px;padding:12px 30px 18px;border-radius:0 0 19px 19px;background:#e8d6ad}
+.upgrade-shortfall-popup>.dialog-scroll-body{padding:12px 18px;text-align:center}
+.upgrade-shortfall-popup>.dialog-footer{margin:0 -18px -16px;border-radius:0 0 12px 12px}
+@media(max-width:700px){.settings-panel{padding:0 14px}.settings-panel>.dialog-scroll-body{margin:0 -14px;padding:0 14px}.settings-panel>.settings-dialog-footer{margin:0 -14px;padding:10px 14px 14px}}
+@media(max-width:480px){.victory-screen>.victory-actions{margin:8px -18px -18px;padding:12px 18px 18px}}
