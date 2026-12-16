@@ -10,7 +10,7 @@ type Scene=typeof SCENES[number];
 type Route='circuit'|'s-curve'|'straight';
 const BENCH_SCENES:Scene[]=['Classic board 19','Classic board 37','Classic board 61','Open ocean'];
 const BENCH_CASES=BENCH_SCENES.flatMap(scene=>[2,5,10,25,50].map(vessels=>({scene,vessels})));
-function createOceanScene(scene:Scene){
+export function createOceanScene(scene:Scene){
  const game=createGame({seed:42851,radius:scene==='Classic board 61'?4:scene==='Classic board 37'?3:scene==='Classic board 19'?2:scene==='Open ocean'?0:1,preview:true,players:[{name:'Blue',controller:'human'},{name:'Red',controller:'ai'}]});
  if(!scene.startsWith('Classic board')){
   const terrain:TerrainId=scene==='Open ocean'?'lake':scene==='Rocky coastline'?'clay':scene==='Mountain coastline'?'mountain':scene==='Forested coastline'?'forest':'pasture';

@@ -59,3 +59,6 @@ export function generateWorld(seed:number,radius:number,generation:WorldGenerati
   for(const c of Object.values(connections)){c.buildable=c.kind==='perimeter'?c.adjacentTileIds.some(id=>tiles[id].terrainId!=='lake'):c.adjacentTileIds.every(id=>tiles[id].terrainId!=='lake');}
   return {seed,radius,tiles,nodes,connections};
 }
+
+export * from './orientation';
+export * from './environment';

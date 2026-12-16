@@ -56,3 +56,11 @@ test('wake buffers are bounded and hidden when empty',()=>{
  assert.equal(wake.mesh.visible,true);assert.equal(wake.geometry.getAttribute('position').count,48);
  wake.geometry.dispose();wake.material.dispose();
 });
+
+import {wakeTravelOrigin} from '../src/nautical/wakeTrail';
+test('wake starts behind actual motion even when the hull points elsewhere',()=>{
+ const trail=wakeTravelOrigin({x:2,y:3,velocityX:0,velocityY:1,heading:0},.38);
+ assert.ok(Math.abs(trail.x-2)<1e-9);
+ assert.ok(Math.abs(trail.y-2.62)<1e-9);
+ assert.ok(Math.abs(trail.heading-Math.PI/2)<1e-9);
+});

@@ -12,3 +12,10 @@ export function appendWakePoint(points:WakePoint[],point:WakePoint,capacity:numb
  const previous=points[points.length-1];if(previous&&Math.hypot(point.x-previous.x,point.y-previous.y)<spacing)return false;
  points.push(point);if(points.length>capacity)points.splice(0,points.length-capacity);return true;
 }
+
+/** Wake origins follow velocity rather than the hull's heading during a turn. */
+export function wakeTravelOrigin(motion:{x:number;y:number;velocityX:number;velocityY:number;heading:number},offset:number){
+ const speed=Math.hypot(motion.velocityX,motion.velocityY);
+ const heading=speed>.015?Math.atan2(motion.velocityY,motion.velocityX):motion.heading;
+ return {x:motion.x-Math.cos(heading)*offset,y:motion.y-Math.sin(heading)*offset,heading,speed};
+}

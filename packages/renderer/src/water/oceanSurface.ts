@@ -85,8 +85,9 @@ ${WAVE_GLSL}
 ${WAVE_VELOCITY_GLSL}
 uniform sampler2D uCoast, uReflection;
 uniform vec4 uBounds;
-uniform vec3 uDeep,uShallow,uSun,uSky;
-uniform vec4 uVessels[8],uWakeSamples[16];
+uniform vec3 uDeep,uShallow,uSun,uSky,uSunColor;
+uniform float uRippleDirection,uWindStrength;
+uniform vec4 uVessels[8],uWakeSamples[16],uWakeTravel[16];
 uniform float uVesselSpeed[8],uVesselCount,uWakeCount;
 uniform float uReflectionOn,uReflectionIntensity,uRoughness,uSkyIntensity,uFresnel,uNormal,uShallowDistance,uFoam,uFoamWidth,uCaustics,uGlint,uAttenuation,uGrid,uDebug,uTransparency,uShoreSpeed;
 varying vec3 vWorld;
@@ -103,13 +104,13 @@ void main(){
  float shallow=1.0-smoothstep(0.0,uShallowDistance,dist);
  float atten=mix(1.0-uAttenuation,1.0,smoothstep(0.0,2.0,dist));
  vec3 wave=oceanWave(vWorld.xy);
- vec2 wind=vec2(cos(uDirection),sin(uDirection)),crossWind=vec2(-wind.y,wind.x);
+ vec2 wind=vec2(cos(uRippleDirection),sin(uRippleDirection)),crossWind=vec2(-wind.y,wind.x);
  float a=dot(vWorld.xy,wind)*12.0-uTime*1.3;
  float b=dot(vWorld.xy,wind*.8+crossWind*.6)*19.0-uTime*1.8;
  float c=dot(vWorld.xy,wind*.9-crossWind*.3)*7.7-uTime*.9;
  // Fade fine detail at distant, subpixel footprints.
  float detail=1.0-smoothstep(.015,.075,length(fwidth(vWorld.xy)));
- vec2 ripple=(wind*cos(a)*.032+(wind*.8+crossWind*.6)*cos(b)*.019+crossWind*cos(c)*.012)*uNormal*detail*smoothstep(.28,.75,abs(viewMatrix[2][2]));
+ vec2 ripple=(wind*cos(a)*.032+(wind*.8+crossWind*.6)*cos(b)*.019+crossWind*cos(c)*.012)*uNormal*detail*clamp(uWindStrength,0.0,2.0)*smoothstep(.28,.75,abs(viewMatrix[2][2]));
  vec2 disturbance=vec2(0.0);float contact=0.0;float wakeMask=0.0;
  for(int i=0;i<8;i++){
   if(float(i)>=uVesselCount)break;
@@ -120,15 +121,17 @@ void main(){
    float hull=length(local);
    contact=max(contact,(1.0-smoothstep(.0,.7,abs(hull-1.0)))*.28);
    float ring=sin(hull*11.0-uTime*2.0)*(1.0-smoothstep(1.0,2.7,hull))*uVesselSpeed[i];
-   disturbance+=side*sign(local.y)*ring*.075;
+   disturbance+=side*sign(local.y)*ring*.075*(1.0-smoothstep(-.2,.0,local.x));
   }
  }
  for(int i=0;i<16;i++){
   if(float(i)>=uWakeCount)break;
-  vec4 wake=uWakeSamples[i];vec2 rel=vWorld.xy-wake.xy;float d=length(rel);
+  vec4 wake=uWakeSamples[i],travel=uWakeTravel[i];vec2 rel=vWorld.xy-wake.xy;float d=length(rel);
+  vec2 forward=vec2(cos(travel.z),sin(travel.z));
+  float behind=1.0-smoothstep(-.08,0.0,dot(vWorld.xy-travel.xy,forward));
   if(d<.65&&d>.001){
-   wakeMask=max(wakeMask,(1.0-smoothstep(.05,.65,d))*wake.z*wake.w);
-   float rippleWave=sin(d*23.0-uTime*2.0)*(1.0-smoothstep(.05,.65,d))*wake.z*wake.w;
+   wakeMask=max(wakeMask,(1.0-smoothstep(.05,.65,d))*wake.z*wake.w*behind);
+   float rippleWave=sin(d*23.0-uTime*2.0)*(1.0-smoothstep(.05,.65,d))*wake.z*wake.w*behind;
    disturbance+=rel/d*rippleWave*.065;
   }
  }
@@ -157,7 +160,7 @@ void main(){
  }
  vec3 L=normalize(uSun);
  float spec=pow(max(dot(N,normalize(L+V)),0.0),mix(180.0,24.0,uRoughness));
- vec3 color=mix(base,reflection,fresnel)+vec3(1.0,.89,.65)*spec*uGlint*.65;
+ vec3 color=mix(base,reflection,fresnel)+uSunColor*spec*uGlint*.65;
  float noise=noise21(vWorld.xy*3.2-wind*uTime*.15);
  float surge=.5+.5*sin(uTime*.9*uShoreSpeed+dot(vWorld.xy,crossWind)*1.5);
  float line=1.0-smoothstep(.02,uFoamWidth*(.55+.65*surge),abs(dist-(.06+.18*surge)));
@@ -198,13 +201,13 @@ export function createOceanSurface(world:WorldGraph,input:OceanSettings=DEFAULT_
  const target=settings.reflection&&quality!=='low'?new THREE.WebGLRenderTarget(size,size,{type:THREE.UnsignedByteType,depthBuffer:true}):null;
  const waves=settings.waves;
  const uniforms={
-  uVessels:{value:Array.from({length:8},()=>new THREE.Vector4())},uWakeSamples:{value:Array.from({length:16},()=>new THREE.Vector4())},uVesselSpeed:{value:new Float32Array(8)},uVesselCount:{value:0},uWakeCount:{value:0},
-  uTime:{value:0},uAmplitude:{value:waves.amplitude},uLength:{value:waves.wavelength},uSpeed:{value:waves.speed},uSteepness:{value:waves.steepness},uDirection:{value:waves.direction},uWaveCount:{value:waves.count},
+  uVessels:{value:Array.from({length:8},()=>new THREE.Vector4())},uWakeSamples:{value:Array.from({length:16},()=>new THREE.Vector4())},uWakeTravel:{value:Array.from({length:16},()=>new THREE.Vector4())},uVesselSpeed:{value:new Float32Array(8)},uVesselCount:{value:0},uWakeCount:{value:0},
+  uRippleDirection:{value:waves.direction},uWindStrength:{value:1},uTime:{value:0},uAmplitude:{value:waves.amplitude},uLength:{value:waves.wavelength},uSpeed:{value:waves.speed},uSteepness:{value:waves.steepness},uDirection:{value:waves.direction},uWaveCount:{value:waves.count},
   uCoast:{value:coast.texture},uBounds:{value:coast.bounds},uAttenuation:{value:settings.coastalAttenuation},uGeometry:{value:1},
   uReflection:{value:target?.texture??null},uReflectionMatrix:{value:new THREE.Matrix4()},uReflectionOn:{value:target?1:0},uReflectionIntensity:{value:settings.reflectionIntensity},
   uRoughness:{value:settings.reflectionRoughness},uSkyIntensity:{value:settings.skyIntensity},uFresnel:{value:settings.fresnel},uNormal:{value:settings.normalStrength},
   uShallowDistance:{value:settings.shallowDistance},uFoam:{value:settings.foam},uFoamWidth:{value:settings.foamWidth},uCaustics:{value:settings.caustics},uGlint:{value:settings.sunGlint},
-  uDeep:{value:new THREE.Color(settings.deepColor)},uShallow:{value:new THREE.Color(settings.shallowColor)},uTransparency:{value:settings.transparency},uShoreSpeed:{value:settings.shoreSpeed},uDebug:{value:WATER_DEBUG_VIEWS.indexOf(settings.debug)},uSun:{value:new THREE.Vector3(0,0,1)},uSky:{value:new THREE.Color('#b0dce9')},uGrid:{value:1}
+  uDeep:{value:new THREE.Color(settings.deepColor)},uShallow:{value:new THREE.Color(settings.shallowColor)},uTransparency:{value:settings.transparency},uShoreSpeed:{value:settings.shoreSpeed},uDebug:{value:WATER_DEBUG_VIEWS.indexOf(settings.debug)},uSun:{value:new THREE.Vector3(0,0,1)},uSunColor:{value:new THREE.Color(1,.89,.65)},uSky:{value:new THREE.Color('#b0dce9')},uGrid:{value:1}
  };
  const segments=quality==='low'?80:quality==='ultra'?240:180;
  const geometry=new THREE.PlaneGeometry(160,160,segments,segments);
@@ -262,13 +265,14 @@ ${WAVE_GLSL.replace("uniform float uTime, uAmplitude, uLength, uSpeed, uSteepnes
   const t=THREE.MathUtils.smoothstep(distance,0,2),atten=THREE.MathUtils.lerp(1-settings.coastalAttenuation,1,t);
   return sampleOceanWave(x,y,time,settings.waves).height*atten;
  };
- return {mesh,seabed,settings,uniforms,sampleHeight,setVessels(vessels:readonly {x:number;y:number;heading:number;speed:number;wake:readonly {x:number;y:number;time:number;speed:number}[]}[],time:number){
+ return {mesh,seabed,settings,uniforms,sampleHeight,setVessels(vessels:readonly {x:number;y:number;heading:number;travelHeading?:number;speed:number;wake:readonly {x:number;y:number;time:number;speed:number}[]}[],time:number){
   const count=Math.min(8,vessels.length);uniforms.uVesselCount.value=count;let sampleCount=0;
   for(let i=0;i<count;i++){
    const v=vessels[i]!;uniforms.uVessels.value[i]!.set(v.x,v.y,Math.cos(v.heading),Math.sin(v.heading));
    uniforms.uVesselSpeed.value[i]=Math.min(1,v.speed/.17);
    for(const fraction of [.25,.7]){
     const point=v.wake[Math.floor((v.wake.length-1)*fraction)];if(!point)continue;
+    uniforms.uWakeTravel.value[sampleCount]!.set(v.x,v.y,v.travelHeading??v.heading,0);
     uniforms.uWakeSamples.value[sampleCount++]!.set(point.x,point.y,Math.max(0,1-(time-point.time)/settings.wakeLifetime),Math.min(1,point.speed/.17));
    }
   }
@@ -282,7 +286,9 @@ ${WAVE_GLSL.replace("uniform float uTime, uAmplitude, uLength, uSpeed, uSteepnes
   uniforms.uDebug.value=WATER_DEBUG_VIEWS.indexOf(next.debug);uniforms.uAttenuation.value=next.coastalAttenuation;uniforms.uReflectionIntensity.value=next.reflectionIntensity;uniforms.uRoughness.value=next.reflectionRoughness;uniforms.uSkyIntensity.value=next.skyIntensity;uniforms.uFresnel.value=next.fresnel;uniforms.uNormal.value=next.normalStrength;
   uniforms.uShallowDistance.value=next.shallowDistance;uniforms.uFoam.value=next.foam;uniforms.uFoamWidth.value=next.foamWidth;uniforms.uCaustics.value=next.caustics;uniforms.uGlint.value=next.sunGlint;
   uniforms.uDeep.value.set(next.deepColor);uniforms.uShallow.value.set(next.shallowColor);
- },get reflectionMs(){return reflectionMs;},update(time:number,sunDirection:number,grid:boolean){
-  uniforms.uTime.value=time;uniforms.uGrid.value=grid?1:0;uniforms.uSun.value.set(Math.cos(sunDirection)*9,Math.sin(sunDirection)*9,15).normalize();
+ },get reflectionMs(){return reflectionMs;},update(time:number,sunDirection:number,grid:boolean,solar?:{x:number;y:number;z:number},sunColor?:string,intensity=1,windDirection?:number,windStrength=1){
+  uniforms.uTime.value=time;uniforms.uGrid.value=grid?1:0;if(solar)uniforms.uSun.value.set(solar.x,solar.y,solar.z).normalize();else uniforms.uSun.value.set(Math.cos(sunDirection)*9,Math.sin(sunDirection)*9,15).normalize();
+  uniforms.uRippleDirection.value=windDirection??settings.waves.direction;uniforms.uWindStrength.value=windStrength;
+  uniforms.uSunColor.value.set(sunColor??'#ffe3a6').multiplyScalar(intensity);
  },dispose(){geometry.dispose();material.dispose();bedGeometry.dispose();bedMaterial.dispose();coast.texture.dispose();target?.dispose();}};
 }

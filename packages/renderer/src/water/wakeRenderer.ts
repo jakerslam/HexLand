@@ -10,21 +10,21 @@ export function createWakeRenderer(config:VesselConfig,waves:WaveSettings,capaci
  const indices:number[]=[];
  for(let strip=0;strip<3;strip++)for(let i=0;i<capacity-1;i++){const a=(strip*capacity+i)*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
  geometry.setIndex(indices);geometry.setAttribute('position',position);geometry.setAttribute('uv',uv);geometry.setAttribute('strength',strength);
- const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uTime:{value:0}},vertexShader:`
+ const material=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{uTime:{value:0},uOrigin:{value:new THREE.Vector2()},uTravel:{value:new THREE.Vector2(1,0)}},vertexShader:`
  attribute float strength; varying float vStrength; varying vec2 vUv; varying vec2 vWorld;
  void main(){vStrength=strength;vUv=uv;vWorld=position.xy;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0);}
  `,fragmentShader:`
- uniform float uTime; varying float vStrength; varying vec2 vUv; varying vec2 vWorld;
+ uniform float uTime; uniform vec2 uOrigin,uTravel; varying float vStrength; varying vec2 vUv; varying vec2 vWorld;
  void main(){
   float edge=pow(max(0.0,1.0-abs(vUv.x*2.0-1.0)),1.5);
   float fleck=.65+.35*sin(vWorld.x*38.0+sin(vWorld.y*21.0)+uTime*.8)*sin(vWorld.y*31.0-uTime*.6);
-  gl_FragColor=vec4(.58,.83,.82,edge*vStrength*fleck);
+  gl_FragColor=vec4(.58,.83,.82,edge*vStrength*fleck*(1.0-smoothstep(-.08,0.0,dot(vWorld-uOrigin,uTravel))));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
  const mesh=new THREE.Mesh(geometry,material);mesh.name='WorldSpaceVesselWake';mesh.frustumCulled=false;mesh.renderOrder=2;
- return {mesh,geometry,material,update(points:readonly WakePoint[],time:number,lifetime:number,intensity:number,isWater:(x:number,y:number)=>boolean){
-  material.uniforms.uTime!.value=time;mesh.visible=points.length>1;if(points.length<2)return;
+ return {mesh,geometry,material,update(points:readonly WakePoint[],time:number,lifetime:number,intensity:number,isWater:(x:number,y:number)=>boolean,travel?:{x:number;y:number;heading:number}){
+  material.uniforms.uTime!.value=time;if(travel){material.uniforms.uOrigin!.value.set(travel.x,travel.y);material.uniforms.uTravel!.value.set(Math.cos(travel.heading),Math.sin(travel.heading));}mesh.visible=points.length>1;if(points.length<2)return;
   for(let strip=0;strip<3;strip++){
    for(let i=0;i<capacity;i++){
     if(i>=points.length){
