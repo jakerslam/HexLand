@@ -8,7 +8,7 @@ export interface FarmlandComposition{tileId:string;plants:WheatPlant[]}
 // The board uses a flat topped unit hex (width 2, height √3). Keep crop
 // centers just inside its true six edges; the stalk crowns then reach across
 // the seam without leaving a bare strip between neighboring fields.
-function pointInHex(x:number,y:number,margin=.03){return Math.abs(x)<=1-margin&&Math.abs(y)<=Math.sqrt(3)/2-margin&&Math.sqrt(3)*Math.abs(x)+Math.abs(y)<=Math.sqrt(3)-2*margin;}
+function pointInHex(x:number,y:number,margin=0){return Math.abs(x)<=1-margin&&Math.abs(y)<=Math.sqrt(3)/2-margin&&Math.sqrt(3)*Math.abs(x)+Math.abs(y)<=Math.sqrt(3)-2*margin;}
 
 export function composeFarmland(world:WorldGraph,tile:HexTile,options:{density?:number;structures?:Record<string,Structure>;transitions?:TerrainTransitionSettings}={}):FarmlandComposition{
  const density=Math.max(.5,Math.min(1.85,options.density??1.3)),xStep=.135/Math.sqrt(density),yStep=.15/Math.sqrt(density),center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)},plants:WheatPlant[]=[];
@@ -25,7 +25,7 @@ export function composeFarmland(world:WorldGraph,tile:HexTile,options:{density?:
   if(!pointInHex(localX,localY))continue;
   if(options.transitions?.enabled){
    const w=sampleTerrainInfluences(world,center.x+localX,center.y+localY,options.transitions).farmland;
-   const threshold=tile.terrainId==='farmland'?Math.max(.05,1-(1-w)*options.transitions.cultivation):w*options.transitions.cultivation*.65;
+   const threshold=tile.terrainId==='farmland'?1:w*options.transitions.cultivation*.65;
    if(random()>threshold)continue;
   }
   plants.push({x:center.x+localX,y:center.y+localY,height:.23+random()*.16,scale:.82+random()*.32,rotation:(random()-.5)*.62,colorIndex:Math.floor(random()*5),faded:overlapsBuilding});
