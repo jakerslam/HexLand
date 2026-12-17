@@ -1,0 +1,46 @@
+{
+  "viewport": [
+    1280,
+    800
+  ],
+  "quality": "low",
+  "sampleSeconds": 5,
+  "results": [
+    {
+      "mode": "classic",
+      "initializationMs": 23279,
+      "frames": 11,
+      "fps": 2.1291009387399593,
+      "p50": 400,
+      "p95": 1099.9000000000015,
+      "p99": 1099.9000000000015,
+      "callsPerFrame": 962.1818181818181,
+      "trianglesPerFrame": 1473752.7272727273,
+      "jsHeapBytes": 76600000
+    },
+    {
+      "mode": "seafarers",
+      "initializationMs": 24102,
+      "frames": 11,
+      "fps": 2.171124050133228,
+      "p50": 399.8999999999978,
+      "p95": 949.9000000000015,
+      "p99": 949.9000000000015,
+      "callsPerFrame": 1901.090909090909,
+      "trianglesPerFrame": 1245402.9090909092,
+      "jsHeapBytes": 64000000
+    },
+    {
+      "mode": "citiesKnights",
+      "initializationMs": 20461,
+      "frames": 13,
+      "fps": 2.430042806138663,
+      "p50": 416.59999999999854,
+      "p95": 449.90000000000146,
+      "p99": 449.90000000000146,
+      "callsPerFrame": 949.8461538461538,
+      "trianglesPerFrame": 1484081.8461538462,
+      "jsHeapBytes": 81400000
+    }
+  ]
+}

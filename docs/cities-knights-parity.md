@@ -2,7 +2,7 @@
 
 Rules reference: [CATAN 2025 English rulebook](https://www.catan.com/sites/default/files/2025-03/CN3087%20CATAN%E2%80%93Cities%26Knights_%20Rulebook.pdf) and [official clarifications](https://www.catan.com/faq/cities-knights). HexLand uses original identifiers and presentation. Seafarers cloth holdings remain separate from commodity cards.
 
-The engine can be instantiated with `ruleset: 'citiesKnights'` for development. The game picker exposes the independent mode. The dedicated panel, original commodity and event icons, mounted board pieces, manual and Art Studio scenarios are connected. Broader interaction and presentation validation remains in progress.
+The engine can be instantiated with `ruleset: 'citiesKnights'` for development. The game picker exposes the independent mode. The dedicated panel, original commodity and event icons, mounted board pieces, manual and Art Studio scenarios are connected.
 
 | Mechanic | Rule / engine implementation | Status | UI / AI / validation remaining |
 | --- | --- | --- | --- |
@@ -47,3 +47,7 @@ node --import tsx scripts/cities-knights-simulation.ts 500 51000
 The 20- and 100-match smoke batches completed all games. The 100-match batch preceded the correction to include the additional barbarian strength of each metropolis. The final batch uses the corrected rules. Browser scripts require the web server on port 4173 and Playwright Chromium. Set `CHROMIUM_PATH` if using an existing browser installation.
 
 The corrected 500-match batch completed 500/500 without stalls (seeds 51000–51499). Results and event counts are in [simulation-500.json](assets/cities-knights-validation/simulation-500.json). These are heuristic self-play results and do not establish competitive balance.
+
+A production-preview browser match reached victory at round 72 with no page errors. Desktop mode selection and the mobile development panel also passed. See [browser-match.json](assets/cities-knights-validation/browser-match.json) and [browser-check.json](assets/cities-knights-validation/browser-check.json).
+
+The [performance sample](assets/cities-knights-validation/performance.json) covers Classic, Seafarers and Cities & Knights at 1280 × 800 on low quality. Headless Chromium used software WebGL on the test host. The short samples had only 11–13 frames each, so their percentiles and frame rates are unsuitable for predicting hardware performance. Draw counts are WebGL API measurements and can vary with scene and renderer settings. Run `node --import tsx scripts/cities-knights-performance.ts` against the production preview on port 4173 to repeat the measurement.
