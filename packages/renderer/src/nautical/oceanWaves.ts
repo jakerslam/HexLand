@@ -1,7 +1,7 @@
 export interface WaveSettings {
  amplitude:number; wavelength:number; speed:number; steepness:number; direction:number; count:number;
 }
-export const DEFAULT_WAVES:Readonly<WaveSettings>={amplitude:1,wavelength:1,speed:1,steepness:.45,direction:28*Math.PI/180,count:5};
+export const DEFAULT_WAVES:Readonly<WaveSettings>={amplitude:.65,wavelength:1,speed:1,steepness:.45,direction:28*Math.PI/180,count:3};
 export const WAVE_COMPONENTS=[
  {angle:0,length:5.8,amplitude:.026,phase:.3},
  {angle:.42,length:3.7,amplitude:.014,phase:2.1},
@@ -12,7 +12,7 @@ export const WAVE_COMPONENTS=[
 export function normalizeWaves(input:Partial<WaveSettings>={}):WaveSettings{
  input=input&&typeof input==='object'?input:{};
  const clamp=(n:number|undefined,f:number,lo:number,hi:number)=>Number.isFinite(n)?Math.max(lo,Math.min(hi,n!)):f;
- return {amplitude:clamp(input.amplitude,1,0,3),wavelength:clamp(input.wavelength,1,.4,3),speed:clamp(input.speed,1,0,3),steepness:clamp(input.steepness,.45,0,1),direction:clamp(input.direction,DEFAULT_WAVES.direction,-Math.PI*4,Math.PI*4),count:Math.round(clamp(input.count,5,1,5))};
+ return {amplitude:clamp(input.amplitude,DEFAULT_WAVES.amplitude,0,3),wavelength:clamp(input.wavelength,1,.4,3),speed:clamp(input.speed,1,0,3),steepness:clamp(input.steepness,.45,0,1),direction:clamp(input.direction,DEFAULT_WAVES.direction,-Math.PI*4,Math.PI*4),count:Math.round(clamp(input.count,DEFAULT_WAVES.count,1,5))};
 }
 /** Height-field waves in board XY with Z up. Derivatives include the second harmonic.
  * The same component table generates the vertex shader below. */

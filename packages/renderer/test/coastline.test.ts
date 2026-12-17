@@ -89,3 +89,18 @@ test('coastal lake endpoints produce finite terrain and beach geometry',()=>{
  for(const value of beach.getAttribute('position').array)assert.ok(Number.isFinite(value));
  beach.dispose();
 });
+
+test('Seafarers ocean tiles share the exterior coastline and receive beaches on every land-facing edge',()=>{
+ const terrainLayout:Record<string,'forest'|'lake'>={};
+ for(let q=-3;q<=3;q++)for(let r=Math.max(-3,-q-3);r<=Math.min(3,-q+3);r++)terrainLayout[`${q},${r}`]=q===0&&r===0?'forest':'lake';
+ const world=generateWorld(42851,3,{terrainCounts:{forest:1,lake:36},terrainLayout,productivityWeights:{5:1},nonProducingTerrains:['lake']});
+ const classic=coastlineForWorld(world);
+ assert.equal(classic.sections.length,0,'an interior lake is not an ocean coastline');
+ const seaWorld={...world,oceanTiles:true},coast=coastlineForWorld(seaWorld);
+ const shoreEdges=Object.values(seaWorld.connections).filter(connection=>connection.kind==='perimeter'&&connection.adjacentTileIds.filter(id=>seaWorld.tiles[id]?.terrainId!=='lake').length===1);
+ const straightSections=coast.sections.filter(section=>section.length===9);
+ assert.equal(straightSections.length,shoreEdges.length);
+ assert.equal(straightSections.length,6);
+ assert.ok(createCoastalBeachGeometry(seaWorld,.24,()=>.025));
+ for(const section of coast.sections)for(const sample of section)assert.notEqual(seaWorld.tiles[sample.tileIds[0]]?.terrainId,'lake');
+});

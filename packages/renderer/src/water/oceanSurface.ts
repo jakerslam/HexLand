@@ -16,7 +16,7 @@ export const WATER_PROFILES={
  harbor:{amplitude:.4,speed:.8,steepness:.25},
  windy:{amplitude:1.7,speed:1.25,steepness:.7}
 } as const;
-export const DEFAULT_OCEAN:OceanSettings={quality:'high',waves:{...DEFAULT_WAVES},reflection:true,reflectionIntensity:.8,reflectionRoughness:.25,skyIntensity:.8,fresnel:1,normalStrength:1,shallowDistance:2.2,foam:.48,foamWidth:.22,coastalAttenuation:.45,caustics:.035,sunGlint:.8,deepColor:'#28789c',shallowColor:'#64c3c4',wakeIntensity:1,wakeLifetime:16,buoyancy:1,reflectionHz:10,reflectionResolution:0,transparency:.68,refraction:.5,shoreSpeed:1,windIntensity:.72,debug:'off'};
+export const DEFAULT_OCEAN:OceanSettings={quality:'high',waves:{...DEFAULT_WAVES},reflection:true,reflectionIntensity:.8,reflectionRoughness:.25,skyIntensity:.8,fresnel:1,normalStrength:1,shallowDistance:2.2,foam:.48,foamWidth:.22,coastalAttenuation:.45,caustics:.035,sunGlint:.8,deepColor:'#236d91',shallowColor:'#64c3c4',wakeIntensity:1,wakeLifetime:16,buoyancy:1,reflectionHz:10,reflectionResolution:0,transparency:.68,refraction:.5,shoreSpeed:1,windIntensity:.72,debug:'off'};
 export function normalizeOcean(input:Partial<Omit<OceanSettings,'waves'>>&{waves?:Partial<WaveSettings>}={}):OceanSettings{
  const d=DEFAULT_OCEAN,clamp=(v:unknown,f:number,a:number,b:number)=>typeof v==='number'&&Number.isFinite(v)?Math.max(a,Math.min(b,v)):f;
  const result={...d,...input,waves:normalizeWaves(input.waves)};
@@ -41,7 +41,7 @@ export function createCoastField(world:WorldGraph):CoastField{
  const sections=coastlineForWorld(world).sections,points=sections.flat();
  const extent=Math.max(8,...points.map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))+5)),size=384,span=extent*2,step=span/size,maxDistance=6;
  const distances=new Float32Array(size*size);distances.fill(maxDistance);
- const rock=new Uint8Array(size*size);
+ const rock=new Uint8Array(size*size),classicDistances=world.oceanTiles?new Float32Array(size*size).fill(maxDistance):distances;
  for(const section of sections)for(let j=0;j<section.length-1;j++){
   const a=section[j]!,b=section[j+1]!,dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy||1;
   const rocky=a.tileIds.some(id=>world.tiles[id]?.terrainId==='mountain'||world.tiles[id]?.terrainId==='clay');
@@ -52,8 +52,23 @@ export function createCoastField(world:WorldGraph):CoastField{
    if(dist<distances[i]!){distances[i]=dist;rock[i]=rocky?255:0;}
   }
  }
+ // Classic shades its ocean from the island's exterior contour. Keep that
+ // appearance field for Seafarers too, while retaining the complete coast
+ // field for beaches, foam and wave attenuation around every island.
+ if(world.oceanTiles){
+  const classicSections=coastlineForWorld({...world,oceanTiles:false}).sections;
+  for(const section of classicSections)for(let j=0;j<section.length-1;j++){
+   const a=section[j]!,b=section[j+1]!,dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy||1;
+   const x0=Math.max(0,Math.floor((Math.min(a.x,b.x)-maxDistance+extent)/step)),x1=Math.min(size-1,Math.ceil((Math.max(a.x,b.x)+maxDistance+extent)/step));
+   const y0=Math.max(0,Math.floor((Math.min(a.y,b.y)-maxDistance+extent)/step)),y1=Math.min(size-1,Math.ceil((Math.max(a.y,b.y)+maxDistance+extent)/step));
+   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+    const wx=(x+.5)*step-extent,wy=(y+.5)*step-extent,t=Math.max(0,Math.min(1,((wx-a.x)*dx+(wy-a.y)*dy)/len)),dist=Math.hypot(wx-a.x-dx*t,wy-a.y-dy*t),i=y*size+x;
+    if(dist<classicDistances[i]!)classicDistances[i]=dist;
+   }
+  }
+ }
  const data=new Uint8Array(size*size*4);
- for(let i=0;i<distances.length;i++){data[i*4]=Math.round(Math.min(1,Math.max(0,distances[i]!-COASTAL_BEACH_WIDTH)/maxDistance)*255);data[i*4+1]=rock[i]!;data[i*4+3]=255;}
+ for(let i=0;i<distances.length;i++){data[i*4]=Math.round(Math.min(1,Math.max(0,distances[i]!-COASTAL_BEACH_WIDTH)/maxDistance)*255);data[i*4+1]=rock[i]!;data[i*4+2]=Math.round(Math.min(1,Math.max(0,classicDistances[i]!-COASTAL_BEACH_WIDTH)/maxDistance)*255);data[i*4+3]=255;}
  const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);texture.magFilter=texture.minFilter=THREE.LinearFilter;texture.needsUpdate=true;
  return {texture,bounds:new THREE.Vector4(-extent,-extent,span,span)};
 }
@@ -99,10 +114,12 @@ float noise21(vec2 p){
 }
 void main(){
  vec2 uv=(vWorld.xy-uBounds.xy)/uBounds.zw;
- vec2 coast=texture2D(uCoast,clamp(uv,0.0,1.0)).rg;
+ vec3 coast=texture2D(uCoast,clamp(uv,0.0,1.0)).rgb;
  float dist=(any(lessThan(uv,vec2(0)))||any(greaterThan(uv,vec2(1))))?6.0:coast.r*6.0;
- float shallow=1.0-smoothstep(0.0,uShallowDistance,dist);
+ float appearanceDist=(any(lessThan(uv,vec2(0)))||any(greaterThan(uv,vec2(1))))?6.0:coast.b*6.0;
+ float shallow=1.0-smoothstep(0.0,uShallowDistance,appearanceDist);
  float atten=mix(1.0-uAttenuation,1.0,smoothstep(0.0,2.0,dist));
+ float shoreDetail=mix(.35,1.0,smoothstep(0.0,1.4,dist));
  vec3 wave=oceanWave(vWorld.xy);
  vec2 wind=vec2(cos(uRippleDirection),sin(uRippleDirection)),crossWind=vec2(-wind.y,wind.x);
  float a=dot(vWorld.xy,wind)*12.0-uTime*1.3;
@@ -110,43 +127,39 @@ void main(){
  float c=dot(vWorld.xy,wind*.9-crossWind*.3)*7.7-uTime*.9;
  // Fade fine detail at distant, subpixel footprints.
  float detail=1.0-smoothstep(.015,.075,length(fwidth(vWorld.xy)));
- vec2 ripple=(wind*cos(a)*.032+(wind*.8+crossWind*.6)*cos(b)*.019+crossWind*cos(c)*.012)*uNormal*detail*clamp(uWindStrength,0.0,2.0)*smoothstep(.28,.75,abs(viewMatrix[2][2]));
- vec2 disturbance=vec2(0.0);float contact=0.0;float wakeMask=0.0;
- for(int i=0;i<8;i++){
-  if(float(i)>=uVesselCount)break;
-  vec4 vessel=uVessels[i];vec2 rel=vWorld.xy-vessel.xy;
-  if(dot(rel,rel)<1.44){
-   vec2 dir=vessel.zw,side=vec2(-dir.y,dir.x);
-   vec2 local=vec2(dot(rel,dir)/.44,dot(rel,side)/.10);
-   float hull=length(local);
-   contact=max(contact,(1.0-smoothstep(.0,.7,abs(hull-1.0)))*.28);
-   float ring=sin(hull*11.0-uTime*2.0)*(1.0-smoothstep(1.0,2.7,hull))*uVesselSpeed[i];
-   disturbance+=side*sign(local.y)*ring*.075*(1.0-smoothstep(-.2,.0,local.x));
-  }
- }
- for(int i=0;i<16;i++){
-  if(float(i)>=uWakeCount)break;
-  vec4 wake=uWakeSamples[i],travel=uWakeTravel[i];vec2 rel=vWorld.xy-wake.xy;float d=length(rel);
-  vec2 forward=vec2(cos(travel.z),sin(travel.z));
-  float behind=1.0-smoothstep(-.08,0.0,dot(vWorld.xy-travel.xy,forward));
-  if(d<.65&&d>.001){
-   wakeMask=max(wakeMask,(1.0-smoothstep(.05,.65,d))*wake.z*wake.w*behind);
-   float rippleWave=sin(d*23.0-uTime*2.0)*(1.0-smoothstep(.05,.65,d))*wake.z*wake.w*behind;
-   disturbance+=rel/d*rippleWave*.065;
-  }
- }
- vec3 N=normalize(vec3(-wave.yz*atten-ripple+disturbance,1.0));
+ vec2 ripple=(wind*cos(a)*.032+(wind*.8+crossWind*.6)*cos(b)*.019+crossWind*cos(c)*.012)*uNormal*.45*detail*shoreDetail*clamp(uWindStrength,0.0,2.0)*smoothstep(.28,.75,abs(viewMatrix[2][2]));
+ // Vessel wakes are drawn by the historical, directional wake ribbons.
+ // Avoid radial disturbances around individual samples, which form rings.
+ float wakeMask=0.0;
+ vec3 N=normalize(vec3(-wave.yz*atten-ripple,1.0));
  vec3 V=normalize(vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]));
  float nv=clamp(dot(N,V),0.0,1.0);
  float fresnel=clamp((.12+.88*pow(1.0-nv,5.0))*uFresnel,0.0,.92);
  vec3 base=mix(uDeep,uShallow,shallow*.9);
  float broad=noise21(vWorld.xy*.55+wind*uTime*.018);
  float swell=clamp(.5+wave.x*10.0,0.0,1.0);
- base*=mix(.78,1.20,swell)*(.94+.12*broad)+1.7*dot(wave.yz,wind);
- base+=vec3(.018,.055,.065)*smoothstep(.70,.94,swell)*(.45+.55*broad);
+ base*=mix(.92,1.08,swell)*(.97+.06*broad)+.65*dot(wave.yz,wind);
+ base+=vec3(.008,.022,.026)*smoothstep(.70,.94,swell)*(.45+.55*broad);
  float filament=sin(dot(vWorld.xy,wind)*5.8-uTime*.8+noise21(vWorld.xy*.9)*2.5+wave.x*15.0);
  float crest=smoothstep(.94,.999,filament)*smoothstep(.52,.82,noise21(vWorld.xy*1.8+wind*uTime*.05));
- base+=vec3(.012,.035,.042)*crest*detail;
+ base+=vec3(.006,.014,.017)*crest*detail*shoreDetail;
+ // Sparse, short wavelets in continuous world space. Each mark stays inside
+ // its cell, so there are no seams or hex-shaped texture boundaries.
+ vec2 waveletSpace=vec2(dot(vWorld.xy,crossWind),dot(vWorld.xy,wind)-uTime*.12);
+ vec2 cell=floor(waveletSpace/vec2(1.25,.85));
+ vec2 local=fract(waveletSpace/vec2(1.25,.85))-.5;
+ float seed=hash21(cell);
+ vec2 shift=vec2(hash21(cell+13.7),hash21(cell+41.3))-.5;
+ local-=shift*vec2(.32,.36);
+ float span=mix(.12,.29,seed);
+ float taper=1.0-smoothstep(span*.55,span,abs(local.x));
+ float curve=local.y-.035*cos(local.x/span*2.0+seed*3.0);
+ float aa=max(fwidth(curve),.004);
+ float stroke=(1.0-smoothstep(.009,.009+aa,abs(curve)))*taper;
+ float shimmer=.65+.35*sin(uTime*.8+seed*18.0);
+ float waveletDetail=1.0-smoothstep(.025,.12,length(fwidth(vWorld.xy)));
+ base=mix(base,base+vec3(.10,.16,.17),stroke*shimmer*waveletDetail*step(.28,seed)*.42*shoreDetail);
+
  vec2 cp=vWorld.xy*2.8+vec2(noise21(vWorld.xy*1.8),noise21(vWorld.xy*1.8+12.3))*1.8;
  float caustic=pow(max(0.0,1.0-abs(sin(cp.x*2.1+uTime*.45)*sin(cp.y*2.4-uTime*.38))),12.0);
  base+=vec3(.38,.58,.45)*caustic*shallow*shallow*uCaustics;
@@ -164,8 +177,8 @@ void main(){
  float noise=noise21(vWorld.xy*3.2-wind*uTime*.15);
  float surge=.5+.5*sin(uTime*.9*uShoreSpeed+dot(vWorld.xy,crossWind)*1.5);
  float line=1.0-smoothstep(.02,uFoamWidth*(.55+.65*surge),abs(dist-(.06+.18*surge)));
- float foam=line*smoothstep(.35,.82,noise)*uFoam*(.35+.45*surge);
- color*=1.0-contact;
+ float foam=line*smoothstep(.35,.82,noise)*uFoam*(.35+.45*surge)*.55;
+
  color=mix(color,vec3(.72,.88,.82),clamp(foam,0.0,.85));
  // Optional logical hex grid, evaluated in world coordinates.
  if(uGrid>.5){
@@ -187,7 +200,7 @@ void main(){
  if(uDebug>5.5&&uDebug<6.5)color=vec3(.5+oceanVelocity(vWorld.xy)*2.0);
  if(uDebug>6.5&&uDebug<7.5)color=vec3(dist/6.0);
  if(uDebug>7.5&&uDebug<8.5)color=vec3(reflUv,0.0);
- if(uDebug>8.5&&uDebug<9.5)color=vec3(contact*3.0);
+ if(uDebug>8.5&&uDebug<9.5)color=N*.5+.5;
  if(uDebug>9.5&&uDebug<10.5)color=vec3(wakeMask);
  if(uDebug>10.5)color=vec3(wind*.5+.5,0.0);
  gl_FragColor=vec4(color,mix(.985,uTransparency,shallow)*(1.0-foam*.1)+foam*.1);

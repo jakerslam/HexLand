@@ -139,6 +139,7 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   const seafarers=options.ruleset==='seafarers';
   const generation = seafarers?ISLAND_CROSSING.generation:options.preview ? { terrainCounts: { forest: 4, farmland: 4, mountain: 3, clay: 3, pasture: 4, lake: 1, desert: 1 }, productivityWeights: RULESET.generation.productivityWeights } : RULESET.generation;
   const world = generateWorld(seed, seafarers?ISLAND_CROSSING.radius:options.radius ?? RULESET.world.defaultRadius, generation);
+  if(seafarers)world.oceanTiles=true;
   const players: Player[] = definitions.map((definition, index) => ({ id: `p${index + 1}`, name: definition.name, color: definition.color ?? colors[index % colors.length]!, controller: definition.controller, strategy: definition.strategy ?? 'balanced', resources: emptyInventory(), victoryPoints: 0, developmentCards: [], knightsPlayed: 0 }));
   const robberTileId = Object.values(world.tiles).find(tile => tile.terrainId === 'desert')?.id ?? Object.values(world.tiles)[0]?.id;
   if (!robberTileId || (!seafarers&&!options.preview && world.radius !== 2)) throw new Error('Classic Catan needs a radius-2 island with one desert tile.');
@@ -285,7 +286,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
     const sea=maritimeState(state);if(!sea)return 'Ships are only available in Seafarers.';
     const reason=shipPlacementReason(sea,player.id,command.connectionId);if(reason)return reason;
     if(Object.values(sea.ships).filter(s=>s.ownerId===player.id).length>=15)return 'You have no ships left.';
-    if(checkAffordability&&!canPay(player,{wood:1,wool:1}))return 'You need one wood and one wool for a ship.';
+    if(checkAffordability&&!canPay(player,ISLAND_CROSSING.shipCost))return 'You need one wood and one wool for a ship.';
     return;
   }
   if(command.type==='moveShip'){
@@ -573,7 +574,7 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
     next.robberTileId = command.tileId; emitGameEvent(next, { type: 'RobberMoved', playerId: player.id, targetId: command.tileId });
     drawRobberTheft(next, player.id, command.stealFromPlayerId); next.turnStep = next.robberResumeStep;
   } else if(command.type==='buildShip'){
-    const cost={wood:1,wool:1};pay(player,cost);transferToBank(next,cost);
+    const cost=ISLAND_CROSSING.shipCost;pay(player,cost);transferToBank(next,cost);
     next.expansion!.ships[command.connectionId]={connectionId:command.connectionId,ownerId:player.id,builtTurn:next.turnCount};
     emitGameEvent(next,{type:'ShipConstructed',playerId:player.id,targetId:command.connectionId,resources:cost});recomputeAwards(next);
   } else if(command.type==='moveShip'){

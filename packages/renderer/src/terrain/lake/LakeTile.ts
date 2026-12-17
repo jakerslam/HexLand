@@ -15,6 +15,8 @@ function pushRibbon(positions:number[],colors:number[],uvs:number[],a:THREE.Vect
 }
 
 export function createLakeLayer(world:WorldGraph,options:LakeRenderOptions={},materialRuntime?:MaterialRuntime):LakeLayer{
+ // Seafarers water is rendered entirely by the shared ocean surface.
+ if(world.oceanTiles)return {group:new THREE.Group(),geometries:[],materials:[],waveCount:0,update:()=>{}};
  const solid={positions:[] as number[],colors:[] as number[],uvs:[] as number[]},faded={positions:[] as number[],colors:[] as number[],uvs:[] as number[]},waveIntensity=Math.max(.35,Math.min(1.65,options.waveIntensity??1)),density=Math.max(.45,Math.min(1.8,options.waveDensity??1)),palette=['#ffffff','#f3ffff','#eafcff','#ffffff'].map(color=>new THREE.Color(color));let waveCount=0;
  for(const tile of Object.values(world.tiles))if(tile.terrainId==='lake'){
   const random=seededRandom((world.seed^hashText(tile.id)^0x1f123bb5)>>>0),center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)},buildings=buildingFootprintsForTile(world,tile,options.structures??{});
