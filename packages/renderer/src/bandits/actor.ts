@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {characterAsset,characterPresentationScale,characterScaleAtZoom} from '@hexlands/content';
 import {registerCharacterLods,applyCharacterLod} from '../characters/lod';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
+import {batchRigidParts} from '../characters/batchRigidParts';
 
 export const BANDIT_ASSETS=['robber','scout','guard','looter'] as const;
 export const SACK_ASSETS=['sack-empty','sack-partial','sack-full'] as const;
@@ -15,6 +16,7 @@ export function banditGait(speed:number,previous:BanditClip,hurried:boolean):'Wa
  return hurried||speed>(previous==='Run'?0.95:1.25)?'Run':'Walk';
 }
 const cache=new Map<string,Promise<GLTF>>();
+const batchedSources=new WeakMap<GLTF,THREE.Group>();
 function load(id:BanditAsset|SackAsset){
  let promise=cache.get(id);
  if(!promise){
@@ -24,7 +26,7 @@ function load(id:BanditAsset|SackAsset){
  return promise;
 }
 /** Presentation only. Cached source geometry is shared; each actor owns its mixer. */
-export function createBanditActor(role:BanditAsset='robber',sack:SackAsset|null='sack-full',attachment:keyof typeof SACK_SOCKETS='right'){
+export function createBanditActor(role:BanditAsset='robber',sack:SackAsset|null='sack-full',attachment:keyof typeof SACK_SOCKETS='right',ambient=false){
  const group=new THREE.Group(),axis=new THREE.Group(),sway=new THREE.Group(),secondary=new THREE.Group();sway.add(secondary);
  const definition=characterAsset(role==='robber'?'robber':role==='guard'?'bandit-guard':role==='scout'?'bandit-scout':'bandit-looter');
  axis.rotation.x=Math.PI/2;axis.scale.setScalar(.19*characterPresentationScale(definition,'strategic'));group.add(axis);
@@ -35,7 +37,13 @@ export function createBanditActor(role:BanditAsset='robber',sack:SackAsset|null=
  let previousX=0,previousY=0,heading=0,initialized=false,lag=0,travelSpeed=0;
  const readyPromise=Promise.all([load(role),sack?load(sack):Promise.resolve(null)]).then(([character,cargo])=>{
   if(dead)return;
-  model=character.scene.clone(true);axis.add(model);
+  let source=character.scene;
+  if(ambient){
+   let batched=batchedSources.get(character);
+   if(!batched){batched=batchRigidParts(character.scene.clone(true),character.animations) as THREE.Group;batchedSources.set(character,batched);}
+   source=batched;
+  }
+  model=source.clone(true);axis.add(model);
   model.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
   mixer=new THREE.AnimationMixer(model);
   for(const animation of character.animations){

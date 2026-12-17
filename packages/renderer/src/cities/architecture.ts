@@ -7,7 +7,7 @@ import {CLASSIC_SAILBOAT,DEFAULT_WAVES,type WakePoint} from '../nautical';
 import {buildingVisualRotation} from '../terrain/buildingFootprint';
 import type {GameState} from '@hexlands/engine';
 import {characterAsset,characterPresentationScale,type DevelopmentTrack} from '@hexlands/content';
-import {createVehicleRoute,sampleVehicleRoute,wheelAngle,type VehicleRoute} from '../animation/vehicleMotion';
+import {createVehicleRoute,roadVehiclePath,sampleVehicleRoute,wheelAngle,type VehicleRoute} from '../animation/vehicleMotion';
 import {attachDraftHorse} from '../animation/vehicleVisual';
 
 type CityEntry={object:THREE.Group;paint:THREE.Material[];mixers:THREE.AnimationMixer[];live:boolean;age:number;groundZ:number;setDetail?:(reduced:boolean)=>void};
@@ -59,9 +59,10 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
    const from=old?state.world.tiles[old]:undefined,to=nextMerchant?state.world.tiles[nextMerchant]:undefined;
    if(merchantInitialized&&from&&to){
     const center=(t:typeof from)=>({x:1.5*t.q,y:Math.sqrt(3)*(t.r+t.q/2)});
-    const a=center(from),b=center(to),route=createVehicleRoute([a,b]);
+    const a=center(from),b=center(to),roads=roadVehiclePath(state.world,state.roads,from.id,to.id);
+    const route=createVehicleRoute(roads?[a,...roads,b]:[a,b]);
     // Distant relocations retain the camp transition without crossing the sea.
-    if(route.length<=3.5){
+    if(route.length<=3.5&&(roads||Math.hypot(a.x-b.x,a.y-b.y)<1.8)){
      const root=new THREE.Group(),axis=new THREE.Group();axis.rotation.x=Math.PI/2;axis.scale.setScalar(.16);root.add(axis);group.add(root);
      const trip:NonNullable<typeof merchantTrip>={route,elapsed:0,state,root,wheels:[]};merchantTrip=trip;
      void load('covered-wagon').then(source=>{

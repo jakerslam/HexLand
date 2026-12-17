@@ -68,7 +68,7 @@ export async function loadHideout(id:HideoutId){
  const patrols=actors.slice(0,3).map((marker,i)=>{
   const origin=root.worldToLocal(marker.getWorldPosition(new THREE.Vector3()));
   marker.visible=false;
-  const actor=createBanditActor((['guard','scout','looter'] as BanditAsset[])[i]!,i===2?'sack-partial':null);
+  const actor=createBanditActor((['guard','scout','looter'] as BanditAsset[])[i]!,i===2?'sack-partial':null,'right',true);
   actor.group.scale.setScalar(.32);actor.group.position.copy(origin);root.add(actor.group);
   return {actor,origin};
  });

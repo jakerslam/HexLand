@@ -27,3 +27,32 @@ export function sampleVehicleRoute(route:VehicleRoute,distance:number){
  return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,heading:Math.atan2(b.y-a.y,b.x-a.x),distance:d};
 }
 export function wheelAngle(distance:number,radius:number){return radius>0?distance/radius:0;}
+
+/** Prefer existing connected roads for a cosmetic trip between two land tiles.
+ * No route is returned across disconnected networks or water. */
+export function roadVehiclePath(
+ world:{nodes:Record<string,{x:number;y:number;adjacentTileIds:string[]}>;connections:Record<string,{fromNodeId:string;toNodeId:string}>},
+ roads:Record<string,unknown>,fromTile:string,toTile:string
+):RoutePoint[]|undefined {
+ const starts=Object.entries(world.nodes).filter(([,n])=>n.adjacentTileIds.includes(fromTile)).map(([id])=>id);
+ const goals=new Set(Object.entries(world.nodes).filter(([,n])=>n.adjacentTileIds.includes(toTile)).map(([id])=>id));
+ const adjacency=new Map<string,string[]>();
+ for(const id of Object.keys(roads)){
+  const edge=world.connections[id];if(!edge)continue;
+  for(const [a,b] of [[edge.fromNodeId,edge.toNodeId],[edge.toNodeId,edge.fromNodeId]]){
+   if(!a||!b)continue;const list=adjacency.get(a)??[];list.push(b);adjacency.set(a,list);
+  }
+ }
+ const previous=new Map<string,string|null>(),queue:string[]=[];
+ for(const id of starts)if(adjacency.has(id)){previous.set(id,null);queue.push(id);}
+ for(let i=0;i<queue.length;i++){
+  const id=queue[i]!;
+  if(goals.has(id)){
+   const path:RoutePoint[]=[];let cursor:string|null=id;
+   while(cursor){const node=world.nodes[cursor];if(!node)return undefined;path.unshift({x:node.x,y:node.y});cursor=previous.get(cursor)??null;}
+   return path;
+  }
+  for(const next of adjacency.get(id)??[])if(!previous.has(next)){previous.set(next,id);queue.push(next);}
+ }
+ return undefined;
+}
