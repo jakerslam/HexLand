@@ -186,3 +186,35 @@ export function getDirectionalSlope(world:WorldGraph,from:Point,to:Point){
  const distance=Math.hypot(to.x-from.x,to.y-from.y),rise=getElevationDifference(world,from,to);
  return {rise,distance,gradient:distance?rise/distance:0,angle:Math.atan(distance?rise/distance:0)};
 }
+
+/** Recalculate only the neighborhood influenced by changed terrain identities.
+ * The input field remains immutable so previous snapshots and render caches stay valid. */
+export function updateWorldElevation(world:WorldGraph,previous:WorldElevation,changedTileIds:readonly string[]):WorldElevation{
+ const config=previous.config,tiles={...previous.tiles},nodes={...previous.nodes};
+ const adjacent=new Map<string,Set<string>>();
+ for(const edge of Object.values(world.connections))if(edge.kind==='perimeter'){
+  for(const id of edge.adjacentTileIds){
+   const neighbors=adjacent.get(id)??new Set<string>();
+   for(const other of edge.adjacentTileIds)if(other!==id)neighbors.add(other);
+   adjacent.set(id,neighbors);
+  }
+ }
+ const affected=new Set(changedTileIds);
+ for(const id of changedTileIds)for(const neighbor of adjacent.get(id)??[])affected.add(neighbor);
+ for(const id of affected){
+  const tile=world.tiles[id];if(!tile)continue;
+  const range=config.terrain[tile.terrainId],n=noise(config.seed,tile.q*config.noiseFrequency,tile.r*config.noiseFrequency)*2-1;
+  const neighbors=[...(adjacent.get(id)??[])].map(n=>config.terrain[world.tiles[n]!.terrainId].default);
+  const mean=neighbors.length?neighbors.reduce((a,b)=>a+b,0)/neighbors.length:range.default;
+  tiles[id]=clamp(range.default+n*config.variation+(mean-range.default)*config.neighborhood,range.min,range.max);
+ }
+ for(const node of Object.values(world.nodes)){
+  if(!node.adjacentTileIds.some(id=>affected.has(id)))continue;
+  const ids=node.adjacentTileIds;
+  if(node.type==='center'){nodes[node.id]=tiles[ids[0]!]??0;continue;}
+  const coastal=ids.length<3||ids.some(id=>world.tiles[id]?.terrainId==='lake');
+  const submerged=ids.every(id=>world.tiles[id]?.terrainId==='lake');
+  nodes[node.id]=ids.length<3||coastal&&!submerged?0:ids.reduce((sum,id)=>sum+(tiles[id]??0),0)/Math.max(1,ids.length);
+ }
+ return {...previous,tiles,nodes};
+}

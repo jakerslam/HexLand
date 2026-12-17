@@ -71,6 +71,27 @@ export const WONDERS_SCENARIO={
  ]
 } as const;
 
+export interface WonderBalance {
+ stageMultipliers:readonly number[];
+ leadVictoryPoints:number;
+ completedVictoryPoints:number;
+ allowLeadVictory:boolean;
+}
+export const DEFAULT_WONDER_BALANCE:Readonly<WonderBalance>={
+ stageMultipliers:[1,1,1,1],leadVictoryPoints:10,completedVictoryPoints:0,allowLeadVictory:true,
+};
+/** Integrated HexLand balance, tested separately from the legacy wonder rules. */
+export const INTEGRATED_WONDER_BALANCE:Readonly<WonderBalance>={
+ stageMultipliers:[1,1,2,2],leadVictoryPoints:10,completedVictoryPoints:10,allowLeadVictory:false,
+};
+export function resolveWonderBalance(overrides:Partial<WonderBalance>={}):WonderBalance{
+ const result={...DEFAULT_WONDER_BALANCE,...overrides};
+ if(result.stageMultipliers.length!==WONDERS_SCENARIO.levels||result.stageMultipliers.some(n=>!Number.isInteger(n)||n<1)||
+ !Number.isInteger(result.leadVictoryPoints)||result.leadVictoryPoints<1||!Number.isInteger(result.completedVictoryPoints)||result.completedVictoryPoints<0)
+  throw new Error('Invalid wonder balance settings.');
+ return result;
+}
+
 /** Independent switches for implemented Seafarers mechanics. New scenarios
  * may override these without changing Classic or the world topology. */
 export interface SeafarersModules {
@@ -85,5 +106,27 @@ export function resolveSeafarersModules(overrides:Partial<SeafarersModules>={}):
  const modules={...DEFAULT_SEAFARERS_MODULES,...overrides};
  if(!modules.maritime){modules.shipRelocation=false;modules.cloth=false;}
  if(modules.cloth)modules.neutralVillages=true;
+ return modules;
+}
+
+export const SEAFARERS_PRESETS={
+ integrated:{label:'Integrated Seafarers',modules:DEFAULT_SEAFARERS_MODULES},
+ maritime:{label:'Maritime expansion',modules:{...DEFAULT_SEAFARERS_MODULES,exploration:false,gold:false,wonders:false}},
+ exploration:{label:'Exploration',modules:{...DEFAULT_SEAFARERS_MODULES,wonders:false}},
+ wonders:{label:'Wonders',modules:{...DEFAULT_SEAFARERS_MODULES,wonders:true,exploration:false}},
+ cloth:{label:'Cloth trade',modules:{...DEFAULT_SEAFARERS_MODULES,cloth:true,neutralVillages:true,wonders:false}},
+ pirate:{label:'Pirate islands · HexLand variant',modules:{...DEFAULT_SEAFARERS_MODULES,pirate:false,exploration:false,gold:false,wonders:false,overseasRewards:false}},
+} as const;
+export type SeafarersPreset=keyof typeof SEAFARERS_PRESETS|'custom';
+export function validateSeafarersModules(m:SeafarersModules):string[]{
+ const errors:string[]=[];
+ if(!m.maritime&&(m.shipRelocation||m.cloth))errors.push('Ship relocation and cloth trade require maritime construction.');
+ if(m.cloth&&!m.neutralVillages)errors.push('Cloth trade requires neutral villages.');
+ return errors;
+}
+export function seafarersPresetModules(preset:SeafarersPreset,custom:Partial<SeafarersModules>={}):SeafarersModules{
+ const modules=preset==='custom'?{...DEFAULT_SEAFARERS_MODULES,...custom}:{...SEAFARERS_PRESETS[preset].modules};
+ const errors=validateSeafarersModules(modules);
+ if(errors.length)throw new Error(errors.join(' '));
  return modules;
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateWorld,generateElevation,worldElevation,getTileElevation,getNodeElevation,getConnectionElevation,sampleTerrainHeight,sampleTerrainNormal,sampleTerrainSlope,getDownhillDirection,getSurfaceDistance,getDirectionalSlope,getWaterDepth} from '../src';
+import {generateWorld,generateElevation,updateWorldElevation,worldElevation,getTileElevation,getNodeElevation,getConnectionElevation,sampleTerrainHeight,sampleTerrainNormal,sampleTerrainSlope,getDownhillDirection,getSurfaceDistance,getDirectionalSlope,getWaterDepth} from '../src';
 
 const generation={terrainCounts:{forest:4,farmland:4,mountain:3,clay:3,pasture:4,lake:1,desert:1},productivityWeights:{4:1,6:1,8:1}};
 const close=(a:number,b:number,tolerance=1e-7)=>assert.ok(Math.abs(a-b)<tolerance,`${a} != ${b}`);
@@ -55,4 +55,14 @@ test('curved surface stays within the canonical heights of its containing tile',
    assert.ok(h>=Math.min(...heights)-1e-8&&h<=Math.max(...heights)+1e-8);
   }
  }
+});
+
+test('local elevation updates match a complete rebuild and preserve distant values',()=>{
+ const world=generateWorld(42851,3,generation),previous=world.elevation!;
+ const changed=Object.values(world.tiles).find(t=>t.terrainId==='forest')!;
+ const next={...world,tiles:{...world.tiles,[changed.id]:{...changed,terrainId:'mountain' as const}}};
+ const updated=updateWorldElevation(next,previous,[changed.id]),full=generateElevation(next,previous.config);
+ assert.deepEqual(updated,full);
+ assert.notEqual(updated.tiles[changed.id],previous.tiles[changed.id]);
+ assert.deepEqual(world.elevation,previous);
 });

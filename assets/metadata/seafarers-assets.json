@@ -1,0 +1,131 @@
+{
+  "provenance": "Original procedural Blender artwork",
+  "axes": "Blender Z-up, bow -Y, waterline Z=0",
+  "assets": {
+    "merchant": {
+      "triangles": 872,
+      "source": "assets/blender/seafarers/merchant.blend",
+      "glb": "apps/web/public/assets/seafarers/merchant.glb"
+    },
+    "warship": {
+      "triangles": 1260,
+      "source": "assets/blender/seafarers/warship.blend",
+      "glb": "apps/web/public/assets/seafarers/warship.glb"
+    },
+    "pirate": {
+      "triangles": 903,
+      "source": "assets/blender/seafarers/pirate.blend",
+      "glb": "apps/web/public/assets/seafarers/pirate.glb"
+    },
+    "fortress": {
+      "triangles": 1102,
+      "source": "assets/blender/seafarers/fortress.blend",
+      "glb": "apps/web/public/assets/seafarers/fortress.glb"
+    },
+    "village": {
+      "triangles": 190,
+      "source": "assets/blender/seafarers/village.blend",
+      "glb": "apps/web/public/assets/seafarers/village.glb"
+    },
+    "beacon-1": {
+      "triangles": 88,
+      "source": "assets/blender/seafarers/beacon-1.blend",
+      "glb": "apps/web/public/assets/seafarers/beacon-1.glb"
+    },
+    "beacon-2": {
+      "triangles": 124,
+      "source": "assets/blender/seafarers/beacon-2.blend",
+      "glb": "apps/web/public/assets/seafarers/beacon-2.glb"
+    },
+    "beacon-3": {
+      "triangles": 160,
+      "source": "assets/blender/seafarers/beacon-3.blend",
+      "glb": "apps/web/public/assets/seafarers/beacon-3.glb"
+    },
+    "beacon-4": {
+      "triangles": 376,
+      "source": "assets/blender/seafarers/beacon-4.blend",
+      "glb": "apps/web/public/assets/seafarers/beacon-4.glb"
+    },
+    "citadel-1": {
+      "triangles": 88,
+      "source": "assets/blender/seafarers/citadel-1.blend",
+      "glb": "apps/web/public/assets/seafarers/citadel-1.glb"
+    },
+    "citadel-2": {
+      "triangles": 676,
+      "source": "assets/blender/seafarers/citadel-2.blend",
+      "glb": "apps/web/public/assets/seafarers/citadel-2.glb"
+    },
+    "citadel-3": {
+      "triangles": 676,
+      "source": "assets/blender/seafarers/citadel-3.blend",
+      "glb": "apps/web/public/assets/seafarers/citadel-3.glb"
+    },
+    "citadel-4": {
+      "triangles": 1102,
+      "source": "assets/blender/seafarers/citadel-4.blend",
+      "glb": "apps/web/public/assets/seafarers/citadel-4.glb"
+    },
+    "observatory-1": {
+      "triangles": 88,
+      "source": "assets/blender/seafarers/observatory-1.blend",
+      "glb": "apps/web/public/assets/seafarers/observatory-1.glb"
+    },
+    "observatory-2": {
+      "triangles": 148,
+      "source": "assets/blender/seafarers/observatory-2.blend",
+      "glb": "apps/web/public/assets/seafarers/observatory-2.glb"
+    },
+    "observatory-3": {
+      "triangles": 208,
+      "source": "assets/blender/seafarers/observatory-3.blend",
+      "glb": "apps/web/public/assets/seafarers/observatory-3.glb"
+    },
+    "observatory-4": {
+      "triangles": 468,
+      "source": "assets/blender/seafarers/observatory-4.blend",
+      "glb": "apps/web/public/assets/seafarers/observatory-4.glb"
+    },
+    "shipyard-1": {
+      "triangles": 88,
+      "source": "assets/blender/seafarers/shipyard-1.blend",
+      "glb": "apps/web/public/assets/seafarers/shipyard-1.glb"
+    },
+    "shipyard-2": {
+      "triangles": 112,
+      "source": "assets/blender/seafarers/shipyard-2.blend",
+      "glb": "apps/web/public/assets/seafarers/shipyard-2.glb"
+    },
+    "shipyard-3": {
+      "triangles": 148,
+      "source": "assets/blender/seafarers/shipyard-3.blend",
+      "glb": "apps/web/public/assets/seafarers/shipyard-3.glb"
+    },
+    "shipyard-4": {
+      "triangles": 196,
+      "source": "assets/blender/seafarers/shipyard-4.blend",
+      "glb": "apps/web/public/assets/seafarers/shipyard-4.glb"
+    },
+    "aqueduct-1": {
+      "triangles": 88,
+      "source": "assets/blender/seafarers/aqueduct-1.blend",
+      "glb": "apps/web/public/assets/seafarers/aqueduct-1.glb"
+    },
+    "aqueduct-2": {
+      "triangles": 136,
+      "source": "assets/blender/seafarers/aqueduct-2.blend",
+      "glb": "apps/web/public/assets/seafarers/aqueduct-2.glb"
+    },
+    "aqueduct-3": {
+      "triangles": 388,
+      "source": "assets/blender/seafarers/aqueduct-3.blend",
+      "glb": "apps/web/public/assets/seafarers/aqueduct-3.glb"
+    },
+    "aqueduct-4": {
+      "triangles": 412,
+      "source": "assets/blender/seafarers/aqueduct-4.blend",
+      "glb": "apps/web/public/assets/seafarers/aqueduct-4.glb"
+    }
+  }
+}

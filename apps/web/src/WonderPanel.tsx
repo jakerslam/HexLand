@@ -1,5 +1,5 @@
 import {WONDERS_SCENARIO,RESOURCE_IDS} from '@hexlands/content';
-import {wonderBuildReason,wonderRequirement,type GameState} from '@hexlands/engine';
+import {wonderBuildReason,wonderRequirement,wonderCost,type GameState} from '@hexlands/engine';
 import {ResourceIcon} from './ResourceIcon';
 
 const requirements={port:'Control a port',cities:'Own a city',settlements:'Own 3 buildings',ships:'Own 3 ships',roads:'Own 5 roads'};
@@ -8,7 +8,7 @@ export function WonderPanel({game,playerId,onBuild,onClose}:{game:GameState;play
  return <div className="overlay" onClick={onClose}><section className="wonder-panel" role="dialog" aria-modal="true" aria-label="Wonders" onClick={e=>e.stopPropagation()}>
   <header className="popup-topbar"><b>Wonders</b><button onClick={onClose} aria-label="Close wonders">×</button></header>
   <div className="wonder-list">{WONDERS_SCENARIO.wonders.map((wonder,index)=>{
-   const entry=game.expansion?.wonders?.[wonder.id],reason=wonderBuildReason(game,playerId,wonder.id);
+   const entry=game.expansion?.wonders?.[wonder.id],reason=wonderBuildReason(game,playerId,wonder.id),cost=wonderCost(game,entry?.level??0);
    return <article className="wonder-card" key={wonder.id}>
     <div className="wonder-art" aria-hidden="true"><svg viewBox="0 0 72 52" fill="none">
      <path d="M5 45h62v5H5zM12 39h48v6H12z" fill="#aa895e" stroke="#705338" strokeWidth="1.5"/>
@@ -18,7 +18,7 @@ export function WonderPanel({game,playerId,onBuild,onClose}:{game:GameState;play
     </svg></div>
     <div className="wonder-details"><b>{wonder.name}</b><small>{entry?`Level ${entry.level} / ${WONDERS_SCENARIO.levels} · ${game.players.find(p=>p.id===entry.ownerId)?.name}`:requirements[wonder.requirement]}</small>
      {!entry&&<small>{wonderRequirement(game,playerId,wonder.requirement)?'Requirement met':'Requirement pending'}</small>}
-     <span className="wonder-cost">{RESOURCE_IDS.filter(r=>(WONDERS_SCENARIO.levelCost[r as keyof typeof WONDERS_SCENARIO.levelCost]??0)>0).map(r=><span key={r} style={{color:player.resources[r]?'inherit':'#a74639'}}><b>1</b><ResourceIcon resource={r} size={20}/></span>)}</span>
+     <span className="wonder-cost">{RESOURCE_IDS.filter(r=>(cost[r]??0)>0).map(r=><span key={r} style={{color:player.resources[r]>=(cost[r]??0)?'inherit':'#a74639'}}><b>{cost[r]}</b><ResourceIcon resource={r} size={20}/></span>)}</span>
      <button disabled={!!reason} title={reason} onClick={()=>onBuild(wonder.id)}>{entry?.ownerId===playerId?'Build next level':'Claim & build'}</button>
     </div>
    </article>;

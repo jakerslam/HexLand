@@ -1,15 +1,11 @@
 # Seafarers
 
-Seafarers is one game mode alongside Classic. New games use a seeded HexLand archipelago with a home island, a pirate island and an unexplored island. Older Island Crossing saves retain their geography.
+Seafarers is a game mode alongside Classic. New games use a seeded HexLand archipelago. Choose an integrated, maritime, exploration, wonders, cloth or experimental pirate preset in setup. Custom configurations expose compatible module switches.
 
-Ships cost one wood and one wool and occupy sea or coast perimeter edges. A ship starts at an owned building or extends an owned shipping route. Roads and ships meet at an owned building. Settlements may connect to owned routes and must obey spacing. A player can move one open ship per turn, excluding ships built that turn. The pirate blocks adjacent shipping edges; on a seven or knight, a player may move it instead of the robber and steal from an eligible adjacent ship owner.
+Ships connect to owned buildings and routes. Open ships can relocate subject to turn and connectivity restrictions. Explore adjacent concealed territory for discovery rewards. Gold fields offer a choice of available resources. The objectives button summarizes active scoring and scenario progress.
 
-Fog conceals production information until a route discovers a tile. Land discoveries grant one matching resource, or a choice for gold; sea grants nothing. Routes cannot be placed on edges adjacent to concealed terrain. Gold production allows an available resource choice. Bank supply still applies.
+Wonders have staged costs and eligibility requirements. New integrated games use the tested balance configuration described in [the balance report](seafarers-balance.md). The dedicated Wonders preset retains the legacy rules. Existing saves keep their original balance.
 
-The build menu includes original HexLand wonders with requirements, costs and upgrades. The pirate lair is currently a landmark. Warship conversion and fortress conquest remain unimplemented. Optional neutral villages and cloth trading can be enabled through game creation modules; they have no public scenario selector yet.
+The cloth preset adds neutral villages and finite cloth production. The experimental pirate preset adds ship conversion, a moving fleet and fortress encounters. Its geography, setup and several rules differ from the official scenario.
 
-See [the parity matrix](seafarers-parity.md) for scenario coverage, validation, balance findings and limitations. The [CATAN Seafarers rulebook](https://www.catan.com/sites/default/files/2025-03/CN3083%20CATAN%E2%80%93Seafarers%20Rulebook%202025%20secured%20reduced.pdf) and [official FAQ](https://www.catan.com/faq/seafarers) informed the design.
-
-## Validation
-
-Run `node --import tsx --test apps/simulator/test/seafarerScenarios.test.ts apps/simulator/test/seafarers.test.ts apps/simulator/test/maritimeGeography.test.ts apps/simulator/test/clothTrade.test.ts`.
+See [the parity matrix](seafarers-parity.md) for limitations, [asset provenance](seafarers-assets.md) for Blender sources, and the [official CATAN rules](https://www.catan.com/understand-catan/game-rules) for tabletop references.

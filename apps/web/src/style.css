@@ -694,3 +694,10 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
 .wonder-build-icon{width:60px;height:60px;font-size:32px}
 .wonder-details{display:grid;gap:4px;flex:1}.wonder-details small{font-size:12px}
 .wonder-cost,.wonder-cost>span{display:flex;align-items:center;gap:3px}.wonder-cost{gap:8px}
+
+.seafarers-setup{border:1px solid #bba583;border-radius:8px;margin:8px 0;padding:8px 12px;min-width:0}
+.seafarers-setup legend{font-weight:700;padding:0 4px}
+.seafarers-setup select{width:100%;padding:6px;border-radius:5px}
+.seafarers-module-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
+.seafarers-module-list label{display:flex;align-items:center;gap:5px;font-size:.85rem}
+.seafarers-module-list small,.seafarers-module-list p{grid-column:1/-1}

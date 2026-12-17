@@ -1,3 +1,4 @@
+import {DEFAULT_WONDER_BALANCE} from '@hexlands/content';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,dispatch,wonderBuildReason,type GameState} from '@hexlands/engine';
@@ -45,7 +46,7 @@ test('gold production lets the entitled player choose each resource',()=>{
 });
 
 test('wonders require eligibility, charge each level and remain exclusive',()=>{
- const state=createGame({seed:42,ruleset:'seafarers'});state.phase='playing';state.turnStep='actions';
+ const state=createGame({seed:42,ruleset:'seafarers',wonderBalance:DEFAULT_WONDER_BALANCE});state.phase='playing';state.turnStep='actions';
  const node=Object.values(state.world.nodes).find(n=>n.buildable)!;
  state.structures[node.id]={id:'test',nodeId:node.id,ownerId:'p1',level:2};
  const id='citadel';assert.equal(wonderBuildReason(state,'p1',id,false),undefined);

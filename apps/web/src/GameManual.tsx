@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ISLAND_CROSSING,RESOURCE_IDS,RESOURCE_INFO,RULESET,WONDERS_SCENARIO} from '@hexlands/content';
+import {ISLAND_CROSSING,RESOURCE_IDS,RESOURCE_INFO,RULESET,WONDERS_SCENARIO,resolveWonderBalance} from '@hexlands/content';
 import type {GameState} from '@hexlands/engine';
 import {BuildingArt} from './BuildingArt';
 import {ResourceIcon} from './ResourceIcon';
@@ -15,8 +15,9 @@ const sections:{id:Section;label:string}[]=[
 
 export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
  const sea=!!game.expansion;
+ const balance=resolveWonderBalance(game.wonderBalance);
  const [section,setSection]=useState<Section>('start');
- const target=sea?ISLAND_CROSSING.requiredPoints:RULESET.victory.requiredPoints;
+ const target=game.naval?10:sea?ISLAND_CROSSING.requiredPoints:RULESET.victory.requiredPoints;
  const available=sections.filter(item=>sea||item.id!=='sea');
  return <div className="overlay building-reference-overlay" onClick={onClose}>
   <section className="building-reference game-manual" role="dialog" aria-modal="true" aria-label="Game manual" onClick={event=>event.stopPropagation()}>
@@ -34,7 +35,7 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
      <h2>Turns & robber</h2><h3>Roll and collect</h3>
      <p>Roll two dice at the start of your turn. Every matching tile produces for all adjacent settlements and cities, unless blocked by the robber. Cities collect twice as much.</p>
      <h3>Rolling a seven</h3><p>Players holding more than {RULESET.economy.robberDiscardThreshold} resource cards discard half, rounded down. Move the robber to a different land tile and steal one random resource from an eligible adjacent opponent. The player who rolled also discards if over the limit.</p>
-     {sea&&<p>In Seafarers you may move the pirate instead and steal from an eligible adjacent ship owner.</p>}
+     {sea&&!game.naval&&<p>In Seafarers you may move the pirate instead and steal from an eligible adjacent ship owner.</p>}
      <h3>Action phase</h3><p>After rolling, build, trade with the bank, or play an eligible development card. Finish with Next to pass the turn.</p>
     </>}
     {section==='build'&&<>
@@ -52,6 +53,7 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
      <p>Trade {RULESET.economy.bankTradeRatio} identical resources for one of another type at the bank. A settlement or city on a port improves your rate.</p>
      <ul><li>Generic port · {RULESET.ports.genericRatio} of one resource for one.</li><li>Specialized port · {RULESET.ports.specificRatio} of the pictured resource for one.</li></ul>
      <p>The bank has a finite supply. If it cannot supply a resource type for a production roll, that type is withheld for the affected roll.</p>
+     <p>During your action phase, use Trade to propose an exchange with another player. The recipient may accept, reject or counter the offer.</p>
     </>}
     {section==='cards'&&<>
      <h2>Development cards</h2><p>Buy a card with the resources shown in Construction. Action cards can usually be played from your next turn, at most one per turn. A knight may be played before rolling.</p>
@@ -59,18 +61,20 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
     </>}
     {section==='victory'&&<>
      <h2>Victory</h2><p>Reach {target} points on your turn to win. A settlement scores one point and a city scores two total.</p>
-     <ul><li>Longest Road awards {RULESET.victory.longestRoadPoints} points for a qualifying route of at least {RULESET.victory.longestRoadLength} roads.</li><li>Largest Army awards {RULESET.victory.largestArmyPoints} points after at least {RULESET.victory.largestArmySize} knights have been played.</li><li>Victory Point cards each add one hidden point.</li></ul>
-     {sea&&<p>When overseas rewards are enabled, each player earns {ISLAND_CROSSING.overseasFirstSettlementPoints} bonus points for their first settlement on each qualifying overseas island.</p>}
+     {!game.naval&&<ul><li>Longest Road awards {RULESET.victory.longestRoadPoints} points for a qualifying route of at least {RULESET.victory.longestRoadLength} roads.</li><li>Largest Army awards {RULESET.victory.largestArmyPoints} points after at least {RULESET.victory.largestArmySize} knights have been played.</li><li>Victory Point cards each add one hidden point.</li></ul>}
+     {game.naval&&<p>In the pirate islands variant, reclaim your fortress and reach 10 points to win. Victory Point cards count openly.</p>}
+     {sea&&!game.naval&&<p>When overseas rewards are enabled, each player earns {ISLAND_CROSSING.overseasFirstSettlementPoints} bonus points for their first settlement on each qualifying overseas island.</p>}
     </>}
     {section==='sea'&&sea&&<>
      <h2>Ships & islands</h2><p>Seafarers adds shipping routes between islands. A ship occupies a sea or coast edge.</p><ResourceCost cost={ISLAND_CROSSING.shipCost} player={game.players[0]!} showOwned={false}/>
      <p>Start a route at your building or extend your own shipping route. Roads and ships join only at your own building. Settlements can connect to your ships and must still obey spacing.</p>
      <p>Move one open ship per turn. Ships built that turn and routes closed between owned buildings cannot be moved. The pirate blocks adjacent shipping edges.</p>
+     {game.naval&&<><h3>Pirate islands variant</h3><p>Convert the closest eligible ship using a knight card, or a victory card in a four-player game. Connect to your fortress to resolve an encounter. Warships on the route must exceed the roll to reduce its defenses. A failed encounter removes ships from the end of the route. Resolving an encounter ends the turn. The fleet moves on each roll and affects adjacent settlements.</p></>}
      <p>Explore hidden islands by extending a route to reveal terrain and collect a discovery reward. Gold fields let you choose an available resource when they produce.</p>
      {game.expansion?.modules?.overseasRewards!==false&&<p>Overseas settlements earn {ISLAND_CROSSING.overseasFirstSettlementPoints} bonus points on each qualifying island. Islands credited to each player are listed below.</p>}
      <ul>{game.players.map(p=><li key={p.id}>{p.name} · {game.expansion?.awardedIslands[p.id]?.length??0} overseas awards{game.expansion?.cloth&&` · ${game.expansion.cloth.holdings[p.id]??0} cloth`}</li>)}</ul>
      {game.expansion?.cloth&&<p>Connect ships to a revealed neutral village to establish cloth trade. Matching rolls produce cloth while supplies last. Every two cloth score one point.</p>}
-     {game.expansion?.wonders&&<><h3>Wonders</h3><p>Claim one eligible wonder and build up to {WONDERS_SCENARIO.levels} levels. Completing it wins. At {WONDERS_SCENARIO.pointsToWin} points, the sole leading wonder owner can also win.</p>
+     {game.expansion?.wonders&&<><h3>Wonders</h3><p>Claim one eligible wonder and build up to {WONDERS_SCENARIO.levels} levels. Completing it wins{balance.completedVictoryPoints?` with at least ${balance.completedVictoryPoints} points`:''}.{balance.allowLeadVictory&&` At ${balance.leadVictoryPoints} points, the sole leading wonder owner can also win.`}</p>
      <ul>{WONDERS_SCENARIO.wonders.map(w=>{const entry=game.expansion?.wonders?.[w.id];return <li key={w.id}>{w.name} · {entry?`${game.players.find(p=>p.id===entry.ownerId)?.name}, level ${entry.level}`:'Unclaimed'}</li>;})}</ul></>}
     </>}
     {section==='reference'&&<>

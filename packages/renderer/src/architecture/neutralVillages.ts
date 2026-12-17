@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type {GameState} from '@hexlands/engine';
+import {loadSeafarersAsset} from './seafarersAssets';
 
 export function createNeutralVillages(){
  const group=new THREE.Group(),models=new Map<string,{object:THREE.Group;dispose:()=>void}>();
@@ -24,7 +25,14 @@ export function createNeutralVillages(){
    if(state.expansion?.fogTiles?.[village.tileId])continue;
    const node=state.world.nodes[village.nodeId];if(!node)continue;
    active.add(node.id);let model=models.get(node.id);
-   if(!model){model=make();models.set(node.id,model);group.add(model.object);}
+   if(!model){model=make();models.set(node.id,model);group.add(model.object);
+    const expected=model;
+    void loadSeafarersAsset('village').then(asset=>{
+     if(models.get(node.id)!==expected)return;
+     for(const child of expected.object.children)child.visible=false;
+     expected.object.add(asset);
+    }).catch(()=>{});
+   }
    model.object.position.set(node.x,node.y,heightAt(node.id));
   }
   for(const [id,model] of models)if(!active.has(id)){group.remove(model.object);model.dispose();models.delete(id);}

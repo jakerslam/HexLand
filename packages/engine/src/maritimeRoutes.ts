@@ -1,5 +1,5 @@
 import {analyzeMaritimeGeography,type WorldGraph} from '@hexlands/world';
-export interface ShipRoute {connectionId:string;ownerId:string;builtTurn:number}
+export interface ShipRoute {connectionId:string;ownerId:string;builtTurn:number;warship?:boolean}
 export interface MaritimeRouteState {
  world:WorldGraph;
  structures:Record<string,{ownerId:string}>;

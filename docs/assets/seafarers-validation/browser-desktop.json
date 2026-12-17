@@ -1,0 +1,13 @@
+{
+  "steps": [
+    {
+      "action": "settlement",
+      "id": "v:-1,-5"
+    },
+    {
+      "action": "road",
+      "id": "perimeter:v:-1,-5|v:1,-5"
+    }
+  ],
+  "errors": []
+}

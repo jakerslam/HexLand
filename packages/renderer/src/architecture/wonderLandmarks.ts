@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type {GameState} from '@hexlands/engine';
+import {loadSeafarersAsset} from './seafarersAssets';
 
 /** Presentation landmarks occupy an existing owned settlement visually.
  * The authoritative wonder rules do not require an additional map site. */
 export function createWonderLandmarks(){
  const group=new THREE.Group(),entries=new Map<string,{signature:string;model:THREE.Group;dispose:()=>void}>();
- const hidden=new Set<THREE.Object3D>();
+ let disposed=false;
  function make(id:string,level:number,owner:string){
   const model=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];
   const material=(color:string)=>{const m=new THREE.MeshStandardMaterial({color,roughness:.86,flatShading:true});materials.push(m);return m;};
@@ -57,7 +58,7 @@ export function createWonderLandmarks(){
   return {model,dispose(){geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}};
  }
  const sync=(state:GameState,buildingAt:(id:string)=>THREE.Object3D|undefined,heightAt:(id:string)=>number,visible=true)=>{
-  for(const object of hidden)object.visible=true;hidden.clear();
+
   const active=new Set<string>();
   if(visible)for(const [id,wonder] of Object.entries(state.expansion?.wonders??{})){
    const nodeId=wonder.nodeId??Object.values(state.structures).filter(s=>s.ownerId===wonder.ownerId).map(s=>s.nodeId).sort()[0];
@@ -66,12 +67,19 @@ export function createWonderLandmarks(){
    active.add(id);let entry=entries.get(id);
    if(entry?.signature!==signature){
     if(entry){group.remove(entry.model);entry.dispose();}
-    const next=make(id,wonder.level,owner);next.model.position.set(node.x,node.y,heightAt(node.id));group.add(next.model);
+    const next=make(id,wonder.level,owner);next.model.position.set(node.x+.22,node.y+.18,heightAt(node.id));group.add(next.model);
     entry={signature,...next};entries.set(id,entry);
+    const expected=entry;
+    void loadSeafarersAsset(id+'-'+wonder.level).then(asset=>{
+     if(disposed||entries.get(id)!==expected)return;
+     asset.scale.multiplyScalar(1.05);expected.model.add(asset);
+     // Hide the temporary procedural fallback after the authored model loads.
+     for(const child of expected.model.children)if(child!==asset)child.visible=false;
+    }).catch(()=>{});
    }
-   const building=buildingAt(node.id);if(building){building.visible=false;hidden.add(building);}
+   // Keep the underlying settlement visible beside its monument.
   }
   for(const [id,entry] of entries)if(!active.has(id)){group.remove(entry.model);entry.dispose();entries.delete(id);}
  };
- return {group,sync,dispose(){for(const object of hidden)object.visible=true;for(const entry of entries.values())entry.dispose();entries.clear();}};
+ return {group,sync,dispose(){disposed=true;for(const entry of entries.values())entry.dispose();entries.clear();}};
 }
