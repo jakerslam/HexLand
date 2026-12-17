@@ -1,7 +1,9 @@
 import { generateWorld, seededRandom,createWorldClock,advanceWorldClock,analyzeMaritimeGeography,generateElevation,type HexTile,type WorldClockState,type WorldClockConfig, type ResourceId, type WorldGraph } from '@hexlands/world';
-import { RESOURCE_IDS, RULESET,ISLAND_CROSSING,SEAFARERS_WORLD,WONDERS_SCENARIO,createSeafarersWorldGeneration } from '@hexlands/content';
+import { RESOURCE_IDS, RULESET,ISLAND_CROSSING,SEAFARERS_WORLD,WONDERS_SCENARIO,resolveSeafarersModules,createSeafarersWorldGeneration,type SeafarersModules } from '@hexlands/content';
 import {longestMaritimeRoute,longestMaritimeRoutePath,shipPlacementReason,shipMovementReason,type ShipRoute,type MaritimeRouteState} from './maritimeRoutes';
+import {createClothState,visibleClothVillage,syncClothTrade,type ClothState} from './clothTrade';
 export * from './maritimeRoutes';
+export * from './clothTrade';
 
 export type Controller = 'human' | 'ai';
 export const GAME_STATE_FORMAT_VERSION = 4;
@@ -17,13 +19,13 @@ export interface Structure { id: string; nodeId: string; ownerId: string; level:
 export interface Road { id: string; connectionId: string; ownerId: string }
 export type GameEvent = {
   sequence: number; round: number;
-  type: 'GameStarted' | 'RoadConstructed' | 'ShipConstructed' | 'ShipMoved' | 'TerritoryDiscovered' | 'WonderBuilt' | 'PirateMoved' | 'SettlementConstructed' | 'SettlementUpgraded' | 'StartingResourcesGranted' | 'DiceRolled' | 'ResourcesProduced' | 'ResourcesShortage' | 'BankTradeCompleted' | 'PlayerTradeCompleted' | 'RobberMoved' | 'ResourceStolen' | 'ResourcesDiscarded' | 'DevelopmentCardBought' | 'DevelopmentCardPlayed' | 'LongestRoadChanged' | 'LargestArmyChanged' | 'TurnEnded' | 'GameWon';
+  type: 'GameStarted' | 'RoadConstructed' | 'ShipConstructed' | 'ShipMoved' | 'TerritoryDiscovered' | 'ClothTraded' | 'ClothProduced' | 'WonderBuilt' | 'PirateMoved' | 'SettlementConstructed' | 'SettlementUpgraded' | 'StartingResourcesGranted' | 'DiceRolled' | 'ResourcesProduced' | 'ResourcesShortage' | 'BankTradeCompleted' | 'PlayerTradeCompleted' | 'RobberMoved' | 'ResourceStolen' | 'ResourcesDiscarded' | 'DevelopmentCardBought' | 'DevelopmentCardPlayed' | 'LongestRoadChanged' | 'LargestArmyChanged' | 'TurnEnded' | 'GameWon';
   playerId?: string; targetId?: string; sourceConnectionId?: string; sourceTileId?: string; sourceTiles?: Partial<Record<ResourceId, string[]>>; resources?: Partial<Record<ResourceId, number>>; otherPlayerId?: string;
   cardType?: DevelopmentCardType; roll?: number; dice?: [number, number];tradeReceived?:TradeBundle;
 };
 export interface GameState {
   worldClock?:WorldClockState;
-  expansion?:{id:'island-crossing-v1'|'seafarers-world-v1';fogTiles?:Record<string,HexTile>;pirateIslandTileIds?:string[];pirateFortressNodeId?:string;wonders?:Record<string,{ownerId:string;level:number}>;homeTileId?:string;ships:Record<string,ShipRoute>;pirateTileId:string;movedShipTurn?:number;awardedIslands:Record<string,string[]>};
+  expansion?:{id:'island-crossing-v1'|'seafarers-world-v1';modules?:SeafarersModules;cloth?:ClothState;fogTiles?:Record<string,HexTile>;pirateIslandTileIds?:string[];pirateFortressNodeId?:string;wonders?:Record<string,{ownerId:string;level:number;nodeId?:string}>;homeTileId?:string;ships:Record<string,ShipRoute>;pirateTileId:string;movedShipTurn?:number;awardedIslands:Record<string,string[]>};
   pendingTrade?:PlayerTradeOffer;
   formatVersion: typeof GAME_STATE_FORMAT_VERSION; seed: number; rulesetId: string; rulesetVersion: string;
   world: WorldGraph; players: Player[]; structures: Record<string, Structure>; roads: Record<string, Road>;
@@ -85,7 +87,7 @@ function validConnection(state: GameState, connectionId: string) {
     connection.fromNodeId !== connection.toNodeId && (connection.kind === 'interior' ? RULESET.world.allowInteriorRoads : RULESET.world.allowPerimeterRoads);
 }
 function maritimeState(state:GameState):MaritimeRouteState|undefined{
- return state.expansion?{world:state.world,structures:state.structures,roads:state.roads,ships:state.expansion.ships,pirateTileId:state.expansion.pirateTileId,turnCount:state.turnCount}:undefined;
+ return state.expansion?{world:state.world,structures:state.structures,roads:state.roads,ships:state.expansion.ships,pirateTileId:state.expansion.pirateTileId,neutralVillageNodeIds:state.expansion.cloth?.villages.filter(v=>!state.expansion?.fogTiles?.[v.tileId]).map(v=>v.nodeId),turnCount:state.turnCount}:undefined;
 }
 export function pirateVictims(state:GameState,tileId:string,playerId:string){
  if(!state.expansion)return [];
@@ -100,9 +102,9 @@ function isMainIslandNode(state:GameState,nodeId:string){
  const geo=analyzeMaritimeGeography(state.world),home=homeIslandId(state);
  return !!home&&!!state.world.nodes[nodeId]?.adjacentTileIds.some(id=>geo.islandByTile[id]===home);
 }
-export function createPorts(world: WorldGraph, seed: number,maritime=false): Port[] {
+export function createPorts(world: WorldGraph, seed: number,maritime=false,concealed:ReadonlySet<string>=new Set()): Port[] {
   const geography=maritime?analyzeMaritimeGeography(world):undefined;
-  const coast = Object.values(world.connections).filter(connection => connection.kind === 'perimeter' && (maritime?geography!.connectionTypes[connection.id]==='coast':connection.adjacentTileIds.length === 1))
+  const coast = Object.values(world.connections).filter(connection => connection.kind === 'perimeter' && !connection.adjacentTileIds.some(id=>concealed.has(id)) && (maritime?geography!.connectionTypes[connection.id]==='coast':connection.adjacentTileIds.length === 1))
     .sort((a, b) => {
       const point = (id: string) => world.nodes[id]!;
       const aa = point(a.fromNodeId), ab = point(a.toNodeId), ba = point(b.fromNodeId), bb = point(b.toNodeId);
@@ -140,18 +142,19 @@ function violatesSettlementSpacing(state: GameState, nodeId: string) {
   return false;
 }
 
-export function createGame(options: { seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers'; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
+export function createGame(options: { seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers';seafarersModules?:Partial<SeafarersModules>; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
   const seed = options.seed ?? 1;
   const definitions = options.players ?? [{ name: 'You', controller: 'human' as const }, { name: 'Rowan', controller: 'ai' as const }, { name: 'Ash', controller: 'ai' as const }, { name: 'Oak', controller: 'ai' as const }];
   if (!options.preview && (definitions.length < 3 || definitions.length > 4)) throw new Error('Classic Catan requires three or four players.');
   const seafarers=options.ruleset==='seafarers';
   const islandLayout=seafarers?createSeafarersWorldGeneration(seed):undefined;
   const generation = islandLayout?islandLayout.generation:options.preview ? { terrainCounts: { forest: 4, farmland: 4, mountain: 3, clay: 3, pasture: 4, lake: 1, desert: 1 }, productivityWeights: RULESET.generation.productivityWeights } : RULESET.generation;
+  const modules=resolveSeafarersModules(options.seafarersModules);
   const world = generateWorld(seed, seafarers?ISLAND_CROSSING.radius:options.radius ?? RULESET.world.defaultRadius, generation);
   if(seafarers)world.oceanTiles=true;
-  if(islandLayout){
+  if(islandLayout&&modules.gold){
     for(const id of [islandLayout.pirateIslandTileIds[0],islandLayout.fogLandTileIds[0]]){
-      if(!id)continue;const tile=world.tiles[id];if(tile&&tile.numberToken!==undefined){tile.goldField=true;tile.terrainId='pasture';tile.deposits=[];}
+      if(!id||modules.cloth&&islandLayout.fogLandTileIds.includes(id))continue;const tile=world.tiles[id];if(tile&&tile.numberToken!==undefined){tile.goldField=true;tile.terrainId='pasture';tile.deposits=[];}
     }
   }
   const fogTiles:Record<string,HexTile>={};
@@ -166,6 +169,7 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
     for(const tile of tiles){
       if(home.has(tile.id)||pirateLand.has(tile.id)||tiles.some(t=>(home.has(t.id)||pirateLand.has(t.id))&&adjacent(t,tile)))continue;
       if(!fogLand.has(tile.id)&&!tiles.some(t=>fogLand.has(t.id)&&adjacent(t,tile)))continue;
+      if(!modules.exploration)continue;
       fogTiles[tile.id]=structuredClone(tile);
       world.tiles[tile.id]={id:tile.id,q:tile.q,r:tile.r,terrainId:'lake',deposits:[]};
     }
@@ -177,15 +181,17 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   const startingPlayerIndex = ((options.startingPlayerIndex ?? 0) % players.length + players.length) % players.length;
   const clockwise = players.map((_, index) => (startingPlayerIndex + index) % players.length);
   const setupOrder = Array.from({ length: RULESET.mechanics.setupSettlementsPerPlayer }, (_, round) => round % 2 ? [...clockwise].reverse() : clockwise).flat();
-  return {
+  const initial:GameState={
     formatVersion: GAME_STATE_FORMAT_VERSION, seed, rulesetId: seafarers?'hexland-seafarers':RULESET.id, rulesetVersion: seafarers?SEAFARERS_WORLD.id:RULESET.version, world, players,worldClock:createWorldClock(options.worldClock),
-    ...(seafarers?{expansion:{id:SEAFARERS_WORLD.id,fogTiles,pirateIslandTileIds:islandLayout!.pirateIslandTileIds,pirateFortressNodeId,wonders:{},homeTileId:islandLayout!.homeTileIds[0]!,ships:{},pirateTileId:pirateTileId??Object.values(world.tiles).find(t=>t.terrainId==='lake')!.id,awardedIslands:{}}}:{}),
-    structures: {}, roads: {}, bank: fullBank(), ports: options.preview ? [] : createPorts(world, seed,seafarers), robberTileId, developmentDeck: createDevelopmentDeck(seed),
+    ...(seafarers?{expansion:{id:SEAFARERS_WORLD.id,modules,fogTiles,pirateIslandTileIds:islandLayout!.pirateIslandTileIds,pirateFortressNodeId:modules.pirate?pirateFortressNodeId:undefined,wonders:modules.wonders?{}:undefined,homeTileId:islandLayout!.homeTileIds[0]!,ships:{},pirateTileId:modules.pirate?(pirateTileId??Object.values(world.tiles).find(t=>t.terrainId==='lake')!.id):'',awardedIslands:{}}}:{}),
+    structures: {}, roads: {}, bank: fullBank(), ports: options.preview ? [] : createPorts(world, seed,seafarers,new Set(Object.keys(fogTiles))), robberTileId, developmentDeck: createDevelopmentDeck(seed),
     events: [], commandLog: [], actionCounts: Object.fromEntries(players.map(player => [player.id, 0])), round: 1, turnCount: 0,
     activePlayerIndex: startingPlayerIndex, startingPlayerIndex, phase: 'setup', turnStep: 'awaitRoll', pendingDiscards: {},
     robberResumeStep: 'awaitRoll', freeRoadsRemaining: 0, devCardBoughtThisTurn: false, devCardPlayedThisTurn: false, longestRoadLengths: {},
     setupOrder, setupIndex: 0, history: ['Place your first settlement.'], randomState: seed >>> 0,
   };
+  if(initial.expansion&&modules.neutralVillages)initial.expansion.cloth=createClothState(initial,islandLayout!.fogLandTileIds);
+  return initial;
 }
 
 function refreshFogWorld(world:WorldGraph){
@@ -315,10 +321,15 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
   }
   const player = activePlayer(state);
   if (command.playerId !== player.id) return 'It is not this player’s turn.';
+  const modules=state.expansion?.modules;
+  if((command.type==='buildShip'||command.type==='moveShip')&&modules?.maritime===false)return 'Maritime construction is disabled.';
+  if(command.type==='moveShip'&&modules?.shipRelocation===false)return 'Ship relocation is disabled.';
+  if(command.type==='movePirate'&&modules?.pirate===false)return 'The pirate is disabled.';
   if (state.phase === 'setup') {
     if (command.type === 'buildSettlement') {
       if (state.pendingSetupSettlementNodeId) return 'Place the road beside your new settlement first.';
       if (!validNode(state, command.nodeId)) return 'That location cannot hold a settlement.';
+      if(visibleClothVillage(state,command.nodeId))return 'A neutral village occupies this location.';
       if(state.expansion&&!isMainIslandNode(state,command.nodeId))return 'Start on the main island.';
       if (state.structures[command.nodeId]) return 'That location is occupied.';
       if (violatesSettlementSpacing(state, command.nodeId)) return 'Settlements must be at least two geographic connections apart.';
@@ -354,10 +365,17 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
   }
   if(command.type==='movePirate'){
     if(!state.expansion||state.turnStep!=='moveRobber')return 'You cannot move the pirate now.';
-    if(state.world.tiles[command.tileId]?.terrainId!=='lake'||command.tileId===state.expansion.pirateTileId)return 'Choose a different sea hex.';
+    if(state.world.tiles[command.tileId]?.terrainId!=='lake'||state.expansion.fogTiles?.[command.tileId]||command.tileId===state.expansion.pirateTileId)return 'Choose a different known sea hex.';
     const victims=pirateVictims(state,command.tileId,player.id);
     if(victims.length&&!victims.some(p=>p.id===command.stealFromPlayerId)||!victims.length&&command.stealFromPlayerId)return 'Choose an eligible pirate victim.';
     return;
+  }
+  // Explore from a known edge that reaches an unexplored vertex. An edge
+  // bordering an unknown hex could become inland after discovery, stranding a
+  // ship on land. This rule depends only on visibility, never hidden terrain.
+  if(state.expansion?.fogTiles&&(command.type==='buildRoad'||command.type==='buildShip'||command.type==='moveShip')){
+    const edge=state.world.connections[command.connectionId];
+    if(edge?.adjacentTileIds.some(id=>!!state.expansion?.fogTiles?.[id]))return 'Explore from an adjacent known edge first.';
   }
   const knightBeforeRoll = command.type === 'playDevelopmentCard' && state.turnStep === 'awaitRoll' && player.developmentCards.some(card => card.id === command.cardId && card.type === 'knight' && !card.played);
   const preRollActionsAllowed = !RULESET.mechanics.rollBeforeBuilding && state.turnStep === 'awaitRoll';
@@ -395,6 +413,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
   }
   if (command.type === 'buildSettlement') {
     if (!validNode(state, command.nodeId)) return 'That location cannot hold a settlement.';
+    if(visibleClothVillage(state,command.nodeId))return 'A neutral village occupies this location.';
     if (state.structures[command.nodeId]) return 'That location is occupied.';
     if (violatesSettlementSpacing(state, command.nodeId)) return 'Settlements must be at least two geographic connections apart.';
     if (RULESET.mechanics.settlementsRequireOwnedRoad && ![...Object.values(state.roads),...Object.values(state.expansion?.ships??{})].some(road => road.ownerId === player.id && (() => { const connection = state.world.connections[road.connectionId]; return connection && (connection.fromNodeId === command.nodeId || connection.toNodeId === command.nodeId); })())) return 'Build beside one of your roads or ships.';
@@ -478,6 +497,8 @@ export function describeGameEvent(state: GameState, event: GameEvent) {
     case 'PlayerTradeCompleted': return `${name} traded with ${state.players.find(p=>p.id===event.otherPlayerId)?.name??'another player'}.`;
     case 'RobberMoved': return `${name} moved the robber.`;
     case 'TerritoryDiscovered': return `${name} explored new territory.`;
+    case 'ClothTraded': return `${name} established cloth trade.`;
+    case 'ClothProduced': return `${name} received cloth.`;
     case 'WonderBuilt': return `${name} built a wonder level.`;
     case 'PirateMoved': return `${name} moved the pirate.`;
     case 'ShipConstructed': return `${name} placed a ship.`;
@@ -581,9 +602,9 @@ function recomputeAwards(state: GameState) {
       for(const structure of Object.values(state.structures))if(structure.ownerId===player.id){
         for(const tile of state.world.nodes[structure.nodeId]!.adjacentTileIds){const island=geo.islandByTile[tile];if(island&&island!==home)visited.add(island);}
       }
-      state.expansion.awardedIslands[player.id]=[...visited];islandPoints=visited.size*ISLAND_CROSSING.overseasFirstSettlementPoints;
+      state.expansion.awardedIslands[player.id]=[...visited];islandPoints=state.expansion.modules?.overseasRewards===false?0:visited.size*ISLAND_CROSSING.overseasFirstSettlementPoints;
     }
-    player.victoryPoints = sites + revealedCards + islandPoints + (state.longestRoadOwnerId === player.id ? RULESET.victory.longestRoadPoints : 0) + (state.largestArmyOwnerId === player.id ? RULESET.victory.largestArmyPoints : 0);
+    player.victoryPoints = sites + revealedCards + Math.floor((state.expansion?.cloth?.holdings[player.id]??0)/2) + islandPoints + (state.longestRoadOwnerId === player.id ? RULESET.victory.longestRoadPoints : 0) + (state.largestArmyOwnerId === player.id ? RULESET.victory.largestArmyPoints : 0);
   }
 }
 function drawRobberTheft(state: GameState, playerId: string, victimId?: string, targetId=state.robberTileId) {
@@ -676,7 +697,8 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
   } else if(command.type==='buildWonder'){
     const cost=WONDERS_SCENARIO.levelCost;pay(player,cost);transferToBank(next,cost);
     const wonders=next.expansion!.wonders!,entry=wonders[command.wonderId];
-    wonders[command.wonderId]={ownerId:player.id,level:(entry?.level??0)+1};
+    const nodeId=entry?.nodeId??Object.values(next.structures).filter(s=>s.ownerId===player.id).map(s=>s.nodeId).sort()[0];
+    wonders[command.wonderId]={ownerId:player.id,level:(entry?.level??0)+1,nodeId};
     emitGameEvent(next,{type:'WonderBuilt',playerId:player.id,targetId:command.wonderId,resources:cost});
   } else if(command.type==='buildShip'){
     const cost=ISLAND_CROSSING.shipCost;pay(player,cost);transferToBank(next,cost);
@@ -745,6 +767,12 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
     next.freeRoadsRemaining = 0; next.devCardBoughtThisTurn = false; next.devCardPlayedThisTurn = false;
     next.pendingDiscards = {};
     if (next.activePlayerIndex === next.startingPlayerIndex) {next.round++;next.worldClock=advanceWorldClock(next.worldClock,{type:'roundCompleted'});}
+  }
+  if(next.expansion?.cloth&&next.expansion.modules?.cloth!==false&&next.phase==='playing'){
+    const roll=command.type==='rollDice'&&next.lastRoll?next.lastRoll[0]+next.lastRoll[1]:undefined;
+    const clothAwards=syncClothTrade(next,roll===7?undefined:roll);
+    for(const award of clothAwards)emitGameEvent(next,{type:award.kind,playerId:award.playerId,targetId:award.nodeId});
+    if(clothAwards.length)recomputeAwards(next);
   }
   if (next.phase === 'playing' && command.type !== 'endTurn' && command.type !== 'discardResources' && command.type!=='chooseGold') next.actionCounts[player.id] = (next.actionCounts[player.id] ?? 0) + 1;
   if (next.phase !== 'finished' && next.phase === 'playing') finishIfWon(next, player.id);

@@ -6,6 +6,7 @@ export interface MaritimeRouteState {
  roads:Record<string,{ownerId:string}>;
  ships:Record<string,ShipRoute>;
  pirateTileId:string;
+ neutralVillageNodeIds?:string[];
  turnCount:number;
 }
 const ends=(world:WorldGraph,id:string)=>{const e=world.connections[id];return e?[e.fromNodeId,e.toNodeId]:[];};
@@ -33,7 +34,7 @@ export function closedShipRoutes(s:MaritimeRouteState,owner:string){
  const ships=Object.values(s.ships).filter(r=>r.ownerId===owner),closed=new Set<string>();
  const starts=Object.keys(s.structures).filter(n=>s.structures[n]!.ownerId===owner);
  const walk=(node:string,start:string,visited:Set<string>,path:string[])=>{
-  if(node!==start&&s.structures[node]?.ownerId===owner){for(const id of path)closed.add(id);return;}
+  if(node!==start&&(s.structures[node]?.ownerId===owner||s.neutralVillageNodeIds?.includes(node))){for(const id of path)closed.add(id);return;}
   for(const ship of ships){
    const id=ship.connectionId;if(path.includes(id)||!ends(s.world,id).includes(node))continue;
    const next=other(s.world,id,node);if(visited.has(next))continue;

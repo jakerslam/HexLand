@@ -70,3 +70,20 @@ export const WONDERS_SCENARIO={
   {id:'aqueduct',name:'Royal Aqueduct',requirement:'roads'},
  ]
 } as const;
+
+/** Independent switches for implemented Seafarers mechanics. New scenarios
+ * may override these without changing Classic or the world topology. */
+export interface SeafarersModules {
+ maritime:boolean;shipRelocation:boolean;overseasRewards:boolean;exploration:boolean;
+ gold:boolean;pirate:boolean;wonders:boolean;neutralVillages:boolean;cloth:boolean;
+}
+export const DEFAULT_SEAFARERS_MODULES:Readonly<SeafarersModules>={
+ maritime:true,shipRelocation:true,overseasRewards:true,exploration:true,
+ gold:true,pirate:true,wonders:true,neutralVillages:false,cloth:false,
+};
+export function resolveSeafarersModules(overrides:Partial<SeafarersModules>={}):SeafarersModules{
+ const modules={...DEFAULT_SEAFARERS_MODULES,...overrides};
+ if(!modules.maritime){modules.shipRelocation=false;modules.cloth=false;}
+ if(modules.cloth)modules.neutralVillages=true;
+ return modules;
+}

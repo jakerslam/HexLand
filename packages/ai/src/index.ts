@@ -222,7 +222,9 @@ function planOverseasShip(state:GameState,owner:string,actions:GameCommand[]){
  const expansion=state.expansion;if(!expansion)return;
  const ships=actions.filter((a):a is Extract<GameCommand,{type:'buildShip'}>=>a.type==='buildShip');if(!ships.length)return;
  const geo=analyzeMaritimeGeography(state.world),home=homeIslandId(state);
- const targets=Object.values(state.world.nodes).filter(n=>n.type==='vertex'&&settlementSiteAllowed(state,n.id)&&n.adjacentTileIds.some(t=>geo.islandByTile[t]&&geo.islandByTile[t]!==home));
+ const villages=expansion.modules?.cloth?expansion.cloth?.villages.filter(v=>!expansion.fogTiles?.[v.tileId]&&!v.connectedPlayerIds.includes(owner)&&(v.remaining>0||expansion.cloth!.reserve>0))??[]:[];
+ const targets=villages.length?Object.values(state.world.nodes).filter(n=>villages.some(v=>v.nodeId===n.id)):
+  Object.values(state.world.nodes).filter(n=>n.type==='vertex'&&settlementSiteAllowed(state,n.id)&&n.adjacentTileIds.some(t=>geo.islandByTile[t]&&geo.islandByTile[t]!==home));
  const ownEdges=new Set([...Object.entries(state.roads),...Object.entries(expansion.ships)].filter(([,e])=>e.ownerId===owner).map(([id])=>id));
  const incident=(node:string)=>Object.values(state.world.connections).filter(e=>e.kind==='perimeter'&&(e.fromNodeId===node||e.toNodeId===node));
  if(targets.some(n=>incident(n.id).some(e=>ownEdges.has(e.id))))return;

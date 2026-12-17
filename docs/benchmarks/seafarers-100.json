@@ -1,0 +1,48 @@
+{
+  "mode": "seafarers",
+  "strategy": "balanced",
+  "games": 100,
+  "firstSeed": 42851,
+  "turnLimit": 500,
+  "outcomes": {
+    "completed": 97,
+    "timeout": 3
+  },
+  "victories": {
+    "wonder lead": 50,
+    "completed wonder": 35,
+    "victory points": 12,
+    "none": 3
+  },
+  "averageRound": 42.83,
+  "eventTotals": {
+    "SettlementConstructed": 1681,
+    "RoadConstructed": 2645,
+    "GameStarted": 100,
+    "StartingResourcesGranted": 400,
+    "DiceRolled": 16974,
+    "ResourcesProduced": 33627,
+    "TurnEnded": 16885,
+    "DevelopmentCardBought": 852,
+    "BankTradeCompleted": 4844,
+    "RobberMoved": 3250,
+    "ResourceStolen": 3399,
+    "ResourcesDiscarded": 1987,
+    "SettlementUpgraded": 339,
+    "DevelopmentCardPlayed": 656,
+    "ShipConstructed": 1266,
+    "LongestRoadChanged": 173,
+    "WonderBuilt": 359,
+    "ResourcesShortage": 392,
+    "TerritoryDiscovered": 237,
+    "GameWon": 97,
+    "AI:expansionRoad": 1722,
+    "AI:objectiveCompleted": 684,
+    "LargestArmyChanged": 51
+  },
+  "incompleteSeeds": [
+    42881,
+    42902,
+    42943
+  ]
+}

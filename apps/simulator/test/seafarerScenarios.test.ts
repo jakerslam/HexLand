@@ -18,7 +18,7 @@ test('Seafarers generates one integrated world with concealed terrain and pirate
 test('fog reveals once on a route and rewards its builder without mutating input',()=>{
  const state=createGame({seed:42851,ruleset:'seafarers'});state.phase='playing';state.turnStep='actions';
  const fog=state.expansion!.fogTiles!,geo=analyzeMaritimeGeography(state.world);
- const edge=Object.values(state.world.connections).find(e=>['sea','coast'].includes(geo.connectionTypes[e.id]??'')&&!e.adjacentTileIds.includes(state.expansion!.pirateTileId)&&[e.fromNodeId,e.toNodeId].some(n=>state.world.nodes[n]!.adjacentTileIds.some(t=>fog[t]&&(fog[t]!.deposits.length||fog[t]!.goldField))))!;
+ const edge=Object.values(state.world.connections).find(e=>['sea','coast'].includes(geo.connectionTypes[e.id]??'')&&!e.adjacentTileIds.some(id=>!!fog[id])&&!e.adjacentTileIds.includes(state.expansion!.pirateTileId)&&[e.fromNodeId,e.toNodeId].some(n=>state.world.nodes[n]!.adjacentTileIds.some(t=>fog[t]&&(fog[t]!.deposits.length||fog[t]!.goldField))))!;
  assert.ok(edge);const node=[edge.fromNodeId,edge.toNodeId].find(n=>state.world.nodes[n]!.adjacentTileIds.some(t=>fog[t]&&(fog[t]!.deposits.length||fog[t]!.goldField)))!;
  state.structures[node]={id:'test',nodeId:node,ownerId:'p1',level:1};state.players[0]!.resources.wood=1;state.players[0]!.resources.wool=1;
  const original=structuredClone(state),result=dispatch(state,{type:'buildShip',playerId:'p1',connectionId:edge.id});assert.ok(result.ok);
@@ -57,4 +57,15 @@ test('wonders require eligibility, charge each level and remain exclusive',()=>{
  }
  assert.equal(current.phase,'finished');assert.equal(current.players[0]!.resources.wood,0);
  assert.ok(wonderBuildReason(current,'p2',id,false));
+});
+
+test('exploration cannot strand routes or ports on newly revealed land',()=>{
+ for(let seed=1;seed<=30;seed++){
+  const state=createGame({seed,ruleset:'seafarers'}),fog=state.expansion!.fogTiles!;
+  for(const port of state.ports)assert.ok(!state.world.connections[port.connectionId]!.adjacentTileIds.some(id=>!!fog[id]));
+  state.phase='playing';state.turnStep='actions';
+  const edge=Object.values(state.world.connections).find(e=>e.adjacentTileIds.some(id=>!!fog[id]))!;
+  const result=dispatch(state,{type:'buildShip',playerId:'p1',connectionId:edge.id});
+  assert.equal(result.ok,false);assert.deepEqual(Object.keys(state.expansion!.fogTiles!),Object.keys(fog));
+ }
 });

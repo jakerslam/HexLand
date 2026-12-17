@@ -36,6 +36,26 @@ export function createFogIslandsCover(world:WorldGraph,tiles:Record<string,HexTi
    group.add(mesh);puffs.push({mesh,baseX:x,baseY:y,baseZ:z,phase:angle+seed,scale:1.05});
   }
  }
+ // Bridge shared edges so adjacent fog patches merge across the hex seam.
+ const fogIds=new Set(Object.keys(tiles));
+ for(const tile of Object.values(tiles)){
+  const center=axialToWorld(tile.q,tile.r);
+  for(const [dq,dr] of [[1,0],[0,1],[1,-1]] as const){
+   const neighborId=`${tile.q+dq},${tile.r+dr}`;
+   if(!fogIds.has(neighborId))continue;
+   const neighbor=axialToWorld(tile.q+dq,tile.r+dr);
+   const mx=(center.x+neighbor.x)/2,my=(center.y+neighbor.y)/2;
+   const angle=Math.atan2(neighbor.y-center.y,neighbor.x-center.x);
+   const tx=-Math.sin(angle),ty=Math.cos(angle);
+   for(const offset of [-.42,0,.42]){
+    const x=mx+tx*offset,y=my+ty*offset,z=sampleTerrainHeight(world,x,y)+.32;
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.position.set(x,y,z);mesh.rotation.z=angle+Math.PI/2;
+    mesh.scale.set(1.02,.82,1);mesh.renderOrder=10;
+    group.add(mesh);puffs.push({mesh,baseX:x,baseY:y,baseZ:z,phase:angle+offset,scale:1.02});
+   }
+  }
+ }
  const update=(time:number,wind=0)=>{for(const puff of puffs){
   const drift=Math.sin(time*.19+puff.phase)*.13;
   puff.mesh.position.set(puff.baseX+Math.cos(wind)*drift,puff.baseY+Math.sin(wind)*drift,puff.baseZ+Math.sin(time*.24+puff.phase)*.025);

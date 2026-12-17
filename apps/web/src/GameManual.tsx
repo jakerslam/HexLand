@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {ISLAND_CROSSING,RESOURCE_IDS,RESOURCE_INFO,RULESET} from '@hexlands/content';
+import {ISLAND_CROSSING,RESOURCE_IDS,RESOURCE_INFO,RULESET,WONDERS_SCENARIO} from '@hexlands/content';
 import type {GameState} from '@hexlands/engine';
 import {BuildingArt} from './BuildingArt';
 import {ResourceIcon} from './ResourceIcon';
@@ -60,13 +60,18 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
     {section==='victory'&&<>
      <h2>Victory</h2><p>Reach {target} points on your turn to win. A settlement scores one point and a city scores two total.</p>
      <ul><li>Longest Road awards {RULESET.victory.longestRoadPoints} points for a qualifying route of at least {RULESET.victory.longestRoadLength} roads.</li><li>Largest Army awards {RULESET.victory.largestArmyPoints} points after at least {RULESET.victory.largestArmySize} knights have been played.</li><li>Victory Point cards each add one hidden point.</li></ul>
-     {sea&&<p>Each player earns {ISLAND_CROSSING.overseasFirstSettlementPoints} bonus points for their first settlement on the second island.</p>}
+     {sea&&<p>When overseas rewards are enabled, each player earns {ISLAND_CROSSING.overseasFirstSettlementPoints} bonus points for their first settlement on each qualifying overseas island.</p>}
     </>}
     {section==='sea'&&sea&&<>
      <h2>Ships & islands</h2><p>Seafarers adds shipping routes between islands. A ship occupies a sea or coast edge.</p><ResourceCost cost={ISLAND_CROSSING.shipCost} player={game.players[0]!} showOwned={false}/>
      <p>Start a route at your building or extend your own shipping route. Roads and ships join only at your own building. Settlements can connect to your ships and must still obey spacing.</p>
      <p>Move one open ship per turn. Ships built that turn and routes closed between owned buildings cannot be moved. The pirate blocks adjacent shipping edges.</p>
-     <p>Earn {ISLAND_CROSSING.overseasFirstSettlementPoints} points for your first settlement on the second island. Explore hidden islands by extending a route to reveal terrain and collect a discovery reward. Gold fields let you choose an available resource when they produce.</p>
+     <p>Explore hidden islands by extending a route to reveal terrain and collect a discovery reward. Gold fields let you choose an available resource when they produce.</p>
+     {game.expansion?.modules?.overseasRewards!==false&&<p>Overseas settlements earn {ISLAND_CROSSING.overseasFirstSettlementPoints} bonus points on each qualifying island. Islands credited to each player are listed below.</p>}
+     <ul>{game.players.map(p=><li key={p.id}>{p.name} · {game.expansion?.awardedIslands[p.id]?.length??0} overseas awards{game.expansion?.cloth&&` · ${game.expansion.cloth.holdings[p.id]??0} cloth`}</li>)}</ul>
+     {game.expansion?.cloth&&<p>Connect ships to a revealed neutral village to establish cloth trade. Matching rolls produce cloth while supplies last. Every two cloth score one point.</p>}
+     {game.expansion?.wonders&&<><h3>Wonders</h3><p>Claim one eligible wonder and build up to {WONDERS_SCENARIO.levels} levels. Completing it wins. At {WONDERS_SCENARIO.pointsToWin} points, the sole leading wonder owner can also win.</p>
+     <ul>{WONDERS_SCENARIO.wonders.map(w=>{const entry=game.expansion?.wonders?.[w.id];return <li key={w.id}>{w.name} · {entry?`${game.players.find(p=>p.id===entry.ownerId)?.name}, level ${entry.level}`:'Unclaimed'}</li>;})}</ul></>}
     </>}
     {section==='reference'&&<>
      <h2>References</h2><p>HexLand uses its own digital rules implementation. These external references describe the tabletop rules.</p>

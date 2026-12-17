@@ -1,0 +1,37 @@
+{
+  "mode": "classic",
+  "strategy": "balanced",
+  "games": 20,
+  "firstSeed": 42851,
+  "turnLimit": 500,
+  "outcomes": {
+    "completed": 20
+  },
+  "victories": {
+    "victory points": 20
+  },
+  "averageRound": 26,
+  "eventTotals": {
+    "SettlementConstructed": 350,
+    "RoadConstructed": 657,
+    "GameStarted": 20,
+    "StartingResourcesGranted": 80,
+    "DiceRolled": 2057,
+    "ResourcesProduced": 5646,
+    "TurnEnded": 2038,
+    "BankTradeCompleted": 925,
+    "RobberMoved": 485,
+    "ResourceStolen": 534,
+    "DevelopmentCardBought": 263,
+    "ResourcesDiscarded": 208,
+    "DevelopmentCardPlayed": 189,
+    "LongestRoadChanged": 25,
+    "SettlementUpgraded": 57,
+    "LargestArmyChanged": 15,
+    "GameWon": 20,
+    "AI:expansionRoad": 465,
+    "AI:objectiveCompleted": 190,
+    "ResourcesShortage": 26
+  },
+  "incompleteSeeds": []
+}
