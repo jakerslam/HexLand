@@ -1,14 +1,14 @@
 import {generateWorld,axialToWorld,type TerrainId} from '@hexlands/world';
-import {ISLAND_CROSSING,RULESET,createIslandCrossingGeneration} from '@hexlands/content';
+import {ISLAND_CROSSING,RULESET,createSeafarersWorldGeneration} from '@hexlands/content';
 
-type GameMode='classic'|'seafarers';
+export type GameMode='classic'|'seafarers';
 const modes:{id:GameMode;title:string;description:string}[]=[
  {id:'classic',title:'Classic',description:'Build and trade on one island.'},
- {id:'seafarers',title:'Seafarers',description:'Sail between islands in Island Crossing.'}
+ {id:'seafarers',title:'Seafarers',description:'Explore fog-covered islands, pirate shores and wonders.'}
 ];
 const worlds={
  classic:generateWorld(42851,RULESET.world.defaultRadius,RULESET.generation),
- seafarers:generateWorld(42851,ISLAND_CROSSING.radius,createIslandCrossingGeneration(42851).generation)
+ seafarers:generateWorld(42851,ISLAND_CROSSING.radius,createSeafarersWorldGeneration(42851).generation)
 };
 const colors:Record<TerrainId,string>={forest:'#548348',farmland:'#dbb653',mountain:'#84919a',clay:'#bd7955',pasture:'#9bb660',desert:'#d4ae70',lake:'#397fa4'};
 const hex=(x:number,y:number,r:number)=>Array.from({length:6},(_,i)=>{const a=i*Math.PI/3;return `${x+r*Math.cos(a)},${y+r*Math.sin(a)}`;}).join(' ');
@@ -41,7 +41,7 @@ function ModeMap({mode}:{mode:GameMode}){
     {tile.numberToken&&<g transform="translate(0 .48)"><circle r=".18" fill="#f0dfaf"/><text textAnchor="middle" dominantBaseline="central" fontSize=".22" fontWeight="bold" fill={tile.numberToken===6||tile.numberToken===8?'#a74635':'#4a3c29'}>{tile.numberToken}</text></g>}
    </g>;
   })}
-  {mode==='seafarers'&&shipTiles.map(tile=>{const p=axialToWorld(tile.q,tile.r);return <g key={tile.id} transform={`translate(${p.x} ${-p.y})`}><path d="M-.34 .17h.68l-.14 .16h-.4z" fill="#735035"/><path d="M0-.44v.58h-.32zM.06-.32l.25 .44H.06z" fill="#f2dfb7"/></g>})}
+  {mode!=='classic'&&shipTiles.map(tile=>{const p=axialToWorld(tile.q,tile.r);return <g key={tile.id} transform={`translate(${p.x} ${-p.y})`}><path d="M-.34 .17h.68l-.14 .16h-.4z" fill="#735035"/><path d="M0-.44v.58h-.32zM.06-.32l.25 .44H.06z" fill="#f2dfb7"/></g>})}
  </svg>;
 }
 export function GameModePicker({value,onChange}:{value:GameMode;onChange:(mode:GameMode)=>void}){

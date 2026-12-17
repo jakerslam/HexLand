@@ -12,7 +12,7 @@ export function distanceToSegment(px:number,py:number,ax:number,ay:number,bx:num
 
 export function roadElevation(world:WorldGraph,connectionId:string,structures:Record<string,Structure>={},placementOptions:TerrainPlacementOptions={}){return roadSurfaceHeight(world,connectionId,.5,structures,placementOptions);}
 
-export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,players:{id:string;color:string}[],width:number=ROAD_ART.width,structures:Record<string,Structure>={},placementOptions:TerrainPlacementOptions={},networkRoads:Record<string,Road>=roads,showPlayerColors=true,profileId:RoadProfileId='cobblestone'){
+export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,players:{id:string;color:string}[],width:number=ROAD_ART.width,structures:Record<string,Structure>={},placementOptions:TerrainPlacementOptions={},networkRoads:Record<string,Road>=roads,showPlayerColors=true,profileId:RoadProfileId='cobblestone',showOutlines=false){
  const positions:number[]=[],colors:number[]=[],uvs:number[]=[],half=width/2;
  const pushTriangle=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,color:THREE.Color)=>{for(const point of [a,b,c]){positions.push(point.x,point.y,point.z);colors.push(color.r,color.g,color.b);uvs.push(point.x*4.2,point.y*4.2);}};
  const pushQuad=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,d:THREE.Vector3,color:THREE.Color)=>{pushTriangle(a,b,c,color);pushTriangle(a,c,d,color);};
@@ -69,7 +69,7 @@ export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,pl
     };
     const lowerFrom=outer(from),lowerTo=outer(to),upperFrom=points(from,side*from.half),upperTo=points(to,side*to.half);
     const drop=Math.max(upperFrom.z-lowerFrom.z,upperTo.z-lowerTo.z);
-    if(drop>.10){
+    if(showOutlines&&drop>.10){
      // Retaining courses meet the sampled ground even where a smoothed deck
      // crosses a steep slope. The recessed joints keep the deck readable.
      const courses=Math.min(8,Math.ceil(drop/.09)),wall=new THREE.Color('#847568'),joint=new THREE.Color('#64584d');
@@ -79,11 +79,11 @@ export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,pl
       pushQuad(seam(lowerFrom,upperFrom,lo),seam(lowerTo,upperTo,lo),seam(lowerTo,upperTo,lip),seam(lowerFrom,upperFrom,lip),tint(wall,course%2?.92:1));
       pushQuad(seam(lowerFrom,upperFrom,lip),seam(lowerTo,upperTo,lip),seam(lowerTo,upperTo,hi),seam(lowerFrom,upperFrom,hi),joint);
      }
-    }else pushQuad(upperFrom,lowerFrom,lowerTo,upperTo,tint(mortar,.83));
+    }else if(showOutlines)pushQuad(upperFrom,lowerFrom,lowerTo,upperTo,tint(mortar,.83));
     const railOuterFrom=side*(from.half-railWidth*.35),railInnerFrom=side*(from.half-railWidth*1.35),railOuterTo=side*(to.half-railWidth*.35),railInnerTo=side*(to.half-railWidth*1.35);
-    pushQuad(points(from,railOuterFrom),points(from,railInnerFrom),points(to,railInnerTo),points(to,railOuterTo),tint(ownerColor,1));
+    if(showOutlines)pushQuad(points(from,railOuterFrom),points(from,railInnerFrom),points(to,railInnerTo),points(to,railOuterTo),tint(ownerColor,1));
     const trackOuterFrom=side*.034,trackInnerFrom=side*.022,trackOuterTo=side*.034,trackInnerTo=side*.022;
-    pushQuad(points(from,trackOuterFrom),points(from,trackInnerFrom),points(to,trackInnerTo),points(to,trackOuterTo),tint(track,.88+random()*.15));
+    if(showOutlines)pushQuad(points(from,trackOuterFrom),points(from,trackInnerFrom),points(to,trackInnerTo),points(to,trackOuterTo),tint(track,.88+random()*.15));
    }
   }
   // A two-road bend is rendered once per junction. The quadratic connector
@@ -96,7 +96,7 @@ export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,pl
     const from=curve[index]!,to=curve[index+1]!,before=curve[Math.max(0,index-1)]!,after=curve[Math.min(curve.length-1,index+2)]!,tdx=after.x-before.x,tdy=after.y-before.y,tLength=Math.hypot(tdx,tdy)||1,cnx=-tdy/tLength,cny=tdx/tLength,pts=(point:{x:number;y:number;z:number},offset:number)=>new THREE.Vector3(point.x+cnx*offset,point.y+cny*offset,point.z),inner=half-railWidth*1.6;
     pushQuad(pts(from,inner),pts(from,-inner),pts(to,-inner),pts(to,inner),mortar);
     cobbles(from,to);
-    for(const side of [-1,1]){pushQuad(pts(from,side*(half-railWidth*.35)),pts(from,side*(half-railWidth*1.35)),pts(to,side*(half-railWidth*1.35)),pts(to,side*(half-railWidth*.35)),tint(curveColor,1));pushQuad(pts(from,side*.034),pts(from,side*.022),pts(to,side*.022),pts(to,side*.034),tint(track,.92));}
+    for(const side of [-1,1]){if(showOutlines)pushQuad(pts(from,side*(half-railWidth*.35)),pts(from,side*(half-railWidth*1.35)),pts(to,side*(half-railWidth*1.35)),pts(to,side*(half-railWidth*.35)),tint(curveColor,1));if(showOutlines)pushQuad(pts(from,side*.034),pts(from,side*.022),pts(to,side*.022),pts(to,side*.034),tint(track,.92));}
    }
   }
  }

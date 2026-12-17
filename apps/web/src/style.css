@@ -678,3 +678,19 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
 .load-game-row .save-rename-button{width:21px;height:21px;min-height:21px;border:0;background:transparent;color:#6e5c43}
 .load-game-row .save-rename-button:hover{background:#d8c6a3}
 .cloud-transition-closing,.cloud-transition-covered{pointer-events:auto}
+.load-game-row .save-rename-button,.load-game-row .save-rename-button:hover,.load-game-row .save-rename-button:active{border:0;box-shadow:none;background:transparent}
+.load-game-row .save-rename-button:hover{color:#382b1d}
+.save-slot-count{font-size:12px;color:#716047;margin:0 0 4px}
+.load-game-row .save-delete-button,.save-delete-dialog .save-delete-button{background:#a74639;color:#fff;border-color:#85372e}
+.save-delete-overlay{z-index:100}
+.save-delete-dialog{width:min(360px,90vw);border-radius:10px;overflow:hidden;background:#e8d9bc;color:#493b2b;box-shadow:0 8px 24px #0005}
+.save-delete-dialog>div{padding:16px}
+.save-delete-dialog footer{display:flex;justify-content:flex-end;gap:8px}
+.wonder-panel{width:min(440px,94vw);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;border-radius:10px;background:#e8d9bc;color:#493b2b}
+.wonder-list{overflow:auto;padding:10px;display:grid;gap:8px}
+.wonder-card{display:flex;gap:10px;padding:8px;background:#f0e3cb;border-radius:8px}
+.wonder-art,.wonder-build-icon{display:grid;place-items:center;background:#c7ae83;border-radius:6px}
+.wonder-art{width:76px;flex:none}.wonder-art svg{width:68px}
+.wonder-build-icon{width:60px;height:60px;font-size:32px}
+.wonder-details{display:grid;gap:4px;flex:1}.wonder-details small{font-size:12px}
+.wonder-cost,.wonder-cost>span{display:flex;align-items:center;gap:3px}.wonder-cost{gap:8px}

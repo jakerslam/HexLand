@@ -34,3 +34,39 @@ export function createIslandCrossingGeneration(seed:number){
  for(let i=0;i<land.length;i++)if(i!==desertIndex)layout[land[i]!]=bag.shift()!;
  return {homeTileIds,generation:{...ISLAND_CROSSING.generation,terrainLayout:layout}};
 }
+
+export const SEAFARERS_WORLD={id:'seafarers-world-v1',discoveryReward:1,requiredPoints:14} as const;
+/** Original HexLand archipelago with separate pirate and unexplored islands. */
+export function createSeafarersWorldGeneration(seed:number){
+ const base=createIslandCrossingGeneration(seed),home=new Set(base.homeTileIds);
+ const coords=Object.keys(base.generation.terrainLayout).map(id=>({id, q:Number(id.split(',')[0]),r:Number(id.split(',')[1])}));
+ const adjacent=(a:string,b:string)=>{const [q,r]=a.split(',').map(Number),[s,t]=b.split(',').map(Number);return Math.max(Math.abs(q!-s!),Math.abs(r!-t!),Math.abs(q!+r!-s!-t!))===1;};
+ const candidates=coords.filter(c=>!home.has(c.id)&&![...home].some(h=>adjacent(c.id,h))).map(c=>c.id);
+ const triples:string[][]=[];
+ for(let a=0;a<candidates.length;a++)for(let b=a+1;b<candidates.length;b++)for(let c=b+1;c<candidates.length;c++){
+  const group=[candidates[a]!,candidates[b]!,candidates[c]!];
+  if(group.filter(x=>group.some(y=>adjacent(x,y))).length===3)triples.push(group);
+ }
+ const random=seededRandom((seed^0x513ac97)>>>0);
+ let pair:[string[],string[]]|undefined,choices=0;
+ for(const first of triples)for(const second of triples){
+  if(first.some(a=>second.some(b=>a===b||adjacent(a,b))))continue;
+  if(random()<1/++choices)pair=[first,second];
+ }
+ if(!pair)return {...base,pirateIslandTileIds:[] as string[],fogLandTileIds:[] as string[]};
+ const [pirateIslandTileIds,fogLandTileIds]=pair,layout={...base.generation.terrainLayout};
+ const offshore=Object.entries(layout).filter(([id,t])=>!home.has(id)&&t!=='lake'&&t!=='desert').map(([,t])=>t);
+ for(const c of coords)if(!home.has(c.id))layout[c.id]='lake';
+ [...pirateIslandTileIds,...fogLandTileIds].forEach((id,i)=>layout[id]=offshore[i]??'forest');
+ return {homeTileIds:base.homeTileIds,pirateIslandTileIds,fogLandTileIds,generation:{...base.generation,terrainLayout:layout}};
+}
+export const WONDERS_SCENARIO={
+ levels:4,pointsToWin:10,levelCost:{wood:1,brick:1,ore:1,wheat:1,wool:1},
+ wonders:[
+  {id:'beacon',name:'Beacon of Tides',requirement:'port'},
+  {id:'citadel',name:'Highland Citadel',requirement:'cities'},
+  {id:'observatory',name:'Celestial Observatory',requirement:'settlements'},
+  {id:'shipyard',name:'Grand Shipyard',requirement:'ships'},
+  {id:'aqueduct',name:'Royal Aqueduct',requirement:'roads'},
+ ]
+} as const;

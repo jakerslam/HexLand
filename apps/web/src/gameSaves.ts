@@ -1,5 +1,7 @@
 import type {GameState} from '@hexlands/engine';
 
+export const MAX_GAME_SAVES=10;
+
 export interface GameSave {
  id:string;
  name:string;
@@ -29,7 +31,23 @@ export async function writeGameSave(save:GameSave):Promise<void>{
  const db=await openSaves();
  return new Promise((resolve,reject)=>{
   const transaction=db.transaction('saves','readwrite');
-  transaction.objectStore('saves').put(save);
+  const store=transaction.objectStore('saves'),existing=store.getKey(save.id);
+  let full=false;
+  existing.onsuccess=()=>{
+   if(existing.result!==undefined){store.put(save);return;}
+   const count=store.count();
+   count.onsuccess=()=>{if(count.result>=MAX_GAME_SAVES){full=true;transaction.abort();}else store.put(save);};
+  };
+  transaction.oncomplete=()=>resolve();
+  transaction.onerror=()=>reject(transaction.error);
+  transaction.onabort=()=>reject(full?new Error('Save limit reached. Delete a saved game to make room.'):transaction.error);
+ });
+}
+export async function deleteGameSave(id:string):Promise<void>{
+ const db=await openSaves();
+ return new Promise((resolve,reject)=>{
+  const transaction=db.transaction('saves','readwrite');
+  transaction.objectStore('saves').delete(id);
   transaction.oncomplete=()=>resolve();
   transaction.onerror=()=>reject(transaction.error);
   transaction.onabort=()=>reject(transaction.error);

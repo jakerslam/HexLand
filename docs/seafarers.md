@@ -1,11 +1,15 @@
-# Island Crossing
+# Seafarers
 
-Seafarers is a separately selectable HexLand ruleset. Island Crossing is an original two-island scenario, with a 14-point target and a two-point bonus for each player's first settlement on the second island. Its geography is generated from the game seed. Two connected landmasses grow on opposite sides of a water channel, with 12 home-island hexes and 7 overseas hexes. Terrain is shuffled onto land afterward, and production tokens are assigned by the world generator. The home island is recorded in the save for setup and scoring. Lake terrain represents nonproducing sea in this scenario. Classic retains its own generation and rules.
+Seafarers is one game mode alongside Classic. New games use a seeded HexLand archipelago with a home island, a pirate island and an unexplored island. Older Island Crossing saves retain their original geography. The home island is recorded for setup and island scoring.
 
-Ships cost one wood and one wool and occupy sea or coast perimeter edges. A ship starts at an owned building or extends an owned shipping route. Roads and ships meet only at an owned building. A settlement may be built at the end of an owned ship or road, subject to normal distance rules. A player can move one open ship per turn, excluding ships built that turn. A route between owned buildings is closed. The pirate blocks adjacent shipping edges. On a seven or knight, a player may move the pirate instead of the robber and steal from an eligible adjacent ship owner. Longest route counts connected roads and ships without repeating edges.
+Ships cost one wood and one wool and occupy sea or coast perimeter edges. A ship starts at an owned building or extends an owned shipping route. Roads and ships meet at an owned building. Settlements may connect to owned routes and must obey spacing. A player can move one open ship per turn, excluding ships built that turn. The pirate blocks adjacent shipping edges; on a seven or knight, a player may move it instead of the robber and steal from an eligible adjacent ship owner.
 
-The [CATAN Seafarers rulebook](https://www.catan.com/sites/default/files/2025-03/CN3083%20CATAN%E2%80%93Seafarers%20Rulebook%202025%20secured%20reduced.pdf) informed the route and pirate mechanics. See also the [official Seafarers FAQ](https://www.catan.com/faq/seafarers). This is an original scenario, not a reproduction of an official map. Older saves retain their original geography. Gold fields, scenario-specific awards beyond the island bonus, and additional published scenarios are not implemented.
+Fog is an animated presentation layer over ordinary terrain. The simulation conceals production information until a route discovers a tile. Land discoveries grant the discovering player one matching resource, or a choice for gold; sea grants nothing. Gold production allows an available resource choice. Bank supply still applies.
+
+The build menu includes HexLand wonders with requirements, costs and upgrades. These are original adaptations. The pirate lair is currently a landmark; the official warship combat and fortress conquest scenario is not implemented. Additional official scenarios are not separate game modes.
+
+The [CATAN Seafarers rulebook](https://www.catan.com/sites/default/files/2025-03/CN3083%20CATAN%E2%80%93Seafarers%20Rulebook%202025%20secured%20reduced.pdf) and [official FAQ](https://www.catan.com/faq/seafarers) informed the design. HexLand's archipelago and wonders are original adaptations.
 
 ## Validation
 
-Run `node --import tsx --test apps/simulator/test/seafarers.test.ts apps/simulator/test/maritimeGeography.test.ts`. Classic and Seafarers share dispatch validation, while expansion state is absent in Classic. A seeded headless strong-AI game at seed 42851 reached 14 points in round 41. This is a smoke test, not a balance study.
+Run `node --import tsx --test apps/simulator/test/seafarerScenarios.test.ts apps/simulator/test/seafarers.test.ts apps/simulator/test/maritimeGeography.test.ts`.

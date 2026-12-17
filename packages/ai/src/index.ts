@@ -292,6 +292,7 @@ export class HeuristicController implements PlayerController {
     if (beginner && settlements.length > 1) return settlements[settlements.length - 1]!;
     if (settlements[0] && siteScore(state, settlements[0].nodeId, playerId) > .35) return settlements[0];
     if (city) return city;
+    const wonder=actions.find(action=>action.type==='buildWonder');if(wonder)return wonder;
     if(state.expansion){
       const ship=planOverseasShip(state,playerId,actions);if(ship)return ship;
     }
@@ -337,11 +338,18 @@ export function resolveAiDiscards(state: GameState) {
   for (const player of state.players) if (player.controller === 'ai' && next.pendingDiscards[player.id] !== undefined) {
     const result = dispatch(next, discardCommand(next, player.id)); if (result.ok) next = result.state;
   }
+  for(const player of state.players)if(player.controller==='ai'){
+    while(next.pendingGold?.[player.id]&&next.turnStep==='chooseGold'){
+      const resource=(['wood','brick','ore','wheat','wool'] as const).filter(r=>next.bank[r]>0).sort((a,b)=>(next.players.find(p=>p.id===player.id)!.resources[a]-next.players.find(p=>p.id===player.id)!.resources[b]))[0];
+      if(!resource)break;
+      const result=dispatch(next,{type:'chooseGold',playerId:player.id,resource});if(!result.ok)break;next=result.state;
+    }
+  }
   return next;
 }
 export function playAiTurn(state: GameState, limit = 8, onDiagnostic?: (event: AiDiagnostic) => void): GameState {
   let next = resolveAiDiscards(state); const actor = currentPlayer(next).id, agent = new HeuristicController(), budget = Math.max(1, Math.min(20, limit));
-  if (next.turnStep === 'discard' && Object.keys(next.pendingDiscards).length) return next;
+  if (next.turnStep === 'chooseGold'||next.turnStep === 'discard' && Object.keys(next.pendingDiscards).length) return next;
   if (next.phase === 'setup') {
     for (let index = 0; index < budget && next.phase === 'setup' && currentPlayer(next).id === actor; index++) { const result = dispatch(next, agent.chooseAction(next)); if (!result.ok) { onDiagnostic?.('invalidAction'); break; } next = result.state; }
     return next;
@@ -358,6 +366,7 @@ export function playAiTurn(state: GameState, limit = 8, onDiagnostic?: (event: A
     // batch. Resolve AI discards now, then yield if any human still needs to
     // discard. Continuing the action loop here would submit an empty discard
     // for the active AI and leave its turn stalled on a rejected command.
+    if(next.turnStep==='chooseGold'){next=resolveAiDiscards(next);if(next.turnStep==='chooseGold')return next;}
     if (next.turnStep === 'discard') {
       next = resolveAiDiscards(next);
       if (Object.keys(next.pendingDiscards).length) return next;

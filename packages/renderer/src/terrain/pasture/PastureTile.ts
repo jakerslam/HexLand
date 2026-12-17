@@ -18,7 +18,7 @@ const woolColors=['#fff7e6','#eee1c8','#f8f2e3','#e8dfce'].map(color=>new THREE.
 
 export function createPastureLayer(world:WorldGraph,roads:Record<string,Road>,structures:Record<string,Structure>,options:PastureRenderOptions={},materialRuntime?:MaterialRuntime):PastureLayer{
  const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],sheep:SheepPlacement[]=[],grass:MeadowDetail[]=[],flowers:MeadowDetail[]=[],sheepAnimationMeshes:{mesh:THREE.InstancedMesh;items:{x:number;y:number;rotation:number;scale:number;color?:THREE.Color;z?:number}[];animals:SheepPlacement[];shadow:boolean}[]=[],shownRoads=options.showInfrastructure===false?{}:roads,shownStructures=options.showInfrastructure===false?{}:structures,roadSegments=Object.values(shownRoads).map(road=>{const connection=world.connections[road.connectionId];if(!connection)return null;const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];return a&&b?{a,b}:null;}).filter((segment):segment is RoadSegment=>segment!==null),sheepAgents=new Map<SheepPlacement,ForwardMotionAgent>(),sheepSprintUntil=new Map<SheepPlacement,number>();
- for(const tile of Object.values(world.tiles))if(tile.terrainId==='pasture'){
+ for(const tile of Object.values(world.tiles))if(tile.terrainId==='pasture'&&!tile.goldField){
   const composition=composePasture(world,tile,{sheepDensity:options.sheepDensity,grassDensity:options.grassDensity,roads:shownRoads,structures:shownStructures});sheep.push(...composition.sheep);grass.push(...composition.grass);flowers.push(...composition.flowers);
  }
  const sheepPauses=new Map<SheepPlacement,{random:()=>number;until:number;next:number}>();

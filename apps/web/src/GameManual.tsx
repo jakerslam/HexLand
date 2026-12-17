@@ -24,7 +24,7 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
    <nav className="manual-sections" aria-label="Manual sections">{available.map(item=><button key={item.id} aria-current={section===item.id?'page':undefined} onClick={()=>setSection(item.id)}>{item.label}</button>)}</nav>
    <div className="dialog-scroll-body manual-body" key={section}>
     {section==='start'&&<>
-     <h2>{sea?'Island Crossing':'Classic Catan'}</h2>
+     <h2>{sea?'Seafarers':'Classic Catan'}</h2>
      <p>Build a connected network of settlements and roads, collect resources, and reach {target} victory points on your turn.</p>
      <h3>Opening placement</h3>
      <ol><li>Place a free settlement and a connected {sea?'road or ship':'road'}.</li><li>Players place in turn order, then reverse order for the second placement.</li><li>Your second settlement collects one resource from each adjacent productive tile, subject to bank supply.</li></ol>
@@ -63,16 +63,16 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
      {sea&&<p>Each player earns {ISLAND_CROSSING.overseasFirstSettlementPoints} bonus points for their first settlement on the second island.</p>}
     </>}
     {section==='sea'&&sea&&<>
-     <h2>Ships & islands</h2><p>Island Crossing adds shipping routes between islands. A ship occupies a sea or coast edge.</p><ResourceCost cost={ISLAND_CROSSING.shipCost} player={game.players[0]!} showOwned={false}/>
+     <h2>Ships & islands</h2><p>Seafarers adds shipping routes between islands. A ship occupies a sea or coast edge.</p><ResourceCost cost={ISLAND_CROSSING.shipCost} player={game.players[0]!} showOwned={false}/>
      <p>Start a route at your building or extend your own shipping route. Roads and ships join only at your own building. Settlements can connect to your ships and must still obey spacing.</p>
      <p>Move one open ship per turn. Ships built that turn and routes closed between owned buildings cannot be moved. The pirate blocks adjacent shipping edges.</p>
-     <p>Earn {ISLAND_CROSSING.overseasFirstSettlementPoints} points for your first settlement on the second island. This is the HexLand Island Crossing scenario.</p>
+     <p>Earn {ISLAND_CROSSING.overseasFirstSettlementPoints} points for your first settlement on the second island. Explore hidden islands by extending a route to reveal terrain and collect a discovery reward. Gold fields let you choose an available resource when they produce.</p>
     </>}
     {section==='reference'&&<>
      <h2>References</h2><p>HexLand uses its own digital rules implementation. These external references describe the tabletop rules.</p>
      <ul><li><a href="https://www.catan.com/understand-catan/game-rules" target="_blank" rel="noreferrer">Official CATAN rulebooks</a></li><li><a href="https://www.catan.com/faq/catan" target="_blank" rel="noreferrer">Official base-game FAQ</a></li>
      {sea&&<li><a href="https://www.catan.com/faq/seafarers" target="_blank" rel="noreferrer">Official Seafarers FAQ</a></li>}</ul>
-     <p>HexLand uses bank and port trading in Classic. Seafarers adds the original Island Crossing scenario and its island bonus.</p>
+     <p>HexLand uses bank and port trading in Classic. Seafarers adds islands, exploration, gold fields and shipping routes.</p>
     </>}
    </div>
   </section>

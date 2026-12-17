@@ -8,7 +8,7 @@ import waterUrl from './textures/water-detail.svg?url';
 
 export type MaterialCategory='terrain'|'vegetation'|'architecture'|'infrastructure'|'water';
 export type MaterialId=
- |'terrain.grass'|'terrain.forest-soil'|'terrain.exposed-dirt'|'terrain.agricultural-soil'|'terrain.clay'|'terrain.mountain-rock'|'terrain.gravel'|'terrain.shoreline-sand'|'terrain.desert-sand'
+ |'terrain.gold-field'|'terrain.grass'|'terrain.forest-soil'|'terrain.exposed-dirt'|'terrain.agricultural-soil'|'terrain.clay'|'terrain.mountain-rock'|'terrain.gravel'|'terrain.shoreline-sand'|'terrain.desert-sand'
  |'vegetation.tree-bark'|'vegetation.conifer-foliage'|'vegetation.broadleaf-foliage'|'vegetation.bush-foliage'|'vegetation.grass-blades'|'vegetation.crops'
  |'architecture.timber'|'architecture.wood-planks'|'architecture.plaster'|'architecture.rough-stone'|'architecture.cut-stone'|'architecture.brick'|'architecture.roof-shingles'|'architecture.roof-tiles'|'architecture.painted-wood'|'architecture.metal'
  |'infrastructure.worn-dirt'|'infrastructure.compacted-soil'|'infrastructure.gravel-road'|'infrastructure.cobblestone'
@@ -35,6 +35,7 @@ const original='Original HexLand SVG material, authored for this project; no ext
 const def=(id:MaterialId,name:string,category:MaterialCategory,texture:keyof typeof patternUrls|undefined,baseColor:string,roughness:number,textureScale:number,description:string,metalness=0,textureInfluence=.58):MaterialDefinition=>({id,name,category,texture:texture?patternUrls[texture]:undefined,baseColor,roughness,metalness,textureScale,textureInfluence,description,provenance:original});
 
 export const MATERIAL_DEFINITIONS:Record<MaterialId,MaterialDefinition>={
+ 'terrain.gold-field':def('terrain.gold-field','Gold field','terrain','soil','#c99b45',.91,1.1,'Ochre mineral soil with golden seams and warm exposed stone.',.04,.4),
  'terrain.grass':def('terrain.grass','Meadow grass','terrain','grass','#a1c565',.96,1.2,'Fresh green fields with painted grass tufts, moss and sparse exposed earth.',0,.42),
  'terrain.forest-soil':def('terrain.forest-soil','Forest floor','terrain','soil','#6f984e',.99,1.15,'Lush woodland ground with warm soil, leaf litter and soft moss.',0,.34),
  'terrain.exposed-dirt':def('terrain.exposed-dirt','Exposed dirt','terrain','soil','#bb8a59',.98,1.2,'Warm packed earth with low-contrast clods and small mineral flecks.'),
