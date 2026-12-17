@@ -662,3 +662,19 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
 .load-game-row>div{flex:1;min-width:120px}.load-game-row small{display:block;font-size:11px}
 .load-game-row button,.load-game-row input{font:inherit;padding:6px 9px;border:1px solid #bca780;border-radius:6px}
 .load-game-row button{background:#d8c6a3;color:#493b2b;cursor:pointer}.load-game-row button:disabled{opacity:.5;cursor:default}
+
+.game-mode-picker{border:0;margin:0 0 16px;padding:0;min-width:0;color:#493b2b}
+.game-mode-picker legend{font-size:14px;font-weight:750;margin-bottom:7px;padding:0}
+.game-mode-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.game-mode-options label{position:relative;display:flex;flex-direction:column;gap:4px;padding:6px 6px 9px;border:2px solid #cdbb97;border-radius:10px;background:#f6ead1;cursor:pointer;text-align:center}
+.game-mode-options label.selected{border-color:#66894e;background:#e7e9c9;box-shadow:0 0 0 1px #66894e}
+.game-mode-options input{position:absolute;opacity:0;width:1px;height:1px}
+.game-mode-options label:focus-within{outline:2px solid #476e9c;outline-offset:2px}
+.game-mode-map{display:block;overflow:hidden;border-radius:6px;background:#397fa4;aspect-ratio:1.65}
+.game-mode-map svg{display:block;width:100%;height:100%}
+.game-mode-options b{font-size:14px}.game-mode-options small{font-size:11px;line-height:1.25;color:#716047}
+.load-game-row .save-rename-button{display:grid;place-items:center;width:34px;height:34px;min-height:34px;padding:0}
+.save-name-line{display:inline-flex;align-items:center;gap:4px}
+.load-game-row .save-rename-button{width:21px;height:21px;min-height:21px;border:0;background:transparent;color:#6e5c43}
+.load-game-row .save-rename-button:hover{background:#d8c6a3}
+.cloud-transition-closing,.cloud-transition-covered{pointer-events:auto}

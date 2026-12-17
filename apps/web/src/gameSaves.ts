@@ -36,4 +36,8 @@ export async function writeGameSave(save:GameSave):Promise<void>{
  });
 }
 export function newSaveId(){return globalThis.crypto?.randomUUID?.()??`save-${Date.now()}-${Math.random().toString(36).slice(2)}`;}
-export function defaultSaveName(game:GameState){return `${game.expansion?'Island Crossing':'Classic'} · ${game.seed}`;}
+export function defaultSaveName(saves:readonly Pick<GameSave,'name'>[]=[]){
+ const used=new Set(saves.map(save=>save.name.trim().toLowerCase()));
+ let number=1;while(used.has(`save ${number}`))number++;
+ return `Save ${number}`;
+}

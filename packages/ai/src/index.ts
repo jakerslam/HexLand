@@ -1,5 +1,6 @@
+import {homeIslandId} from '@hexlands/engine';
 import { bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
-import { RESOURCE_IDS, RULESET,ISLAND_CROSSING } from '@hexlands/content';
+import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 import { seededRandom, analyzeMaritimeGeography,type ResourceId } from '@hexlands/world';
 
 export interface PlayerController { chooseAction(state: GameState): GameCommand }
@@ -220,7 +221,7 @@ function bestRobberMove(state: GameState, playerId: string, strong: boolean): Ga
 function planOverseasShip(state:GameState,owner:string,actions:GameCommand[]){
  const expansion=state.expansion;if(!expansion)return;
  const ships=actions.filter((a):a is Extract<GameCommand,{type:'buildShip'}>=>a.type==='buildShip');if(!ships.length)return;
- const geo=analyzeMaritimeGeography(state.world),home=geo.islandByTile[ISLAND_CROSSING.mainIslandTileIds[0]!];
+ const geo=analyzeMaritimeGeography(state.world),home=homeIslandId(state);
  const targets=Object.values(state.world.nodes).filter(n=>n.type==='vertex'&&settlementSiteAllowed(state,n.id)&&n.adjacentTileIds.some(t=>geo.islandByTile[t]&&geo.islandByTile[t]!==home));
  const ownEdges=new Set([...Object.entries(state.roads),...Object.entries(expansion.ships)].filter(([,e])=>e.ownerId===owner).map(([id])=>id));
  const incident=(node:string)=>Object.values(state.world.connections).filter(e=>e.kind==='perimeter'&&(e.fromNodeId===node||e.toNodeId===node));

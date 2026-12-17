@@ -1,5 +1,5 @@
 import { generateWorld, seededRandom,createWorldClock,advanceWorldClock,analyzeMaritimeGeography,type WorldClockState,type WorldClockConfig, type ResourceId, type WorldGraph } from '@hexlands/world';
-import { RESOURCE_IDS, RULESET,ISLAND_CROSSING } from '@hexlands/content';
+import { RESOURCE_IDS, RULESET,ISLAND_CROSSING,createIslandCrossingGeneration } from '@hexlands/content';
 import {longestMaritimeRoute,longestMaritimeRoutePath,shipPlacementReason,shipMovementReason,type ShipRoute,type MaritimeRouteState} from './maritimeRoutes';
 export * from './maritimeRoutes';
 
@@ -23,7 +23,7 @@ export type GameEvent = {
 };
 export interface GameState {
   worldClock?:WorldClockState;
-  expansion?:{id:'island-crossing-v1';ships:Record<string,ShipRoute>;pirateTileId:string;movedShipTurn?:number;awardedIslands:Record<string,string[]>};
+  expansion?:{id:'island-crossing-v1';homeTileId?:string;ships:Record<string,ShipRoute>;pirateTileId:string;movedShipTurn?:number;awardedIslands:Record<string,string[]>};
   pendingTrade?:PlayerTradeOffer;
   formatVersion: typeof GAME_STATE_FORMAT_VERSION; seed: number; rulesetId: string; rulesetVersion: string;
   world: WorldGraph; players: Player[]; structures: Record<string, Structure>; roads: Record<string, Road>;
@@ -89,8 +89,13 @@ export function pirateVictims(state:GameState,tileId:string,playerId:string){
  const owners=new Set(Object.values(state.expansion.ships).filter(ship=>state.world.connections[ship.connectionId]?.adjacentTileIds.includes(tileId)).map(ship=>ship.ownerId));
  return state.players.filter(p=>p.id!==playerId&&owners.has(p.id)&&countCards(p.resources)>0);
 }
+export function homeIslandId(state:GameState){
+ const geo=analyzeMaritimeGeography(state.world);
+ return geo.islandByTile[state.expansion?.homeTileId??ISLAND_CROSSING.mainIslandTileIds[0]!];
+}
 function isMainIslandNode(state:GameState,nodeId:string){
- return !!state.world.nodes[nodeId]?.adjacentTileIds.some(id=>(ISLAND_CROSSING.mainIslandTileIds as readonly string[]).includes(id));
+ const geo=analyzeMaritimeGeography(state.world),home=homeIslandId(state);
+ return !!home&&!!state.world.nodes[nodeId]?.adjacentTileIds.some(id=>geo.islandByTile[id]===home);
 }
 export function createPorts(world: WorldGraph, seed: number,maritime=false): Port[] {
   const geography=maritime?analyzeMaritimeGeography(world):undefined;
@@ -137,7 +142,8 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   const definitions = options.players ?? [{ name: 'You', controller: 'human' as const }, { name: 'Rowan', controller: 'ai' as const }, { name: 'Ash', controller: 'ai' as const }, { name: 'Oak', controller: 'ai' as const }];
   if (!options.preview && (definitions.length < 3 || definitions.length > 4)) throw new Error('Classic Catan requires three or four players.');
   const seafarers=options.ruleset==='seafarers';
-  const generation = seafarers?ISLAND_CROSSING.generation:options.preview ? { terrainCounts: { forest: 4, farmland: 4, mountain: 3, clay: 3, pasture: 4, lake: 1, desert: 1 }, productivityWeights: RULESET.generation.productivityWeights } : RULESET.generation;
+  const islandLayout=seafarers?createIslandCrossingGeneration(seed):undefined;
+  const generation = islandLayout?islandLayout.generation:options.preview ? { terrainCounts: { forest: 4, farmland: 4, mountain: 3, clay: 3, pasture: 4, lake: 1, desert: 1 }, productivityWeights: RULESET.generation.productivityWeights } : RULESET.generation;
   const world = generateWorld(seed, seafarers?ISLAND_CROSSING.radius:options.radius ?? RULESET.world.defaultRadius, generation);
   if(seafarers)world.oceanTiles=true;
   const players: Player[] = definitions.map((definition, index) => ({ id: `p${index + 1}`, name: definition.name, color: definition.color ?? colors[index % colors.length]!, controller: definition.controller, strategy: definition.strategy ?? 'balanced', resources: emptyInventory(), victoryPoints: 0, developmentCards: [], knightsPlayed: 0 }));
@@ -148,7 +154,7 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   const setupOrder = Array.from({ length: RULESET.mechanics.setupSettlementsPerPlayer }, (_, round) => round % 2 ? [...clockwise].reverse() : clockwise).flat();
   return {
     formatVersion: GAME_STATE_FORMAT_VERSION, seed, rulesetId: seafarers?'hexland-seafarers':RULESET.id, rulesetVersion: seafarers?ISLAND_CROSSING.id:RULESET.version, world, players,worldClock:createWorldClock(options.worldClock),
-    ...(seafarers?{expansion:{id:ISLAND_CROSSING.id,ships:{},pirateTileId:Object.values(world.tiles).find(t=>t.terrainId==='lake')!.id,awardedIslands:{}}}:{}),
+    ...(seafarers?{expansion:{id:ISLAND_CROSSING.id,homeTileId:islandLayout!.homeTileIds[0]!,ships:{},pirateTileId:Object.values(world.tiles).find(t=>t.terrainId==='lake')!.id,awardedIslands:{}}}:{}),
     structures: {}, roads: {}, bank: fullBank(), ports: options.preview ? [] : createPorts(world, seed,seafarers), robberTileId, developmentDeck: createDevelopmentDeck(seed),
     events: [], commandLog: [], actionCounts: Object.fromEntries(players.map(player => [player.id, 0])), round: 1, turnCount: 0,
     activePlayerIndex: startingPlayerIndex, startingPlayerIndex, phase: 'setup', turnStep: 'awaitRoll', pendingDiscards: {},
@@ -483,7 +489,7 @@ function recomputeAwards(state: GameState) {
     const revealedCards = RULESET.mechanics.victoryCardsAreHidden ? 0 : player.developmentCards.filter(card => card.type === 'victoryPoint' && !card.played).length;
     let islandPoints=0;
     if(state.expansion){
-      const geo=analyzeMaritimeGeography(state.world),home=geo.islandByTile[ISLAND_CROSSING.mainIslandTileIds[0]!]!;
+      const geo=analyzeMaritimeGeography(state.world),home=homeIslandId(state);
       const visited=new Set<string>();
       for(const structure of Object.values(state.structures))if(structure.ownerId===player.id){
         for(const tile of state.world.nodes[structure.nodeId]!.adjacentTileIds){const island=geo.islandByTile[tile];if(island&&island!==home)visited.add(island);}
