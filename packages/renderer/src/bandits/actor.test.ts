@@ -29,3 +29,12 @@ test('independent sack exports and editable sources are present',()=>{
  }
  for(const id of BANDIT_ASSETS)assert.ok(isBlend(id),id);
 });
+
+test('gait follows visual speed without flickering at the threshold',async()=>{
+ const {banditGait}=await import('./actor');
+ assert.equal(banditGait(.7,'Walk',false),'Walk');
+ assert.equal(banditGait(1.4,'Walk',false),'Run');
+ assert.equal(banditGait(1.1,'Run',false),'Run');
+ assert.equal(banditGait(.8,'Run',false),'Walk');
+ assert.equal(banditGait(.2,'Walk',true),'Run');
+});

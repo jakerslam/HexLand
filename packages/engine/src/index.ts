@@ -1035,7 +1035,9 @@ function produceForRoll(state: GameState, roll: number) {
     const resourceClaims = claims.filter(claim => claim.resource === resource);
     const total = resourceClaims.reduce((sum, claim) => sum + claim.amount, 0);
     if (!total) continue;
-    if (state.bank[resource] < total && RULESET.mechanics.bankShortageCancelsResourceType) { emitGameEvent(state, { type: 'ResourcesShortage', targetId: resource }); continue; }
+    // A sole recipient takes the remaining cards; shortages cancel this
+    // resource only when multiple players are entitled to it.
+    if (state.bank[resource] < total && RULESET.mechanics.bankShortageCancelsResourceType && new Set(resourceClaims.map(claim=>claim.playerId)).size>1) { emitGameEvent(state, { type: 'ResourcesShortage', targetId: resource }); continue; }
     for (const claim of resourceClaims) {
       const amount = Math.min(claim.amount, state.bank[resource]);
       if (!amount) continue;

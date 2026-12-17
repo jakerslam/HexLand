@@ -6,6 +6,12 @@ function seededRandom(seed:number){
  return ()=>{state=(state*1664525+1013904223)>>>0;return state/4294967296;};
 }
 const smooth=(x:number)=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
+function cloudNoise(x:number,y:number,seed:number){
+ const ix=Math.floor(x),iy=Math.floor(y),fx=smooth(x-ix),fy=smooth(y-iy);
+ const hash=(a:number,b:number)=>{const n=Math.sin(a*127.1+b*311.7+seed*19.3)*43758.5453;return n-Math.floor(n);};
+ const mix=THREE.MathUtils.lerp;
+ return mix(mix(hash(ix,iy),hash(ix+1,iy),fx),mix(hash(ix,iy+1),hash(ix+1,iy+1),fx),fy);
+}
 export function cloudHoverStrength(x:number,y:number,cx:number,cy:number,rx:number,ry:number){
  if(rx<=0||ry<=0)return 0;
  return 1-smooth((Math.hypot((x-cx)/rx,(y-cy)/ry)-.55)/.7);
@@ -24,7 +30,7 @@ function cloudTexture(seed:number){
    const d=((u-l.x)/l.rx)**2+((v-l.y)/l.ry)**2;
    density+=Math.exp(-d*2.1)*.65;
   }
-  const detail=.90+.06*Math.sin(u*34+v*12)+.04*Math.cos(u*19-v*29);
+  const detail=.84+.12*cloudNoise(u*3+4,v*3+4,seed)+.04*cloudNoise(u*8+9,v*8+9,seed);
   const edge=smooth((1-Math.abs(u))*7)*smooth((1-Math.abs(v))*7);
   const alpha=smooth(density*1.25)*edge*detail;
   const light=Math.max(0,Math.min(1,.76+v*.18+Math.min(density,1)*.12));
@@ -59,9 +65,12 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph){
   return cloud;
  });
  const projected=new THREE.Vector3();
+ const daylight=new THREE.Color('#ffffff'),nightlight=new THREE.Color('#7189b4'),cloudTint=new THREE.Color();
  return {
-  update(dt:number,wind:number,strength:number,camera:THREE.Camera,pointer:{x:number;y:number}|null,viewportWidth:number,viewportHeight:number,paused:boolean){
+  update(dt:number,wind:number,strength:number,camera:THREE.Camera,pointer:{x:number;y:number}|null,viewportWidth:number,viewportHeight:number,paused:boolean,night=0){
    camera.updateMatrixWorld();
+   const darkness=THREE.MathUtils.clamp(night,0,1);
+   cloudTint.copy(daylight).lerp(nightlight,darkness);
    const px=pointer?pointer.x/Math.max(1,viewportWidth)*2-1:Infinity,py=pointer?1-pointer.y/Math.max(1,viewportHeight)*2:Infinity;
    for(const cloud of clouds){
     if(!paused){
@@ -84,7 +93,10 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph){
     }
     const target=1-.88*hover;
     cloud.opacity=THREE.MathUtils.damp(cloud.opacity,target,14,Math.min(.1,dt));
-    for(const part of cloud.parts)part.sprite.material.opacity=part.alpha*cloud.opacity*boundary;
+    for(const part of cloud.parts){
+     part.sprite.material.opacity=part.alpha*cloud.opacity*boundary*(1-darkness*.18);
+     part.sprite.material.color.copy(cloudTint);
+    }
    }
   },
   dispose(){group.removeFromParent();for(const cloud of clouds)for(const part of cloud.parts)part.sprite.material.dispose();textures.forEach(t=>t.dispose());group.clear();}

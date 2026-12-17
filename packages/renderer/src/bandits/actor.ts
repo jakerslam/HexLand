@@ -10,6 +10,10 @@ export type SackAsset=typeof SACK_ASSETS[number];
 export type BanditClip='Idle'|'Walk'|'Run'|'Lift'|'Place'|'Rummage'|'Surprise';
 export const BANDIT_CLIPS:readonly BanditClip[]=['Idle','Walk','Run','Lift','Place','Rummage','Surprise'];
 export const SACK_SOCKETS={right:'SackShoulderR',left:'SackShoulderL',hands:'SackHands'} as const;
+/** Select a gait from visual travel speed, with hysteresis at the walk/run boundary. */
+export function banditGait(speed:number,previous:BanditClip,hurried:boolean):'Walk'|'Run'{
+ return hurried||speed>(previous==='Run'?0.95:1.25)?'Run':'Walk';
+}
 const cache=new Map<string,Promise<GLTF>>();
 function load(id:BanditAsset|SackAsset){
  let promise=cache.get(id);
@@ -26,7 +30,7 @@ export function createBanditActor(role:BanditAsset='robber',sack:SackAsset|null=
  axis.rotation.x=Math.PI/2;axis.scale.setScalar(.19*characterPresentationScale(definition,'strategic'));group.add(axis);
  let model:THREE.Group|null=null,mixer:THREE.AnimationMixer|null=null,actions=new Map<string,THREE.AnimationAction>();
  let active:THREE.AnimationAction|undefined,clip:BanditClip='Idle',dead=false,ready=false,looping=true;
- let previousX=0,previousY=0,heading=0,initialized=false,lag=0;
+ let previousX=0,previousY=0,heading=0,initialized=false,lag=0,travelSpeed=0;
  const readyPromise=Promise.all([load(role),sack?load(sack):Promise.resolve(null)]).then(([character,cargo])=>{
   if(dead)return;
   model=character.scene.clone(true);axis.add(model);
@@ -63,8 +67,11 @@ export function createBanditActor(role:BanditAsset='robber',sack:SackAsset|null=
    const diff=Math.atan2(Math.sin(target-heading),Math.cos(target-heading));
    heading+=diff*Math.min(1,Math.max(.12,dt*14));
   }
+  const measured=initialized&&dt>0?Math.min(8,distance/dt):0;
   initialized=true;previousX=x;previousY=y;group.rotation.z=heading;
-  setClip(override??(moving||dragging?'Run':'Idle'));
+  travelSpeed=THREE.MathUtils.damp(travelSpeed,measured,10,Math.min(.1,Math.max(0,dt)));
+  setClip(override??(moving||dragging?banditGait(travelSpeed,clip,dragging):'Idle'));
+  if(active)active.timeScale=override?1:clip==='Walk'?THREE.MathUtils.clamp(travelSpeed/.8,.7,1.35):clip==='Run'?THREE.MathUtils.clamp(travelSpeed/2, .8,1.5):1;
   if(!paused){
    mixer?.update(Math.min(.06,Math.max(0,dt)));
    lag=THREE.MathUtils.damp(lag,moving||dragging?1:0,8,dt);
