@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Gold bar"><g stroke="#61451e" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">
+<path d="M7 37 16 21 43 13 56 25 58 40 28 52 6 44Z" fill="#c58a21"/>
+<path d="M16 21 43 13 56 25 28 36 7 37Z" fill="#f5ce62"/>
+<path d="m7 37 21-1v16L6 44Z" fill="#e2ab37"/>
+<path d="m28 36 28-11 2 15-30 12Z" fill="#ae741d"/>
+<path d="m18 23 24-7 9 8-23 9-16 1Z" fill="#ffe49a" stroke="none"/>
+<path d="m12 39 12 1m9 1 18-7" fill="none" stroke="#f9d675" stroke-width="1.2"/>
+<path d="m20 26 12-4m-8 7 16-5" fill="none" stroke="#d5a43d" stroke-width="1"/>
+<path d="m43 17 7 6" fill="none" stroke="#fff0b5" stroke-width="1.5"/>
+</g></svg>

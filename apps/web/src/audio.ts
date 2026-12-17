@@ -1,4 +1,4 @@
-type SoundKind='dice'|'resource'|'build'|'trade'|'robber'|'victory'|'defeat'|'uiClick';
+type SoundKind='dice'|'resource'|'build'|'trade'|'robber'|'victory'|'defeat'|'uiClick'|'sheep';
 type MusicScene='menu'|'game';
 
 const effects:Record<SoundKind,string>={
@@ -7,6 +7,7 @@ const effects:Record<SoundKind,string>={
  build:'/audio/wood-hammer-hit.ogg',
  trade:'/audio/coin-drop.ogg',
  robber:'/audio/witch-cackle.ogg',
+ sheep:'/audio/sheep-bleat.ogg',
  victory:'/audio/victory-rise.m4a',
  defeat:'/audio/defeat-downer.m4a',
  uiClick:'/audio/menu-click.ogg',
@@ -29,7 +30,7 @@ const musicVolume=.24;
 let musicMaster=1;
 let soundMaster=1;
 let interfaceMaster=1;
-const soundVolumes:Record<SoundKind,number>={dice:.52,resource:.22,build:.32,trade:.42,robber:.5,victory:.45,defeat:.38,uiClick:.3};
+const soundVolumes:Record<SoundKind,number>={dice:.52,resource:.22,build:.32,trade:.42,robber:.5,victory:.45,defeat:.38,uiClick:.3,sheep:.38};
 
 function currentTrack(){return musicTracks[scene];}
 
@@ -114,9 +115,20 @@ export function setMusicDucked(value:boolean){
  },30);
 }
 
+let lastSheepSoundAt=-Infinity;
 export function playGameSound(kind:SoundKind){
  if(!effectsEnabled||typeof window==='undefined')return;
- const sound=new Audio(effects[kind]);
- sound.preload='auto';sound.volume=soundVolumes[kind]*(kind==='uiClick'?interfaceMaster:soundMaster);
- void sound.play().catch(()=>{});
+ const play=()=>{
+  if(!effectsEnabled)return;
+  const sound=new Audio(effects[kind]);
+  sound.preload='auto';sound.volume=soundVolumes[kind]*(kind==='uiClick'?interfaceMaster:soundMaster);
+  void sound.play().catch(()=>{});
+ };
+ if(kind==='sheep'){
+  const now=performance.now();if(now-lastSheepSoundAt<700)return;lastSheepSoundAt=now;
+  play();
+  for(let index=1;index<4;index++)window.setTimeout(play,index*100);
+  return;
+ }
+ play();
 }

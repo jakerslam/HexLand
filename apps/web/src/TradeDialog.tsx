@@ -30,3 +30,19 @@ export function TradeDialog({game,onCommands,onClose,onPlayerTrade,preferredGive
   <footer className="dialog-footer"><button className="primary trade-symbol-submit" disabled={player.controller!=='human'||game.turnStep!=='actions'||!giveLines.length||!affordable||!bankAvailable||giveLines.some(line=>line.resource===receive)} onClick={()=>onCommands(trades)} aria-label={tradeLabel}>{giveLines.map(line=><span className="trade-icon-bundle" key={line.resource} aria-label={`${line.amount*bankTradeRatioForPlayer(game,player.id,line.resource)} ${RESOURCE_INFO[line.resource].label}`}>{Array.from({length:line.amount*bankTradeRatioForPlayer(game,player.id,line.resource)},(_,index)=><ResourceIcon key={index} resource={line.resource} size={23}/>)}</span>)}<span aria-hidden="true">⇢</span>{bundle(receive,totalReceive,'trade-icon-bundle')}</button></footer>
  </section></div>;
 }
+
+export function GoldTradeDialog({game,onCommand}:{game:GameState;onCommand:(command:GameCommand)=>void}){
+ const player=game.players.find(player=>player.controller==='human'&&(game.pendingGold?.[player.id]??0)>0);
+ const [receive,setReceive]=useState<ResourceId>(RESOURCE_IDS.find(resource=>game.bank[resource]>0)??'wood');
+ if(!player)return null;
+ const count=game.pendingGold?.[player.id]??0;
+ return <div className="overlay"><section className="trade-modal bank-trade-modal symbol-trade-modal mixed-trade-modal" role="dialog" aria-modal="true" aria-label="Trade gold bars">
+  <header className="popup-topbar"><b>Trade gold · 1 for 1</b></header>
+  <div className="dialog-scroll-body"><p>{player.name} has {count} gold bar{count===1?'':'s'}. Exchange every bar to continue.</p>
+   <div className="mixed-trade-layout"><section className="mixed-trade-offer" aria-label="Gold bars to trade"><div className="mixed-trade-line"><ResourceIcon resource="gold" size={48}/><b>{count}</b></div></section>
+    <span className="mixed-trade-arrow" aria-hidden="true">⇢</span>
+    <section className="trade-resource-group trade-resource-group-receive" aria-label="Choose resource to receive"><div className="trade-resource-grid">{RESOURCE_IDS.map(resource=><button type="button" key={resource} className={`trade-resource-choice ${receive===resource?'selected':''}`} disabled={game.bank[resource]<=0} aria-label={`Receive ${RESOURCE_INFO[resource].label}; bank has ${game.bank[resource]}`} aria-pressed={receive===resource} onClick={()=>setReceive(resource)}><ResourceIcon resource={resource} size={29}/><b>{game.bank[resource]}</b></button>)}</div></section>
+   </div></div>
+  <footer className="dialog-footer"><button className="primary trade-symbol-submit" disabled={game.bank[receive]<=0} onClick={()=>onCommand({type:'chooseGold',playerId:player.id,resource:receive})} aria-label={`Trade one gold bar for one ${RESOURCE_INFO[receive].label}`}><ResourceIcon resource="gold" size={28}/><span>1 ⇢ 1</span><ResourceIcon resource={receive} size={28}/></button></footer>
+ </section></div>;
+}
