@@ -132,3 +132,26 @@ export function playGameSound(kind:SoundKind){
  }
  play();
 }
+
+type NavalSound='water-splash'|'timber-crack'|'fire-crackle'|'ship-submerge'|'stone-fall';
+let navalContext:AudioContext|undefined;
+const navalBuffers=new Map<NavalSound,Promise<AudioBuffer>>();
+const navalVoices=new Set<AudioBufferSourceNode>();
+/** Short positional ambience for cosmetic events, limited to four concurrent voices. */
+export function playNavalSound(kind:NavalSound,x=0,y=0){
+ if(!effectsEnabled||typeof window==='undefined'||!window.AudioContext||navalVoices.size>=4)return;
+ try{
+  const context=navalContext??=new AudioContext();
+  if(context.state==='suspended')void context.resume().catch(()=>{});
+  let buffer=navalBuffers.get(kind);
+  if(!buffer){buffer=fetch('/audio/'+kind+'.wav').then(r=>{if(!r.ok)throw Error('Audio unavailable');return r.arrayBuffer();}).then(b=>context.decodeAudioData(b));navalBuffers.set(kind,buffer);void buffer.catch(()=>navalBuffers.delete(kind));}
+  void buffer.then(decoded=>{
+   if(!effectsEnabled||navalVoices.size>=4)return;
+   const source=context.createBufferSource(),gain=context.createGain(),pan=context.createStereoPanner();
+   source.buffer=decoded;source.playbackRate.value=.96+Math.random()*.08;
+   gain.gain.value=.38*soundMaster/(1+Math.hypot(x,y)*.08);pan.pan.value=Math.max(-1,Math.min(1,x/8));
+   source.connect(gain).connect(pan).connect(context.destination);navalVoices.add(source);
+   source.onended=()=>{navalVoices.delete(source);source.disconnect();gain.disconnect();pan.disconnect();};source.start();
+  }).catch(()=>{});
+ }catch{}
+}

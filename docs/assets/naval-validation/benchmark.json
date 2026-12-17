@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-17T07:52:11.061Z",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "cpu": "Apple M3 Pro",
+  "browser": "159.0.8154.59",
+  "viewport": "1200x800",
+  "quality": "High",
+  "method": "Headless Chrome requestAnimationFrame intervals over 1.8 seconds per Studio scene after 0.8 seconds warmup. Includes Studio water updates. No GPU timer or memory measurement.",
+  "results": [
+    {
+      "scene": "Fleet stress",
+      "count": 1,
+      "frames": 108,
+      "averageFps": 60.00333351852882,
+      "p50": 16.699999999999818,
+      "p95": 16.800000000000182,
+      "p99": 16.800000000000182,
+      "diagnostics": "Phase Withdrawal · 8 calls · 11628 triangles · 0.017 s/frame"
+    },
+    {
+      "scene": "Multiple vessel loss",
+      "count": 5,
+      "frames": 108,
+      "averageFps": 59.99999999999997,
+      "p50": 16.699999999999818,
+      "p95": 16.799999999999272,
+      "p99": 16.800000000000182,
+      "diagnostics": "Phase Withdrawal · 81 calls · 16758 triangles · 0.016 s/frame"
+    },
+    {
+      "scene": "Multiple vessel loss",
+      "count": 10,
+      "frames": 108,
+      "averageFps": 59.99999999999999,
+      "p50": 16.69999999999891,
+      "p95": 16.799999999999272,
+      "p99": 16.799999999999272,
+      "diagnostics": "Phase Withdrawal · 157 calls · 22848 triangles · 0.017 s/frame"
+    },
+    {
+      "scene": "Fleet stress",
+      "count": 25,
+      "frames": 108,
+      "averageFps": 59.99999999999999,
+      "p50": 16.69999999999891,
+      "p95": 16.799999999999272,
+      "p99": 16.80000000000109,
+      "diagnostics": "Phase Withdrawal · 176 calls · 41868 triangles · 0.017 s/frame"
+    },
+    {
+      "scene": "Fleet stress",
+      "count": 50,
+      "frames": 108,
+      "averageFps": 60.00333351852882,
+      "p50": 16.69999999999891,
+      "p95": 16.700000000000728,
+      "p99": 16.80000000000109,
+      "diagnostics": "Phase Aftermath · 350 calls · 73332 triangles · 0.017 s/frame"
+    }
+  ]
+}
