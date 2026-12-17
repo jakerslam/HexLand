@@ -2,7 +2,7 @@ import {useEffect,useRef} from 'react';
 import * as THREE from 'three';
 import {createWarshipModel} from '@hexlands/renderer';
 
-export function WarshipPreview(){
+export function WarshipPreview({thumbnail=false}:{thumbnail?:boolean}){
  const host=useRef<HTMLDivElement>(null);
  useEffect(()=>{
   const el=host.current;if(!el)return;
@@ -23,5 +23,5 @@ export function WarshipPreview(){
   renderer.domElement.addEventListener('pointerdown',down);renderer.domElement.addEventListener('pointermove',move);renderer.domElement.addEventListener('pointerup',up);renderer.domElement.addEventListener('pointercancel',up);
   return()=>{observer.disconnect();model.dispose();waterGeo.dispose();waterMat.dispose();renderer.dispose();renderer.domElement.remove();};
  },[]);
- return <div ref={host} style={{width:'100%',height:'100%',minHeight:240,overflow:'hidden',touchAction:'none'}} aria-label="Warship model preview. Drag to rotate." role="img"/>;
+ return <div ref={host} style={{width:thumbnail?64:'100%',height:thumbnail?60:'100%',minHeight:thumbnail?0:240,flex:'none',overflow:'hidden',touchAction:'none'}} aria-label="Warship model preview. Drag to rotate." role="img"/>;
 }
