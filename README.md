@@ -57,3 +57,7 @@ The simulator runs the same game engine without a browser. `pnpm sim 10 50000` s
 | `packages/renderer` | Three.js board rendering, picking, and art assets |
 
 The active rules are in [`catan-classic-v1.json`](packages/content/rulesets/catan-classic-v1.json). A seed and command sequence make games reproducible within the same ruleset version; compatibility across versions is not guaranteed.
+
+## Private alpha
+
+See the [alpha readiness review](docs/alpha-readiness.md), [deployment guide](docs/private-alpha.md), and [Traders & Barbarians readiness inventory](docs/traders-barbarians-readiness.md). Build the local alpha with `pnpm --filter @hexlands/web run build:alpha`.

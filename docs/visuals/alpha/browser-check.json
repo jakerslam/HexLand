@@ -1,0 +1,25 @@
+{
+  "method": "Local alpha production preview; software WebGL and emulated mobile",
+  "results": [
+    {
+      "mobile": false,
+      "dimensions": [
+        1100,
+        1100
+      ],
+      "feedbackExport": true,
+      "classicStarted": true,
+      "errors": []
+    },
+    {
+      "mobile": true,
+      "dimensions": [
+        390,
+        390
+      ],
+      "feedbackExport": true,
+      "classicStarted": true,
+      "errors": []
+    }
+  ]
+}

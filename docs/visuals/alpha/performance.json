@@ -1,0 +1,47 @@
+{
+  "method": "Headless Chrome using its default WebGL backend; short samples, backend not verified",
+  "viewport": [
+    1280,
+    800
+  ],
+  "quality": "low",
+  "sampleSeconds": 5,
+  "results": [
+    {
+      "mode": "classic",
+      "initializationMs": 8589,
+      "frames": 301,
+      "fps": 60.001993421708356,
+      "p50": 16.69999999999891,
+      "p95": 16.700000000000728,
+      "p99": 16.80000000000109,
+      "callsPerFrame": 575.1495016611295,
+      "trianglesPerFrame": 818712.8106312292,
+      "jsHeapBytes": 93482683
+    },
+    {
+      "mode": "seafarers",
+      "initializationMs": 8370,
+      "frames": 301,
+      "fps": 60.00318953831433,
+      "p50": 16.69999999999891,
+      "p95": 16.700000000000728,
+      "p99": 16.80000000000109,
+      "callsPerFrame": 1127.2757475083056,
+      "trianglesPerFrame": 701498.6179401993,
+      "jsHeapBytes": 86767780
+    },
+    {
+      "mode": "citiesKnights",
+      "initializationMs": 7142,
+      "frames": 301,
+      "fps": 60.00318953831433,
+      "p50": 16.69999999999891,
+      "p95": 16.799999999999272,
+      "p99": 16.80000000000109,
+      "callsPerFrame": 691.578073089701,
+      "trianglesPerFrame": 1194111.684385382,
+      "jsHeapBytes": 113601487
+    }
+  ]
+}

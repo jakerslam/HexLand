@@ -1,0 +1,260 @@
+{
+  "publicFiles": 300,
+  "publicBytes": 61465193,
+  "byExtension": {
+    "(none)": {
+      "count": 1,
+      "bytes": 314
+    },
+    ".glb": {
+      "count": 206,
+      "bytes": 42429692
+    },
+    ".json": {
+      "count": 22,
+      "bytes": 3251653
+    },
+    ".png": {
+      "count": 20,
+      "bytes": 6124747
+    },
+    ".bin": {
+      "count": 14,
+      "bytes": 377168
+    },
+    ".gltf": {
+      "count": 14,
+      "bytes": 42847
+    },
+    ".svg": {
+      "count": 1,
+      "bytes": 717
+    },
+    ".txt": {
+      "count": 1,
+      "bytes": 748
+    },
+    ".md": {
+      "count": 1,
+      "bytes": 3092
+    },
+    ".wav": {
+      "count": 9,
+      "bytes": 513876
+    },
+    ".ogg": {
+      "count": 7,
+      "bytes": 631738
+    },
+    ".m4a": {
+      "count": 2,
+      "bytes": 27831
+    },
+    ".mp3": {
+      "count": 2,
+      "bytes": 8060770
+    }
+  },
+  "duplicateBytes": 1974328,
+  "duplicates": [
+    {
+      "bytes": 16,
+      "paths": [
+        "assets/characters/lods/characters_pirate-crew_glb.json",
+        "assets/characters/lods/cities-knights_models_barbarian-crew_glb.json",
+        "assets/characters/lods/cities-knights_models_barbarian-leader_glb.json",
+        "assets/characters/lods/cities-knights_models_barbarian-warrior_glb.json",
+        "assets/characters/lods/cities-knights_models_merchant-traveler_glb.json",
+        "assets/characters/lods/environment_worker_glb.json"
+      ]
+    },
+    {
+      "bytes": 59596,
+      "paths": [
+        "assets/cities-knights/models/barbarian-crew.glb",
+        "assets/cities-knights/models/barbarian-warrior.glb"
+      ]
+    },
+    {
+      "bytes": 217972,
+      "paths": [
+        "assets/cities-knights/models/barbarian-escort.glb",
+        "assets/cities-knights/models/lod1/barbarian-escort.glb"
+      ]
+    },
+    {
+      "bytes": 217824,
+      "paths": [
+        "assets/cities-knights/models/barbarian-flagship.glb",
+        "assets/cities-knights/models/lod1/barbarian-flagship.glb"
+      ]
+    },
+    {
+      "bytes": 217980,
+      "paths": [
+        "assets/cities-knights/models/barbarian-longship.glb",
+        "assets/cities-knights/models/lod1/barbarian-longship.glb"
+      ]
+    },
+    {
+      "bytes": 182252,
+      "paths": [
+        "assets/cities-knights/models/cargo-wagon.glb",
+        "assets/cities-knights/models/lod1/cargo-wagon.glb"
+      ]
+    },
+    {
+      "bytes": 201684,
+      "paths": [
+        "assets/cities-knights/models/carriage.glb",
+        "assets/cities-knights/models/lod1/carriage.glb"
+      ]
+    },
+    {
+      "bytes": 201704,
+      "paths": [
+        "assets/cities-knights/models/covered-wagon.glb",
+        "assets/cities-knights/models/lod1/covered-wagon.glb"
+      ]
+    },
+    {
+      "bytes": 124192,
+      "paths": [
+        "assets/cities-knights/models/handcart.glb",
+        "assets/cities-knights/models/lod1/handcart.glb"
+      ]
+    },
+    {
+      "bytes": 103988,
+      "paths": [
+        "assets/cities-knights/models/lod1/merchant-camp.glb",
+        "assets/cities-knights/models/merchant-camp.glb"
+      ]
+    },
+    {
+      "bytes": 124208,
+      "paths": [
+        "assets/cities-knights/models/lod1/merchant-cart.glb",
+        "assets/cities-knights/models/merchant-cart.glb"
+      ]
+    },
+    {
+      "bytes": 87364,
+      "paths": [
+        "assets/cities-knights/models/lod1/science-3.glb",
+        "assets/cities-knights/models/science-3.glb"
+      ]
+    },
+    {
+      "bytes": 74176,
+      "paths": [
+        "assets/cities-knights/models/lod1/trade-1.glb",
+        "assets/cities-knights/models/trade-1.glb"
+      ]
+    },
+    {
+      "bytes": 4748,
+      "paths": [
+        "assets/cities-knights/models/lod1/wall-foundation.glb",
+        "assets/cities-knights/models/wall-foundation.glb"
+      ]
+    },
+    {
+      "bytes": 69540,
+      "paths": [
+        "assets/cities-knights/models/lod1/wall-gate.glb",
+        "assets/cities-knights/models/wall-gate.glb"
+      ]
+    },
+    {
+      "bytes": 11384,
+      "paths": [
+        "assets/cities-knights/models/lod1/wall-parapet.glb",
+        "assets/cities-knights/models/wall-parapet.glb"
+      ]
+    },
+    {
+      "bytes": 28584,
+      "paths": [
+        "assets/cities-knights/models/lod1/wall-stairs.glb",
+        "assets/cities-knights/models/wall-stairs.glb"
+      ]
+    },
+    {
+      "bytes": 42300,
+      "paths": [
+        "assets/cities-knights/models/lod1/wall-tower.glb",
+        "assets/cities-knights/models/wall-tower.glb"
+      ]
+    },
+    {
+      "bytes": 4752,
+      "paths": [
+        "assets/cities-knights/models/lod1/wall-walkway.glb",
+        "assets/cities-knights/models/wall-walkway.glb"
+      ]
+    }
+  ],
+  "largest": [
+    {
+      "path": "audio/pixabay-medieval-ambient.mp3",
+      "bytes": 6744189
+    },
+    {
+      "path": "menu-coast.png",
+      "bytes": 3966366
+    },
+    {
+      "path": "assets/cities-knights/models/horse-batched.glb",
+      "bytes": 1871224
+    },
+    {
+      "path": "assets/cities-knights/models/merchant-packhorse.glb",
+      "bytes": 1741296
+    },
+    {
+      "path": "assets/cavalry/horse.glb",
+      "bytes": 1724196
+    },
+    {
+      "path": "audio/town-theme-menu.mp3",
+      "bytes": 1316581
+    },
+    {
+      "path": "clouds/cumulus_loop_4x4.png",
+      "bytes": 951498
+    },
+    {
+      "path": "assets/cities-knights/models/city-walls.glb",
+      "bytes": 796484
+    },
+    {
+      "path": "assets/characters/lods/cities-knights_models_horse-batched_glb.json",
+      "bytes": 740984
+    },
+    {
+      "path": "assets/characters/lods/cities-knights_models_merchant-packhorse_glb.json",
+      "bytes": 740728
+    },
+    {
+      "path": "assets/monuments/beacon-4.glb",
+      "bytes": 719568
+    },
+    {
+      "path": "assets/hideouts/pasture.glb",
+      "bytes": 646588
+    },
+    {
+      "path": "assets/hideouts/farmland.glb",
+      "bytes": 638540
+    },
+    {
+      "path": "assets/hideouts/mountain.glb",
+      "bytes": 635748
+    },
+    {
+      "path": "assets/hideouts/clay.glb",
+      "bytes": 635728
+    }
+  ]
+}
