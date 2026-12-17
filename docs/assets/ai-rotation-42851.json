@@ -1,0 +1,85 @@
+{
+  "seed": 42851,
+  "results": [
+    {
+      "rotation": 0,
+      "seats": [
+        "beginner",
+        "standard",
+        "strong",
+        "standard"
+      ],
+      "phase": "finished",
+      "round": 22,
+      "turns": 86,
+      "winner": "p3",
+      "winnerStrategy": "strong",
+      "points": [
+        2,
+        5,
+        10,
+        4
+      ]
+    },
+    {
+      "rotation": 1,
+      "seats": [
+        "standard",
+        "strong",
+        "standard",
+        "beginner"
+      ],
+      "phase": "finished",
+      "round": 23,
+      "turns": 89,
+      "winner": "p2",
+      "winnerStrategy": "strong",
+      "points": [
+        3,
+        10,
+        5,
+        2
+      ]
+    },
+    {
+      "rotation": 2,
+      "seats": [
+        "strong",
+        "standard",
+        "beginner",
+        "standard"
+      ],
+      "phase": "finished",
+      "round": 28,
+      "turns": 108,
+      "winner": "p1",
+      "winnerStrategy": "strong",
+      "points": [
+        11,
+        7,
+        2,
+        3
+      ]
+    },
+    {
+      "rotation": 3,
+      "seats": [
+        "standard",
+        "beginner",
+        "standard",
+        "strong"
+      ],
+      "phase": "finished",
+      "round": 25,
+      "turns": 99,
+      "winner": "p4",
+      "winnerStrategy": "strong",
+      "points": [
+        7,
+        2,
+        7,
+        10
+      ]
+    }
+  ]
+}

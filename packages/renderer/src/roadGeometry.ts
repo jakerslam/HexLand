@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import type {Road,Structure} from '@hexlands/engine';
 import type {WorldGraph} from '@hexlands/world';
-import {roadNodeHeight,roadSurfaceHeight,type TerrainPlacementOptions} from './terrain/terrainPlacement';
+import {roadNodeHeight,roadSurfaceHeight,terrainSurfaceHeight,type TerrainPlacementOptions} from './terrain/terrainPlacement';
 import {ROAD_ART} from './visualConfiguration';
+import {ROAD_PROFILES,type RoadProfileId} from './roadProfiles';
 
 export function distanceToSegment(px:number,py:number,ax:number,ay:number,bx:number,by:number){
  const dx=bx-ax,dy=by-ay,length=dx*dx+dy*dy,t=length?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/length)):0;
@@ -11,7 +12,7 @@ export function distanceToSegment(px:number,py:number,ax:number,ay:number,bx:num
 
 export function roadElevation(world:WorldGraph,connectionId:string,structures:Record<string,Structure>={},placementOptions:TerrainPlacementOptions={}){return roadSurfaceHeight(world,connectionId,.5,structures,placementOptions);}
 
-export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,players:{id:string;color:string}[],width:number=ROAD_ART.width,structures:Record<string,Structure>={},placementOptions:TerrainPlacementOptions={},networkRoads:Record<string,Road>=roads,showPlayerColors=true){
+export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,players:{id:string;color:string}[],width:number=ROAD_ART.width,structures:Record<string,Structure>={},placementOptions:TerrainPlacementOptions={},networkRoads:Record<string,Road>=roads,showPlayerColors=true,profileId:RoadProfileId='cobblestone'){
  const positions:number[]=[],colors:number[]=[],uvs:number[]=[],half=width/2;
  const pushTriangle=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,color:THREE.Color)=>{for(const point of [a,b,c]){positions.push(point.x,point.y,point.z);colors.push(color.r,color.g,color.b);uvs.push(point.x*4.2,point.y*4.2);}};
  const pushQuad=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,d:THREE.Vector3,color:THREE.Color)=>{pushTriangle(a,b,c,color);pushTriangle(a,c,d,color);};
@@ -26,10 +27,18 @@ export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,pl
   let hash=2166136261;for(const character of connection.id)hash=Math.imul(hash^character.charCodeAt(0),16777619);const random=()=>{hash=(hash+0x6d2b79f5)|0;let value=hash;value=Math.imul(value^(value>>>15),value|1);value^=value+Math.imul(value^(value>>>7),value|61);return((value^(value>>>14))>>>0)/4294967296;};
   const trim=(nodeId:string)=>structures[nodeId]?.level===2?.2:structures[nodeId]?.level===1?.135:0,bendRadius=Math.min(length*.24,width*ROAD_ART.junctionRadiusScale),startBend=bendAt(connection.fromNodeId,road),endBend=bendAt(connection.toNodeId,road),trimStart=Math.min(length*.28,Math.max(trim(connection.fromNodeId),startBend?bendRadius:0)),trimEnd=Math.min(length*.28,Math.max(trim(connection.toNodeId),endBend?bendRadius:0));
   const stations=Array.from({length:7},(_,index)=>{const t=trimStart/length+(1-(trimStart+trimEnd)/length)*index/6,endpoint=index===0||index===6,edgeWarp=endpoint?0:(random()-.5)*.01;return{x:a.x+dx*t+nx*edgeWarp,y:a.y+dy*t+ny*edgeWarp,half:endpoint?half:half+(random()-.5)*.008,z:roadSurfaceHeight(world,connection.id,t,structures,placementOptions)+ROAD_ART.surfaceLift};});
-  const dirt=new THREE.Color('#d0a168'),track=new THREE.Color('#8c6240'),railWidth=ROAD_ART.railWidth;
-  const mortar=new THREE.Color('#655448'),stonePalette=['#a79b89','#b8aa95','#968c80','#c0b19b'].map(c=>new THREE.Color(c));
+  // Smooth only the visual deck. Keep the original endpoint elevations so
+  // neighboring roads and structures meet at the same canonical height.
+  const rawHeights=stations.map(station=>station.z);
+  for(let i=1;i<stations.length-1;i++){
+   const smoothed=(rawHeights[i-1]!+2*rawHeights[i]!+rawHeights[i+1]!)/4;
+   stations[i]!.z=Math.max(rawHeights[i]!,smoothed);
+  }
+  const dirt=new THREE.Color('#d0a168'),track=new THREE.Color(ROAD_PROFILES[profileId].detail),railWidth=ROAD_ART.railWidth;
+  const profile=ROAD_PROFILES[profileId],mortar=new THREE.Color(profile.base),stonePalette=(profileId==='cobblestone'?['#a79b89','#b8aa95','#968c80','#c0b19b']:profileId==='paved'?['#aeb4ba','#a2aab2','#b6bdc3']:['#a79c8a','#b2a696','#887e70']).map(c=>new THREE.Color(c));
   // Beveled stones follow the same sampled road centerline, including bends.
   const cobbles=(from:{x:number;y:number;z:number},to:{x:number;y:number;z:number})=>{
+   if(!profile.stone)return;
    const sx=to.x-from.x,sy=to.y-from.y,len=Math.hypot(sx,sy);if(len<1e-5)return;
    const ux=sx/len,uy=sy/len,vx=-uy,vy=ux;
    const rows=Math.max(1,Math.round(len/.045));
@@ -51,6 +60,26 @@ export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,pl
    pushQuad(points(from,innerFrom),points(from,-innerFrom),points(to,-innerTo),points(to,innerTo),mortar);
    cobbles(from,to);
    for(const side of [-1,1]){
+    // A short earth shoulder supports the deck on steep terrain without
+    // modifying the canonical terrain or the road's gameplay footprint.
+    const outer=(station:typeof from)=>{
+     const x=station.x+nx*side*(station.half+.025),y=station.y+ny*side*(station.half+.025);
+     const ground=terrainSurfaceHeight(world,x,y,connection.adjacentTileIds,structures,placementOptions);
+     return new THREE.Vector3(x,y,Math.min(station.z-.025,ground+.008));
+    };
+    const lowerFrom=outer(from),lowerTo=outer(to),upperFrom=points(from,side*from.half),upperTo=points(to,side*to.half);
+    const drop=Math.max(upperFrom.z-lowerFrom.z,upperTo.z-lowerTo.z);
+    if(drop>.10){
+     // Retaining courses meet the sampled ground even where a smoothed deck
+     // crosses a steep slope. The recessed joints keep the deck readable.
+     const courses=Math.min(8,Math.ceil(drop/.09)),wall=new THREE.Color('#847568'),joint=new THREE.Color('#64584d');
+     const seam=(low:THREE.Vector3,high:THREE.Vector3,t:number)=>low.clone().lerp(high,t);
+     for(let course=0;course<courses;course++){
+      const lo=course/courses,hi=(course+1)/courses,lip=hi-.07/courses;
+      pushQuad(seam(lowerFrom,upperFrom,lo),seam(lowerTo,upperTo,lo),seam(lowerTo,upperTo,lip),seam(lowerFrom,upperFrom,lip),tint(wall,course%2?.92:1));
+      pushQuad(seam(lowerFrom,upperFrom,lip),seam(lowerTo,upperTo,lip),seam(lowerTo,upperTo,hi),seam(lowerFrom,upperFrom,hi),joint);
+     }
+    }else pushQuad(upperFrom,lowerFrom,lowerTo,upperTo,tint(mortar,.83));
     const railOuterFrom=side*(from.half-railWidth*.35),railInnerFrom=side*(from.half-railWidth*1.35),railOuterTo=side*(to.half-railWidth*.35),railInnerTo=side*(to.half-railWidth*1.35);
     pushQuad(points(from,railOuterFrom),points(from,railInnerFrom),points(to,railInnerTo),points(to,railOuterTo),tint(ownerColor,1));
     const trackOuterFrom=side*.034,trackInnerFrom=side*.022,trackOuterTo=side*.034,trackInnerTo=side*.022;

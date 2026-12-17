@@ -19,7 +19,7 @@ import {distanceToSegment} from '../../roadGeometry';
 import type {MaterialId,MaterialRuntime} from '../../materials/materialRegistry';
 
 export interface ForestRenderOptions{detailFocus?:'log'|'rock'|'floor';treeCraft?:'refined'|'previous';plainMaterials?:boolean;woodland?:Partial<WoodlandSettings>;diagnostics?:boolean;diagnosticMode?:WoodlandDiagnostic;treeFocus?:TreeSpecies|'compare-species'|'compare-ages';treeFocusAge?:TreeAge;treeFocusSpecies?:TreeSpecies;density?:number;detailDensity?:number;variant?:ForestVariant|'auto';species?:'pine'|'broadleaf'|'mixed';variantByTile?:Record<string,ForestVariant>;treeModelStyle?:'procedural'|'kaykit';treeModelPreview?:string;showProductivity?:boolean;showBoundaries?:boolean;showInfrastructure?:boolean;/** Direction from which sunlight hits the board, measured in board-plane degrees. */sunDirection?:number;/** @deprecated Use sunDirection. */lightDirection?:number;lightIntensity?:number;ambientIntensity?:number;lightColor?:string;hemisphereSkyColor?:string;hemisphereGroundColor?:string;shadowIntensity?:number;shadows?:boolean;backgroundColor?:string;cameraTilt?:number;cameraRotation?:number;zoom?:number;gallery?:boolean;wireframe?:boolean}
-export interface ForestLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];treeCount:number;speciesCounts:Record<TreeSpecies,number>;detailCount:number;syncInfrastructure:(roads:Record<string,Road>,structures:Record<string,Structure>)=>void;updateWind:(seconds:number,windDirection:number,paused:boolean,strength?:number)=>void}
+export interface ForestLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];treeCount:number;speciesCounts:Record<TreeSpecies,number>;detailCount:number;syncInfrastructure:(roads:Record<string,Road>,structures:Record<string,Structure>)=>void;updateWind:(seconds:number,windDirection:number,paused:boolean,strength?:number,zoom?:number)=>void}
 export interface ForestRenderOptions{terrainTransitions?:TerrainTransitionSettings}
 type RoadSegment={a:WorldGraph['nodes'][string];b:WorldGraph['nodes'][string]};
 const worldPosition=(q:number,r:number)=>({x:1.5*q,y:Math.sqrt(3)*(r+q/2)});
@@ -115,7 +115,7 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
  // Store the original matrices once. Infrastructure edits only change affected
  // instance matrices, leaving tree identities and geometry untouched.
  const windUniforms={time:{value:0},direction:{value:new THREE.Vector2(1,0)},strength:{value:1}};
- const treeBatches:{mesh:THREE.InstancedMesh;items:TreePlacement[];matrices:THREE.Matrix4[];hidden:boolean[]}[]=[];
+ const treeBatches:{mesh:THREE.InstancedMesh;items:TreePlacement[];matrices:THREE.Matrix4[];hidden:boolean[];full:THREE.BufferGeometry;distance?:THREE.BufferGeometry;species:TreeSpecies;age:TreeAge}[]=[];
  const treeMaterial=makeMaterial('vegetation.broadleaf-foliage','#ffffff',{vertexColors:true,roughness:1,side:THREE.DoubleSide,map:null});
  const applyWoodlandWind=(material:THREE.Material,amplitude:number,top:number)=>{
   const previous=material.onBeforeCompile;
@@ -145,7 +145,7 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   items.forEach((tree,index)=>{dummy.position.set(tree.x,tree.y,.045+groundAt(tree.x,tree.y));dummy.rotation.z=tree.rotation;dummy.scale.set(tree.radius/dim.radius,tree.radius/dim.radius,tree.height/dim.height);dummy.updateMatrix();matrices.push(dummy.matrix.clone());mesh.setMatrixAt(index,dummy.matrix);mesh.setColorAt(index,new THREE.Color().setScalar(tree.tint));});
   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
   (species==='pine'?proceduralConifers:proceduralBroadleaf).add(mesh);
-  treeBatches.push({mesh,items,matrices,hidden:items.map(()=>false)});
+  treeBatches.push({mesh,items,matrices,hidden:items.map(()=>false),full:geometry,species,age});
  }
  if(options.treeModelStyle!=='procedural'&&allTrees.length){
   loadKayKitTreeTemplates().then(templates=>{
@@ -230,7 +230,22 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   }
   if(positions.length){clearingGeometry=new THREE.BufferGeometry();clearingGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));clearingGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));clearingGeometry.computeVertexNormals();geometries.push(clearingGeometry);clearingGroup.add(new THREE.Mesh(clearingGeometry,clearingMaterial));if(clearingDebugMaterial)clearingGroup.add(new THREE.Mesh(clearingGeometry,clearingDebugMaterial));}
  }
- const updateWind=(seconds:number,windDirection:number,paused:boolean,strength=1)=>{windUniforms.time.value=seconds;const direction=options.woodland?.windDirection!==undefined?woodland.windDirection*Math.PI/180:windDirection;windUniforms.direction.value.set(Math.cos(direction),Math.sin(direction));windUniforms.strength.value=paused?0:woodland.windStrength*strength/.72;};
+ let distanceDetail=false;
+ const updateWind=(seconds:number,windDirection:number,paused:boolean,strength=1,zoom=1)=>{
+  windUniforms.time.value=seconds;
+  const direction=options.woodland?.windDirection!==undefined?woodland.windDirection*Math.PI/180:windDirection;
+  windUniforms.direction.value.set(Math.cos(direction),Math.sin(direction));windUniforms.strength.value=paused?0:woodland.windStrength*strength/.72;
+  if(options.treeCraft==='previous')return;
+  // Hysteresis avoids switching meshes repeatedly near a zoom threshold.
+  const next=distanceDetail?zoom<1.3:zoom<1;
+  if(next===distanceDetail)return;
+  distanceDetail=next;
+  for(const batch of treeBatches){
+   if(next&&!batch.distance){batch.distance=createWoodlandTree(batch.species,batch.age,'distance');geometries.push(batch.distance);}
+   batch.mesh.geometry=next?batch.distance!:batch.full;
+   batch.mesh.computeBoundingSphere();
+  }
+ };
  syncInfrastructure(visibleRoads,visibleStructures);
  return{group,geometries,materials,treeCount:allTrees.length,speciesCounts:{oak:allTrees.filter(t=>t.species==='oak').length,pine:allTrees.filter(t=>t.species==='pine').length,birch:allTrees.filter(t=>t.species==='birch').length},detailCount:Object.values(details).reduce((sum,list)=>sum+list.length,0),syncInfrastructure,updateWind};
 }

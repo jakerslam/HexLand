@@ -1,0 +1,151 @@
+{
+  "countPerRuleset": 8,
+  "seed": 42851,
+  "heapUsed": 12203632,
+  "results": [
+    {
+      "ruleset": "classic",
+      "seed": 42851,
+      "finished": true,
+      "round": 33,
+      "turns": 128,
+      "steps": 135,
+      "ms": 6461
+    },
+    {
+      "ruleset": "classic",
+      "seed": 42852,
+      "finished": true,
+      "round": 38,
+      "turns": 151,
+      "steps": 158,
+      "ms": 7671
+    },
+    {
+      "ruleset": "classic",
+      "seed": 42853,
+      "finished": true,
+      "round": 21,
+      "turns": 81,
+      "steps": 88,
+      "ms": 3716
+    },
+    {
+      "ruleset": "classic",
+      "seed": 42854,
+      "finished": true,
+      "round": 30,
+      "turns": 117,
+      "steps": 124,
+      "ms": 4454
+    },
+    {
+      "ruleset": "classic",
+      "seed": 42855,
+      "finished": true,
+      "round": 33,
+      "turns": 130,
+      "steps": 137,
+      "ms": 7127
+    },
+    {
+      "ruleset": "classic",
+      "seed": 42856,
+      "finished": true,
+      "round": 28,
+      "turns": 108,
+      "steps": 115,
+      "ms": 6271
+    },
+    {
+      "ruleset": "classic",
+      "seed": 42857,
+      "finished": true,
+      "round": 22,
+      "turns": 84,
+      "steps": 91,
+      "ms": 5446
+    },
+    {
+      "ruleset": "classic",
+      "seed": 42858,
+      "finished": true,
+      "round": 19,
+      "turns": 75,
+      "steps": 82,
+      "ms": 3886
+    },
+    {
+      "ruleset": "seafarers",
+      "seed": 42851,
+      "finished": true,
+      "round": 43,
+      "turns": 168,
+      "steps": 175,
+      "ms": 18090
+    },
+    {
+      "ruleset": "seafarers",
+      "seed": 42852,
+      "finished": true,
+      "round": 42,
+      "turns": 167,
+      "steps": 174,
+      "ms": 18099
+    },
+    {
+      "ruleset": "seafarers",
+      "seed": 42853,
+      "finished": true,
+      "round": 83,
+      "turns": 328,
+      "steps": 335,
+      "ms": 31266
+    },
+    {
+      "ruleset": "seafarers",
+      "seed": 42854,
+      "finished": true,
+      "round": 32,
+      "turns": 125,
+      "steps": 132,
+      "ms": 16090
+    },
+    {
+      "ruleset": "seafarers",
+      "seed": 42855,
+      "finished": true,
+      "round": 64,
+      "turns": 252,
+      "steps": 259,
+      "ms": 28511
+    },
+    {
+      "ruleset": "seafarers",
+      "seed": 42856,
+      "finished": true,
+      "round": 36,
+      "turns": 143,
+      "steps": 150,
+      "ms": 16597
+    },
+    {
+      "ruleset": "seafarers",
+      "seed": 42857,
+      "finished": true,
+      "round": 22,
+      "turns": 87,
+      "steps": 94,
+      "ms": 9680
+    },
+    {
+      "ruleset": "seafarers",
+      "seed": 42858,
+      "finished": true,
+      "round": 50,
+      "turns": 199,
+      "steps": 206,
+      "ms": 17510
+    }
+  ]
+}

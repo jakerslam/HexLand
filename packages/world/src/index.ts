@@ -7,7 +7,7 @@ export interface HexTile { id: string; q: number; r: number; terrainId: TerrainI
 export interface WorldNode { id: string; type: NodeType; x: number; y: number; adjacentTileIds: string[]; buildable: boolean }
 export interface WorldConnection { id: string; fromNodeId: string; toNodeId: string; adjacentTileIds: string[]; kind: 'perimeter'|'interior'; buildable: boolean }
 export interface WorldGraph { seed: number; radius: number; tiles: Record<string,HexTile>; nodes: Record<string,WorldNode>; connections: Record<string,WorldConnection>; elevation?:WorldElevation }
-export interface WorldGenerationOptions {terrainCounts:Partial<Record<TerrainId,number>>;productivityWeights:Partial<Record<number,number>>;productivityTokens?:readonly number[]}
+export interface WorldGenerationOptions {terrainCounts:Partial<Record<TerrainId,number>>;productivityWeights:Partial<Record<number,number>>;productivityTokens?:readonly number[];terrainLayout?:Readonly<Record<string,TerrainId>>;nonProducingTerrains?:readonly TerrainId[]}
 
 const resourceFor: Partial<Record<TerrainId, ResourceId>> = {forest:'wood',clay:'brick',mountain:'ore',farmland:'wheat',pasture:'wool',lake:'water'};
 const ratings = [2,3,4,5,6,7,8,9,10,11,12];
@@ -28,7 +28,15 @@ export function generateWorld(seed:number,radius:number,generation:WorldGenerati
   for(const [terrain,count] of target) for(let i=0;i<count;i++) bag.push(terrain);
   if(bag.length!==coords.length)throw new Error('World generation terrain counts do not match the map size.');
   for(let i=bag.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
-  const productiveIndexes=bag.flatMap((terrain,index)=>terrain==='desert'?[]:[index]),tokenValues:number[]=[];
+  if(generation.terrainLayout){
+    for(let i=0;i<coords.length;i++){
+      const {q,r}=coords[i]!,terrain=generation.terrainLayout[`${q},${r}`];
+      if(!terrain||!['forest','clay','mountain','farmland','pasture','lake','desert'].includes(terrain))throw new Error('Scenario layout must specify a valid terrain for every hex.');
+      bag[i]=terrain;
+    }
+  }
+  const nonProducing=new Set<TerrainId>(['desert',...(generation.nonProducingTerrains??[])]);
+  const productiveIndexes=bag.flatMap((terrain,index)=>nonProducing.has(terrain)?[]:[index]),tokenValues:number[]=[];
   if(generation.productivityTokens){if(generation.productivityTokens.length!==productiveIndexes.length)throw new Error('The number of productivity tokens must match the productive terrain count.');tokenValues.push(...generation.productivityTokens);}
   else {const weights=ratings.map(rating=>Math.max(0,generation.productivityWeights[rating]??0)),weightTotal=weights.reduce((sum,weight)=>sum+weight,0);if(!weightTotal)throw new Error('World generation requires a positive productivity weight.');for(let i=0;i<productiveIndexes.length;i++){const roll=rand()*weightTotal;let cumulative=0,rating=ratings[0];for(let k=0;k<weights.length;k++){cumulative+=weights[k];if(roll<cumulative){rating=ratings[k];break;}}tokenValues.push(rating);}}
   const shuffleTokens=()=>{for(let i=tokenValues.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[tokenValues[i],tokenValues[j]]=[tokenValues[j],tokenValues[i]];}};
@@ -52,7 +60,7 @@ export function generateWorld(seed:number,radius:number,generation:WorldGenerati
   const tiles:Record<string,HexTile>={}; const nodes:Record<string,WorldNode>={}; const connections:Record<string,WorldConnection>={};
   const addNode=(id:string,type:NodeType,x:number,y:number,tileId:string)=>{const n=nodes[id]??{id,type,x,y,adjacentTileIds:[],buildable:false};if(!n.adjacentTileIds.includes(tileId))n.adjacentTileIds.push(tileId);nodes[id]=n;};
   const addConnection=(a:string,b:string,kind:'perimeter'|'interior',tileId:string)=>{const [from,to]=[a,b].sort();const id=`${kind}:${from}|${to}`;const c=connections[id]??{id,fromNodeId:from,toNodeId:to,adjacentTileIds:[],kind,buildable:true};if(!c.adjacentTileIds.includes(tileId))c.adjacentTileIds.push(tileId);connections[id]=c;};
-  coords.forEach(({q,r},i)=>{const id=`${q},${r}`,terrainId=bag[i],p=axialToWorld(q,r),numberToken=generation.productivityTokens?tokenAt.get(i):tokenValues[productiveIndexes.indexOf(i)],resource=resourceFor[terrainId],deposits:Deposit[]=resource&&numberToken!==undefined?[{id:`${id}:deposit`,resourceId:resource,productivity:numberToken}]:[];tiles[id]={id,q,r,terrainId,numberToken,deposits};const center=`c:${id}`;addNode(center,'center',p.x,p.y,id);
+  coords.forEach(({q,r},i)=>{const id=`${q},${r}`,terrainId=bag[i],p=axialToWorld(q,r),numberToken=generation.productivityTokens?tokenAt.get(i):tokenValues[productiveIndexes.indexOf(i)],resource=nonProducing.has(terrainId)?undefined:resourceFor[terrainId],deposits:Deposit[]=resource&&numberToken!==undefined?[{id:`${id}:deposit`,resourceId:resource,productivity:numberToken}]:[];tiles[id]={id,q,r,terrainId,numberToken,deposits};const center=`c:${id}`;addNode(center,'center',p.x,p.y,id);
     const corners:{id:string;x:number;y:number}[]=[];for(const [dx,dy] of cornerOffsets){const vx=3*q+dx,vy=2*r+q+dy;const vertexId=`v:${vx},${vy}`;const x=vx/2,y=vy*Math.sqrt(3)/2;corners.push({id:vertexId,x,y});addNode(vertexId,'vertex',x,y,id);addConnection(center,vertexId,'interior',id);}
     for(let k=0;k<6;k++)addConnection(corners[k].id,corners[(k+1)%6].id,'perimeter',id);
   });
@@ -63,7 +71,11 @@ export function generateWorld(seed:number,radius:number,generation:WorldGenerati
 
 export * from './orientation';
 export * from './environment';
+export * from './worldClock';
+export * from './maritimeGeography';
 
 export * from './elevation';
 
 export * from './terrainInfluence';
+export * from './graphicsQuality';
+export * from './surfaceMaterialWeights';

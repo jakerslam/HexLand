@@ -1,23 +1,31 @@
 import {generateElevation} from '@hexlands/world';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {createGame} from '@hexlands/engine';
+import {createGame,createPorts} from '@hexlands/engine';
 import type {TerrainId} from '@hexlands/world';
 import {WorldView,DEFAULT_OCEAN,WATER_PROFILES,WATER_DEBUG_VIEWS,normalizeOcean,type OceanSettings,type ForestRenderStats} from '@hexlands/renderer';
 import {setPreviewTerrain} from './galleryWorld';
 import './ocean-lab.css';
 
-const SCENES=['Open ocean','Sandy coastline','Rocky coastline','Forested coastline','Mountain coastline','Village coastline','Harbor','Multiple vessels','Classic board 19','Classic board 37','Classic board 61'] as const;
+const SCENES=['Open ocean','Sandy coastline','Rocky coastline','Forested coastline','Mountain coastline','Village coastline','Harbor','Multiple vessels','Classic board 19','Classic board 37','Classic board 61','Classic board 217'] as const;
 type Scene=typeof SCENES[number];
 type Route='circuit'|'s-curve'|'straight';
 const BENCH_SCENES:Scene[]=['Classic board 19','Classic board 37','Classic board 61','Open ocean'];
 const BENCH_CASES=BENCH_SCENES.flatMap(scene=>[2,5,10,25,50].map(vessels=>({scene,vessels})));
 export function createOceanScene(scene:Scene){
- const game=createGame({seed:42851,radius:scene==='Classic board 61'?4:scene==='Classic board 37'?3:scene==='Classic board 19'?2:scene==='Open ocean'?0:1,preview:true,players:[{name:'Blue',controller:'human'},{name:'Red',controller:'ai'}]});
+ const game=createGame({seed:42851,radius:scene==='Classic board 217'?8:scene==='Classic board 61'?4:scene==='Classic board 37'?3:scene==='Classic board 19'?2:scene==='Open ocean'?0:1,preview:true,players:[{name:'Blue',controller:'human'},{name:'Red',controller:'ai'}]});
  if(!scene.startsWith('Classic board')){
   const terrain:TerrainId=scene==='Open ocean'?'lake':scene==='Rocky coastline'?'clay':scene==='Mountain coastline'?'mountain':scene==='Forested coastline'?'forest':'pasture';
   for(const tile of Object.values(game.world.tiles)){
    const mixed=scene==='Village coastline'?(tile.q===-1?'forest':tile.q===1?'mountain':tile.r===-1?'clay':'pasture'):terrain;
    setPreviewTerrain(tile,mixed);
+  }
+  if(scene==='Village coastline'||scene==='Harbor'){
+   const ports=createPorts(game.world,game.seed);
+   game.ports=scene==='Harbor'?ports.filter((_,index)=>index%3===0):ports.slice(0,1);
+   for(const port of game.ports){
+    const edge=game.world.connections[port.connectionId];if(!edge)continue;
+    const nodeId=edge.fromNodeId;game.structures[nodeId]={id:'preview-port:'+nodeId,nodeId,ownerId:'p1',level:1};
+   }
   }
   if(scene==='Village coastline'||scene==='Harbor'||scene==='Multiple vessels'){
    const nodes=Object.values(game.world.nodes).filter(n=>n.type==='vertex').sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));

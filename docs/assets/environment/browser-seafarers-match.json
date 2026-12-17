@@ -1,0 +1,120 @@
+{
+  "seed": 42851,
+  "ruleset": "hexland-seafarers",
+  "round": 43,
+  "winner": "p1",
+  "elapsedSeconds": 111,
+  "samples": [
+    {
+      "seconds": 5,
+      "round": 1,
+      "phase": "playing"
+    },
+    {
+      "seconds": 10,
+      "round": 3,
+      "phase": "playing"
+    },
+    {
+      "seconds": 15,
+      "round": 5,
+      "phase": "playing"
+    },
+    {
+      "seconds": 20,
+      "round": 8,
+      "phase": "playing"
+    },
+    {
+      "seconds": 25,
+      "round": 10,
+      "phase": "playing"
+    },
+    {
+      "seconds": 30,
+      "round": 12,
+      "phase": "playing"
+    },
+    {
+      "seconds": 35,
+      "round": 15,
+      "phase": "playing"
+    },
+    {
+      "seconds": 40,
+      "round": 17,
+      "phase": "playing"
+    },
+    {
+      "seconds": 45,
+      "round": 19,
+      "phase": "playing"
+    },
+    {
+      "seconds": 50,
+      "round": 21,
+      "phase": "playing"
+    },
+    {
+      "seconds": 55,
+      "round": 23,
+      "phase": "playing"
+    },
+    {
+      "seconds": 60,
+      "round": 24,
+      "phase": "playing"
+    },
+    {
+      "seconds": 65,
+      "round": 27,
+      "phase": "playing"
+    },
+    {
+      "seconds": 70,
+      "round": 29,
+      "phase": "playing"
+    },
+    {
+      "seconds": 75,
+      "round": 30,
+      "phase": "playing"
+    },
+    {
+      "seconds": 81,
+      "round": 32,
+      "phase": "playing"
+    },
+    {
+      "seconds": 86,
+      "round": 34,
+      "phase": "playing"
+    },
+    {
+      "seconds": 91,
+      "round": 35,
+      "phase": "playing"
+    },
+    {
+      "seconds": 96,
+      "round": 38,
+      "phase": "playing"
+    },
+    {
+      "seconds": 101,
+      "round": 40,
+      "phase": "playing"
+    },
+    {
+      "seconds": 106,
+      "round": 42,
+      "phase": "playing"
+    },
+    {
+      "seconds": 111,
+      "round": 43,
+      "phase": "finished"
+    }
+  ],
+  "errors": []
+}

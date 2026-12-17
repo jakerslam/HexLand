@@ -14,11 +14,19 @@ export function mountainSurfaceHeight(x:number,y:number,peaks:MountainPeak[],see
  for(const peak of peaks){
   const dx=x-peak.x,dy=y-peak.y,along=dx*Math.cos(peak.rotation)+dy*Math.sin(peak.rotation),across=-dx*Math.sin(peak.rotation)+dy*Math.cos(peak.rotation),rx=peak.radius*1.28,ry=peak.radius*.7,theta=Math.atan2(across/ry,along/rx),edgeWarp=1+Math.sin(theta*3+phase+peak.rotation)*.105+Math.sin(theta*7-phase*.8)*.052,dist=Math.hypot(along/rx,across/ry)/edgeWarp;
   const crest=peak.height*Math.pow(clamp(1-dist,0,1),.72),shoulder=peak.height*.32*Math.pow(clamp(1-dist/1.56,0,1),1.08);
-  massif=Math.max(massif,crest,shoulder);
+  // Radial erosion opens narrow gullies between the ridges. Fade at the
+  // summit and apron so the crest and adjoining terrain remain stable.
+  const channel=Math.pow(Math.max(0,Math.cos(theta*5+phase+dist*2.2)),8);
+  const erosion=channel*.15*peak.height*smoothstep(.08,.32,dist)*(1-smoothstep(.75,1.5,dist));
+  massif=Math.max(massif,crest-erosion,shoulder-erosion*.5);
  }
  if(massif<.002)return .025;
  const broad=Math.sin(x*11.7+Math.sin(y*6.5+phase)*.8+phase)*Math.sin(y*13.8-x*3.8+phase*.47),fracture=Math.sin(x*29+y*17+phase*1.3)*Math.sin(y*24-x*10-phase*.8),ridgeFold=1-Math.abs(Math.sin(x*17+y*4+phase)*Math.sin(y*13-x*7-phase*.71)),rough=(broad*.045+fracture*.019+(ridgeFold-.5)*.065)*smoothstep(.03,.22,massif);
- return .025+Math.max(0,massif+rough);
+ // Weathered sediment shelves interrupt the steep faces. The same
+ // height function seats roads and structures on these visible ledges.
+ const strataPhase=massif*36+x*2.1-y*1.3+phase;
+ const ledge=Math.sin(strataPhase)*.012*smoothstep(.1,.35,massif)*(1-smoothstep(1.1,1.7,massif));
+ return .025+Math.max(0,massif+rough+ledge);
 }
 
 function faceColor(height:number,slope:number,x:number,y:number,edge:number,seed:number,snowCoverage:number,maxHeight:number){

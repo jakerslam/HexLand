@@ -37,7 +37,7 @@ export function buildingBaseHeight(world:WorldGraph,nodeId:string,structures:Rec
  const cached=cache.get(key);if(cached!==undefined)return cached;
  // A corner settlement sits beside the mountain. Only a center settlement
  // should be raised onto its peak.
- const landTiles=node.adjacentTileIds.filter(tileId=>world.tiles[tileId]?.terrainId!=='lake'&&(node.type==='center'||world.tiles[tileId]?.terrainId!=='mountain'));
+ const landTiles=node.adjacentTileIds.filter(tileId=>world.tiles[tileId]?.terrainId!=='lake'&&(node.type==='center'||!['mountain','clay'].includes(world.tiles[tileId]?.terrainId??'')));
  if(!landTiles.length)return .065;
  const radius=level===2?.4:.31;
  let maximum=terrainSurfaceHeight(world,node.x,node.y,landTiles,structures,options);

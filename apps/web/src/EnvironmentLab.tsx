@@ -1,12 +1,13 @@
 import {generateElevation} from '@hexlands/world';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {ENVIRONMENT_DEFAULTS,environmentPreset,normalizeEnvironment,sampleEnvironment,type EnvironmentConfig,type EnvironmentPreset,type EnvironmentalSample} from '@hexlands/world';
+import {ENVIRONMENT_DEFAULTS,environmentPreset,normalizeEnvironment,sampleEnvironment,type EnvironmentConfig,type EnvironmentPreset,type EnvironmentalSample,type GraphicsPreset} from '@hexlands/world';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
 import {createOceanScene} from './OceanLab';
+import {createFlagshipScene} from './flagshipScene';
 import {setPreviewTerrain} from './galleryWorld';
 import './ocean-lab.css';
 
-const SCENES=['Village coastline','City','Farmland','Pasture','Forested coastline','Mountain coastline','Harbor','Sandy coastline','Open ocean','Classic board 19','Classic board 37','Classic board 61'] as const;
+const SCENES=['Flagship environment','Village coastline','City','Farmland','Pasture','Forested coastline','Mountain coastline','Harbor','Sandy coastline','Rocky coastline','Multiple vessels','Open ocean','Classic board 19','Classic board 37','Classic board 61','Classic board 217'] as const;
 const PRESETS:EnvironmentPreset[]=['living','calm','breezy','golden','inspection'];
 const SOLAR:[keyof EnvironmentConfig,string,number,number,number][]=[
  ['sunPower','Sun intensity',0,3,.05],['ambientPower','Ambient intensity',0,3,.05],['warmth','Warmth',0,2,.05],['shadowStrength','Shadow strength',0,1,.01],['shadowHz','Shadow updates per second',1,30,1],
@@ -17,8 +18,12 @@ const WIND:[keyof EnvironmentConfig,string,number,number,number][]=[
 ];
 export function EnvironmentLab({onBack}:{onBack:()=>void}){
  const [config,setConfig]=useState<EnvironmentConfig>({...ENVIRONMENT_DEFAULTS}),[scene,setScene]=useState<typeof SCENES[number]>(SCENES[0]),[paused,setPaused]=useState(false),[time,setTime]=useState(0),[scrub,setScrub]=useState<number|undefined>(),[rotation,setRotation]=useState(18),[tilt,setTilt]=useState(38),[zoom,setZoom]=useState(1.7),[error,setError]=useState('');
+ const [labQuality,setLabQuality]=useState<GraphicsPreset|'custom'>('custom');
+ const [previewHour,setPreviewHour]=useState(12),[lightingPreview,setLightingPreview]=useState<'environment'|'dayNight'>('environment');
+ const [constructionPreview,setConstructionPreview]=useState(0),[workerPreview,setWorkerPreview]=useState(0),[cityUpgradePreview,setCityUpgradePreview]=useState(0);
  const [live,setLive]=useState<EnvironmentalSample>(()=>sampleEnvironment(0,ENVIRONMENT_DEFAULTS));
  const game=useMemo(()=>{
+  if(scene==='Flagship environment')return createFlagshipScene();
   if(scene==='City'||scene==='Farmland'||scene==='Pasture'){
    const g=createOceanScene('Village coastline');
    if(scene==='City')Object.values(g.structures).forEach(s=>{s.level=2;});
@@ -27,24 +32,36 @@ export function EnvironmentLab({onBack}:{onBack:()=>void}){
   }
   return createOceanScene(scene);
  },[scene]),file=useRef<HTMLInputElement>(null),canvas=useRef<HTMLCanvasElement|null>(null);
+ const litGame=useMemo(()=>({...game,worldClock:game.worldClock?{...game.worldClock,elapsedMinutes:0,config:{...game.worldClock.config,startMinute:previewHour*60,mode:'frozen' as const}}:undefined}),[game,previewHour]);
  const stats=useRef<ForestRenderStats|null>(null),results=useRef<object[]>([]),[bench,setBench]=useState<number|null>(null),[recording,setRecording]=useState(false);
- const cases=useMemo(()=>SCENES.filter(s=>s.startsWith('Classic')||s==='Village coastline'||s==='Forested coastline'||s==='Open ocean').flatMap(scene=>['fixed','sun','wind','both'].map(mode=>({scene,mode}))),[]);
+ const cases=useMemo(()=>[
+  ...SCENES.flatMap(scene=>['fixed','sun','wind','both'].map(mode=>({scene,mode}))),
+  ...(['camera','construction','workers','upgrade'] as const).map(mode=>({scene:'Flagship environment' as const,mode}))
+ ],[]);
  const recorder=useRef<MediaRecorder|null>(null),recordTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  useEffect(()=>()=>{if(recordTimer.current)clearTimeout(recordTimer.current);if(recorder.current?.state==='recording')recorder.current.stop();},[]);
  useEffect(()=>{
   if(bench===null)return;
   const item=cases[bench];if(!item)return;
-  setScene(item.scene);setPaused(false);setScrub(undefined);setZoom(item.scene.includes('Classic')?1:1.7);setRotation(18);setTilt(38);
+  setScene(item.scene);setLightingPreview('environment');setPaused(false);setScrub(undefined);setZoom(item.scene==='Classic board 217'?.5:item.scene.includes('Classic')?1:1.7);setRotation(18);setTilt(38);
   setConfig({...ENVIRONMENT_DEFAULTS,dynamicSun:item.mode==='sun'||item.mode==='both',dynamicWind:item.mode==='wind'||item.mode==='both'});
+  let measurement:ReturnType<typeof setTimeout>|undefined,rotationTimer:ReturnType<typeof setInterval>|undefined;
   const timer=setTimeout(()=>{
-   const st=stats.current;results.current.push({...item,fps:st?.fps,p95:st?.frameP95Ms,p99:st?.frameP99Ms,max:st?.frameMaxMs,cpuRenderP95:st?.cpuRenderP95Ms,animationP95:st?.animationUpdateP95Ms,reflectionMs:st?.reflectionMs,drawCalls:st?.drawCalls,triangles:st?.triangles,geometries:st?.geometries,initializationMs:st?.initializationMs});
+   if(item.mode==='camera')rotationTimer=setInterval(()=>setRotation(r=>(r+3)%360),100);
+   if(item.mode==='construction')setConstructionPreview(n=>n+1);
+   if(item.mode==='workers')setWorkerPreview(n=>n+1);
+   if(item.mode==='upgrade')setCityUpgradePreview(n=>n+1);
+   measurement=setTimeout(()=>{
+   if(rotationTimer)clearInterval(rotationTimer);
+   const st=stats.current,frames=[...(st?.recentFrameTimes??[])].sort((a,b)=>a-b);results.current.push({...item,quality:labQuality,p50:frames[Math.floor(frames.length*.5)]??null,fps:st?.fps,p95:st?.frameP95Ms,p99:st?.frameP99Ms,max:st?.frameMaxMs,cpuRenderP95:st?.cpuRenderP95Ms,gpuFrameMs:st?.gpuFrameMs??null,gpuTimingSupported:st?.gpuTimingSupported??false,animationP95:st?.animationUpdateP95Ms,reflectionMs:st?.reflectionMs,drawCalls:st?.drawCalls,triangles:st?.triangles,geometries:st?.geometries,initializationMs:st?.initializationMs,initializationCount:st?.initializationCount,terrainBuilds:st?.terrainLayerBuildCount,estimatedTextureBytes:st?.estimatedTextureMemoryBytes,reflectionBytes:st?.reflectionBytes,wakeSamples:st?.wakeSamples,vessels:st?.vessels});
    if(bench+1<cases.length)setBench(bench+1);
-   else{const body=JSON.stringify({seed:42851,secondsPerCase:4,results:results.current},null,2);
+   else{const body=JSON.stringify({seed:42851,warmupSeconds:2,measurementSeconds:4,results:results.current},null,2);
     if(import.meta.env.DEV)void fetch('/__environment-lab/benchmark',{method:'POST',headers:{'Content-Type':'application/json'},body}).then(r=>setError(r.ok?'Benchmark saved locally.':'Benchmark save failed.'));
-    else setError('Benchmark complete.');setBench(null);
+    else{const url=URL.createObjectURL(new Blob([body],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='hexland-environment-benchmark.json';a.click();URL.revokeObjectURL(url);setError('Benchmark complete.');}setBench(null);
    }
-  },4000);return()=>clearTimeout(timer);
- },[bench,cases]);
+  },4000);
+  },2000);return()=>{clearTimeout(timer);if(measurement)clearTimeout(measurement);if(rotationTimer)clearInterval(rotationTimer);};
+ },[bench,cases,labQuality]);
  const record=()=>{
   if(recorder.current?.state==='recording'){recorder.current.stop();return;}
   if(!canvas.current?.captureStream||typeof MediaRecorder==='undefined'){setError('Recording is unavailable.');return;}
@@ -63,19 +80,27 @@ export function EnvironmentLab({onBack}:{onBack:()=>void}){
  const range=([key,label,min,max,step]:typeof SOLAR[number])=><label key={key}>{label}<span>{String(config[key])}</span><input type="range" min={min} max={max} step={step} value={Number(config[key])} onChange={e=>update({[key]:Number(e.target.value)})}/></label>;
  const toggle=(key:'dynamicSun'|'dynamicWind'|'reducedMotion',label:string)=><label><input type="checkbox" checked={config[key]} onChange={e=>update({[key]:e.target.checked})}/> {label}</label>;
  const exportConfig=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(config,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='hexland-environment.json';a.click();URL.revokeObjectURL(url);};
+ const capture=useRef<(()=>string)|null>(null);
+ const captureFrame=()=>{if(!capture.current)return;const data=capture.current();
+  void fetch(data).then(response=>response.blob()).then(blob=>{
+  if(import.meta.env.DEV)void fetch('/__environment-lab/frame',{method:'POST',headers:{'Content-Type':'image/png'},body:blob}).then(r=>r.json()).then(v=>setError('Saved '+v.name)).catch(()=>setError('Frame save failed.'));
+  else{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='hexland-environment.png';a.click();URL.revokeObjectURL(url);}
+  }).catch(()=>setError('Frame capture failed.'));
+ };
  const importConfig=async(f?:File)=>{if(!f)return;try{const raw=JSON.parse(await f.text());if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error();setConfig(normalizeEnvironment(raw));setError('');}catch{setError('Invalid environment JSON.');}};
  return <main className="ocean-lab"><header><button onClick={onBack}>‹ Art Studio</button><b>Environment Lab</b><span>Production renderer</span><button onClick={()=>{setPaused(!paused);setScrub(undefined);}}> {paused?'Resume':'Pause'}</button></header>
- <section className="ocean-stage"><WorldView state={game} mode="inspect" onPick={()=>{}} environmentOptions={config} environmentPaused={paused} animationPaused={paused} environmentTime={scrub} onEnvironmentSample={setLive} showCompass forestOptions={{gallery:true,zoom,cameraTilt:tilt,cameraRotation:rotation,showBoundaries:false}} oceanLab onRenderStats={s=>stats.current=s} onCanvas={c=>canvas.current=c}/></section>
+ <section className="ocean-stage"><WorldView state={litGame} graphicsQuality={labQuality==='custom'?undefined:labQuality} worldLighting={lightingPreview==='dayNight'?'dayNight':undefined} constructionPreview={constructionPreview} workerPreview={workerPreview} cityUpgradePreview={cityUpgradePreview} measureGpu mode="inspect" onPick={()=>{}} showPortIndicators={scene!=='Flagship environment'} showIndicators={scene!=='Flagship environment'} environmentOptions={config} environmentPaused={paused} animationPaused={paused} environmentTime={scrub} onEnvironmentSample={setLive} showCompass forestOptions={{gallery:true,zoom,cameraTilt:tilt,cameraRotation:rotation,showBoundaries:false,showProductivity:scene!=='Flagship environment'}} oceanLab onRenderStats={s=>stats.current=s} onCapture={c=>capture.current=c} onCanvas={c=>canvas.current=c}/></section>
  <aside><h2>Environment</h2><label>Scene<select value={scene} onChange={e=>setScene(e.target.value as typeof scene)}>{SCENES.map(s=><option key={s}>{s}</option>)}</select></label>
+ <label>Graphics quality<select value={labQuality} onChange={e=>setLabQuality(e.target.value as typeof labQuality)}>{(['custom','low','medium','high','ultra'] as const).map(q=><option key={q}>{q}</option>)}</select></label>
  <label>Preset<select value={config.preset} onChange={e=>setConfig(environmentPreset(e.target.value as EnvironmentPreset))}>{PRESETS.map(p=><option key={p}>{p}</option>)}</select></label>
  <label>Camera rotation<input type="range" min="0" max="360" value={rotation} onChange={e=>setRotation(+e.target.value)}/></label>
  <label>Camera tilt<input type="range" min="0" max="75" value={tilt} onChange={e=>setTilt(+e.target.value)}/></label>
  <label>Zoom<input type="range" min=".5" max="5" step=".05" value={zoom} onChange={e=>setZoom(+e.target.value)}/></label>
- <details open><summary>Solar lighting</summary>{toggle('dynamicSun','Moving sun')}{(['morning','midday','afternoon','golden'] as const).map((p,i)=><button key={p} onClick={()=>update({dynamicSun:false,solarStart:[90,180,255,280][i]!,solarElevation:[30,72,42,25][i]!})}>{p}</button>)}{SOLAR.map(range)}<label>Shadow resolution<select value={config.shadowResolution} onChange={e=>update({shadowResolution:+e.target.value})}>{[1024,2048,3072].map(n=><option key={n}>{n}</option>)}</select></label><label>Rotation<select value={config.rotation} onChange={e=>update({rotation:+e.target.value as 1|-1})}><option value={1}>Clockwise</option><option value={-1}>Counterclockwise</option></select></label></details>
+ <details open><summary>Solar lighting</summary><label>Lighting source<select value={lightingPreview} onChange={e=>setLightingPreview(e.target.value as typeof lightingPreview)}><option value="environment">Environment controls</option><option value="dayNight">World clock</option></select></label><label>World hour <span>{previewHour}:00</span><input type="range" min="0" max="23" value={previewHour} onChange={e=>setPreviewHour(+e.target.value)}/></label>{toggle('dynamicSun','Moving sun')}{(['morning','midday','afternoon','golden'] as const).map((p,i)=><button key={p} onClick={()=>update({dynamicSun:false,solarStart:[90,180,255,280][i]!,solarElevation:[30,72,42,25][i]!})}>{p}</button>)}{SOLAR.map(range)}<label>Shadow resolution<select value={config.shadowResolution} onChange={e=>update({shadowResolution:+e.target.value})}>{[1024,2048,3072].map(n=><option key={n}>{n}</option>)}</select></label><label>Rotation<select value={config.rotation} onChange={e=>update({rotation:+e.target.value as 1|-1})}><option value={1}>Clockwise</option><option value={-1}>Counterclockwise</option></select></label></details>
  <details open><summary>Wind</summary>{toggle('dynamicWind','Dynamic wind')}{WIND.map(range)}<label>Seed<input type="number" value={config.seed} onChange={e=>update({seed:+e.target.value})}/></label></details>
  <details><summary>Time and motion</summary>{toggle('reducedMotion','Reduced motion')}<label>Preview time (seconds)<input type="range" min="0" max={config.cycleSeconds} value={scrub??0} onChange={e=>{setScrub(+e.target.value);setPaused(true);setTime(+e.target.value);}}/></label><button onClick={()=>{setScrub(undefined);setPaused(false);}}>Resume live</button></details>
  <p>Sun {sample.solarBearing.toFixed(0)}° · {sample.solarElevation.toFixed(0)}° elevation<br/>Wind from {sample.windOrigin.toFixed(0)}° · {Math.round(sample.windIntensity*100)}%</p>
- <button onClick={record}>{recording?'Stop recording':'Record 10 seconds'}</button>
+ <button onClick={()=>setConstructionPreview(n=>n+1)}>Preview construction</button><button onClick={()=>setWorkerPreview(n=>n+1)}>Preview resource workers</button><button disabled={!Object.values(game.structures).some(s=>s.level===2)} onClick={()=>setCityUpgradePreview(n=>n+1)}>Preview city upgrade</button><button onClick={captureFrame}>Capture frame</button><button onClick={record}>{recording?'Stop recording':'Record 10 seconds'}</button>
  <button onClick={()=>{if(bench!==null)setBench(null);else{results.current=[];setBench(0);}}}>{bench===null?'Run environment benchmark':`Cancel benchmark ${bench+1}/${cases.length}`}</button>
  <button onClick={exportConfig}>Export preset</button><button onClick={()=>file.current?.click()}>Import preset</button><input hidden ref={file} type="file" accept=".json" onChange={e=>void importConfig(e.target.files?.[0])}/><button onClick={()=>{setConfig({...ENVIRONMENT_DEFAULTS});setScrub(0);setPaused(false);setError('');}}>Reset</button>{error&&<p role="alert">{error}</p>}
  </aside></main>;

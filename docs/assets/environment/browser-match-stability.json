@@ -1,0 +1,201 @@
+{
+  "seed": 42851,
+  "ruleset": "classic",
+  "matches": 2,
+  "method": "Two production-preview matches, explicit GC before each sample",
+  "samples": [
+    {
+      "seconds": 10,
+      "match": 0,
+      "round": 3,
+      "phase": "playing",
+      "heapBytes": 25150316,
+      "dom": {
+        "documents": 5,
+        "nodes": 1342,
+        "jsEventListeners": 180
+      }
+    },
+    {
+      "seconds": 20,
+      "match": 0,
+      "round": 7,
+      "phase": "playing",
+      "heapBytes": 25862396,
+      "dom": {
+        "documents": 5,
+        "nodes": 1486,
+        "jsEventListeners": 180
+      }
+    },
+    {
+      "seconds": 30,
+      "match": 0,
+      "round": 12,
+      "phase": "playing",
+      "heapBytes": 26527524,
+      "dom": {
+        "documents": 5,
+        "nodes": 1488,
+        "jsEventListeners": 182
+      }
+    },
+    {
+      "seconds": 40,
+      "match": 0,
+      "round": 17,
+      "phase": "playing",
+      "heapBytes": 26786976,
+      "dom": {
+        "documents": 5,
+        "nodes": 1335,
+        "jsEventListeners": 180
+      }
+    },
+    {
+      "seconds": 50,
+      "match": 0,
+      "round": 21,
+      "phase": "playing",
+      "heapBytes": 27013332,
+      "dom": {
+        "documents": 5,
+        "nodes": 1339,
+        "jsEventListeners": 180
+      }
+    },
+    {
+      "seconds": 60,
+      "match": 0,
+      "round": 25,
+      "phase": "playing",
+      "heapBytes": 27152080,
+      "dom": {
+        "documents": 5,
+        "nodes": 1412,
+        "jsEventListeners": 182
+      }
+    },
+    {
+      "seconds": 70,
+      "match": 0,
+      "round": 31,
+      "phase": "playing",
+      "heapBytes": 27755916,
+      "dom": {
+        "documents": 5,
+        "nodes": 1343,
+        "jsEventListeners": 180
+      }
+    },
+    {
+      "seconds": 80,
+      "match": 0,
+      "round": 33,
+      "phase": "finished",
+      "heapBytes": 27750952,
+      "dom": {
+        "documents": 5,
+        "nodes": 1432,
+        "jsEventListeners": 183
+      }
+    },
+    {
+      "seconds": 92,
+      "match": 1,
+      "round": 3,
+      "phase": "playing",
+      "heapBytes": 27779808,
+      "dom": {
+        "documents": 5,
+        "nodes": 1335,
+        "jsEventListeners": 193
+      }
+    },
+    {
+      "seconds": 102,
+      "match": 1,
+      "round": 7,
+      "phase": "playing",
+      "heapBytes": 28320968,
+      "dom": {
+        "documents": 5,
+        "nodes": 1511,
+        "jsEventListeners": 195
+      }
+    },
+    {
+      "seconds": 112,
+      "match": 1,
+      "round": 12,
+      "phase": "playing",
+      "heapBytes": 28899996,
+      "dom": {
+        "documents": 5,
+        "nodes": 1488,
+        "jsEventListeners": 193
+      }
+    },
+    {
+      "seconds": 122,
+      "match": 1,
+      "round": 18,
+      "phase": "playing",
+      "heapBytes": 28968936,
+      "dom": {
+        "documents": 5,
+        "nodes": 1340,
+        "jsEventListeners": 193
+      }
+    },
+    {
+      "seconds": 132,
+      "match": 1,
+      "round": 21,
+      "phase": "playing",
+      "heapBytes": 29179564,
+      "dom": {
+        "documents": 5,
+        "nodes": 1341,
+        "jsEventListeners": 193
+      }
+    },
+    {
+      "seconds": 142,
+      "match": 1,
+      "round": 25,
+      "phase": "playing",
+      "heapBytes": 29582612,
+      "dom": {
+        "documents": 5,
+        "nodes": 1408,
+        "jsEventListeners": 193
+      }
+    },
+    {
+      "seconds": 152,
+      "match": 1,
+      "round": 31,
+      "phase": "playing",
+      "heapBytes": 30052620,
+      "dom": {
+        "documents": 5,
+        "nodes": 1337,
+        "jsEventListeners": 193
+      }
+    },
+    {
+      "seconds": 163,
+      "match": 1,
+      "round": 33,
+      "phase": "finished",
+      "heapBytes": 29766472,
+      "dom": {
+        "documents": 5,
+        "nodes": 1433,
+        "jsEventListeners": 196
+      }
+    }
+  ],
+  "errors": []
+}

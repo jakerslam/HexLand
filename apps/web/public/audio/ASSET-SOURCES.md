@@ -16,3 +16,5 @@ Audio files in this folder are incorporated into the HexLand application and are
 | `birds.ogg` | [Ambient Bird Sounds — isaiah658](https://opengameart.org/content/ambient-bird-sounds) | CC0. |
 
 The transparent cloud drift sheet in `../clouds/cumulus_loop_4x4.png` was generated in the browser with [Weekend Studio's 3D Cloud Generator](https://weekendstudio.app/cloud-sprite-sheet). Its [terms](https://weekendstudio.app/terms) state that creators own generated work. It is a 4×4 transparent PNG sprite sheet used as a stretched, looping cloud layer during the screen transition.
+
+Environmental wind, coastal, woodland and settlement beds are synthesized locally from filtered noise in `environmentAudio.ts`. They use original procedural audio. Bird recordings retain the CC0 provenance above.

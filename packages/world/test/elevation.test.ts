@@ -44,3 +44,15 @@ test('old worlds derive the same versioned field without changing topology',()=>
  assert.deepEqual(worldElevation(world),expected);assert.equal(world.elevation,undefined);
  assert.deepEqual(worldElevation(JSON.parse(JSON.stringify(world))),expected);
 });
+test('curved surface stays within the canonical heights of its containing tile',()=>{
+ const world=generateWorld(18,3,generation),scale=world.elevation!.config.verticalScale;
+ for(const tile of Object.values(world.tiles)){
+  const center=Object.values(world.nodes).find(n=>n.type==='center'&&n.adjacentTileIds.includes(tile.id))!;
+  const corners=Object.values(world.nodes).filter(n=>n.type==='vertex'&&n.adjacentTileIds.includes(tile.id));
+  const heights=[getNodeElevation(world,center.id),...corners.map(n=>getNodeElevation(world,n.id))].map(h=>h*scale);
+  for(const corner of corners)for(const t of [.2,.5,.8]){
+   const h=sampleTerrainHeight(world,center.x+(corner.x-center.x)*t,center.y+(corner.y-center.y)*t);
+   assert.ok(h>=Math.min(...heights)-1e-8&&h<=Math.max(...heights)+1e-8);
+  }
+ }
+});

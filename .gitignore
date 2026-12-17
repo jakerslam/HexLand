@@ -3,3 +3,6 @@ node_modules/
 apps/web/dist/
 .DS_Store
 *.log
+
+# Blender automatic backup files
+*.blend1

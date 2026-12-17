@@ -3,7 +3,7 @@ import {TREE_DIMENSIONS,type TreeAge,type TreeSpecies} from './vegetationPlaceme
 
 /** Original low-poly botanical models in board coordinates. All parts share one
  * vertex-colored mesh per species and age, suitable for instancing. */
-export function createWoodlandTree(species:TreeSpecies,age:TreeAge){
+export function createWoodlandTree(species:TreeSpecies,age:TreeAge,detail:'full'|'distance'='full'){
  const positions:number[]=[],colors:number[]=[],normals:number[]=[],surfaces:number[]=[],surfaceUvs:number[]=[];
  let surface=0;
  const dimensions=TREE_DIMENSIONS[species][age],h=dimensions.height,r=dimensions.radius,tr=dimensions.trunkRadius;
@@ -41,7 +41,7 @@ export function createWoodlandTree(species:TreeSpecies,age:TreeAge){
    return V(center.x+lx*cs-ly*sn,center.y+lx*sn+ly*cs,center.z+z*scale.z*noise);
   };
   // Scalloped, overlapping foliage shelves form a continuous crown.
-  const segments=small?8:12,profile=small?[[-.55,.3],[0,1],[.85,.08]]:[[-.65,.25],[-.20,.91],[.12,1],[.66,.58],[.94,.035]];
+  const segments=detail==='distance'?7:small?8:12,profile=small||detail==='distance'?[[-.55,.3],[0,1],[.85,.08]]:[[-.65,.25],[-.20,.91],[.12,1],[.66,.58],[.94,.035]];
   const rings=profile.map(([height,radius],row)=>Array.from({length:segments},(_,j)=>{
    const a=j*Math.PI*2/segments,scallop=1+.15*Math.sin(a*5+salt)+.09*Math.cos(a*3-salt);
    const x=Math.cos(a)*radius!*scallop,y=Math.sin(a)*radius!*scallop,z=height!+.10*radius!*Math.sin(a*5+salt);
@@ -62,8 +62,10 @@ export function createWoodlandTree(species:TreeSpecies,age:TreeAge){
     const dx=Math.cos(direction)*len,dy=Math.sin(direction)*len;
     const tip=origin.clone().add(V(dx,dy,len*.36)),mid=origin.clone().add(V(dx*.5,dy*.5,len*.24));
     const left=mid.clone().add(V(-dy*.29,dx*.29,-len*.11)),right=mid.clone().add(V(dy*.29,-dx*.29,-len*.11));
-    face(origin,left,mid,leaf,tone*.98);face(left,tip,mid,leaf,tone*1.12);
-    face(origin,mid,right,leaf,tone*.87);face(mid,tip,right,leaf,tone);
+    if(detail==='full'){
+     face(origin,left,mid,leaf,tone*.98);face(left,tip,mid,leaf,tone*1.12);
+     face(origin,mid,right,leaf,tone*.87);face(mid,tip,right,leaf,tone);
+    }
    }
   }
  }
@@ -91,8 +93,11 @@ export function createWoodlandTree(species:TreeSpecies,age:TreeAge){
      const root=pt(along,width*.65,z+h*.012);
      const end=pt(along+rr*(.19+random()*.09),width*1.44,z-h*(.025+random()*.025));
      const ridge=pt(along+rr*.09,width*1.03,z+h*.008);
-     face(root,end,ridge,leaf,tone*(.93+random()*.16));
-     face(root,ridge,pt(along+rr*.12,width*.55,z-h*.012),leaf,tone*.78);
+     const shade=tone*(.93+random()*.16);
+     if(detail==='full'){
+      face(root,end,ridge,leaf,shade);
+      face(root,ridge,pt(along+rr*.12,width*.55,z-h*.012),leaf,tone*.78);
+     }
     }
     if(level<2&&age!=='young'){surface=0;tube([V(bend*.5,0,z+h*.04),pt(rr*.8,0,z-h*.025)],[tr*.23,tr*.045],bark,5);surface=1;}
    }

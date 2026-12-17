@@ -56,8 +56,25 @@ export function getTileElevation(world:WorldGraph,id:string){return worldElevati
 export function getNodeElevation(world:WorldGraph,id:string){return worldElevation(world).nodes[id]??0;}
 
 type Point={x:number;y:number};
-type Fan={center:Point;centerHeight:number;corners:{x:number;y:number;h:number}[]};
+type SurfacePoint=Point&{h:number};
+type Patch={a:SurfacePoint;b:SurfacePoint;c:SurfacePoint;controls:number[]};
+type Fan={center:Point;centerHeight:number;corners:SurfacePoint[];patches?:Patch[]};
 const fans=new WeakMap<WorldGraph,{field:WorldElevation;tiles:Map<string,Fan>}>();
+type Segment={x:number;y:number;dx:number;dy:number;inverseLengthSquared:number};
+const exteriorSegments=new WeakMap<Map<string,Fan>,Map<string,Segment[]>>();
+function nearbySegments(all:Map<string,Fan>,id:string){
+ let cache=exteriorSegments.get(all);if(!cache){cache=new Map();exteriorSegments.set(all,cache);}
+ let segments=cache.get(id);if(segments)return segments;
+ segments=[];const [q,r]=id.split(',').map(Number);
+ for(let dq=-2;dq<=2;dq++)for(let dr=-2;dr<=2;dr++){
+  const fan=all.get(`${q!+dq},${r!+dr}`);if(!fan)continue;
+  for(let i=0;i<fan.corners.length;i++){
+   const a=fan.corners[i]!,b=fan.corners[(i+1)%fan.corners.length]!,dx=b.x-a.x,dy=b.y-a.y;
+   segments.push({x:a.x,y:a.y,dx,dy,inverseLengthSquared:1/(dx*dx+dy*dy)});
+  }
+ }
+ cache.set(id,segments);return segments;
+}
 function surfaceFans(world:WorldGraph){
  const field=worldElevation(world),cached=fans.get(world);if(cached?.field===field)return cached.tiles;
  const tiles=new Map<string,Fan>();
@@ -70,6 +87,38 @@ function surfaceFans(world:WorldGraph){
   const fan=tiles.get(id);if(fan)fan.corners.push({x:node.x,y:node.y,h:field.nodes[node.id]??0});
  }
  for(const fan of tiles.values())fan.corners.sort((a,b)=>Math.atan2(a.y-fan.center.y,a.x-fan.center.x)-Math.atan2(b.y-fan.center.y,b.x-fan.center.x));
+ // Estimate a shared tangent at each mesh vertex. Edge control points are
+ // shared by both triangles, preserving the exact geographic boundary.
+ const points=new Map<string,{point:SurfacePoint;neighbors:Map<string,SurfacePoint>;dx:number;dy:number}>();
+ const key=(p:Point)=>`${p.x.toFixed(6)},${p.y.toFixed(6)}`;
+ const register=(p:SurfacePoint)=>{const k=key(p);let entry=points.get(k);if(!entry){entry={point:p,neighbors:new Map(),dx:0,dy:0};points.set(k,entry);}return entry;};
+ for(const fan of tiles.values()){
+  const center={...fan.center,h:fan.centerHeight};
+  for(let i=0;i<fan.corners.length;i++){
+   const tri=[center,fan.corners[i]!,fan.corners[(i+1)%fan.corners.length]!];
+   for(const p of tri)for(const n of tri)if(p!==n)register(p).neighbors.set(key(n),n);
+  }
+ }
+ for(const entry of points.values()){
+  let xx=0,xy=0,yy=0,xh=0,yh=0;
+  for(const n of entry.neighbors.values()){
+   const x=n.x-entry.point.x,y=n.y-entry.point.y,h=n.h-entry.point.h;
+   xx+=x*x;xy+=x*y;yy+=y*y;xh+=x*h;yh+=y*h;
+  }
+  const det=xx*yy-xy*xy;if(Math.abs(det)>1e-9){entry.dx=(xh*yy-yh*xy)/det;entry.dy=(yh*xx-xh*xy)/det;}
+ }
+ const control=(a:SurfacePoint,b:SurfacePoint)=>{
+  const g=points.get(key(a))!,height=a.h+(g.dx*(b.x-a.x)+g.dy*(b.y-a.y))/3;
+  return clamp(height,Math.min(a.h,b.h),Math.max(a.h,b.h));
+ };
+ for(const fan of tiles.values()){
+  const a={...fan.center,h:fan.centerHeight};fan.patches=[];
+  for(let i=0;i<fan.corners.length;i++){
+   const b=fan.corners[i]!,c=fan.corners[(i+1)%fan.corners.length]!;
+   const edges=[control(a,b),control(b,a),control(a,c),control(c,a),control(b,c),control(c,b)];
+   fan.patches.push({a,b,c,controls:[...edges,edges.reduce((sum,v)=>sum+v,0)/6]});
+  }
+ }
  fans.set(world,{field,tiles});return tiles;
 }
 function tileAt(x:number,y:number){
@@ -84,14 +133,13 @@ export function sampleTerrainHeight(world:WorldGraph,x:number,y:number):number{
  const field=worldElevation(world),all=surfaceFans(world),id=tileAt(x,y),fan=all.get(id);
  if(!fan||fan.corners.length<3){
   // Continue the shoreline into the seabed, reaching deep water gradually.
-  const [q,r]=id.split(',').map(Number);let distance=Infinity;
-  for(let dq=-2;dq<=2;dq++)for(let dr=-2;dr<=2;dr++){
-   const neighbor=all.get(`${q!+dq},${r!+dr}`);if(!neighbor)continue;
-   for(let i=0;i<neighbor.corners.length;i++){
-    const a=neighbor.corners[i]!,b=neighbor.corners[(i+1)%neighbor.corners.length]!,dx=b.x-a.x,dy=b.y-a.y,t=clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy),0,1);
-    distance=Math.min(distance,Math.hypot(x-a.x-t*dx,y-a.y-t*dy));
-   }
+  let squaredDistance=Infinity;
+  for(const s of nearbySegments(all,id)){
+   const px=x-s.x,py=y-s.y,t=clamp((px*s.dx+py*s.dy)*s.inverseLengthSquared,0,1);
+   const dx=px-t*s.dx,dy=py-t*s.dy;
+   squaredDistance=Math.min(squaredDistance,dx*dx+dy*dy);
   }
+  const distance=Math.sqrt(squaredDistance);
   return -field.config.verticalScale*Math.min(3,Number.isFinite(distance)?distance*2:3);
  }
  const dx=x-fan.center.x,dy=y-fan.center.y;
@@ -99,7 +147,14 @@ export function sampleTerrainHeight(world:WorldGraph,x:number,y:number):number{
   const a=fan.corners[i]!,b=fan.corners[(i+1)%fan.corners.length]!,ax=a.x-fan.center.x,ay=a.y-fan.center.y,bx=b.x-fan.center.x,by=b.y-fan.center.y,det=ax*by-ay*bx;
   if(Math.abs(det)<1e-9)continue;
   const u=(dx*by-dy*bx)/det,v=(ax*dy-ay*dx)/det;
-  if(u>=-1e-8&&v>=-1e-8&&u+v<=1+1e-7)return SEA_LEVEL+field.config.verticalScale*((1-u-v)*fan.centerHeight+u*a.h+v*b.h);
+  if(u>=-1e-8&&v>=-1e-8&&u+v<=1+1e-7){
+   const w=1-u-v,p=fan.patches?.[i];
+   if(!p)return SEA_LEVEL+field.config.verticalScale*(w*fan.centerHeight+u*a.h+v*b.h);
+   const [ab,ba,ac,ca,bc,cb,mid]=p.controls as [number,number,number,number,number,number,number];
+   const h=w*w*w*p.a.h+u*u*u*p.b.h+v*v*v*p.c.h
+    +3*(w*w*u*ab+u*u*w*ba+w*w*v*ac+v*v*w*ca+u*u*v*bc+v*v*u*cb)+6*w*u*v*mid;
+   return SEA_LEVEL+field.config.verticalScale*h;
+  }
  }
  return SEA_LEVEL;
 }

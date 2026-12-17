@@ -1,0 +1,82 @@
+{
+  "scene": "Flagship environment",
+  "viewport": [
+    1440,
+    900
+  ],
+  "browser": "local headless Chromium",
+  "method": "GC before each sample, idle scene",
+  "samples": [
+    {
+      "elapsedSeconds": 0,
+      "heapBytes": 27044228,
+      "dom": {
+        "documents": 5,
+        "nodes": 741,
+        "jsEventListeners": 225
+      },
+      "frames": 5
+    },
+    {
+      "elapsedSeconds": 10,
+      "heapBytes": 27462856,
+      "dom": {
+        "documents": 5,
+        "nodes": 741,
+        "jsEventListeners": 225
+      },
+      "frames": 5
+    },
+    {
+      "elapsedSeconds": 20,
+      "heapBytes": 28142268,
+      "dom": {
+        "documents": 5,
+        "nodes": 741,
+        "jsEventListeners": 225
+      },
+      "frames": 5
+    },
+    {
+      "elapsedSeconds": 30,
+      "heapBytes": 27776456,
+      "dom": {
+        "documents": 5,
+        "nodes": 741,
+        "jsEventListeners": 225
+      },
+      "frames": 5
+    },
+    {
+      "elapsedSeconds": 40,
+      "heapBytes": 27743580,
+      "dom": {
+        "documents": 5,
+        "nodes": 741,
+        "jsEventListeners": 225
+      },
+      "frames": 5
+    },
+    {
+      "elapsedSeconds": 50,
+      "heapBytes": 27612412,
+      "dom": {
+        "documents": 5,
+        "nodes": 741,
+        "jsEventListeners": 225
+      },
+      "frames": 5
+    },
+    {
+      "elapsedSeconds": 60,
+      "heapBytes": 27750456,
+      "dom": {
+        "documents": 5,
+        "nodes": 741,
+        "jsEventListeners": 225
+      },
+      "frames": 5
+    }
+  ],
+  "errors": []
+}

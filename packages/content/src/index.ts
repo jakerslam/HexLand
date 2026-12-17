@@ -1,5 +1,6 @@
 import type {ResourceId} from '@hexlands/world';
 import classic from '../rulesets/catan-classic-v1.json';
+export * from './seafarers';
 
 export const RESOURCE_IDS:(Exclude<ResourceId,'water'>)[]=['wood','brick','ore','wheat','wool'];
 export const RESOURCE_INFO:Record<ResourceId,{label:string;icon:string;color:string}>={wood:{label:'Wood',icon:'♣',color:'#527949'},brick:{label:'Brick',icon:'◆',color:'#ad6848'},ore:{label:'Ore',icon:'⬟',color:'#77818c'},wheat:{label:'Wheat',icon:'✳',color:'#c99e3f'},wool:{label:'Wool',icon:'●',color:'#8daa61'},water:{label:'Water',icon:'≈',color:'#5497b6'}};

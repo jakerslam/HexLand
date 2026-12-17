@@ -1,8 +1,26 @@
-import { bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
-import { RESOURCE_IDS, RULESET } from '@hexlands/content';
-import { seededRandom, type ResourceId } from '@hexlands/world';
+import { bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
+import { RESOURCE_IDS, RULESET,ISLAND_CROSSING } from '@hexlands/content';
+import { seededRandom, analyzeMaritimeGeography,type ResourceId } from '@hexlands/world';
 
 export interface PlayerController { chooseAction(state: GameState): GameCommand }
+/** Evaluate only the recipient's own holdings and expected production. */
+export function evaluateTradeResponse(state:GameState):GameCommand|undefined{
+ const offer=state.pendingTrade,player=offer&&state.players.find(p=>p.id===offer.to);
+ if(!offer||!player||player.controller!=='ai')return;
+ const affordable=RESOURCE_IDS.every(id=>player.resources[id]>=(offer.receive[id]??0));
+ const value=(bundle:TradeBundle)=>RESOURCE_IDS.reduce((sum,id)=>sum+(bundle[id]??0)*needWeight(state,player.id,id),0);
+ const incoming=value(offer.give),outgoing=value(offer.receive);
+ if(affordable&&incoming>outgoing*1.15)return {type:'respondTrade',playerId:player.id,response:'accept'};
+ if(player.strategy==='strong'&&incoming>outgoing*.65){
+  const give={...offer.receive};
+  const expensive=RESOURCE_IDS.filter(id=>(give[id]??0)>0).sort((a,b)=>needWeight(state,player.id,b)-needWeight(state,player.id,a))[0];
+  if(expensive){give[expensive]=(give[expensive]??0)-1;
+   if(RESOURCE_IDS.some(id=>(give[id]??0)>0)&&value(give)<incoming*1.1&&RESOURCE_IDS.every(id=>(give[id]??0)<=player.resources[id]))
+    return {type:'counterTrade',playerId:player.id,give,receive:{...offer.give}};
+  }
+ }
+ return {type:'respondTrade',playerId:player.id,response:'reject'};
+}
 export type AiDiagnostic = 'invalidAction' | 'actionLimit' | 'expansionRoad' | 'objectiveCompleted';
 export interface ExpansionObjective { targetNodeId: string; connectionIds: string[]; production: Partial<Record<ResourceId, number>>; cost: TradeBundle; score: number; reason: string }
 const COSTS = { road: RULESET.construction.road as TradeBundle, settlement: RULESET.construction.settlement as TradeBundle, city: RULESET.construction.city as TradeBundle };
@@ -159,7 +177,7 @@ function discardCommand(state: GameState, playerId: string): GameCommand {
   return { type: 'discardResources', playerId, resources };
 }
 function bestRobberMove(state: GameState, playerId: string, strong: boolean): GameCommand {
-  const tiles = Object.values(state.world.tiles).filter(tile => tile.id !== state.robberTileId);
+  const tiles = Object.values(state.world.tiles).filter(tile => tile.id !== state.robberTileId&&(!state.expansion||tile.terrainId!=='lake'));
   if (!tiles.length) return { type: 'endTurn', playerId };
   const victimsByTile = new Map(tiles.map(tile => [tile.id, robberVictimsForTile(state, playerId, tile.id)]));
   const victimTiles = tiles.filter(tile => victimsByTile.get(tile.id)!.length > 0);
@@ -168,7 +186,7 @@ function bestRobberMove(state: GameState, playerId: string, strong: boolean): Ga
     const choice = victimTiles.map(tile => {
       const adjacent = Object.values(state.structures).filter(structure => state.world.nodes[structure.nodeId]!.adjacentTileIds.includes(tile.id));
       const owners = new Set(adjacent.filter(structure => structure.ownerId !== playerId && victimsByTile.get(tile.id)!.some(victim => victim.id === structure.ownerId)).map(structure => structure.ownerId));
-      const enemyProduction = adjacent.filter(structure => structure.ownerId !== playerId && owners.has(structure.ownerId)).reduce((sum, structure) => sum + Object.entries(expectedProductionPerRound(state, structure.nodeId, structure.level)).reduce((value, [resource, amount]) => value + (amount ?? 0) * needWeight(state, structure.ownerId, resource as ResourceId), 0), 0);
+      const enemyProduction = adjacent.filter(structure => structure.ownerId !== playerId && owners.has(structure.ownerId)).reduce((sum, structure) => sum + Object.values(expectedProductionPerRound(state, structure.nodeId, structure.level)).reduce((value, amount) => value + (amount ?? 0), 0), 0);
       const ownProductionLoss = adjacent.filter(structure => structure.ownerId === playerId).reduce((sum, structure) => sum + Object.entries(expectedProductionPerRound(state, structure.nodeId, structure.level)).reduce((value, [resource, amount]) => value + (amount ?? 0) * needWeight(state, playerId, resource as ResourceId), 0), 0);
       const score = (pips[tile.numberToken ?? 0] ?? 0) + [...owners].reduce((sum, ownerId) => sum + (state.players.find(item => item.id === ownerId)?.victoryPoints ?? 0) * .2, 0) + enemyProduction * .42 - ownProductionLoss * .62;
       return { tile, score };
@@ -182,7 +200,7 @@ function bestRobberMove(state: GameState, playerId: string, strong: boolean): Ga
   // human or leader just because they have more exposed settlements.
   let hash = 2166136261;
   for (const character of playerId) hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
-  const random = seededRandom((state.randomState ^ hash ^ Math.imul(state.turnCount + 1, 0x9e3779b9)) >>> 0);
+  const random = seededRandom((state.seed ^ hash ^ Math.imul(state.turnCount + 1, 0x9e3779b9)) >>> 0);
   const eligibleVictimIds = new Set(victimTiles.flatMap(tile => victimsByTile.get(tile.id)!.map(victim => victim.id)));
   const eligibleVictims = state.players.filter(player => eligibleVictimIds.has(player.id));
   if (eligibleVictims.length) {
@@ -199,6 +217,28 @@ function bestRobberMove(state: GameState, playerId: string, strong: boolean): Ga
   return { type: 'moveRobber', playerId, tileId: tile.id, ...(victims.length ? { stealFromPlayerId: victims[Math.floor(random() * victims.length)]!.id } : {}) };
 }
 
+function planOverseasShip(state:GameState,owner:string,actions:GameCommand[]){
+ const expansion=state.expansion;if(!expansion)return;
+ const ships=actions.filter((a):a is Extract<GameCommand,{type:'buildShip'}>=>a.type==='buildShip');if(!ships.length)return;
+ const geo=analyzeMaritimeGeography(state.world),home=geo.islandByTile[ISLAND_CROSSING.mainIslandTileIds[0]!];
+ const targets=Object.values(state.world.nodes).filter(n=>n.type==='vertex'&&settlementSiteAllowed(state,n.id)&&n.adjacentTileIds.some(t=>geo.islandByTile[t]&&geo.islandByTile[t]!==home));
+ const ownEdges=new Set([...Object.entries(state.roads),...Object.entries(expansion.ships)].filter(([,e])=>e.ownerId===owner).map(([id])=>id));
+ const incident=(node:string)=>Object.values(state.world.connections).filter(e=>e.kind==='perimeter'&&(e.fromNodeId===node||e.toNodeId===node));
+ if(targets.some(n=>incident(n.id).some(e=>ownEdges.has(e.id))))return;
+ const distances=new Map<string,number>(),queue=targets.map(n=>n.id);
+ for(const id of queue)distances.set(id,0);
+ for(let i=0;i<queue.length;i++){
+  const node=queue[i]!,d=distances.get(node)!;
+  if(state.structures[node]&&state.structures[node]!.ownerId!==owner)continue;
+  for(const edge of incident(node)){
+   if(!['sea','coast'].includes(geo.connectionTypes[edge.id]??'')||state.roads[edge.id]||expansion.ships[edge.id]||edge.adjacentTileIds.includes(expansion.pirateTileId))continue;
+   const next=edge.fromNodeId===node?edge.toNodeId:edge.fromNodeId;
+   if(!distances.has(next)){distances.set(next,d+1);queue.push(next);}
+  }
+ }
+ return ships.map(command=>{const edge=state.world.connections[command.connectionId]!;return{command,d:Math.min(distances.get(edge.fromNodeId)??Infinity,distances.get(edge.toNodeId)??Infinity)};})
+  .filter(item=>Number.isFinite(item.d)).sort((a,b)=>a.d-b.d||a.command.connectionId.localeCompare(b.command.connectionId))[0]?.command;
+}
 export class HeuristicController implements PlayerController {
   chooseAction(state: GameState): GameCommand {
     const player = currentPlayer(state), playerId = player.id, actions = legalActions(state, playerId), first = (type: GameCommand['type']) => actions.find(action => action.type === type);
@@ -211,7 +251,19 @@ export class HeuristicController implements PlayerController {
       return actions.filter((action): action is Extract<GameCommand, { type: 'buildSettlement' }> => action.type === 'buildSettlement').sort((a, b) => {const score=siteScore(state,b.nodeId,playerId)-siteScore(state,a.nodeId,playerId);return beginner?-score:score;})[0] ?? { type: 'endTurn', playerId };
     }
     if (state.turnStep === 'discard') return discardCommand(state, playerId);
-    if (state.turnStep === 'moveRobber') return bestRobberMove(state, playerId, strong);
+    if (state.turnStep === 'moveRobber') {
+      const robber=bestRobberMove(state,playerId,strong);
+      if(state.expansion){
+        const pirates=Object.values(state.world.tiles).filter(t=>t.terrainId==='lake'&&t.id!==state.expansion!.pirateTileId)
+          .flatMap(t=>pirateVictims(state,t.id,playerId).map(v=>({tile:t.id,victim:v.id})));
+        const robberHasVictim=robber.type==='moveRobber'&&!!robber.stealFromPlayerId;
+        if(!robberHasVictim&&pirates.length){const ids=[...new Set(pirates.map(p=>p.victim))],rng=seededRandom(state.seed^Math.imul(state.turnCount+1,0x9e3779b9));
+          const victim=strong?ids.sort((a,b)=>(state.players.find(p=>p.id===b)?.victoryPoints??0)-(state.players.find(p=>p.id===a)?.victoryPoints??0))[0]:ids[Math.floor(rng()*ids.length)];
+          const options=pirates.filter(p=>p.victim===victim),choice=options[Math.floor(rng()*options.length)]!;
+          return {type:'movePirate',playerId,tileId:choice.tile,stealFromPlayerId:choice.victim};}
+      }
+      return robber;
+    }
     if (state.turnStep === 'awaitRoll') {
       const knight = player.developmentCards.find(card => card.type === 'knight' && !card.played && card.boughtTurn < state.turnCount);
       if (knight && !state.devCardPlayedThisTurn) return { type: 'playDevelopmentCard', playerId, cardId: knight.id };
@@ -239,6 +291,9 @@ export class HeuristicController implements PlayerController {
     if (beginner && settlements.length > 1) return settlements[settlements.length - 1]!;
     if (settlements[0] && siteScore(state, settlements[0].nodeId, playerId) > .35) return settlements[0];
     if (city) return city;
+    if(state.expansion){
+      const ship=planOverseasShip(state,playerId,actions);if(ship)return ship;
+    }
     if (objective?.connectionIds[0]) {
       const road = actions.find((action): action is Extract<GameCommand, { type: 'buildRoad' }> => action.type === 'buildRoad' && action.connectionId === objective.connectionIds[0]);
       if (road) return road;
@@ -254,7 +309,9 @@ export class HeuristicController implements PlayerController {
       }
       const monopoly = ready.find(card => card.type === 'monopoly');
       if (monopoly) {
-        const resource = RESOURCE_IDS.map(kind => ({ kind, count: state.players.filter(opponent => opponent.id !== playerId).reduce((sum, opponent) => sum + opponent.resources[kind], 0) })).sort((a, b) => b.count - a.count)[0];
+        // The bank and our own hand reveal the aggregate held by opponents.
+        // Never inspect their individual resource types.
+        const resource = RESOURCE_IDS.map(kind => ({ kind, count: RULESET.economy.resourceCardsPerType-state.bank[kind]-player.resources[kind] })).sort((a, b) => b.count - a.count)[0];
         if (resource?.count) return { type: 'playDevelopmentCard', playerId, cardId: monopoly.id, resource: resource.kind };
       }
       const roadsCard = ready.find(card => card.type === 'roadBuilding');
