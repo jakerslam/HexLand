@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "generator": "scripts/blender/build-robber.py",
+  "license": "Original HexLand project artwork",
+  "runtimeRoot": "/assets/robbers/",
+  "sourceRoot": "assets/blender/robbers/",
+  "characters": ["robber", "scout", "guard", "looter"],
+  "cargo": ["sack-empty", "sack-partial", "sack-full"],
+  "clips": ["Idle", "Walk", "Run", "Lift", "Place", "Rummage", "Surprise"],
+  "attachments": {
+    "right": "SackShoulderR",
+    "left": "SackShoulderL",
+    "hands": "SackHands"
+  },
+  "rig": "Articulated transform hierarchy, glTF Y-up",
+  "lod": "Rigid mesh batching, single authored detail level"
+}

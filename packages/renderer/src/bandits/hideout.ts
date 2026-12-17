@@ -96,8 +96,9 @@ export async function loadHideout(id:HideoutId){
    smokeMats[i]!.opacity=.24*Math.sin(Math.PI*t)*(1+night*.1);
   });
  };
+ let lastPacked=-1;
  const setPacked=(amount:number)=>{
-  const p=THREE.MathUtils.clamp(amount,0,1);
+  const p=THREE.MathUtils.clamp(amount,0,1);if(p===lastPacked)return;lastPacked=p;
   for(const [i,part] of parts.entries()){
    const stage=THREE.MathUtils.smoothstep(p,0,.75);
    part.object.position.copy(part.position);
@@ -116,17 +117,17 @@ export function createHideoutPresenter(){
  fireLight.position.set(.22*.26,-.18*.26,.18);group.add(fireLight);
  let blockedAt=-Infinity;
  let current:Awaited<ReturnType<typeof loadHideout>>|null=null;
- let selected:HideoutId|null=null,revision=0,disposed=false,loadedAt=-Infinity;
+ let selected:HideoutId|null=null,revision=0,disposed=false,loadedAt=-Infinity,packed=0;
  const set=(id:HideoutId)=>{
   if(id===selected)return;
   selected=id;const ticket=++revision;
   void loadHideout(id).then(next=>{
    if(disposed||ticket!==revision){next.dispose();return;}
    if(current){group.remove(current.root);current.dispose();}
-   current=next;group.add(next.root);loadedAt=performance.now()/1000;
+   current=next;current.setPacked(packed);group.add(next.root);loadedAt=performance.now()/1000;
   }).catch(()=>{ /* Keep the previous visible camp if a load fails. */ });
  };
- return {group,set,setPacked(amount:number){current?.setPacked(amount);},signalBlocked(){blockedAt=performance.now()/1000;},update(time:number,wind:number,paused:boolean,night:number){
+ return {group,set,setPacked(amount:number){packed=amount;current?.setPacked(amount);},signalBlocked(){blockedAt=performance.now()/1000;},update(time:number,wind:number,paused:boolean,night:number){
   if(!current)return;
   const elapsed=time-blockedAt,block=paused||elapsed<0||elapsed>1.8?0:Math.sin(Math.PI*elapsed/1.8);
   fireLight.intensity=.06+night*.40+block*.65;

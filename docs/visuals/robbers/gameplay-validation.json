@@ -1,0 +1,23 @@
+{
+  "method": "Seeded save fixtures in desktop Chrome. Board clicks dispatch normal commands. Fixtures set the moveRobber step directly.",
+  "results": [
+    {
+      "ruleset": "classic",
+      "from": "2,-2",
+      "to": "-2,0",
+      "errors": []
+    },
+    {
+      "ruleset": "seafarers",
+      "from": "-3,0",
+      "to": "-2,0",
+      "errors": []
+    },
+    {
+      "ruleset": "citiesKnights",
+      "from": "2,-2",
+      "to": "-2,0",
+      "errors": []
+    }
+  ]
+}

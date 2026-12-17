@@ -1,8 +1,9 @@
-type SoundKind='dice'|'resource'|'build'|'trade'|'robber'|'victory'|'defeat'|'uiClick'|'sheep';
+type SoundKind='dice'|'resource'|'build'|'trade'|'robber'|'victory'|'defeat'|'uiClick'|'sheep'|'banditTrail'|'banditGravel'|'banditGrass';
 type MusicScene='menu'|'game';
 
 const effects:Record<SoundKind,string>={
  dice:'/audio/wooden-dice-roll.wav',
+ banditTrail:'/audio/bandit-trail.wav',banditGravel:'/audio/bandit-gravel.wav',banditGrass:'/audio/bandit-grass.wav',
  resource:'/audio/resource-pickup.ogg',
  build:'/audio/wood-hammer-hit.ogg',
  trade:'/audio/coin-drop.ogg',
@@ -30,7 +31,7 @@ const musicVolume=.24;
 let musicMaster=1;
 let soundMaster=1;
 let interfaceMaster=1;
-const soundVolumes:Record<SoundKind,number>={dice:.52,resource:.22,build:.32,trade:.42,robber:.5,victory:.45,defeat:.38,uiClick:.3,sheep:.38};
+const soundVolumes:Record<SoundKind,number>={banditTrail:.28,banditGravel:.28,banditGrass:.28,dice:.52,resource:.22,build:.32,trade:.42,robber:.5,victory:.45,defeat:.38,uiClick:.3,sheep:.38};
 
 function currentTrack(){return musicTracks[scene];}
 

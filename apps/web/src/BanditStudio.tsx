@@ -1,9 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
 import * as THREE from 'three';
+import {BanditCharacterStudio} from './BanditCharacterStudio';
 import {loadHideout,HIDEOUTS,relocationPhase,createBanditCargo,createKnightArrival,type HideoutId} from '@hexlands/renderer';
 
 const ground:Record<HideoutId,string>={forest:'#628448',desert:'#d4ad6c',mountain:'#878d91',clay:'#b87650',farmland:'#c5a146',pasture:'#91aa58',gold:'#c99c3e'};
 export function BanditStudio({asset,onCapture}:{asset:string;onCapture:(capture:(()=>string)|null)=>void}){
+ const [characters,setCharacters]=useState(false);
  const id=(HIDEOUTS.find(x=>x===asset.toLowerCase())??'forest') as HideoutId;
  const host=useRef<HTMLDivElement>(null),settings=useRef({playing:true,wind:1,hour:14,zoom:1,angle:30,wire:false,terrain:true,component:'All',speed:1});
  const [playing,setPlaying]=useState(true),[wind,setWind]=useState(1),[hour,setHour]=useState(14),[zoom,setZoom]=useState(1),[angle,setAngle]=useState(30),[wire,setWire]=useState(false),[terrain,setTerrain]=useState(true),[component,setComponent]=useState('All'),[speed,setSpeed]=useState(1),[error,setError]=useState('');
@@ -13,7 +15,7 @@ export function BanditStudio({asset,onCapture}:{asset:string;onCapture:(capture:
  const reset=useRef<()=>void>(()=>{}),captureRef=useRef(onCapture);captureRef.current=onCapture;
  settings.current={playing,wind,hour,zoom,angle,wire,terrain,component,speed};
  useEffect(()=>{
-  const el=host.current;if(!el)return;
+  const el=host.current;if(!el||characters)return;
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;el.appendChild(renderer.domElement);
   const scene=new THREE.Scene();
@@ -74,11 +76,13 @@ export function BanditStudio({asset,onCapture}:{asset:string;onCapture:(capture:
   };
   frame=requestAnimationFrame(render);
   return()=>{dead=true;cargo.dispose();knight.dispose();cancelAnimationFrame(frame);captureRef.current(null);camp?.dispose();ownedMaterials.forEach(m=>m.dispose());floor.geometry.dispose();floor.material.dispose();sun.shadow.dispose();renderer.dispose();renderer.domElement.remove();};
- },[id]);
+ },[id,characters]);
+ if(characters)return <BanditCharacterStudio onBack={()=>setCharacters(false)}/>;
  return <div className="bandit-studio" style={{height:'100%',display:'flex',flexDirection:'column',minHeight:0}}>
   <div ref={host} style={{flex:1,minHeight:180,overflow:'hidden'}} aria-label="Bandit hideout preview"/>
   {error&&<p role="alert">{error}</p>}
   <div style={{display:'flex',flexWrap:'wrap',gap:12,padding:10,alignItems:'center'}}>
+   <button onClick={()=>setCharacters(true)}>Character library</button>
    <button onClick={()=>setPlaying(!playing)}>{playing?'Pause':'Play'}</button>
    <button onClick={()=>reset.current()}>Reset</button>
    <button onClick={()=>trigger('Relocate')}>Relocate</button>

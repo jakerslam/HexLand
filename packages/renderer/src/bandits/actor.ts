@@ -1,0 +1,74 @@
+import * as THREE from 'three';
+import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+export const BANDIT_ASSETS=['robber','scout','guard','looter'] as const;
+export const SACK_ASSETS=['sack-empty','sack-partial','sack-full'] as const;
+export type BanditAsset=typeof BANDIT_ASSETS[number];
+export type SackAsset=typeof SACK_ASSETS[number];
+export type BanditClip='Idle'|'Walk'|'Run'|'Lift'|'Place'|'Rummage'|'Surprise';
+export const BANDIT_CLIPS:readonly BanditClip[]=['Idle','Walk','Run','Lift','Place','Rummage','Surprise'];
+export const SACK_SOCKETS={right:'SackShoulderR',left:'SackShoulderL',hands:'SackHands'} as const;
+const cache=new Map<string,Promise<GLTF>>();
+function load(id:BanditAsset|SackAsset){
+ let promise=cache.get(id);
+ if(!promise){
+  promise=new GLTFLoader().loadAsync('/assets/robbers/'+id+'.glb').catch(error=>{cache.delete(id);throw error;});
+  cache.set(id,promise);
+ }
+ return promise;
+}
+/** Presentation only. Cached source geometry is shared; each actor owns its mixer. */
+export function createBanditActor(role:BanditAsset='robber',sack:SackAsset|null='sack-full',attachment:keyof typeof SACK_SOCKETS='right'){
+ const group=new THREE.Group(),axis=new THREE.Group(),sway=new THREE.Group();
+ axis.rotation.x=Math.PI/2;axis.scale.setScalar(.19);group.add(axis);
+ let model:THREE.Group|null=null,mixer:THREE.AnimationMixer|null=null,actions=new Map<string,THREE.AnimationAction>();
+ let active:THREE.AnimationAction|undefined,clip:BanditClip='Idle',dead=false,ready=false,looping=true;
+ let previousX=0,previousY=0,heading=0,initialized=false,lag=0;
+ const readyPromise=Promise.all([load(role),sack?load(sack):Promise.resolve(null)]).then(([character,cargo])=>{
+  if(dead)return;
+  model=character.scene.clone(true);axis.add(model);
+  model.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+  mixer=new THREE.AnimationMixer(model);
+  for(const animation of character.animations){
+   const action=mixer.clipAction(animation);action.setLoop(looping?THREE.LoopRepeat:THREE.LoopOnce,looping?Infinity:1);action.clampWhenFinished=!looping;actions.set(animation.name,action);
+  }
+  if(cargo){
+   const socket=model.getObjectByName(SACK_SOCKETS[attachment]);
+   if(socket){
+    socket.add(sway);
+    const bag=cargo.scene.clone(true);
+    bag.position.set(0,-.12,-.10);bag.scale.setScalar(role==='robber'?1.15:.85);
+    bag.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+    sway.add(bag);
+   }
+  }
+  ready=true;setClip(clip);
+ }).catch(()=>{if(!dead)group.userData.loadFailed=true;});
+ function setClip(next:BanditClip){
+  clip=next;if(!ready||!mixer)return;
+  const action=actions.get(next);if(!action||action===active)return;
+  action.reset().setEffectiveWeight(1).play();
+  if(active)action.crossFadeFrom(active,.18,false);
+  active=action;
+ }
+ function update(dt:number,moving:boolean,paused:boolean,dragging=false,override?:BanditClip){
+  const x=group.position.x,y=group.position.y,dx=x-previousX,dy=y-previousY,distance=Math.hypot(dx,dy);
+  if(initialized&&distance>.0001&&!paused){
+   const target=Math.atan2(dy,dx)+Math.PI/2;
+   const diff=Math.atan2(Math.sin(target-heading),Math.cos(target-heading));
+   heading+=diff*Math.min(1,Math.max(.12,dt*14));
+  }
+  initialized=true;previousX=x;previousY=y;group.rotation.z=heading;
+  setClip(override??(moving||dragging?'Run':'Idle'));
+  if(!paused){
+   mixer?.update(Math.min(.06,Math.max(0,dt)));
+   lag=THREE.MathUtils.damp(lag,moving||dragging?1:0,8,dt);
+   const t=mixer?.time??0;
+   sway.rotation.z=Math.sin(t*9)*.11*lag;sway.rotation.x=Math.cos(t*11)*.09*lag;
+  }
+ }
+ return {group,ready:readyPromise,setClip,update,setLoop(loop:boolean){looping=loop;for(const action of actions.values()){action.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);action.clampWhenFinished=!loop;}},seek(seconds:number){if(active){active.paused=false;active.time=Math.max(0,seconds);mixer?.update(0);}},dispose(){
+  dead=true;if(mixer&&model){mixer.stopAllAction();mixer.uncacheRoot(model);}
+  group.removeFromParent();axis.clear();actions.clear();
+ }};
+}

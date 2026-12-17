@@ -1,0 +1,70 @@
+{
+  "method": "Headless Chrome SwiftShader, 1280×800, studio scene, rolling frame intervals and CPU submission timings. Shadows disabled above four copies. No GPU timing.",
+  "results": [
+    {
+      "copies": 1,
+      "fps": 29,
+      "p50": 16.7,
+      "p95": 366.7,
+      "p99": 383.3,
+      "updateMs": 0,
+      "renderMs": 0.2,
+      "calls": 42,
+      "triangles": 11062,
+      "geometries": 42,
+      "textures": 1
+    },
+    {
+      "copies": 4,
+      "fps": 21,
+      "p50": 33.3,
+      "p95": 66.7,
+      "p99": 333.3,
+      "updateMs": 0,
+      "renderMs": 0.5,
+      "calls": 165,
+      "triangles": 43672,
+      "geometries": 42,
+      "textures": 1
+    },
+    {
+      "copies": 10,
+      "fps": 25,
+      "p50": 33.3,
+      "p95": 116.7,
+      "p99": 233.3,
+      "updateMs": 0.2,
+      "renderMs": 0.6,
+      "calls": 392,
+      "triangles": 102452,
+      "geometries": 42,
+      "textures": 0
+    },
+    {
+      "copies": 25,
+      "fps": 14,
+      "p50": 66.7,
+      "p95": 183.3,
+      "p99": 183.3,
+      "updateMs": 0.1,
+      "renderMs": 1.6,
+      "calls": 888,
+      "triangles": 235232,
+      "geometries": 42,
+      "textures": 0
+    },
+    {
+      "copies": 50,
+      "fps": 7,
+      "p50": 133.4,
+      "p95": 266.6,
+      "p99": 266.6,
+      "updateMs": 0.1,
+      "renderMs": 2.5,
+      "calls": 1813,
+      "triangles": 479848,
+      "geometries": 42,
+      "textures": 0
+    }
+  ]
+}
