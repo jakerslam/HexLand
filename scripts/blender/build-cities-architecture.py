@@ -155,32 +155,57 @@ def improvement(track,level):
     if track=='trade':
         if level==1:
             stall(-.38,0,.18,accent);stall(.38,0,.18,owner)
+        elif level==2:
+            hall(-.18,.13,.18,.64,.53,.39,accent,1)
+            stall(.42,-.15,.18,ochre)
+        elif level==3:
+            hall(-.28,.13,.18,.59,.65,.47,accent,1)
+            hall(.35,.16,.18,.45,.62,.38,accent,1)
+            stall(.12,-.43,.18,ochre)
+        elif level==4:
+            hall(0,.22,.18,1.05,.43,.45,accent,1)
+            for x in [-.53,.53]:hall(x,-.18,.18,.24,.40,.28,accent)
+            stall(0,-.39,.18,ochre)
         else:
-            hall(-.10,.15,.18,.85 if level<4 else 1.04,.68,.36+level*.035,accent,1)
-            stall(.40,-.43,.18,accent)
-            if level>=3:hall(-.59,-.22,.18,.30,.43,.27,accent)
-            if level>=4:
-                for x in [-.61,.61]:tower(x,.38,.18,.13,.37+level*.035,accent)
-            if level==5:dome(0,.22,.78,.20,accent)
+            hall(0,.18,.18,.89,.48,.54,accent,1)
+            for x in [-.57,.57]:tower(x,.12,.18,.14,.52,accent)
+            dome(0,.18,.85,.21,ochre)
     elif track=='politics':
-        hall(0,.14,.18,.77+level*.045,.63,.34+level*.045,accent,1)
+        if level==1:
+            hall(0,.08,.18,.62,.48,.32,accent,1)
+        elif level==2:
+            hall(0,.17,.18,.57,.53,.37,accent,1)
+            for x in [-.54,.54]:hall(x,-.14,.18,.26,.38,.30,accent)
+        elif level==3:
+            hall(0,.14,.18,.60,.49,.38,accent,1)
+            for x in [-.58,.58]:tower(x,.12,.18,.17,.46,accent)
+            box('Fortress curtain',(0,-.33,.31),(1.1,.12,.26),stone)
+        elif level==4:
+            hall(0,.17,.18,.89,.52,.50,accent,1)
+            for x in [-.54,.54]:hall(x,-.12,.18,.25,.40,.32,accent)
+        else:
+            hall(0,.18,.18,.66,.51,.58,accent,1)
+            for x in [-.57,.57]:tower(x,.10,.18,.18,.67,accent)
+            dome(0,.18,.95,.18,accent)
         if level>=2:banner(-.62,-.36,.72,owner)
-        if level>=3:
-            for x in [-.63,.63]:tower(x,.30,.18,.15,.39+level*.045,accent)
         if level>=4:
             for i in range(3):box('Ceremonial stair',(0,-.40-i*.07,.19-i*.025),(.54,.15,.06),light)
-        if level==5:dome(0,.18,.87,.17,accent)
     else:
-        if level==3:aqueduct()
+        if level==1:
+            hall(-.10,.06,.18,.58,.46,.31,accent,1)
+        elif level==2:
+            hall(0,.15,.18,.90,.50,.42,accent,1)
+        elif level==3:
+            aqueduct()
+        elif level==4:
+            hall(0,.26,.18,.74,.40,.46,accent,1)
+            for x in [-.53,.53]:hall(x,-.10,.18,.25,.48,.33,accent)
+            tower(.48,.28,.18,.12,.49,accent)
         else:
-            hall(0,.12,.18,.75+level*.06,.60,.31+level*.045,accent,1)
-            if level>=2:
-                hall(-.58,-.21,.18,.28,.41,.24,accent)
-            if level>=4:
-                hall(.56,-.18,.18,.30,.44,.29,accent)
-                dome(0,.16,.72+level*.035,.20,accent)
-            if level==5:
-                for x in [-.64,.64]:cone('Garden planter',(x,-.49,.23),.11,.11,.09,warm,10)
+            hall(-.13,.15,.18,.66,.54,.48,accent,1)
+            hall(.45,-.13,.18,.31,.45,.34,accent)
+            dome(-.13,.15,.77,.22,accent)
+            tower(-.58,.17,.18,.12,.51,accent)
     if track=='trade':
         if level>=3:
             for x in [-.42,-.14,.14,.42]:
@@ -264,31 +289,50 @@ def metropolis(track):
     # Compact vertical landmark fits inside the existing city footprint.
     box('Landmark plinth',(0,0,.04),(.70,.62,.08),stone)
     if track=='trade':
-        hall(0,0,.08,.49,.43,.42,accent,1)
-        tower(-.28,.15,.08,.12,.61,accent)
-        stall(.19,-.22,.08,ochre)
+        hall(-.05,.11,.08,.51,.32,.39,accent,1)
+        for x in [-.27,.27]:
+            hall(x,-.13,.08,.16,.26,.25,accent)
+        for x in [-.17,.02,.20]:
+            cone('Exchange arcade column',(x,-.16,.25),.026,.021,.31,light,10)
+        box('Covered exchange gallery',(0,-.16,.43),(.51,.19,.06),brass)
+        cone('Guild cupola base',(-.08,.10,.73),.15,.15,.09,stone,12)
+        dome(-.08,.10,.75,.15,ochre)
+        for x in [-.22,.22]:
+            box('Cargo pallet',(x,-.27,.15),(.14,.11,.08),wood)
     elif track=='politics':
-        hall(0,0,.08,.48,.39,.49,accent,1)
-        for x in [-.27,.27]:tower(x,.11,.08,.11,.68,accent)
+        hall(0,.07,.08,.43,.34,.48,accent,1)
+        for x in [-.27,.27]:tower(x,.05,.08,.12,.68,accent)
+        for i in range(3):
+            box('Council stair',(0,-.25-i*.045,.105-i*.02),(.40,.10,.045),light)
+        for x in [-.14,0,.14]:
+            cone('Ceremonial pillar',(x,-.16,.35),.026,.022,.38,light,10)
+        box('Council balcony',(0,-.16,.55),(.39,.18,.05),brass)
     else:
-        hall(0,0,.08,.49,.42,.40,accent,1)
-        dome(0,.05,.66,.23,accent)
+        hall(-.10,.05,.08,.38,.42,.37,accent,1)
+        dome(-.10,.05,.57,.21,accent)
         tower(.27,.12,.08,.09,.54,accent)
+        # An open armillary ring gives the observatory a distinct skyline.
+        for a in [0,math.pi/3]:
+            pts=[(-.10+.13*math.cos(t*math.tau/24),.05+math.sin(a)*.13*math.sin(t*math.tau/24),1.03+math.cos(a)*.13*math.sin(t*math.tau/24)) for t in range(25)]
+            for p,q in zip(pts,pts[1:]):rod('Armillary meridian',p,q,.009,brass)
     banner(-.27,-.18,.64,owner)
 def wall_segment(length=1.0):
-    box('Foundation',(0,0,.045),(length,.20,.09),dark,.018)
-    box('Mortar core',(0,0,.24),(length,.135,.33),warm,.008)
-    for row in range(4):
+    box('Battered footing',(0,0,.045),(length,.30,.09),dark,.018)
+    box('Mortar core',(0,0,.30),(length,.205,.48),warm,.008)
+    for row in range(6):
         n=max(2,round(length/.19))
-        for i in range(n):
-            x=-length/2+(i+.5)*length/n
+        cuts=[-length/2]+[(-length/2+(i+(.5 if row%2 else 1))*length/n) for i in range(n-1)]+[length/2]
+        for left,right in zip(cuts,cuts[1:]):
+            x=(left+right)/2
             for side in [-1,1]:
-                box('Ashlar block',(x,side*.068,.12+row*.078),(length/n-.009,.05,.071),rng.choice(ashlar),.009)
-    box('Walkway coping',(0,0,.415),(length,.19,.055),light,.009)
+                box('Ashlar block',(x,side*(.104+(5-row)*.002),.12+row*.078),(right-left-.009,.064,.071),rng.choice(ashlar),.009)
+    box('Walkway coping',(0,0,.575),(length,.29,.055),light,.009)
     n=max(2,round(length/.19))
     for i in range(n):
         x=-length/2+(i+.5)*length/n
-        for y in [-.073,.073]:box('Merlon',(x,y,.48),(.09,.065,.10),stone,.009)
+        for y in [-.11,.11]:
+            box('Merlon',(x,y,.65),(.09,.072,.12),stone,.009)
+            box('Merlon cap',(x,y,.715),(.10,.082,.025),light,.005)
 def wall_ring():
     r=.61
     for i in range(6):
@@ -301,27 +345,31 @@ def wall_ring():
         if i==4:
             # Open the seaward approach with a compact gate between the towers.
             gate()
-            tr=tr@Matrix.Diagonal((.46,1,.72,1))
+            tr=tr@Matrix.Diagonal((.46,1,.85,1))
         else:wall_segment(math.hypot(xx-x,yy-y)-.035)
         for o in set(bpy.data.objects)-before:o.matrix_world=tr@o.matrix_basis
-        cone('Corner foundation',(x,y,.055),.14,.14,.11,dark,8)
-        cone('Corner tower',(x,y,.27),.12,.11,.36,stone,8)
-        cone('Tower coping',(x,y,.46),.14,.14,.045,light,8)
+        cone('Corner foundation',(x,y,.055),.19,.18,.11,dark,8)
+        cone('Corner tower',(x,y,.39),.16,.14,.60,stone,8)
+        for z in [.17,.51]:cone('Tower stringcourse',(x,y,z),.166,.166,.032,light,8)
+        cone('Tower coping',(x,y,.70),.19,.19,.065,light,8)
         for j in range(6):
             t=math.tau*j/6
-            box('Tower merlon',(x+.105*math.cos(t),y+.105*math.sin(t),.52),(.07,.07,.09),stone,.008)
+            box('Tower merlon',(x+.14*math.cos(t),y+.14*math.sin(t),.79),(.085,.085,.14),stone,.008)
     for x,y in [(-.52,.28),(-.52,-.28)]:banner(x,y,.73,owner)
 def wall_kit():
     wall_segment(1.0)
     # Additional standardized modular pieces occupy a separate source collection.
 def gate():
     for x in [-.36,.36]:
-        box('Gate footing',(x,0,.05),(.27,.28,.10),dark)
-        box('Gate pier',(x,0,.31),(.22,.22,.48),stone)
-    arch(0,0,.42,.24,.10,.23,stone)
-    box('Gate lintel',(0,0,.75),(.95,.25,.08),light)
-    for i in range(6):box('Oak gate plank',(-.20+i*.08,0,.25),(.072,.055,.40),wood,.005)
-    for z in [.15,.35]:box('Gate strap',(0,-.035,z),(.45,.025,.035),dark,.003)
+        box('Gate footing',(x,0,.05),(.34,.37,.10),dark)
+        box('Gate pier',(x,0,.39),(.27,.32,.64),stone)
+        box('Gate crown',(x,0,.73),(.31,.37,.07),light)
+        for side in [-1,1]:
+            for z in [.18,.36,.54]:box('Gate pier quoin',(x,side*.17,z),(.24,.045,.08),rng.choice(ashlar))
+    arch(0,0,.48,.24,.10,.30,stone)
+    box('Gate lintel',(0,0,.85),(1.02,.36,.10),light)
+    for i in range(6):box('Oak gate plank',(-.20+i*.08,0,.29),(.072,.075,.48),wood,.005)
+    for z in [.15,.40]:box('Gate strap',(0,-.045,z),(.45,.025,.035),dark,.003)
 def make(name,fn):
     start(name);fn()
     attachments={}
@@ -407,7 +455,10 @@ def cart(kind):
     box('Cargo floor',(0,0,.34),(.96,.62,.06),wood)
     for x in ([-.31,.31] if kind in ['covered-wagon','cargo-wagon','carriage'] else [0]):
         rod('Axle',(x,-.46,.22),(x,.46,.22),.035,trim)
-        for y in [-.43,.43]:wheel(x,y,.22)
+        for y in [-.43,.43]:
+            before=set(bpy.data.objects)
+            wheel(x,y,.22)
+            for part in set(bpy.data.objects)-before:part['wheel_pivot']=(x,y,.22)
     for y in [-.30,.30]:
         for z in [.42,.52]:box('Side plank',(0,y,z),(.95,.045,.08),wood,.008)
     for y in [-.22,.22]:rod('Draw shaft',(-.42,y,.28),(-1.00,y,.23),.035,trim)
@@ -640,12 +691,17 @@ def export_collection(name,c,low=False):
         if o.type=='EMPTY' or o.name.startswith('Rowing oar'):
             animated.append(o);continue
         if o.type!='MESH' or not o.data.materials:continue
-        mat=o.data.materials[0];verts,faces=batches.setdefault(mat.name,([],[]))
-        offset=len(verts);matrix=o.matrix_basis
+        mat=o.data.materials[0];pivot=tuple(o['wheel_pivot']) if 'wheel_pivot' in o else None
+        verts,faces=batches.setdefault((mat.name,pivot),([],[]))
+        offset=len(verts);matrix=o.matrix_basis.copy()
+        if pivot:
+            from mathutils import Matrix
+            matrix=Matrix.Translation(-Vector(pivot))@matrix
         verts.extend(tuple(matrix@v.co) for v in o.data.vertices)
         faces.extend(tuple(offset+i for i in p.vertices) for p in o.data.polygons)
     exportcol=bpy.data.collections.new('Export '+name);scene.collection.children.link(exportcol)
-    for matname,(verts,faces) in batches.items():
+    wheel_roots={}
+    for (matname,pivot),(verts,faces) in batches.items():
         me=bpy.data.meshes.new(matname);me.from_pydata(verts,[],faces);me.update()
         me.materials.append(bpy.data.materials[matname])
         uv=me.uv_layers.new(name='Surface')
@@ -655,6 +711,11 @@ def export_collection(name,c,low=False):
                 co=me.vertices[me.loops[li].vertex_index].co
                 uv.data[li].uv=(co[axes[0]]*1.7,co[axes[1]]*1.7)
         ob=bpy.data.objects.new(name+' '+matname,me);exportcol.objects.link(ob)
+        if pivot:
+            if pivot not in wheel_roots:
+                root=bpy.data.objects.new('WheelPivot',None);exportcol.objects.link(root)
+                root.location=pivot;wheel_roots[pivot]=root
+            ob.parent=wheel_roots[pivot]
     copies=[]
     for o in animated:
         copy=o.copy();exportcol.objects.link(copy);copies.append(copy)
@@ -664,7 +725,8 @@ def export_collection(name,c,low=False):
     bpy.ops.export_scene.gltf(filepath=str(destination/(name+'.glb')),export_format='GLB',use_selection=True,export_extras=True,**opts)
     for o in copies:bpy.data.objects.remove(o,do_unlink=True)
     for o in list(exportcol.objects):
-        me=o.data;bpy.data.objects.remove(o,do_unlink=True);bpy.data.meshes.remove(me)
+        me=o.data;bpy.data.objects.remove(o,do_unlink=True)
+        if me and isinstance(me,bpy.types.Mesh):bpy.data.meshes.remove(me)
     bpy.data.collections.remove(exportcol)
 
 for name,c in collections.items():
