@@ -1,13 +1,15 @@
 import {generateWorld,axialToWorld,type TerrainId} from '@hexlands/world';
 import {ISLAND_CROSSING,RULESET,createSeafarersWorldGeneration} from '@hexlands/content';
 
-export type GameMode='classic'|'seafarers';
+export type GameMode='classic'|'seafarers'|'citiesKnights';
 const modes:{id:GameMode;title:string;description:string}[]=[
  {id:'classic',title:'Classic',description:'Build and trade on one island.'},
- {id:'seafarers',title:'Seafarers',description:'Explore fog-covered islands, pirate shores and wonders.'}
+ {id:'seafarers',title:'Seafarers',description:'Explore fog-covered islands, pirate shores and wonders.'},
+ {id:'citiesKnights',title:'Cities & Knights',description:'Develop cities, trade commodities and defend the island.'}
 ];
 const worlds={
  classic:generateWorld(42851,RULESET.world.defaultRadius,RULESET.generation),
+ citiesKnights:generateWorld(42851,RULESET.world.defaultRadius,RULESET.generation),
  seafarers:generateWorld(42851,ISLAND_CROSSING.radius,createSeafarersWorldGeneration(42851).generation)
 };
 const colors:Record<TerrainId,string>={forest:'#548348',farmland:'#dbb653',mountain:'#84919a',clay:'#bd7955',pasture:'#9bb660',desert:'#d4ae70',lake:'#397fa4'};
@@ -31,7 +33,7 @@ function ModeMap({mode}:{mode:GameMode}){
   const p=axialToWorld(q,r);ocean.push(<polygon key={`${q},${r}`} points={hex(p.x,-p.y,1)} fill="#397fa4" stroke="#397fa4" strokeWidth=".04"/>);
  }
  const shipTiles=Object.values(world.tiles).filter(tile=>tile.terrainId==='lake').slice(0,3);
- return <svg viewBox={`${-extent} ${-extent*.76} ${extent*2} ${extent*1.52}`} role="img" aria-label={mode==='classic'?'Preview of a single island board':'Preview of islands surrounded by sea'}>
+ return <svg viewBox={`${-extent} ${-extent*.76} ${extent*2} ${extent*1.52}`} role="img" aria-label={mode!=='seafarers'?'Preview of a single island board':'Preview of islands surrounded by sea'}>
   <g>{ocean}</g>
   {Object.values(world.tiles).map(tile=>{
    const p=axialToWorld(tile.q,tile.r);
@@ -41,7 +43,7 @@ function ModeMap({mode}:{mode:GameMode}){
     {tile.numberToken&&<g transform="translate(0 .48)"><circle r=".18" fill="#f0dfaf"/><text textAnchor="middle" dominantBaseline="central" fontSize=".22" fontWeight="bold" fill={tile.numberToken===6||tile.numberToken===8?'#a74635':'#4a3c29'}>{tile.numberToken}</text></g>}
    </g>;
   })}
-  {mode!=='classic'&&shipTiles.map(tile=>{const p=axialToWorld(tile.q,tile.r);return <g key={tile.id} transform={`translate(${p.x} ${-p.y})`}><path d="M-.34 .17h.68l-.14 .16h-.4z" fill="#735035"/><path d="M0-.44v.58h-.32zM.06-.32l.25 .44H.06z" fill="#f2dfb7"/></g>})}
+  {mode==='seafarers'&&shipTiles.map(tile=>{const p=axialToWorld(tile.q,tile.r);return <g key={tile.id} transform={`translate(${p.x} ${-p.y})`}><path d="M-.34 .17h.68l-.14 .16h-.4z" fill="#735035"/><path d="M0-.44v.58h-.32zM.06-.32l.25 .44H.06z" fill="#f2dfb7"/></g>})}
  </svg>;
 }
 export function GameModePicker({value,onChange}:{value:GameMode;onChange:(mode:GameMode)=>void}){

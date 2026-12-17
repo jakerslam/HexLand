@@ -1,5 +1,5 @@
 import {homeIslandId,planNavalRoute,navalDistanceToFortress,navalWarshipCount,navalCardEligible} from '@hexlands/engine';
-import { bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
+import { citiesDecisionActions,invasionStrength,GOODS_IDS,isCommodity,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 import { seededRandom, analyzeMaritimeGeography,type ResourceId } from '@hexlands/world';
 
@@ -21,6 +21,14 @@ export function evaluateTradeResponse(state:GameState):GameCommand|undefined{
   }
  }
  return {type:'respondTrade',playerId:player.id,response:'reject'};
+}
+export function evaluateGoodsTradeResponse(state:GameState):GameCommand|undefined {
+ const offer=state.pendingGoodsTrade,ck=state.citiesKnights,player=offer&&state.players.find(p=>p.id===offer.to);
+ if(!offer||!ck||!player||player.controller!=='ai')return;
+ const count=(g:GoodId)=>isCommodity(g)?ck.commodities[player.id]![g]:player.resources[g];
+ const affordable=GOODS_IDS.every(g=>count(g)>=(offer.receive[g]??0));
+ const value=(b:Partial<Record<GoodId,number>>)=>GOODS_IDS.reduce((n,g)=>n+(b[g]??0)*(isCommodity(g)?1.4:needWeight(state,player.id,g)),0);
+ return {type:'respondGoodsTrade',playerId:player.id,response:affordable&&value(offer.give)>=value(offer.receive)?'accept':'reject'};
 }
 export type AiDiagnostic = 'invalidAction' | 'actionLimit' | 'expansionRoad' | 'objectiveCompleted';
 export interface ExpansionObjective { targetNodeId: string; connectionIds: string[]; production: Partial<Record<ResourceId, number>>; cost: TradeBundle; score: number; reason: string }
@@ -263,8 +271,59 @@ function planOverseasShip(state:GameState,owner:string,actions:GameCommand[]){
  return ships.map(command=>{const edge=state.world.connections[command.connectionId]!;return{command,d:Math.min(distances.get(edge.fromNodeId)??Infinity,distances.get(edge.toNodeId)??Infinity)};})
   .filter(item=>Number.isFinite(item.d)).sort((a,b)=>a.d-b.d||a.command.connectionId.localeCompare(b.command.connectionId))[0]?.command;
 }
+function citiesAction(state:GameState):GameCommand {
+ const player=currentPlayer(state),id=player.id,ck=state.citiesKnights!;
+ if(ck.decisions.length)return citiesDecisionActions(state,ck.decisions[0]!.playerId)[0]??{type:'endTurn',playerId:id};
+ if(state.turnStep==='awaitRoll')return {type:'rollDice',playerId:id};
+ if(state.turnStep==='moveRobber')return bestRobberMove(state,id,player.strategy==='strong');
+ const actions=legalActions(state,id),find=(type:GameCommand['type'])=>actions.find(a=>a.type===type);
+ const progress=find('playProgress');if(progress)return progress;
+ if(ck.hands[id]!.length>4){const discard=find('discardProgress');if(discard)return discard;}
+ const city=find('upgrade');if(city)return city;
+ const sites=actions.filter((a):a is Extract<GameCommand,{type:'buildSettlement'}>=>a.type==='buildSettlement');
+ if(sites.length)return sites.sort((a,b)=>siteScore(state,b.nodeId,id)-siteScore(state,a.nodeId,id))[0]!;
+ const improvement=actions.filter((a):a is Extract<GameCommand,{type:'improveCity'}>=>a.type==='improveCity')
+  .sort((a,b)=>ck.improvements[id]![a.track]-ck.improvements[id]![b.track])[0];
+ if(improvement)return improvement;
+ const strength=invasionStrength(state),threat=ck.barbarianPosition>=3||strength.defenders<strength.cities;
+ if(threat){const activation=find('activateKnight');if(activation)return activation;
+  const recruit=find('recruitKnight');if(recruit)return recruit;
+  const promote=find('promoteKnight');if(promote)return promote;
+ }
+ const wall=find('buildWall');if(wall)return wall;
+ const objective=planExpansion(state,id),road=actions.find(a=>a.type==='buildRoad'&&a.connectionId===objective?.connectionIds[0]);
+ if(road)return road;
+ const chase=find('chaseRobber');if(chase)return chase;
+ // Exchange only surplus goods toward a concrete construction cost.
+ const cityCost:Partial<Record<GoodId,number>>={ore:3,wheat:2};
+ const settlementCost:Partial<Record<GoodId,number>>={wood:1,brick:1,wool:1,wheat:1};
+ const count=(g:GoodId)=>isCommodity(g)?ck.commodities[id]![g]:player.resources[g];
+ const trades=actions.filter((a):a is Extract<GameCommand,{type:'bankTradeGoods'}>=>a.type==='bankTradeGoods');
+ for(const cost of [cityCost,settlementCost])for(const a of trades){
+  if((cost[a.receive]??0)>count(a.receive)&&!(cost[a.give]??0))return a;
+ }
+ return {type:'endTurn',playerId:id};
+}
+export function resolveAiCitiesDecisions(state:GameState):GameState {
+ let next=state;
+ while(next.citiesKnights?.decisions.length){
+  const d=next.citiesKnights.decisions[0]!,p=next.players.find(p=>p.id===d.playerId);
+  if(p?.controller!=='ai')break;
+  const command=citiesDecisionActions(next,d.playerId)[0];if(!command)break;
+  const result=dispatch(next,command);if(!result.ok)break;next=result.state;
+ }
+ return next;
+}
+function discardCities(state:GameState,playerId:string):GameCommand {
+ const p=state.players.find(p=>p.id===playerId)!,ck=state.citiesKnights!,goods:Partial<Record<GoodId,number>>={};
+ let remaining=state.pendingDiscards[playerId]!;
+ const count=(g:GoodId)=>isCommodity(g)?ck.commodities[playerId]![g]:p.resources[g];
+ for(const g of [...GOODS_IDS].sort((a,b)=>count(b)-count(a))){const n=Math.min(remaining,count(g));if(n)goods[g]=n;remaining-=n;}
+ return {type:'discardGoods',playerId,goods};
+}
 export class HeuristicController implements PlayerController {
   chooseAction(state: GameState): GameCommand {
+    if(state.citiesKnights&&state.phase!=='setup')return citiesAction(state);
     const player = currentPlayer(state), playerId = player.id, actions = legalActions(state, playerId), first = (type: GameCommand['type']) => actions.find(action => action.type === type);
     const beginner = player.strategy === 'beginner', strong = player.strategy === 'strong'||player.strategy==='strong-planned';
     if (state.phase === 'setup') {
@@ -416,7 +475,7 @@ export class HeuristicController implements PlayerController {
 export function resolveAiDiscards(state: GameState) {
   let next = state;
   for (const player of state.players) if (player.controller === 'ai' && next.pendingDiscards[player.id] !== undefined) {
-    const result = dispatch(next, discardCommand(next, player.id)); if (result.ok) next = result.state;
+    const result = dispatch(next, next.citiesKnights?discardCities(next,player.id):discardCommand(next, player.id)); if (result.ok) next = result.state;
   }
   for(const player of state.players)if(player.controller==='ai'){
     while(next.pendingGold?.[player.id]&&next.turnStep==='chooseGold'){
@@ -435,7 +494,8 @@ export function resolveAiDiscards(state: GameState) {
   return next;
 }
 export function playAiTurn(state: GameState, limit = 8, onDiagnostic?: (event: AiDiagnostic) => void): GameState {
-  let next = resolveAiDiscards(state); const actor = currentPlayer(next).id, agent = new HeuristicController(), budget = Math.max(1, Math.min(20, limit));
+  let next = resolveAiCitiesDecisions(resolveAiDiscards(state)); const actor = currentPlayer(next).id, agent = new HeuristicController(), budget = Math.max(1, Math.min(20, limit));
+  if(next.citiesKnights?.decisions.length)return next;
   if (next.turnStep === 'chooseGold'||next.turnStep==='chooseFleetResource'||next.turnStep === 'discard' && Object.keys(next.pendingDiscards).length) return next;
   if (next.phase === 'setup') {
     for (let index = 0; index < budget && next.phase === 'setup' && currentPlayer(next).id === actor; index++) { const result = dispatch(next, agent.chooseAction(next)); if (!result.ok) { onDiagnostic?.('invalidAction'); break; } next = result.state; }
@@ -444,7 +504,8 @@ export function playAiTurn(state: GameState, limit = 8, onDiagnostic?: (event: A
   for (let index = 0; index < budget && next.phase !== 'finished' && currentPlayer(next).id === actor; index++) {
     const objective = planExpansion(next, actor), command = agent.chooseAction(next), result = dispatch(next, command);
     if (!result.ok) { onDiagnostic?.('invalidAction'); break; }
-    next = result.state;
+    next = resolveAiCitiesDecisions(result.state);
+    if(next.citiesKnights?.decisions.length)return next;
     if (command.type === 'buildRoad' && objective?.connectionIds[0] === command.connectionId) onDiagnostic?.('expansionRoad');
     if (command.type === 'buildSettlement' && objective?.targetNodeId === command.nodeId) onDiagnostic?.('objectiveCompleted');
     if (command.type !== 'endTurn') next.history.unshift(`${currentPlayer(state).name}: ${command.type === 'rollDice' ? 'rolled the dice' : command.type === 'buildSettlement' ? 'expanded the settlement network' : command.type === 'buildRoad' ? 'extended the road network' : command.type === 'buyDevelopmentCard' ? 'bought a development card' : 'took an action'}.`);

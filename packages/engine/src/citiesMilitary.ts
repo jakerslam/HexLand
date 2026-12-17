@@ -39,5 +39,6 @@ export function invasionStrength(state:GameState) {
  const cities=Object.values(state.structures).filter(s=>s.level===2).length;
  const contributions=Object.fromEntries(state.players.map(p=>[p.id,0]));
  for(const k of Object.values(state.citiesKnights?.knights??{}))if(k.active)contributions[k.ownerId]!+=k.strength;
- return {cities,contributions,defenders:Object.values(contributions).reduce((a,b)=>a+b,0)};
+ const metropolises=Object.values(state.citiesKnights?.metropolises??{}).filter(Boolean).length;
+ return {cities:cities+metropolises,contributions,defenders:Object.values(contributions).reduce((a,b)=>a+b,0)};
 }

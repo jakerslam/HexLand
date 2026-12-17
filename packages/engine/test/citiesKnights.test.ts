@@ -130,3 +130,43 @@ test('progress cards apply effects and return to their matching deck',()=>{
  assert.equal(state.players[1]!.resources.wood,1);
  assert.equal(state.citiesKnights!.decks.trade.at(-1)!.id,card.id);
 });
+test('all playable progress effects resolve through validated commands',async t=>{
+ const {progressOptions,citiesDecisionActions}=await import('../src/index');
+ for(const [track,definitions] of Object.entries(PROGRESS_DECKS))for(const type of Object.keys(definitions)){
+  if(type==='printing'||type==='constitution')continue;
+  await t.test(type,()=>{
+   let state=setup();state.turnStep=type==='alchemy'?'awaitRoll':'actions';
+   const ck=state.citiesKnights!,id=state.players[0]!.id,enemy=state.players[1]!.id;
+   for(const p of state.players){for(const r of ['wood','brick','ore','wheat','wool'] as const)p.resources[r]=8;for(const g of COMMODITY_IDS)ck.commodities[p.id]![g]=4;}
+   state.players[1]!.victoryPoints=20;ck.firstInvasion=true;
+   const edge=Object.values(state.roads).find(r=>r.ownerId===id)!;
+   const connection=state.world.connections[edge.connectionId]!;
+   const node=[connection.fromNodeId,connection.toNodeId].find(n=>!state.structures[n])!;
+   ck.knights.own={id:'own',ownerId:id,nodeId:node,strength:1,active:false,createdTurn:0};
+   const other=Object.values(state.roads).find(r=>r.ownerId===enemy)!;
+   const e=state.world.connections[other.connectionId]!;
+   const otherNode=[e.fromNodeId,e.toNodeId].find(n=>!state.structures[n]&&n!==node)!;
+   ck.knights.enemy={id:'enemy',ownerId:enemy,nodeId:otherNode,strength:1,active:true,createdTurn:0};
+   // Intrigue requires an opposing knight adjacent to the current player's road.
+   if(type==='intrigue')ck.knights.enemy.nodeId=node,delete ck.knights.own;
+   if(type==='mining'){
+    const mountainBuilding=Object.values(state.structures).find(s=>state.world.nodes[s.nodeId]!.adjacentTileIds.some(t=>state.world.tiles[t]?.terrainId==='mountain'))!;
+    mountainBuilding.ownerId=id;
+   }
+   if(type==='espionage')ck.hands[enemy]!.push(ck.decks.trade.pop()!);
+   const deck=ck.decks[track as keyof typeof ck.decks],index=deck.findIndex(c=>c.type===type),card=deck.splice(index,1)[0]!;
+   ck.hands[id]!.push(card);
+   const options=progressOptions(state,id,card);assert.ok(options.length,`No legal option for ${type}`);
+   state=run(state,options[0]!);
+   for(let i=0;i<10&&state.citiesKnights!.decisions.length;i++){
+    const d=state.citiesKnights!.decisions[0]!,choice=citiesDecisionActions(state,d.playerId)[0];assert.ok(choice,`No decision action for ${type}`);state=run(state,choice);
+   }
+   assert.equal(state.citiesKnights!.decisions.length,0);
+   assert.equal(state.citiesKnights!.decks[track as keyof typeof ck.decks].at(-1)?.id,card.id);
+  });
+ }
+});
+test('development scenarios initialize deterministically',async()=>{
+ const {CITIES_SCENARIOS,createCitiesScenario}=await import('../src/index');
+ for(const name of CITIES_SCENARIOS)assert.deepEqual(createCitiesScenario(name),createCitiesScenario(name),name);
+});

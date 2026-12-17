@@ -4,7 +4,7 @@ import {longestMaritimeRoute,longestMaritimeRoutePath,shipPlacementReason,shipMo
 import {createNavalScenario,fortressAt,navalRoute,convertibleShipIds,navalCardEligible,navalAttackReason,navalFleetPosition,navalFleetTargets,navalWarshipCount,navalResourceChoice,type NavalScenarioState} from './navalScenario';
 import {knightAt,knightSupply,onOwnedRoad,knightDestinations,knightCanAct,metropolisAt,invasionStrength} from './citiesMilitary';
 import {createCitiesKnightsState,cityProduction,isCommodity,cityCommodity,goodsBankRatio,validGoodsBundle,GOODS_IDS,improvementCost,eventFace,progressEligible,type CitiesKnightsState,type GoodId,type GoodsBundle,type EventFace,type Knight,type ProgressCard,type CitiesDecision} from './citiesKnights';
-import {COMMODITY_IDS,DEVELOPMENT_TRACKS,CITIES_KNIGHTS,type DevelopmentTrack,type CommodityId} from '@hexlands/content';
+import {COMMODITY_IDS,DEVELOPMENT_TRACKS,CITIES_KNIGHTS,type DevelopmentTrack,type CommodityId,type ProgressCardId} from '@hexlands/content';
 import {createClothState,visibleClothVillage,syncClothTrade,type ClothState} from './clothTrade';
 export * from './citiesKnights';
 export * from './citiesMilitary';
@@ -26,9 +26,9 @@ export interface Structure { id: string; nodeId: string; ownerId: string; level:
 export interface Road { id: string; connectionId: string; ownerId: string }
 export type GameEvent = {
   sequence: number; round: number;
-  type: 'KnightChanged' | 'BarbarianAttack' | 'ProgressDrawn' | 'CityWallBuilt' | 'MetropolisPlaced' | 'CommodityProduced' | 'CityImproved' | 'ExpansionEventRolled' | 'GoodsTraded' | 'FleetMoved' | 'FleetResolved' | 'ShipConverted' | 'FortressAttacked' | 'FortressConquered' | 'GameStarted' | 'RoadConstructed' | 'ShipConstructed' | 'ShipMoved' | 'TerritoryDiscovered' | 'ClothTraded' | 'ClothProduced' | 'WonderBuilt' | 'PirateMoved' | 'SettlementConstructed' | 'SettlementUpgraded' | 'StartingResourcesGranted' | 'DiceRolled' | 'ResourcesProduced' | 'ResourcesShortage' | 'BankTradeCompleted' | 'PlayerTradeCompleted' | 'RobberMoved' | 'ResourceStolen' | 'ResourcesDiscarded' | 'DevelopmentCardBought' | 'DevelopmentCardPlayed' | 'LongestRoadChanged' | 'LargestArmyChanged' | 'TurnEnded' | 'GameWon';
+  type: 'ProgressPlayed' | 'KnightChanged' | 'BarbarianAttack' | 'ProgressDrawn' | 'CityWallBuilt' | 'MetropolisPlaced' | 'CommodityProduced' | 'CityImproved' | 'ExpansionEventRolled' | 'GoodsTraded' | 'FleetMoved' | 'FleetResolved' | 'ShipConverted' | 'FortressAttacked' | 'FortressConquered' | 'GameStarted' | 'RoadConstructed' | 'ShipConstructed' | 'ShipMoved' | 'TerritoryDiscovered' | 'ClothTraded' | 'ClothProduced' | 'WonderBuilt' | 'PirateMoved' | 'SettlementConstructed' | 'SettlementUpgraded' | 'StartingResourcesGranted' | 'DiceRolled' | 'ResourcesProduced' | 'ResourcesShortage' | 'BankTradeCompleted' | 'PlayerTradeCompleted' | 'RobberMoved' | 'ResourceStolen' | 'ResourcesDiscarded' | 'DevelopmentCardBought' | 'DevelopmentCardPlayed' | 'LongestRoadChanged' | 'LargestArmyChanged' | 'TurnEnded' | 'GameWon';
   playerId?: string; targetId?: string; sourceConnectionId?: string; sourceTileId?: string; sourceTiles?: Partial<Record<ResourceId, string[]>>; resources?: Partial<Record<ResourceId, number>>; otherPlayerId?: string;
-  amount?:number; commodity?:CommodityId; track?:DevelopmentTrack; eventFace?:EventFace; redDie?:number; goods?:GoodsBundle;
+  action?:string; progressType?:ProgressCardId; defended?:boolean; amount?:number; commodity?:CommodityId; track?:DevelopmentTrack; eventFace?:EventFace; redDie?:number; goods?:GoodsBundle;
   cardType?: DevelopmentCardType; roll?: number; dice?: [number, number];tradeReceived?:TradeBundle;
 };
 export interface GameState {
@@ -740,6 +740,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
    if(!cost)return 'That improvement is unavailable.';
    if(!structuresAndPieces(state,player.id,2))return 'You need a city to improve.';
    const owner=ck.metropolises[command.track],nextLevel=level!+1;
+   if(nextLevel>=4&&owner?.ownerId!==player.id&&!Object.values(state.structures).some(s=>s.ownerId===player.id&&s.level===2&&!metropolisAt(state,s.nodeId)))return 'You need a city without a metropolis.';
    const claim=nextLevel>=4&&(!owner||owner.ownerId!==player.id&&nextLevel===5&&ck.improvements[owner.ownerId]![command.track]<5);
    if(claim&&(!command.nodeId||state.structures[command.nodeId]?.ownerId!==player.id||state.structures[command.nodeId]?.level!==2||metropolisAt(state,command.nodeId)))return 'Choose an available city for the metropolis.';
    if(ck.commodities[player.id]![cost.commodity]<cost.amount)return 'Not enough commodities.';
@@ -822,6 +823,7 @@ export function describeGameEvent(state: GameState, event: GameEvent) {
     case 'RoadConstructed': return event.resources ? `${name} built a road and spent ${bundle(Object.fromEntries(Object.entries(event.resources).map(([resource, amount]) => [resource, -Math.abs(amount ?? 0)])))}.` : `${name} placed a setup road.`;
     case 'SettlementConstructed': return event.resources ? `${name} built a settlement and spent ${bundle(Object.fromEntries(Object.entries(event.resources).map(([resource, amount]) => [resource, -Math.abs(amount ?? 0)])))}.` : `${name} chose a settlement site.`;
     case 'SettlementUpgraded': return `${name} upgraded a settlement to a city.`;
+    case 'ProgressPlayed': return `${name} played ${event.progressType}.`;
     case 'KnightChanged': return `${name} changed a knight.`;
     case 'BarbarianAttack': return `The barbarians attacked.`;
     case 'ProgressDrawn': return `${name} drew a progress card.`;
@@ -873,6 +875,7 @@ function random(state: GameState) {
 }
 function applyProgress(state:GameState,id:string,cardId:string,c:ProgressChoices) {
  const ck=state.citiesKnights!,hand=ck.hands[id]!,index=hand.findIndex(x=>x.id===cardId),card=hand.splice(index,1)[0]!;
+ emitGameEvent(state,{type:'ProgressPlayed',playerId:id,progressType:card.type});
  ck.decks[card.track].push(card);
  const spend=(cost:Partial<Record<ResourceId,number>>)=>{pay(state.players.find(p=>p.id===id)!,cost);transferToBank(state,cost);};
  const take=(good:GoodId,amount:number)=>{const n=Math.min(amount,goodBank(state,good));changeGood(state,id,good,n);changeGoodBank(state,good,-n);};
@@ -953,7 +956,7 @@ function pillageCity(state:GameState,nodeId:string) {
 function resolveInvasion(state:GameState) {
  const ck=state.citiesKnights!,strength=invasionStrength(state);
  ck.barbarianPosition=0;ck.firstInvasion=true;
- emitGameEvent(state,{type:'BarbarianAttack',roll:strength.cities,goods:{},amount:strength.defenders});
+ emitGameEvent(state,{type:'BarbarianAttack',roll:strength.cities,goods:{},amount:strength.defenders,defended:strength.defenders>=strength.cities});
  if(strength.defenders>=strength.cities) {
   const max=Math.max(...Object.values(strength.contributions));
   const leaders=state.players.filter(p=>strength.contributions[p.id]===max);
@@ -1198,7 +1201,7 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
      }
      if(command.type==='chaseRobber'){k.active=false;next.turnStep='moveRobber';next.robberResumeStep='actions';}
     }
-    emitGameEvent(next,{type:'KnightChanged',playerId:player.id});recomputeAwards(next);
+    emitGameEvent(next,{type:'KnightChanged',playerId:player.id,action:command.type});recomputeAwards(next);
   } else if(command.type==='discardGoods') {
     for(const [g,n] of Object.entries(command.goods)){changeGood(next,player.id,g as GoodId,-n!);changeGoodBank(next,g as GoodId,n!);}
     delete next.pendingDiscards[player.id];emitGameEvent(next,{type:'GoodsTraded',playerId:player.id,goods:command.goods});
@@ -1546,3 +1549,5 @@ export function legalActions(state: GameState, playerId = currentPlayer(state).i
   ];
   return candidates.filter(candidate => !legal(state, candidate));
 }
+
+export {CITIES_SCENARIOS,createCitiesScenario,type CitiesScenario} from './citiesScenarios';
