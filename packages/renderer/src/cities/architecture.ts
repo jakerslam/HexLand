@@ -6,7 +6,7 @@ import {createWakeRenderer} from '../water/wakeRenderer';
 import {CLASSIC_SAILBOAT,DEFAULT_WAVES,type WakePoint} from '../nautical';
 import {buildingVisualRotation} from '../terrain/buildingFootprint';
 import type {GameState} from '@hexlands/engine';
-import type {DevelopmentTrack} from '@hexlands/content';
+import {characterAsset,characterPresentationScale,type DevelopmentTrack} from '@hexlands/content';
 
 type CityEntry={object:THREE.Group;paint:THREE.Material[];mixers:THREE.AnimationMixer[];live:boolean;age:number;groundZ:number;setDetail?:(reduced:boolean)=>void};
 
@@ -149,7 +149,7 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
     full=prepare(source);full.visible=!reduced||!low;
     if(item.tileId)void load('merchant-traveler').then(merchant=>{
      if(disposed||!entry.live)return;
-     const person=clone(merchant);person.scale.setScalar(.24);person.position.set(.30,.18,.38);axis.add(person);
+     const person=clone(merchant);person.scale.setScalar(.24*characterPresentationScale(characterAsset('merchant-leader'),'strategic'));person.position.set(.30,.18,.38);axis.add(person);
      const mixer=new THREE.AnimationMixer(person);
      for(const clip of clips.get('merchant-traveler')??[])mixer.clipAction(clip).play();entry.mixers.push(mixer);
     }).catch(()=>{});

@@ -1,0 +1,33 @@
+import {chromium} from 'playwright';
+import {mkdir,writeFile} from 'node:fs/promises';
+const dir='docs/visuals/characters';await mkdir(dir,{recursive:true});
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH??'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader']});
+const context=await browser.newContext({viewport:{width:960,height:640},recordVideo:{dir:'/tmp/hex-character-recordings',size:{width:800,height:530}}});
+const page=await context.newPage(),video=page.video(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(120000);
+try{
+ await page.goto(process.env.HEX_URL??'http://127.0.0.1:4198/character-preview.html',{waitUntil:'domcontentloaded'});
+ await page.getByText('Production models',{exact:true}).waitFor();await page.waitForTimeout(1800);
+ await page.screenshot({path:dir+'/combined-strategic.png'});console.log('combined captured');
+ await page.getByLabel('Scale',{exact:true}).selectOption('physical');await page.waitForTimeout(500);
+ await page.screenshot({path:dir+'/combined-physical.png'});console.log('physical captured');
+ await page.getByLabel('Scale',{exact:true}).selectOption('strategic');
+ await page.getByLabel('Scene',{exact:true}).selectOption('Significant');await page.getByText('Production models',{exact:true}).waitFor();
+ await page.getByLabel('Motion',{exact:true}).selectOption('Walk');await page.waitForTimeout(2000);
+ await page.screenshot({path:dir+'/significant-walk.png'});
+ await page.getByLabel('Night',{exact:true}).check();await page.waitForTimeout(700);await page.screenshot({path:dir+'/significant-night.png'});
+ await page.getByText('Performance',{exact:true}).click();await page.waitForTimeout(1200);
+ const metrics=await page.locator('output').textContent();
+ await page.getByLabel('Scene',{exact:true}).selectOption('Stress');await page.getByLabel('Population',{exact:true}).selectOption('25');
+ await page.getByText('Production models',{exact:true}).waitFor();await page.waitForTimeout(2200);
+ const stress=await page.locator('output').textContent();
+ await writeFile(dir+'/browser-metrics.json',JSON.stringify({method:'Headless Chrome, SwiftShader, 960x640, development server. CPU-visible metrics only.',significant:JSON.parse(metrics),stress25:JSON.parse(stress),errors},null,2));
+ await page.getByLabel('Night',{exact:true}).uncheck();
+ await page.getByLabel('Scene',{exact:true}).selectOption('Single');
+ await page.getByLabel('Character',{exact:true}).selectOption('pirate-captain');
+ await page.getByText('Production models',{exact:true}).waitFor();await page.waitForTimeout(700);
+ await page.screenshot({path:dir+'/pirate-captain.png'});
+ await page.getByLabel('Character',{exact:true}).selectOption('robber');await page.getByText('Production models',{exact:true}).waitFor();
+ await page.getByLabel('Motion',{exact:true}).selectOption('Run');await page.waitForTimeout(1200);
+ await page.screenshot({path:dir+'/robber-run.png'});
+ if(errors.length)throw Error(errors.join('\n'));
+}finally{await context.close();if(video)await video.saveAs(dir+'/studio-motion.webm');await browser.close();}

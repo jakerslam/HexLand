@@ -30,3 +30,5 @@ validateRuleset(RULESET);
 function isResource(value:string):value is ResourceId{return(RESOURCE_IDS as string[]).includes(value);}
 
 export * from './citiesKnights';
+
+export * from './characters';

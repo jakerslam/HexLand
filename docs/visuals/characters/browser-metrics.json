@@ -1,0 +1,26 @@
+{
+  "method": "Headless Chrome, SwiftShader, 960x640, development server. CPU-visible metrics only.",
+  "significant": {
+    "actors": 7,
+    "fps": 11,
+    "p50": "83.4",
+    "p95": "100.1",
+    "p99": "133.4",
+    "drawCalls": 139,
+    "triangles": 214225,
+    "geometries": 207,
+    "textures": 34
+  },
+  "stress25": {
+    "actors": 25,
+    "fps": 12,
+    "p50": "83.3",
+    "p95": "100.1",
+    "p99": "116.7",
+    "drawCalls": 472,
+    "triangles": 225172,
+    "geometries": 218,
+    "textures": 51
+  },
+  "errors": []
+}

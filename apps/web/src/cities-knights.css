@@ -30,3 +30,9 @@
 .ck-levels button img{width:100%;aspect-ratio:1;object-fit:contain}
 .ck-levels button.filled{background:#c6d6a6}.ck-levels button[aria-pressed=true]{border-color:#704f25;box-shadow:inset 0 0 0 1px #704f25}
 .ck-architecture-view{flex:1;min-width:0;min-height:0;overflow:hidden}.ck-architecture-view canvas{display:block}
+.character-studio .ck-studio-world{overflow:hidden;background:#86b7c1}
+.character-lineup-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.character-lineup-labels span{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;background:#453726dc;color:#fff1d0;padding:3px 7px;border-radius:5px;font-size:11px}
+.character-lineup-labels span.selected{background:#765321}
+.character-studio .ck-studio-world canvas{display:block}
+.character-lineup-labels{z-index:2}

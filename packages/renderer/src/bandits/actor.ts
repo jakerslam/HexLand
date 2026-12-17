@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {characterAsset,characterPresentationScale,characterScaleAtZoom} from '@hexlands/content';
+import {registerCharacterLods,applyCharacterLod} from '../characters/lod';
 import {GLTFLoader,type GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const BANDIT_ASSETS=['robber','scout','guard','looter'] as const;
@@ -12,7 +14,7 @@ const cache=new Map<string,Promise<GLTF>>();
 function load(id:BanditAsset|SackAsset){
  let promise=cache.get(id);
  if(!promise){
-  promise=new GLTFLoader().loadAsync('/assets/robbers/'+id+'.glb').catch(error=>{cache.delete(id);throw error;});
+  promise=new GLTFLoader().loadAsync('/assets/robbers/'+id+'.glb').then(async file=>{if(!id.startsWith('sack-'))await registerCharacterLods(file,'/assets/robbers/'+id+'.glb');return file;}).catch(error=>{cache.delete(id);throw error;});
   cache.set(id,promise);
  }
  return promise;
@@ -20,7 +22,8 @@ function load(id:BanditAsset|SackAsset){
 /** Presentation only. Cached source geometry is shared; each actor owns its mixer. */
 export function createBanditActor(role:BanditAsset='robber',sack:SackAsset|null='sack-full',attachment:keyof typeof SACK_SOCKETS='right'){
  const group=new THREE.Group(),axis=new THREE.Group(),sway=new THREE.Group();
- axis.rotation.x=Math.PI/2;axis.scale.setScalar(.19);group.add(axis);
+ const definition=characterAsset(role==='robber'?'robber':role==='guard'?'bandit-guard':role==='scout'?'bandit-scout':'bandit-looter');
+ axis.rotation.x=Math.PI/2;axis.scale.setScalar(.19*characterPresentationScale(definition,'strategic'));group.add(axis);
  let model:THREE.Group|null=null,mixer:THREE.AnimationMixer|null=null,actions=new Map<string,THREE.AnimationAction>();
  let active:THREE.AnimationAction|undefined,clip:BanditClip='Idle',dead=false,ready=false,looping=true;
  let previousX=0,previousY=0,heading=0,initialized=false,lag=0;
@@ -51,7 +54,9 @@ export function createBanditActor(role:BanditAsset='robber',sack:SackAsset|null=
   if(active)action.crossFadeFrom(active,.18,false);
   active=action;
  }
- function update(dt:number,moving:boolean,paused:boolean,dragging=false,override?:BanditClip){
+ function update(dt:number,moving:boolean,paused:boolean,dragging=false,override?:BanditClip,relativeZoom=1){
+  axis.scale.setScalar(.19*characterScaleAtZoom(definition,relativeZoom));
+  if(model)applyCharacterLod(model,relativeZoom>1.6?0:relativeZoom<.55?2:1);
   const x=group.position.x,y=group.position.y,dx=x-previousX,dy=y-previousY,distance=Math.hypot(dx,dy);
   if(initialized&&distance>.0001&&!paused){
    const target=Math.atan2(dy,dx)+Math.PI/2;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {characterAsset,characterPresentationScale,characterScaleAtZoom} from '@hexlands/content';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {sampleTerrainHeight} from '@hexlands/world';
@@ -22,7 +23,8 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
  const dotGeometry=new THREE.SphereGeometry(.022,6,4);geometries.push(dotGeometry);
  let latest:GameState|undefined;
  const remove=(p:THREE.Group)=>{
-  group.remove(p);for(const mixer of mixers.get(p)??[])mixer.stopAllAction();mixers.delete(p);
+  group.remove(p);for(const mixer of mixers.get(p)??[]){mixer.stopAllAction();mixer.uncacheRoot(mixer.getRoot());}mixers.delete(p);
+  const skeletons=new Set<THREE.Skeleton>();p.traverse(o=>{if(o instanceof THREE.SkinnedMesh)skeletons.add(o.skeleton);});skeletons.forEach(s=>s.dispose());
   (p.userData.paint as THREE.Material|undefined)?.dispose();
   for(const m of p.userData.tints??[]) (m as THREE.Material).dispose();
  };
@@ -61,7 +63,7 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
     const item=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,roughness:.75});item.userData.paint=paint;
     item.add(new THREE.Mesh(base,paint));const rim=new THREE.Mesh(ring,paint);rim.position.z=.03;item.add(rim);
     if(assets.length===4){
-     const axis=new THREE.Group();axis.rotation.x=Math.PI/2;axis.scale.setScalar(.105);axis.position.z=.035;
+     const axis=new THREE.Group();axis.rotation.x=Math.PI/2;axis.scale.setScalar(.105*characterPresentationScale(characterAsset('knight-'+k.strength),'strategic'));axis.position.z=.035;item.userData.characterAxis=axis;item.userData.characterDefinition=characterAsset('knight-'+k.strength);
      const players:THREE.AnimationMixer[]=[];
      [0,k.strength].forEach((i)=>{
       const model=cloneSkeleton(assets[i]!);axis.add(model);
@@ -87,10 +89,12 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
   }
   for(const [key,item] of pieces)if(!desired.has(key)||force&&!key.startsWith('wall:')&&!key.startsWith('metro:')&&!key.startsWith('merchant:')&&assets.length===4&&key.endsWith(':0')){remove(item);pieces.delete(key);}
  };
- return {sync,update(delta:number,paused:boolean,time:number,surfaceHeight?:(x:number,y:number,t:number)=>number,reduced=false){
+ return {sync,update(delta:number,paused:boolean,time:number,surfaceHeight?:(x:number,y:number,t:number)=>number,reduced=false,relativeZoom=1){
   detail.set(reduced,group);
   architecture.update(delta,paused,time,surfaceHeight,reduced);
   for(const p of pieces.values()){
+   const axis=p.userData.characterAxis as THREE.Group|undefined;
+   if(axis)axis.scale.setScalar(.105*characterScaleAtZoom(p.userData.characterDefinition,relativeZoom));
    const target=p.userData.target as THREE.Vector3|undefined;
    if(target)p.position.lerp(target,paused?1:1-Math.exp(-delta*7));
    if(!paused)for(const mixer of mixers.get(p)??[])mixer.update(delta);

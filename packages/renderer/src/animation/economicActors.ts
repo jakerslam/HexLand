@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type {GameEvent,GameState} from '@hexlands/engine';
 import {sampleTerrainHeight,logicalTerrainAt,type ResourceId} from '@hexlands/world';
-import {createWorker,poseWorker,setWorkerCargo} from './workerModel';
+import {createWorker,poseWorker,setWorkerCargo,setWorkerAppearance} from './workerModel';
 import {createConstructionActivity} from './constructionActivity';
 import {setResourceWorksite} from './resourceWorksite';
 import {terrainSurfaceHeight} from '../terrain/terrainPlacement';
@@ -52,6 +52,7 @@ export function createEconomicActors(scene:THREE.Scene){
    }
    const actor=actors.find(a=>now-a.started>=a.duration)??(actors.length<12?create():null);if(!actor)break;
    actor.from=from;actor.to=to;actor.kind=delivery?'delivery':'builder';actor.resource=delivery?resource:undefined;
+   setWorkerAppearance(actor.group,builder?'builder':resource==='wheat'?'farmer':'worker');
    actor.started=now;actor.duration=Math.max(1.5,Math.min(4,Math.hypot(to.x-from.x,to.y-from.y)*2.4));
    actor.siteKey=undefined;actor.site.visible=false;
    if(delivery&&['wood','ore','brick'].includes(resource!)&&!actors.some(other=>other!==actor&&other.siteKey===tile.id&&now-other.started<other.duration)){

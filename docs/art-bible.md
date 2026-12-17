@@ -11,12 +11,14 @@ A handcrafted miniature fantasy civilization viewed from a readable strategy cam
 | Stone and clay | Matte, layered rock faces, warm exposed earth and small debris at the base. Avoid floating rocks and repeated identical peaks. |
 | Agriculture | Dense warm crop rows, soft motion and visible paths. Keep the field readable from the board camera. |
 | Buildings | Cream plaster, timber, warm stone and saturated roof accents. Villages are compact cottage groups; cities have larger focal architecture. Ground foundations on the shared elevation field. |
-| People | Small readable silhouettes, restrained motion and pauses. Decorative actors never determine resource accounting. |
+| People | Standard inhabitants use compact occupational silhouettes. Significant heroes, leaders and bosses use distinctive accessories and measured strategic exaggeration. Decorative actors never determine resource accounting. |
 | Water | Blue offshore, turquoise shallows and sand at the coast. Shared waves and restrained foam and reflections. |
 | Light | Warm directional sunlight, cool ambient fill, soft contact shadows. Dynamic daylight is the default. Night lighting must preserve strategic readability. |
 | Interface | Illustrated resources, compact opaque controls and consistent quantity typography. Never let decoration obscure legal targets. |
 | Motion | Smooth acceleration and easing, stable identities, bounded effects and reduced-motion alternatives. |
 | Budget | Prefer shared materials, instancing and bounded pools. Profile the production scene before increasing detail. |
+
+Character proportions, scale ratios, asset conventions and the current audit are documented in [Character architecture](character-architecture.md).
 
 ## Reference study
 
