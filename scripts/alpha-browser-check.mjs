@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 const url=process.env.HEX_URL??'http://127.0.0.1:4219/';
 const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}),args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader']});
-const out='docs/visuals/alpha';await mkdir(out,{recursive:true});
+const out=process.env.HEX_EVIDENCE_DIR??'docs/visuals/alpha';await mkdir(out,{recursive:true});
 const results=[];
 try{
  for(const mobile of [false,true]){

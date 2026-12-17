@@ -20,6 +20,7 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
  const stone=new THREE.MeshStandardMaterial({color:'#a99c84',roughness:1});materials.push(stone);
  let disposed=false,loading=false,assets:THREE.Object3D[]=[],clips:THREE.AnimationClip[][]=[];
  const mixers=new Map<THREE.Group,THREE.AnimationMixer[]>();
+ let eviction:{id:string;target:THREE.Vector3;elapsed:number}|undefined;
  const dotGeometry=new THREE.SphereGeometry(.022,6,4);geometries.push(dotGeometry);
  let latest:GameState|undefined;
  const remove=(p:THREE.Group)=>{
@@ -77,7 +78,7 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
       if(!k.active){if(i)model.position.set(.68,-1.38,0);else model.position.x=-.22;}
       const clipName=i?(k.active?'Rider_Idle':'Rider_Dismounted'):'Horse_Idle';
       const mixer=new THREE.AnimationMixer(model),clip=clips[i]?.find(c=>c.name===clipName);
-      if(clip){const action=mixer.clipAction(clip).play();if(i)item.userData.riderAction=action;}players.push(mixer);
+      if(clip){const action=mixer.clipAction(clip).play();item.userData[i?'riderAction':'horseAction']=action;}players.push(mixer);
      });mixers.set(item,players);item.add(axis);
      item.userData.mounted=k.active?1:0;
 
@@ -87,6 +88,8 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
     for(let i=0;i<k.strength;i++){const dot=new THREE.Mesh(dotGeometry,paint);dot.position.set((i-(k.strength-1)/2)*.052,-.15,.045);item.add(dot);}
     return item;
    });
+   piece.userData.knightId=k.id;
+   piece.userData.strength=k.strength;
    piece.userData.active=k.active;
    const riderMixer=mixers.get(piece)?.[1],nextClip=clips[k.strength]?.find(c=>c.name===(k.active?'Rider_Idle':'Rider_Dismounted'));
    if(riderMixer&&nextClip){
@@ -97,20 +100,42 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
   }
   for(const [key,item] of pieces)if(!desired.has(key)||force&&!key.startsWith('wall:')&&!key.startsWith('metro:')&&!key.startsWith('merchant:')&&assets.length===4&&key.endsWith(':0')){remove(item);pieces.delete(key);}
  };
- return {sync,update(delta:number,paused:boolean,time:number,surfaceHeight?:(x:number,y:number,t:number)=>number,reduced=false,relativeZoom=1){
+ return {sync,evictKnight(id:string,target:THREE.Vector3){eviction={id,target:target.clone(),elapsed:0};},update(delta:number,paused:boolean,time:number,surfaceHeight?:(x:number,y:number,t:number)=>number,reduced=false,relativeZoom=1){
   detail.set(reduced,group);
   architecture.update(delta,paused,time,surfaceHeight,reduced);
+  if(eviction){eviction.elapsed+=delta;if(paused||eviction.elapsed>=1.8)eviction=undefined;}
   for(const p of pieces.values()){
+   const travelling=eviction&&p.userData.knightId===eviction.id?eviction:undefined;
+   const playerMixers=mixers.get(p),horseMixer=playerMixers?.[0],horseClip=clips[0]?.find(c=>c.name===(travelling?'Horse_Walk':'Horse_Idle'));
+   if(horseMixer&&horseClip){
+    const next=horseMixer.clipAction(horseClip),old=p.userData.horseAction as THREE.AnimationAction|undefined;
+    if(next!==old){next.reset().play();if(old)next.crossFadeFrom(old,.2,false);p.userData.horseAction=next;}
+   }
+   const riderMixer=playerMixers?.[1],clip=clips[p.userData.strength]?.find(c=>c.name===(travelling?'Rider_Walk':p.userData.active?'Rider_Idle':'Rider_Dismounted'));
+   if(riderMixer&&clip){
+    const next=riderMixer.clipAction(clip),old=p.userData.riderAction as THREE.AnimationAction|undefined;
+    if(next!==old){next.reset().play();if(old)next.crossFadeFrom(old,.2,false);p.userData.riderAction=next;}
+   }
    const axis=p.userData.characterAxis as THREE.Group|undefined;
    if(axis)axis.scale.setScalar(.105*characterScaleAtZoom(p.userData.characterDefinition,relativeZoom));
    if(axis&&p.userData.mounted!==undefined&&axis.children.length>=2){
-    const target=p.userData.active?1:0,m=paused?target:THREE.MathUtils.damp(p.userData.mounted,target,8,delta);
+    const target=travelling||p.userData.active?1:0,m=paused?target:THREE.MathUtils.damp(p.userData.mounted,target,8,delta);
     p.userData.mounted=m;
     axis.children[0]!.position.x=-.22*(1-m);
     axis.children[1]!.position.set(.68*(1-m),-1.38*(1-m),0);
    }
    const target=p.userData.target as THREE.Vector3|undefined;
-   if(target)p.position.lerp(target,paused?1:1-Math.exp(-delta*7));
+   if(target){
+    if(travelling){
+     const t=travelling.elapsed/1.8,amount=THREE.MathUtils.smoothstep(t,0,.48)*(1-THREE.MathUtils.smoothstep(t,.55,1));
+     p.position.lerpVectors(target,travelling.target,amount);
+     if(latest)p.position.z=Math.max(p.position.z,sampleTerrainHeight(latest.world,p.position.x,p.position.y)+.045);
+     const sign=t<.55?1:-1,angle=Math.atan2((travelling.target.y-target.y)*sign,(travelling.target.x-target.x)*sign)+Math.PI/2;
+     const difference=Math.atan2(Math.sin(angle-p.rotation.z),Math.cos(angle-p.rotation.z));
+     p.rotation.z+=difference*(1-Math.exp(-delta*12));
+    }else p.position.lerp(target,paused?1:1-Math.exp(-delta*7));
+   }
+   if(!travelling){if(paused)p.rotation.z=0;else p.rotation.z=THREE.MathUtils.damp(p.rotation.z,0,10,delta);}
    if(!paused)for(const mixer of mixers.get(p)??[])mixer.update(delta);
   }
  },dispose(){disposed=true;detail.dispose();architecture.dispose();clear();scene.remove(group);assets.forEach(disposeAsset);geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}};

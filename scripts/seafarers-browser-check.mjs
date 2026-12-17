@@ -37,7 +37,8 @@ try{
  }
 }catch(e){errors.push(String(e));process.exitCode=1;}
 finally{
- mkdirSync('docs/assets/seafarers-validation',{recursive:true});
- writeFileSync('docs/assets/seafarers-validation/browser-'+(mobile?'mobile':'desktop')+'.json',JSON.stringify({steps,errors},null,2)+'\n');
+ const out=process.env.HEX_EVIDENCE_DIR??'docs/assets/seafarers-validation';
+ mkdirSync(out,{recursive:true});
+ writeFileSync(out+'/browser-'+(mobile?'mobile':'desktop')+'.json',JSON.stringify({steps,errors},null,2)+'\n');
  await browser.close();
 }

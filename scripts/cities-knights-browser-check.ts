@@ -4,13 +4,14 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 async function main(){
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
-const out='docs/assets/cities-knights-validation';mkdirSync(out,{recursive:true});
+const out=process.env.HEX_EVIDENCE_DIR??'docs/assets/cities-knights-validation';mkdirSync(out,{recursive:true});
+const base=process.env.HEX_URL??'http://127.0.0.1:4173/';
 const errors:string[]=[];
 try{
  const page=await browser.newPage({viewport:{width:960,height:720}});
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:true,graphicsQuality:'low',soundEffects:false,music:false})));
- await page.goto('http://127.0.0.1:4173/');
+ await page.goto(base);
  await page.getByRole('button',{name:'New Game',exact:true}).click({noWaitAfter:true});
  await page.getByText('Cities & Knights',{exact:true}).click();
  assert.equal(await page.locator('input[value="citiesKnights"]').isChecked(),true);
@@ -22,7 +23,7 @@ try{
   localStorage.setItem('hexlands-save',JSON.stringify(game));
   localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:true,aiTurnSpeed:'fast',graphicsQuality:'low',soundEffects:false,music:false,worldLighting:'fixed'}));
  },{game});
- await mobile.goto('http://127.0.0.1:4173/');
+ await mobile.goto(base);
  await mobile.getByRole('button',{name:'Load Game'}).click({noWaitAfter:true});
  await mobile.getByRole('button',{name:'Load',exact:true}).click({noWaitAfter:true});
  await mobile.getByRole('button',{name:'Cities and Knights'}).click();

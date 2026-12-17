@@ -9,6 +9,7 @@ export function attachDraftHorse(parent:THREE.Group,source:THREE.Object3D,clips:
  const mixer=new THREE.AnimationMixer(horse),clip=clips.find(c=>c.name==='Horse_Walk');
  if(clip)mixer.clipAction(clip).play();
  return {
+  object:horse,
   // Drive the gait from distance so acceleration and stopping remain synchronized.
   seek(distance:number,vehicleScale:number){if(clip)mixer.setTime(distance/Math.max(.001,vehicleScale*.72)*clip.duration);},
   dispose(){mixer.stopAllAction();mixer.uncacheRoot(horse);parent.remove(horse);}

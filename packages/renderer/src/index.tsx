@@ -916,8 +916,7 @@ export function WorldView({state,mode,graphicsQuality,adaptiveResolution=false,c
     if(chase){
      robberReactionUntil=performance.now()+240;
      const knight=Object.values(nextState.citiesKnights?.knights??{}).find(k=>k.ownerId===lastRobberMove?.playerId&&!k.active&&nextState.world.nodes[k.nodeId]?.adjacentTileIds.includes(oldRobberId));
-     const node=knight&&nextState.world.nodes[knight.nodeId];
-     if(node)knightArrival?.start(new THREE.Vector3(fromX,fromY,fromZ),performance.now(),new THREE.Vector3(node.x,node.y,sampleTerrainHeight(nextState.world,node.x,node.y)+.04));
+     if(knight)citiesPresentation.evictKnight(knight.id,new THREE.Vector3(fromX,fromY,fromZ));
     }
     const knight=lastRobberMove&&nextState.events.some(event=>event.type==='DevelopmentCardPlayed'&&event.cardType==='knight'&&event.playerId===lastRobberMove.playerId&&event.sequence<lastRobberMove.sequence&&event.sequence>(priorMove?.sequence??0));
     if(knight){robberReactionUntil=performance.now()+240;knightArrival?.start(new THREE.Vector3(fromX,fromY,fromZ),performance.now());}
@@ -1147,3 +1146,4 @@ export {createWaterDisturbances} from './nautical/waterDisturbance';
 
 export {createBanditActor,BANDIT_ASSETS,SACK_ASSETS,BANDIT_CLIPS,SACK_SOCKETS,type BanditAsset,type SackAsset,type BanditClip} from './bandits/actor';
 export {createCharacterPreview,type PreviewMotion} from './characters/preview';
+export {attachDraftHorse} from './animation/vehicleVisual';

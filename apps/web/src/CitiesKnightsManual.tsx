@@ -1,5 +1,5 @@
 import type {GameState} from '@hexlands/engine';
-import {CommodityIcon} from './CitiesKnightsPanel';
+import {CommodityIcon} from './CitiesKnightsIcons';
 import {COMMODITY_IDS} from '@hexlands/content';
 
 export function CitiesKnightsManual({game,onClose}:{game:GameState;onClose:()=>void}){
