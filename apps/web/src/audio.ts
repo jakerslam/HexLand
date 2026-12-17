@@ -15,7 +15,7 @@ const effects:Record<SoundKind,string>={
 };
 const musicTracks:Record<MusicScene,string>={
  menu:'/audio/town-theme-menu.mp3',
- game:'/audio/pixabay-medieval-ambient.mp3',
+ game:'/audio/bards-tale.mp3',
 };
 
 let effectsEnabled=false;
@@ -26,6 +26,8 @@ let musicFadeTimer:number|undefined;
 let musicLevelTimer:number|undefined;
 
 let unlockListenerInstalled=false;
+let removeUnlockListener:(()=>void)|undefined;
+let musicRequest=0;
 let musicDucked=false;
 const musicVolume=.24;
 let musicMaster=1;
@@ -39,9 +41,13 @@ function beginMusic(){
  if(!musicEnabled||typeof window==='undefined')return;
  const url=currentTrack();
  if(activeMusic?.src.endsWith(url)){
-  if(activeMusic.paused)void activeMusic.play().catch(()=>{});
+  if(activeMusic.paused){
+   const track=activeMusic;
+   void track.play().then(()=>{if(activeMusic===track)track.volume=musicVolume*musicMaster*(musicDucked?.42:1);}).catch(()=>{});
+  }
   return;
  }
+ const request=++musicRequest;
  if(musicFadeTimer!==undefined)window.clearInterval(musicFadeTimer);
  if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);
  musicLevelTimer=undefined;
@@ -50,6 +56,7 @@ function beginMusic(){
  const next=new Audio(url);next.loop=true;next.preload='auto';next.volume=0;
  activeMusic=next;
  void next.play().then(()=>{
+  if(request!==musicRequest||!musicEnabled){next.pause();next.src='';return;}
   const started=performance.now();
   musicFadeTimer=window.setInterval(()=>{
    const progress=Math.min(1,(performance.now()-started)/850);
@@ -64,7 +71,8 @@ function beginMusic(){
   },35);
  }).catch(()=>{
   // Browsers may block the initial soundtrack until the first user gesture.
-  if(activeMusic===next)activeMusic=previous;
+  if(activeMusic===next&&request===musicRequest)activeMusic=previous;
+  next.pause();next.src='';
  });
 }
 
@@ -73,12 +81,10 @@ function installUnlockListener(){
  unlockListenerInstalled=true;
  const unlock=()=>{
   if(musicEnabled)beginMusic();
-  window.removeEventListener('pointerdown',unlock);
-  window.removeEventListener('keydown',unlock);
-  unlockListenerInstalled=false;
  };
- window.addEventListener('pointerdown',unlock,{once:true});
- window.addEventListener('keydown',unlock,{once:true});
+ window.addEventListener('pointerdown',unlock);
+ window.addEventListener('keydown',unlock);
+ removeUnlockListener=()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);unlockListenerInstalled=false;removeUnlockListener=undefined;};
 }
 
 export function setSoundEnabled(value:boolean){effectsEnabled=value;}
@@ -90,6 +96,7 @@ export function setMusicEnabled(value:boolean,nextScene:MusicScene='game'){
  const sceneChanged=scene!==nextScene;
  musicEnabled=value;scene=nextScene;
  if(!value){
+  musicRequest++;removeUnlockListener?.();
   if(musicFadeTimer!==undefined)window.clearInterval(musicFadeTimer);
   if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);
   musicFadeTimer=undefined;
