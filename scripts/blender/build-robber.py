@@ -43,11 +43,12 @@ def export(name):
  bpy.ops.export_scene.gltf(filepath=str(OUT/(name+'.glb')),export_format='GLB',export_yup=True,export_animations=True,export_animation_mode='NLA_TRACKS',export_extras=True)
 def sack(parent,fill,cloth,seam,patch):
  # Uneven ring loft with pinched shoulders and a rolled neck.
- rings=[(-.34,.09,.08),(-.29,.23,.16),(-.16,.30,.20),(.03,.28,.19),(.19,.18,.13),(.26,.085,.075),(.33,.11,.09)]
- verts=[];faces=[];N=20
+ rings=[(-.35,.06,.05),(-.32,.16,.12),(-.27,.24,.17),(-.20,.29,.20),
+        (-.10,.31,.21),(.02,.29,.20),(.12,.23,.16),(.20,.15,.11),(.255,.085,.075),(.33,.11,.09)]
+ verts=[];faces=[];N=32
  for j,(z,rx,ry) in enumerate(rings):
   for i in range(N):
-   a=i*math.tau/N;f=1+.075*math.sin(3*a+j*.8)+.035*math.cos(7*a-j)
+   a=i*math.tau/N;f=1+.085*math.sin(3*a+j*.65)+(.025+.035*j/len(rings))*math.cos(9*a-j*.4)
    verts.append((rx*math.cos(a)*f+.035*math.sin(j*.7),ry*math.sin(a)*f,z))
  for j in range(len(rings)-1):
   for i in range(N):faces.append((j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i))
@@ -67,11 +68,14 @@ def sack(parent,fill,cloth,seam,patch):
  for i in range(5):
   x=-.16+i*.03
   tube('Rear patch stitch',[(x,.188,-.20),(x+.012,.189,-.185)],.004,seam,parent)
- for a in [-.8,.7,2.3]:
+ for a in [-.8,.7,2.3,3.7]:
   pts=[]
   for z,rx,ry in rings[1:6]:
-   pts.append((rx*math.cos(a)*1.035,ry*math.sin(a)*1.035,z))
-  tube('Gathered cloth fold',pts,.009,cloth,parent)
+   pts.append((rx*math.cos(a)*1.045,ry*math.sin(a)*1.045,z))
+  tube('Gathered cloth fold',pts,.008,cloth,parent)
+ for i in range(9):
+  z=-.25+i*.046
+  tube('Hand sewn seam stitch',[(-.018,-.205,z),(.018,-.205,z+.014)],.004,seam,parent)
  return o
 def batch_rigid_meshes():
  # Preserve each animated joint while reducing draw calls within it.

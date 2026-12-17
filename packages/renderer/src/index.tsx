@@ -992,8 +992,12 @@ export function WorldView({state,mode,graphicsQuality,adaptiveResolution=false,c
   driftingClouds?.update(delta,windTravelDirection,windIntensity,camera,pointerPositionRef.current,root.clientWidth,root.clientHeight,animationPausedRef.current||motionPreference.matches,lightingMode==='dayNight'?THREE.MathUtils.clamp(1-env.sunIntensity/1.65,0,1):0);
   banditCargo?.update(now,animationPausedRef.current||motionPreference.matches);
   const actorMotion=robberAnimations.find(item=>item.object===robberGroup),actorProgress=actorMotion?THREE.MathUtils.clamp((now-actorMotion.startedAt)/actorMotion.duration,0,1):0;
-  const actorGesture=now<robberReactionUntil?'Surprise':actorMotion?.viaX!==undefined&&actorProgress>.43&&actorProgress<.58?'Rummage':undefined;
-  banditActor?.update(delta,!!actorMotion,animationPausedRef.current||motionPreference.matches,robberDragging,actorGesture,camera.zoom/Math.max(.001,fittedZoom));
+  const lift=actorMotion&&actorProgress<.23?actorProgress/.23:undefined;
+  const place=actorMotion&&actorProgress>.82?(actorProgress-.82)/.18:undefined;
+  const actorGesture=now<robberReactionUntil?'Surprise':lift!==undefined?'Lift':place!==undefined?'Place':undefined;
+  const gesture=actorGesture==='Lift'?lift:actorGesture==='Place'?place:undefined;
+  const handBlend=gesture===undefined?0:Math.sin(Math.PI*gesture);
+  banditActor?.update(delta,!!actorMotion,animationPausedRef.current||motionPreference.matches,robberDragging,actorGesture,camera.zoom/Math.max(.001,fittedZoom),handBlend,gesture);
   knightArrival?.update(now,delta,animationPausedRef.current||motionPreference.matches);
   if(hideout){
    const motion=robberAnimations.find(item=>item.object===robberGroup);

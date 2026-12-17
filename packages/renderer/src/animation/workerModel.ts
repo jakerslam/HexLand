@@ -57,8 +57,10 @@ export function createWorker(){
 export function poseWorker(group:THREE.Group,phase:number,walking:boolean,working:boolean,carrying=false){
  const model=group.userData.workerRig as THREE.Group|undefined;if(!model)return;
  // glTF is Y-up. Rotate around its local Z axis to swing in the walking plane.
- const stride=walking?Math.sin(phase*12)*.38:0;
+ const cycle=phase*12,stride=walking?Math.sin(cycle)*.43:0;
  const strike=working?Math.sin(phase*18)*.65:0;
+ const body=model.getObjectByName('Worker_Body');
+ if(body)body.rotation.z=(carrying?-.12:working?-.10:walking?-.045:0)+(walking?Math.cos(cycle*2)*.018:0);
  const leftArm=carrying?.95:-stride+strike,rightArm=carrying?.95:stride+strike;
  for(const [name,angle] of [['Leg_Left',stride],['Leg_Right',-stride],['Arm_Left',leftArm],['Arm_Right',rightArm]] as const){
   const limb=model.getObjectByName(name);if(limb)limb.rotation.z=angle;
