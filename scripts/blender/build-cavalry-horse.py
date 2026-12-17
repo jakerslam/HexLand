@@ -116,7 +116,7 @@ for row in range(17):
   x=(col-1)*width
   origin=inverse@Vector((x,y,3))
   hit,point,normal,_=body.ray_cast(origin,(inverse.to_3x3()@Vector((0,0,-1))).normalized())
-  z=(body.matrix_world@point).z+.002 if hit else 1.9
+  z=(body.matrix_world@point).z+.008 if hit else 1.9
   vertices.append((x,y,z))
   if row<16 and col<2:
    n=row*3+col;faces.extend([(n,n+1,n+3),(n+1,n+4,n+3)])

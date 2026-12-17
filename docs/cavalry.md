@@ -1,7 +1,7 @@
 # Cavalry asset development
 
 The first milestone provides an original editable horse, a deforming armature,
-five looping gait clips, named attachment points and a Three.js inspection
+five looping gait clips, named attachment points, a separate armored rider rig with synchronized clips, and a Three.js inspection
 studio. The studio is available under Studio & tools on the main menu.
 
 ## Source and export
@@ -27,8 +27,10 @@ port 4179. Set HEXLAND_URL and CHROMIUM_PATH to use another server or browser.
 The browser check loads the GLB, changes gait and coat, pauses playback and
 returns to the menu.
 
+The rider source is `assets/blender/cavalry/hexland-rider.blend`. Regenerate it with `--python scripts/blender/build-cavalry-rider.py`. The rider GLB shares the horse's coordinate system and uses matching Rider_ gait clips. The studio can hide the rider for horse inspection.
+
 The gaits are initial authored cycles. Foot locking, slope adaptation, turning,
-mounting, a rider rig, equipment, gameplay deployment and terrain movement
+mounting, a saddle and additional equipment, gameplay deployment and terrain movement
 remain future milestones. The studio currently supports horse inspection and
 coat selection. Further anatomy and animation polish is needed before
 production character approval.
