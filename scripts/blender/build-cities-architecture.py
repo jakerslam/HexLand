@@ -509,6 +509,25 @@ def longship(kind):
     for i in range(12):
         for j in range(4):faces.append((i*5+j,(i+1)*5+j,(i+1)*5+j+1,i*5+j+1))
     poly('Clinker hull',verts,faces,wood)
+    if kind=='barbarian-flagship':
+        # Raised carved stems and a stepped command platform distinguish the flagship.
+        for side in [-1,1]:
+            points=[(side*length*.43,0,.34),(side*length*.50,0,.57),
+                    (side*length*.51,0,.76),(side*length*.47,0,.84)]
+            for a,b in zip(points,points[1:]):rod('Carved stem timber',a,b,.055,trim)
+            orb('Stem finial',(side*length*.47,0,.84),.073,brass)
+        box('Raised stern deck',(-length*.33,0,.39),(.36,width*.63,.09),trim)
+        orb('Chieftain head',(-length*.33,0,.72),.083,plaster)
+        cone('Chieftain mantle',(-length*.33,0,.56),.14,.075,.22,tile,12)
+        cone('Chieftain circlet',(-length*.33,0,.79),.08,.075,.036,brass,12)
+        banner(-length*.40,0,.46,owner)
+        for side in [-1,1]:
+            for i in range(10):
+                t0=.09+i*.082;t1=t0+.082
+                def strake(t):
+                    w=width*.5*max(.055,math.sin(math.pi*t)**.7)
+                    return ((t-.5)*length,side*w*.91,.14+.37*abs(2*t-1)**4)
+                rod('Raised clinker strake',strake(t0),strake(t1),.014,light)
     for side in [-1,1]:
         for i in range(12):
             def edge(k):
