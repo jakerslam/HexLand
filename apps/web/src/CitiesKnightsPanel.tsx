@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react';
-import {COMMODITY_IDS,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,type CommodityId} from '@hexlands/content';
+import {COMMODITY_IDS,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,PROGRESS_INFO,type CommodityId} from '@hexlands/content';
 import {GOODS_IDS,isCommodity,legalActions,progressOptions,type GameState,type GameCommand,type GoodId,type GoodsBundle} from '@hexlands/engine';
 import {ResourceIcon} from './ResourceIcon';
 import './cities-knights.css';
@@ -21,6 +21,14 @@ export function EventDieIcon({face}:{face:'barbarian'|'trade'|'politics'|'scienc
  face==='politics'?<><path d="m5 12 11-7 11 7Z"/><path d="M8 15v9m8-9v9m8-9v9" fill="none" strokeWidth="3"/><path d="M5 26h22"/></>:
  <><path d="M12 6h8m-6 0v8L7 25h18l-7-11V6" fill="none" strokeWidth="2"/><path d="m11 20-3 5h16l-4-5Z"/></>}
  </g></svg>;
+}
+function CardArt({track}:{track:'trade'|'politics'|'science'}){
+ return <svg className="ck-card-art" viewBox="0 0 80 44" aria-hidden="true">
+ <path d="M5 39h70M13 35l8-15h38l8 15Z" fill="none" stroke="currentColor" strokeWidth="2"/>
+ {track==='trade'?<><path d="m18 19 22-13 22 13Z" fill="currentColor"/><path d="M24 22v12m11-12v12m11-12v12m11-12v12" stroke="currentColor" strokeWidth="4"/></>:
+ track==='politics'?<><path d="m19 34 4-21 9 4 8-13 8 13 9-4 4 21Z" fill="currentColor"/><path d="M24 29h32" stroke="#f5e4bf" strokeWidth="2"/></>:
+ <><circle cx="40" cy="17" r="11" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M29 17h22M40 6c-8 7-8 15 0 22 8-7 8-15 0-22M34 29l-5 6m17-6 5 6" fill="none" stroke="currentColor" strokeWidth="2"/></>}
+ </svg>;
 }
 function GoodIcon({good}:{good:GoodId}){return isCommodity(good)?<CommodityIcon good={good}/>:<ResourceIcon resource={good} size={26}/>;}
 const title=(s:string)=>s.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase());
@@ -71,8 +79,8 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand}:{game:
  {available.length>1&&<select aria-label="Choose metropolis city" value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Choose city automatically</option>{available.map((c,i)=><option key={i} value={String(i)}>{'nodeId' in c?c.nodeId:i}</option>)}</select>}
  <button disabled={!available.length} onClick={()=>run(available[Number(choice)||0]!)}>Improve</button></article>})}</div>}
  {tab==='knights'&&<><p>Recruit on a connected intersection. Activate before moving on a later turn.</p><div className="ck-list">{group.map((c,i)=><button key={i} onClick={()=>run(c)}>{label(c)}</button>)}</div></>}
- {tab==='cards'&&<><div className="ck-cards">{ck.hands[playerId]!.map(c=><button key={c.id} className={cardId===c.id?'active':''} onClick={()=>{setCardId(c.id);setChoice('');}}><small>{title(c.track)}</small><b>{title(c.type)}</b></button>)}</div>
- {selected&&<><p>Choose a valid effect target.</p><select value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Select an effect</option>{options.map((c,i)=><option key={i} value={String(i)}>{label(c)}</option>)}</select>
+ {tab==='cards'&&<><div className="ck-cards">{ck.hands[playerId]!.map(c=><button key={c.id} className={cardId===c.id?'active':''} onClick={()=>{setCardId(c.id);setChoice('');}}><CardArt track={c.track}/><small>{title(c.track)}</small><b>{title(c.type)}</b></button>)}</div>
+ {selected&&<><p>{PROGRESS_INFO[selected.type]}</p><p>Choose a valid effect target.</p><select value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Select an effect</option>{options.map((c,i)=><option key={i} value={String(i)}>{label(c)}</option>)}</select>
  <button disabled={choice===''||!options[Number(choice)]} onClick={()=>{run(options[Number(choice)]!);setCardId('');}}>Play card</button>
  <button disabled={!actions.some(c=>c.type==='discardProgress'&&c.cardId===selected.id)} onClick={()=>{run({type:'discardProgress',playerId,cardId:selected.id});setCardId('');}}>Return excess card</button></>}</>}
  {tab==='trade'&&<><div className="ck-trade"><label>Give<select value={give} onChange={e=>setGive(e.target.value as GoodId)}>{GOODS_IDS.map(g=><option key={g}>{g}</option>)}</select></label><label>Receive<select value={receive} onChange={e=>setReceive(e.target.value as GoodId)}>{GOODS_IDS.map(g=><option key={g}>{g}</option>)}</select></label></div>

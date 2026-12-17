@@ -22,3 +22,5 @@
 .ck-studio-actions{display:grid;gap:4px;max-height:45vh;overflow:auto}
 .ck-studio button,.ck-studio select,.ck-studio input{font:inherit;padding:6px;border-radius:5px;border:1px solid #a58a62;cursor:pointer}
 @media(max-width:600px){.ck-studio aside{width:145px;padding:6px}.ck-studio>header{gap:5px;flex-wrap:wrap}}
+.ck-cards button{min-width:92px;background:linear-gradient(150deg,#fff2d5,#dfc392)}
+.ck-card-art{width:64px;height:36px;color:#987039}

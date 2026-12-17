@@ -31,7 +31,7 @@ World topology remains in world. Rules data and card counts live in content. Eng
 
 ## Known limitations
 
-Each playable progress effect has a command-level smoke test. Detailed interactions and rare edge cases still need additional tests. The local engine state contains private hands and decks, so any future network interface needs a player-specific projection. Development options for private card inspection must be shown only during the relevant card interaction. The Art Studio has deterministic scenarios. Mounted pieces use shared cavalry assets and simple wall, metropolis and merchant markers. Bespoke artwork, contextual onboarding, detailed performance measurements and balance refinement remain outstanding. No complete parity claim is made.
+Each playable progress effect has a command-level smoke test. Detailed interactions and rare edge cases still need additional tests. The local engine state contains private hands and decks, so any future network interface needs a player-specific projection. Development options for private card inspection must be shown only during the relevant card interaction. The Art Studio has deterministic scenarios. Mounted pieces use shared cavalry assets and simple wall, metropolis and merchant markers. Individual card illustrations, contextual onboarding, architectural models and balance refinement remain outstanding. No complete parity claim is made.
 
 
 ## Development and validation
@@ -45,3 +45,5 @@ node --import tsx scripts/cities-knights-simulation.ts 500 51000
 ```
 
 The 20- and 100-match smoke batches completed all games. The 100-match batch preceded the correction to include the additional barbarian strength of each metropolis. The final batch uses the corrected rules. Browser scripts require the web server on port 4173 and Playwright Chromium. Set `CHROMIUM_PATH` if using an existing browser installation.
+
+The corrected 500-match batch completed 500/500 without stalls (seeds 51000–51499). Results and event counts are in [simulation-500.json](assets/cities-knights-validation/simulation-500.json). These are heuristic self-play results and do not establish competitive balance.
