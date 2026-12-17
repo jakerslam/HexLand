@@ -701,3 +701,17 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
 .seafarers-module-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
 .seafarers-module-list label{display:flex;align-items:center;gap:5px;font-size:.85rem}
 .seafarers-module-list small,.seafarers-module-list p{grid-column:1/-1}
+
+.feedback-dialog{display:flex;flex-direction:column;width:min(440px,94vw);max-height:92vh;background:#392f24;color:#f5e7ce;border:1px solid #806646;border-radius:12px;overflow:hidden;box-shadow:0 12px 40px #0008}
+.feedback-body{display:flex;flex-direction:column;gap:12px;padding:16px}
+.feedback-body label{display:flex;align-items:center;gap:8px}
+.feedback-body label:has(textarea),.feedback-body label:has(select){align-items:stretch;flex-direction:column}
+.feedback-body textarea,.feedback-body select{background:#211b16;color:inherit;border:1px solid #806646;border-radius:5px;padding:8px;font:inherit}
+.feedback-body textarea{min-height:85px;resize:vertical}
+.mode-experimental{font-size:.72em;font-style:normal;font-weight:600;color:#b99765}
+.turn-action-prompt:has(button){display:flex;align-items:flex-start;gap:8px}
+.turn-action-prompt button{pointer-events:auto;border:0;background:transparent;color:inherit;font:inherit;padding:0 2px;cursor:pointer}
+.game-shell:has(.turn-action-prompt) .world-compass{bottom:clamp(170px,27vh,250px)!important}
+@media(max-width:700px){.game-shell:has(.turn-action-prompt) .world-compass{bottom:145px!important}}
+.world-asset-warning{position:absolute;top:70px;left:50%;transform:translateX(-50%);z-index:30;width:max-content;max-width:90vw;padding:8px 12px;border-radius:7px;background:#302b24ed;color:#fff1d4;font-size:12px;pointer-events:auto}
+.world-asset-warning button{margin-left:6px;min-height:26px;padding:2px 8px}

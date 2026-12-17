@@ -1,0 +1,29 @@
+name: Validate HexLand
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - name: Run automated tests
+        shell: bash
+        run: |
+          mapfile -t tests < <(find packages apps -name node_modules -prune -o -name dist -prune -o -name '*.test.ts' -print)
+          node --import tsx --test "${tests[@]}"
+      - name: Development build
+        run: pnpm --filter @hexlands/web build

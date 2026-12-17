@@ -1,9 +1,22 @@
 import {defineConfig} from 'vite';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
+import {execFileSync} from 'node:child_process';
+function revision(){try{return execFileSync('git',['rev-parse','--short=12','HEAD'],{encoding:'utf8'}).trim();}catch{return 'unknown';}}
+const channel=process.env.HEX_BUILD_CHANNEL==='alpha'?'alpha':'development';
 
 /** Explicit Ocean Lab recordings can be saved to the local development checkout. */
 export default defineConfig({
+ define:{
+  __HEX_DEV_TOOLS__:JSON.stringify(channel==='development'),
+  __HEX_BUILD_CHANNEL__:JSON.stringify(channel),
+  __HEX_BUILD_ID__:JSON.stringify(process.env.HEX_BUILD_ID||process.env.CF_PAGES_COMMIT_SHA?.slice(0,12)||revision())
+ },
+ build:{rollupOptions:{output:{
+  entryFileNames:'bundles/[name]-[hash].js',
+  chunkFileNames:'bundles/[name]-[hash].js',
+  assetFileNames:'bundles/[name]-[hash][extname]'
+ }}},
  plugins:[{
   name:'hexland-local-ocean-capture',
   configureServer(server){

@@ -54,7 +54,7 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
      <h2>Resources & trade</h2><div className="manual-resources">{RESOURCE_IDS.map(resource=><span key={resource}><ResourceIcon resource={resource} size={22}/>{RESOURCE_INFO[resource].label}</span>)}</div>
      <p>Trade {RULESET.economy.bankTradeRatio} identical resources for one of another type at the bank. A settlement or city on a port improves your rate.</p>
      <ul><li>Generic port · {RULESET.ports.genericRatio} of one resource for one.</li><li>Specialized port · {RULESET.ports.specificRatio} of the pictured resource for one.</li></ul>
-     <p>The bank has a finite supply. If it cannot supply a resource type for a production roll, that type is withheld for the affected roll.</p>
+     <p>The bank has a finite supply. If several players are owed a resource type and the bank cannot supply it, nobody receives that type. A sole recipient takes the remaining cards.</p>
      <p>During your action phase, use Trade to propose an exchange with another player. The recipient may accept, reject or counter the offer.</p>
     </>}
     {section==='cards'&&<>

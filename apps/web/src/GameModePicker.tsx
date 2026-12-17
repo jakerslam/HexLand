@@ -51,7 +51,7 @@ export function GameModePicker({value,onChange}:{value:GameMode;onChange:(mode:G
   {modes.map(mode=><label key={mode.id} className={value===mode.id?'selected':''}>
    <input type="radio" name="game-mode" value={mode.id} checked={value===mode.id} onChange={()=>onChange(mode.id)}/>
    <span className="game-mode-map"><ModeMap mode={mode.id}/></span>
-   <b>{mode.title}</b><small>{mode.description}</small>
+   <b>{mode.title}{mode.id!=='classic'&&<em className="mode-experimental"> · Experimental</em>}</b><small>{mode.description}</small>
   </label>)}
  </div></fieldset>;
 }
