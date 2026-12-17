@@ -1,0 +1,25 @@
+{
+  "method": "Protected Vercel alpha deployment; desktop and emulated mobile in Chrome with software WebGL. Classic startup, feedback export, refresh and hidden studio navigation checked.",
+  "results": [
+    {
+      "mobile": false,
+      "dimensions": [
+        1100,
+        1100
+      ],
+      "feedbackExport": true,
+      "classicStarted": true,
+      "errors": []
+    },
+    {
+      "mobile": true,
+      "dimensions": [
+        390,
+        390
+      ],
+      "feedbackExport": true,
+      "classicStarted": true,
+      "errors": []
+    }
+  ]
+}

@@ -2,7 +2,13 @@
 
 ## Current status
 
-The repository produces a local static alpha build. No hosting deployment or Access policy has been created or verified. There is no private testing URL yet. Publishing requires a Cloudflare account, project permissions and an access policy configured by the account owner.
+The private alpha and development builds are deployed to Vercel with Vercel Authentication set to All Deployments. Access requires a Vercel account authorized for the project.
+
+- [Private alpha](https://hexland-private-alpha.vercel.app/) — deployment `dpl_8SzGTES9dtvnXvHpFaQ6jzvgz4d7`
+- [Private development](https://hexland-private-development.vercel.app/) — deployment `dpl_CJDfkvKh7ZjAWr8jJ26cfj5hqo8s`
+- Both builds use commit `1d55f8a8b663c68608684f639771cd4d3c835689`. These static deployments were uploaded through the Vercel API.
+- Signed-out requests to project domains, generated deployment URLs and direct asset URLs returned authentication redirects. [Desktop](visuals/private-alpha-live/desktop.png) and [emulated mobile](visuals/private-alpha-live/mobile.png) alpha startup and feedback checks passed. Development studio navigation was checked in a browser.
+- GitHub `private-alpha` requires approval from the repository owner. Project and organization IDs are configured as environment secrets. Automated deployment remains disabled until `VERCEL_TOKEN` is configured in both environments and `HEX_VERCEL_DEPLOY_ENABLED` is set to `true`.
 
 ## Build channels
 
