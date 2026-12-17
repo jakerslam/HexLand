@@ -61,6 +61,25 @@ export function shipMovementReason(s:MaritimeRouteState,owner:string,id:string){
  if(ship.builtTurn===s.turnCount)return 'A ship built this turn cannot move.';
  if(edge.adjacentTileIds.includes(s.pirateTileId))return 'The pirate blocks this ship.';
  if(closedShipRoutes(s,owner).has(id))return 'A closed shipping route cannot move.';
- const open=ends(s.world,id).some(node=>s.structures[node]?.ownerId!==owner&&!Object.values(s.ships).some(otherShip=>otherShip.connectionId!==id&&otherShip.ownerId===owner&&ends(s.world,otherShip.connectionId).includes(node)));
+ const others=Object.values(s.ships).filter(r=>r.ownerId===owner&&r.connectionId!==id);
+ const endpoints=ends(s.world,id);
+ let open=endpoints.some(node=>s.structures[node]?.ownerId!==owner&&!others.some(ship=>ends(s.world,ship.connectionId).includes(node)));
+ if(!open){
+  // A loop returning to its sole settlement may move either ship beside it.
+  // A loop with no settlement may move any ship in the loop.
+  const visited=new Set<string>([endpoints[0]!]),queue=[endpoints[0]!];
+  while(queue.length){
+   const node=queue.pop()!;
+   for(const ship of others){
+    const pair=ends(s.world,ship.connectionId);if(!pair.includes(node))continue;
+    const next=other(s.world,ship.connectionId,node);
+    if(!visited.has(next)){visited.add(next);queue.push(next);}
+   }
+  }
+  if(visited.has(endpoints[1]!)){
+   const anchors=[...visited].filter(n=>s.structures[n]?.ownerId===owner||s.neutralVillageNodeIds?.includes(n));
+   open=anchors.length===0||anchors.length===1&&endpoints.includes(anchors[0]!);
+  }
+ }
  return open?undefined:'Only an open end ship may move.';
 }

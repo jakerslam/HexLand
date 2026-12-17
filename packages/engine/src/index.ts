@@ -330,6 +330,9 @@ function structuresAndPieces(state: GameState, playerId: string, level?: 1 | 2) 
 function roadsOwned(state: GameState, playerId: string) { return Object.values(state.roads).filter(road => road.ownerId === playerId).length; }
 function portTradeRatio(state: GameState, playerId: string, resource: ResourceId) {
   let ratio = RULESET.economy.bankTradeRatio;
+  const ck=state.citiesKnights,merchant=ck?.merchant,fleet=ck?.merchantFleet;
+  if(merchant?.ownerId===playerId&&state.world.tiles[merchant.tileId]?.deposits[0]?.resourceId===resource)ratio=2;
+  if(fleet?.playerId===playerId&&fleet.turn===state.turnCount&&fleet.good===resource)ratio=2;
   for (const port of state.ports) {
     if (port.resourceId && port.resourceId !== resource) continue;
     const connection = state.world.connections[port.connectionId]!;

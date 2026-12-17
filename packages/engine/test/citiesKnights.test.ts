@@ -170,3 +170,18 @@ test('development scenarios initialize deterministically',async()=>{
  const {CITIES_SCENARIOS,createCitiesScenario}=await import('../src/index');
  for(const name of CITIES_SCENARIOS)assert.deepEqual(createCitiesScenario(name),createCitiesScenario(name),name);
 });
+
+test('merchant and merchant fleet apply to ordinary bank trades and expire appropriately',()=>{
+ let state=setup();state.turnStep='actions';
+ const id=state.players[state.activePlayerIndex]!.id,other=state.players.find(p=>p.id!==id)!.id;
+ const tile=Object.values(state.world.tiles).find(t=>t.deposits[0]?.resourceId==='wood')!;
+ state.citiesKnights!.merchant={ownerId:id,tileId:tile.id};
+ state.players.find(p=>p.id===id)!.resources.wood=2;
+ assert.equal(dispatch(state,{type:'bankTrade',playerId:id,give:'wood',receive:'ore'}).ok,true);
+ assert.equal(dispatch(state,{type:'bankTrade',playerId:other,give:'wood',receive:'ore'}).ok,false);
+ delete state.citiesKnights!.merchant;
+ state.citiesKnights!.merchantFleet={playerId:id,good:'wood',turn:state.turnCount};
+ assert.equal(dispatch(state,{type:'bankTrade',playerId:id,give:'wood',receive:'ore'}).ok,true);
+ state.turnCount++;
+ assert.equal(dispatch(state,{type:'bankTrade',playerId:id,give:'wood',receive:'ore'}).ok,false);
+});
