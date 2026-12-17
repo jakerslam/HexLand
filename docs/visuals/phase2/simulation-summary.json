@@ -1,0 +1,401 @@
+{
+  "classic": {
+    "games": 100,
+    "firstSeed": 68000,
+    "turnLimit": 500,
+    "outcomes": {
+      "completed": 100
+    },
+    "victories": {
+      "victory points": 100
+    },
+    "averageRound": 25.12,
+    "accountingViolations": 0
+  },
+  "sea-integrated": {
+    "games": 34,
+    "firstSeed": 69000,
+    "turnLimit": 500,
+    "outcomes": {
+      "completed": 31,
+      "timeout": 3
+    },
+    "victories": {
+      "completed wonder": 16,
+      "wonder lead": 10,
+      "none": 3,
+      "victory points": 5
+    },
+    "averageRound": 58.73529411764706,
+    "accountingViolations": 0,
+    "extendedTurnLimit": 2000,
+    "extendedResults": [
+      {
+        "seed": 69010,
+        "result": "completed",
+        "turns": 637,
+        "points": [
+          2,
+          4,
+          5,
+          14
+        ]
+      },
+      {
+        "seed": 69021,
+        "result": "timeout",
+        "turns": 2000,
+        "points": [
+          3,
+          4,
+          5,
+          7
+        ]
+      },
+      {
+        "seed": 69022,
+        "result": "completed",
+        "turns": 1096,
+        "points": [
+          6,
+          6,
+          14,
+          6
+        ]
+      }
+    ],
+    "postCorrection": {
+      "outcomes": {
+        "completed": 31,
+        "timeout": 3
+      },
+      "victories": {
+        "completed wonder": 16,
+        "wonder lead": 10,
+        "none": 3,
+        "victory points": 5
+      },
+      "accountingViolations": 0
+    }
+  },
+  "sea-exploration": {
+    "games": 34,
+    "firstSeed": 69000,
+    "turnLimit": 500,
+    "outcomes": {
+      "completed": 24,
+      "timeout": 10
+    },
+    "victories": {
+      "victory points": 24,
+      "none": 10
+    },
+    "averageRound": 77.02941176470588,
+    "accountingViolations": 0,
+    "extendedTurnLimit": 2000,
+    "extendedResults": [
+      {
+        "seed": 69001,
+        "result": "completed",
+        "turns": 633,
+        "points": [
+          9,
+          5,
+          14,
+          4
+        ]
+      },
+      {
+        "seed": 69008,
+        "result": "completed",
+        "turns": 866,
+        "points": [
+          8,
+          8,
+          14,
+          10
+        ]
+      },
+      {
+        "seed": 69010,
+        "result": "completed",
+        "turns": 609,
+        "points": [
+          2,
+          4,
+          5,
+          14
+        ]
+      },
+      {
+        "seed": 69016,
+        "result": "timeout",
+        "turns": 2000,
+        "points": [
+          10,
+          9,
+          4,
+          9
+        ]
+      },
+      {
+        "seed": 69020,
+        "result": "completed",
+        "turns": 764,
+        "points": [
+          14,
+          8,
+          5,
+          6
+        ]
+      },
+      {
+        "seed": 69021,
+        "result": "timeout",
+        "turns": 2000,
+        "points": [
+          3,
+          4,
+          5,
+          7
+        ]
+      },
+      {
+        "seed": 69022,
+        "result": "completed",
+        "turns": 1524,
+        "points": [
+          6,
+          8,
+          15,
+          6
+        ]
+      },
+      {
+        "seed": 69027,
+        "result": "timeout",
+        "turns": 2000,
+        "points": [
+          7,
+          10,
+          11,
+          12
+        ]
+      },
+      {
+        "seed": 69028,
+        "result": "timeout",
+        "turns": 2000,
+        "points": [
+          5,
+          6,
+          6,
+          11
+        ]
+      },
+      {
+        "seed": 69033,
+        "result": "completed",
+        "turns": 610,
+        "points": [
+          7,
+          5,
+          2,
+          14
+        ]
+      }
+    ],
+    "postCorrection": {
+      "outcomes": {
+        "completed": 24,
+        "timeout": 10
+      },
+      "victories": {
+        "victory points": 24,
+        "none": 10
+      },
+      "accountingViolations": 0
+    }
+  },
+  "sea-cloth": {
+    "games": 34,
+    "firstSeed": 69000,
+    "turnLimit": 500,
+    "outcomes": {
+      "completed": 29,
+      "timeout": 5
+    },
+    "victories": {
+      "victory points": 29,
+      "none": 5
+    },
+    "averageRound": 63.294117647058826,
+    "accountingViolations": 0,
+    "extendedTurnLimit": 2000,
+    "extendedResults": [
+      {
+        "seed": 69001,
+        "result": "completed",
+        "turns": 637,
+        "points": [
+          9,
+          8,
+          14,
+          4
+        ]
+      },
+      {
+        "seed": 69010,
+        "result": "completed",
+        "turns": 609,
+        "points": [
+          2,
+          4,
+          5,
+          14
+        ]
+      },
+      {
+        "seed": 69016,
+        "result": "timeout",
+        "turns": 2000,
+        "points": [
+          8,
+          13,
+          6,
+          9
+        ]
+      },
+      {
+        "seed": 69020,
+        "result": "completed",
+        "turns": 740,
+        "points": [
+          16,
+          7,
+          7,
+          8
+        ]
+      },
+      {
+        "seed": 69022,
+        "result": "completed",
+        "turns": 1524,
+        "points": [
+          6,
+          8,
+          15,
+          6
+        ]
+      }
+    ],
+    "postCorrection": {
+      "outcomes": {
+        "completed": 29,
+        "timeout": 5
+      },
+      "victories": {
+        "victory points": 29,
+        "none": 5
+      },
+      "accountingViolations": 0
+    }
+  },
+  "citiesKnights": {
+    "games": 100,
+    "completed": 100,
+    "seedRange": [
+      70000,
+      70099
+    ],
+    "metrics": {
+      "walls": 469,
+      "knight.buildWall": 424,
+      "defense.failure": 153,
+      "produced.coin": 1029,
+      "improved.politics": 363,
+      "produced.cloth": 1669,
+      "improved.trade": 491,
+      "produced.paper": 1521,
+      "improved.science": 460,
+      "progress.taxation": 157,
+      "knight.recruitKnight": 920,
+      "knight.activateKnight": 3938,
+      "progress.resourceMonopoly": 421,
+      "progress.inventor": 161,
+      "progress.sabotage": 109,
+      "progress.merchant": 631,
+      "progress.medicine": 94,
+      "progress.merchantFleet": 212,
+      "progress.roadBuilding": 161,
+      "knight.promoteKnight": 599,
+      "progress.irrigation": 134,
+      "defense.success": 783,
+      "progress.diplomacy": 154,
+      "progress.treason": 155,
+      "progress.encouragement": 117,
+      "progress.smithing": 72,
+      "knight.chaseRobber": 713,
+      "metropolis.politics": 13,
+      "progress.wedding": 94,
+      "progress.engineering": 45,
+      "progress.crane": 125,
+      "progress.mining": 120,
+      "wins.seat1": 23,
+      "metropolis.science": 24,
+      "progress.commercialHarbor": 211,
+      "progress.tradeMonopoly": 218,
+      "wins.seat0": 25,
+      "wins.seat2": 34,
+      "metropolis.trade": 20,
+      "wins.seat3": 18,
+      "progress.intrigue": 40
+    },
+    "postCorrection": {
+      "completed": 100,
+      "metrics": {
+        "walls": 469,
+        "knight.buildWall": 424,
+        "defense.failure": 153,
+        "produced.coin": 1029,
+        "improved.politics": 363,
+        "produced.cloth": 1669,
+        "improved.trade": 491,
+        "produced.paper": 1521,
+        "improved.science": 460,
+        "progress.taxation": 157,
+        "knight.recruitKnight": 920,
+        "knight.activateKnight": 3938,
+        "progress.resourceMonopoly": 421,
+        "progress.inventor": 161,
+        "progress.sabotage": 109,
+        "progress.merchant": 631,
+        "progress.medicine": 94,
+        "progress.merchantFleet": 212,
+        "progress.roadBuilding": 161,
+        "knight.promoteKnight": 599,
+        "progress.irrigation": 134,
+        "defense.success": 783,
+        "progress.diplomacy": 154,
+        "progress.treason": 155,
+        "progress.encouragement": 117,
+        "progress.smithing": 72,
+        "knight.chaseRobber": 713,
+        "metropolis.politics": 13,
+        "progress.wedding": 94,
+        "progress.engineering": 45,
+        "progress.crane": 125,
+        "progress.mining": 120,
+        "wins.seat1": 23,
+        "metropolis.science": 24,
+        "progress.commercialHarbor": 211,
+        "progress.tradeMonopoly": 218,
+        "wins.seat0": 25,
+        "wins.seat2": 34,
+        "metropolis.trade": 20,
+        "wins.seat3": 18,
+        "progress.intrigue": 40
+      }
+    }
+  }
+}

@@ -18,7 +18,7 @@ The engine can be instantiated with `ruleset: 'citiesKnights'` for development. 
 | Barbarians | Track, city strength, active defense, pillage and tied rewards | Implemented provisionally | Tie and protected-city tests; threat display |
 | Walls | Three per player, +2 discard limit, removed on pillage | Implemented provisionally | Discard and pillage tests |
 | Metropolises | Track ownership, free-city placement, level-five transfer, protection and points | Implemented provisionally | Transfer tests and UI |
-| Merchant | Card placement, ownership, 2:1 resource exchange and point | Implemented provisionally | Ownership tests and UI |
+| Merchant | Card placement, ownership, 2:1 resource exchange through both bank interfaces and point | Implemented provisionally | Ownership tests and UI |
 | Victory | 13 points, active player | Implemented provisionally | Full-match validation |
 | Save / replay | Serializable state and command replay | Basic replay test | Save validation and browser reload |
 | AI | Dedicated heuristic controller | Implemented provisionally | Strategic diagnostics and balance refinement |

@@ -11,18 +11,20 @@ Scale 0 means absent, 1 experimental, 2 functional prototype, 3 integrated and u
 | Classic | 4 | 3 | 3 | 3 | 4 | 3 | 3 | 4 | 4 | 3 | [Manual](../apps/web/src/GameManual.tsx), [shortage tests](../packages/engine/test/productionShortage.test.ts), [desktop](visuals/alpha/desktop.png). Full parity audit pending. |
 | Seafarers | 3 | 2 | 3 | 3 | 3 | 2 | 2 | 3 | 3 | 2 | [Scenario parity](seafarers-parity.md), [browser](assets/seafarers-validation/browser-desktop.json). Maps and several scenario rules are adaptations. |
 | Cities & Knights | 3 | 2 | 3 | 2 | 3 | 2 | 2 | 3 | 3 | 2 | [Parity](cities-knights-parity.md), [500 simulations](assets/cities-knights-validation/simulation-500.json), [browser match](assets/cities-knights-validation/browser-match.json). Rare interactions remain unverified. |
-| Buildings and walls | 3 | — | 3 | 2 | 3 | 3 | 2 | 3 | 3 | 2 | [Walled city runtime](visuals/cities-knights/walled-city-runtime.png), [architecture library](cities-knights-art-library.md). Walls look thin at strategic zoom. |
-| Improvement art | 3 | — | 2 | — | 3 | 3 | 4 | 3 | 3 | 3 | [Contact sheet](visuals/cities-knights/improvement-contact-sheet.png). Roofs repeat across tiers; silhouettes need stronger progression. |
+| Buildings and walls | 3 | — | 3 | 2 | 3 | 3 | 2 | 3 | 3 | 2 | [Updated wall comparison](visuals/phase2/city-walls-after.png), [studio](visuals/phase2/city-walls-studio.png). Terrain and road connections still need gameplay review. |
+| Improvement art | 3 | — | 3 | — | 3 | 3 | 4 | 3 | 3 | 3 | [Updated metropolis views](phase2-validation.md#evidence). Distinct architectural massing and regenerated illustrations are integrated. |
 | Character library and cavalry | 3 | — | 3 | 2 | 3 | 2 | 2 | 3 | 3 | 2 | [Scale lineup](visuals/characters/combined-strategic.png), [architecture](character-architecture.md), [stress](visuals/characters/stress-metrics.json). Mounted tiers need closer visual comparison. |
 | Robber and hideout | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 3 | 3 | 2 | [Front](visuals/robbers/robber-front.png), [motion](visuals/robbers/recordings/bandit-motion.webm), [library](robber-character-library.md). Gait selection refined; new motion needs visual review. |
 | Naval encounters and fortress | 3 | 2 | 3 | 2 | 3 | 2 | 2 | 3 | 3 | 2 | [Naval presentation](naval-presentation.md), [Seafarers parity](seafarers-parity.md). Scenario rules remain adapted. |
-| Merchant and transport | 2 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 2 | 1 | [Cities & Knights library](cities-knights-art-library.md), [character audit](character-architecture.md). Wagons are presentation primitives. |
+| Merchant and transport | 3 | 2 | 2 | 3 | 3 | 2 | 2 | 3 | 3 | 2 | [Phase II](phase2-validation.md) adds production wheels, draft horse, route sampling and inspection controls. Long trips remain abbreviated. |
 | Terrain, water, clouds | 3 | — | 3 | 3 | 3 | 3 | 2 | 4 | 3 | 3 | [Ocean](ocean-rendering.md), [terrain](organic-terrain.md), [alpha preview](visuals/alpha/desktop.png). Day/night cloud tint and smoother noise added. |
 | Persistent renderer | 3 | — | — | 3 | 3 | 3 | 2 | 4 | 3 | 2 | [Architecture](renderer-architecture.md), [alpha performance](visuals/alpha/performance.json). Long-run GPU memory and developed boards need measurement. |
 | Onboarding and feedback | 3 | — | 3 | — | 3 | 3 | 3 | 3 | 3 | 3 | [Browser check](visuals/alpha/browser-check.json), [guidance test](../apps/web/test/contextualGuidance.test.ts). Local export only. |
 | Private deployment | 2 | — | — | — | 2 | 2 | 3 | 3 | 2 | 1 | [Deployment guide](private-alpha.md). Build and local preview work; Access and hosting are unverified. |
 
 ## Visual review
+
+The [Phase II comparison](phase2-validation.md) supersedes the earlier wall, architectural progression and transport observations below.
 
 The walled-city runtime image shows thin fortifications that compete with roads. The improvement contact sheet has repeated roof shapes, so category color carries much of the distinction. The character lineup communicates scale, but knight tiers read similarly at strategic distance. The robber front view has a strong hood and sack silhouette. The local alpha desktop and mobile screenshots show the updated cloud shading and contextual setup guidance. The guidance originally overlapped the compass in the desktop review; the compass now moves above guidance.
 

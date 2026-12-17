@@ -17,7 +17,7 @@ const targets=()=>page.evaluate(()=>{
 try{
  await page.goto(base+(base.includes('?')?'&':'?')+'boardProbe=1');
  await page.getByRole('button',{name:'New Game'}).click({force:true,timeout:90000});
- await page.getByText('Seafarers',{exact:true}).click({force:true});
+ await page.locator('input[value="seafarers"]').check();
  await page.getByRole('button',{name:/Start Game/}).click({force:true});
  await page.locator('.world-view canvas').waitFor({timeout:90000});
  for(let i=0;i<2;i++){

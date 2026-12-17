@@ -13,7 +13,7 @@ try{
  await page.addInitScript(()=>localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:true,graphicsQuality:'low',soundEffects:false,music:false})));
  await page.goto(base);
  await page.getByRole('button',{name:'New Game',exact:true}).click({noWaitAfter:true});
- await page.getByText('Cities & Knights',{exact:true}).click();
+ await page.locator('input[value="citiesKnights"]').check();
  assert.equal(await page.locator('input[value="citiesKnights"]').isChecked(),true);
  await page.screenshot({path:out+'/mode-picker.png'});
  const game=createGame({seed:50000,ruleset:'citiesKnights',players:[{name:'You',controller:'human'},{name:'B',controller:'ai'},{name:'C',controller:'ai'}]});

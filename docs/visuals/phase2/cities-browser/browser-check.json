@@ -1,0 +1,10 @@
+{
+  "seed": 50000,
+  "modeSelection": true,
+  "mobileDevelopment": true,
+  "dimensions": [
+    390,
+    390
+  ],
+  "errors": []
+}

@@ -4,7 +4,7 @@ Classic remains independently playable. The selectable presets are HexLand adapt
 
 | Mechanic | Status | Notes |
 | --- | --- | --- |
-| Ships and routes | Implemented | Owned endpoints, relocation of open ships, closed routes and pirate blocking. |
+| Ships and routes | Implemented | Owned endpoints, relocation of open ships, closed routes and pirate blocking. Single-settlement loops permit moving either adjacent ship; unanchored loops remain open. [Regression tests](../packages/engine/test/shippingLoops.test.ts). |
 | Exploration | Implemented | Concealed land and discovery rewards; world contents are available to the local client. |
 | Gold fields | Implemented | Choose available bank resources. |
 | Pirate | Implemented | Relocation and theft from adjacent ship owners in applicable presets. |
