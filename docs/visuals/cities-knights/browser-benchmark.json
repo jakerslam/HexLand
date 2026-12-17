@@ -1,0 +1,245 @@
+{
+  "method": "Headless Chrome, SwiftShader, 1280×800. Studio frame-time percentiles, CPU update/render submission times and render counters. Software WebGL, no GPU timer or physical mobile measurements.",
+  "results": [
+    {
+      "asset": "city-walls",
+      "copies": 1,
+      "metrics": {
+        "id": "city-walls",
+        "copies": 1,
+        "fps": 60,
+        "p50": 16.7,
+        "p95": 18.2,
+        "p99": 18.6,
+        "max": 18.6,
+        "initMs": 12,
+        "updateMs": 0.2,
+        "renderMs": 0,
+        "calls": 24,
+        "triangles": 23938,
+        "geometries": 24,
+        "textures": 4
+      }
+    },
+    {
+      "asset": "city-walls",
+      "copies": 5,
+      "metrics": {
+        "id": "city-walls",
+        "copies": 5,
+        "fps": 19,
+        "p50": 53.6,
+        "p95": 56.8,
+        "p99": 56.8,
+        "max": 56.8,
+        "initMs": 19,
+        "updateMs": 0,
+        "renderMs": 0.3,
+        "calls": 36,
+        "triangles": 67412,
+        "geometries": 8,
+        "textures": 3
+      }
+    },
+    {
+      "asset": "city-walls",
+      "copies": 25,
+      "metrics": {
+        "id": "city-walls",
+        "copies": 25,
+        "fps": 6,
+        "p50": 164.9,
+        "p95": 174.1,
+        "p99": 174.1,
+        "max": 174.1,
+        "initMs": 10,
+        "updateMs": 0.1,
+        "renderMs": 0.6,
+        "calls": 176,
+        "triangles": 337052,
+        "geometries": 8,
+        "textures": 3
+      }
+    },
+    {
+      "asset": "city-walls",
+      "copies": 50,
+      "metrics": {
+        "id": "city-walls",
+        "copies": 50,
+        "fps": 4,
+        "p50": 253.2,
+        "p95": 253.6,
+        "p99": 253.6,
+        "max": 253.6,
+        "initMs": 10,
+        "updateMs": 0,
+        "renderMs": 0.8,
+        "calls": 351,
+        "triangles": 674102,
+        "geometries": 8,
+        "textures": 3
+      }
+    },
+    {
+      "asset": "rider-tier-2",
+      "copies": 1,
+      "metrics": {
+        "id": "rider-tier-2",
+        "copies": 1,
+        "fps": 17,
+        "p50": 59.7,
+        "p95": 61.2,
+        "p99": 61.2,
+        "max": 61.2,
+        "initMs": 24,
+        "updateMs": 0.1,
+        "renderMs": 0.2,
+        "calls": 12,
+        "triangles": 66710,
+        "geometries": 12,
+        "textures": 3
+      }
+    },
+    {
+      "asset": "rider-tier-2",
+      "copies": 5,
+      "metrics": {
+        "id": "rider-tier-2",
+        "copies": 5,
+        "fps": 6,
+        "p50": 161.7,
+        "p95": 162.8,
+        "p99": 162.8,
+        "max": 162.8,
+        "initMs": 20,
+        "updateMs": 0.2,
+        "renderMs": 0.4,
+        "calls": 56,
+        "triangles": 333542,
+        "geometries": 12,
+        "textures": 47
+      }
+    },
+    {
+      "asset": "rider-tier-2",
+      "copies": 25,
+      "metrics": {
+        "id": "rider-tier-2",
+        "copies": 25,
+        "fps": 2,
+        "p50": 610.9,
+        "p95": 610.9,
+        "p99": 610.9,
+        "max": 610.9,
+        "initMs": 43,
+        "updateMs": 0.3,
+        "renderMs": 1.5,
+        "calls": 276,
+        "triangles": 1667702,
+        "geometries": 12,
+        "textures": 267
+      }
+    },
+    {
+      "asset": "rider-tier-2",
+      "copies": 50,
+      "metrics": {
+        "id": "rider-tier-2",
+        "copies": 50,
+        "fps": 1,
+        "p50": 1048.3,
+        "p95": 1048.3,
+        "p99": 1048.3,
+        "max": 1048.3,
+        "initMs": 26,
+        "updateMs": 0.3,
+        "renderMs": 2.9,
+        "calls": 548,
+        "triangles": 3332186,
+        "geometries": 12,
+        "textures": 539
+      }
+    },
+    {
+      "asset": "barbarian-flagship",
+      "copies": 1,
+      "metrics": {
+        "id": "barbarian-flagship",
+        "copies": 1,
+        "fps": 44,
+        "p50": 22.3,
+        "p95": 26.6,
+        "p99": 29.3,
+        "max": 29.3,
+        "initMs": 10,
+        "updateMs": 0,
+        "renderMs": 0.2,
+        "calls": 19,
+        "triangles": 2965,
+        "geometries": 19,
+        "textures": 2
+      }
+    },
+    {
+      "asset": "barbarian-flagship",
+      "copies": 5,
+      "metrics": {
+        "id": "barbarian-flagship",
+        "copies": 5,
+        "fps": 33,
+        "p50": 30.3,
+        "p95": 37.5,
+        "p99": 37.5,
+        "max": 37.5,
+        "initMs": 247,
+        "updateMs": 0.1,
+        "renderMs": 0.4,
+        "calls": 91,
+        "triangles": 14817,
+        "geometries": 19,
+        "textures": 2
+      }
+    },
+    {
+      "asset": "barbarian-flagship",
+      "copies": 25,
+      "metrics": {
+        "id": "barbarian-flagship",
+        "copies": 25,
+        "fps": 17,
+        "p50": 58.8,
+        "p95": 63,
+        "p99": 63,
+        "max": 63,
+        "initMs": 11,
+        "updateMs": 0.2,
+        "renderMs": 0.9,
+        "calls": 451,
+        "triangles": 74077,
+        "geometries": 19,
+        "textures": 2
+      }
+    },
+    {
+      "asset": "barbarian-flagship",
+      "copies": 50,
+      "metrics": {
+        "id": "barbarian-flagship",
+        "copies": 50,
+        "fps": 13,
+        "p50": 78.2,
+        "p95": 97.2,
+        "p99": 97.2,
+        "max": 97.2,
+        "initMs": 18,
+        "updateMs": 0.1,
+        "renderMs": 1.7,
+        "calls": 899,
+        "triangles": 148145,
+        "geometries": 19,
+        "textures": 2
+      }
+    }
+  ]
+}

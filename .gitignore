@@ -6,3 +6,6 @@ apps/web/dist/
 
 # Blender automatic backup files
 *.blend1
+
+__pycache__/
+*.pyc

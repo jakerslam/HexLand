@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react';
-import {COMMODITY_IDS,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,PROGRESS_INFO,type CommodityId} from '@hexlands/content';
+import {COMMODITY_IDS,CITY_IMPROVEMENT_NAMES,cityImprovementArt,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,PROGRESS_INFO,type CommodityId} from '@hexlands/content';
 import {GOODS_IDS,isCommodity,legalActions,progressOptions,commandRejectionReason,type GameState,type GameCommand,type GoodId,type GoodsBundle} from '@hexlands/engine';
 import {ResourceIcon} from './ResourceIcon';
 import './cities-knights.css';
@@ -45,6 +45,7 @@ function label(c:GameCommand):string {
 export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand}:{game:GameState;playerId:string;open:boolean;onClose:()=>void;onCommand:(c:GameCommand)=>void}){
  const ck=game.citiesKnights!,decision=ck.decisions[0],pendingTrade=game.pendingGoodsTrade;
  const [tab,setTab]=useState<'development'|'knights'|'cards'|'trade'>('development');
+ const [artLevels,setArtLevels]=useState<Record<string,number>>({});
  const [cardId,setCardId]=useState(''),[choice,setChoice]=useState(''),[extra,setExtra]=useState(''),[goods,setGoods]=useState<GoodsBundle>({});
  const [harborExtras,setHarborExtras]=useState<Record<string,GoodId>>({});
  const [give,setGive]=useState<GoodId>('wood'),[receive,setReceive]=useState<GoodId>('paper'),[target,setTarget]=useState('');
@@ -104,7 +105,8 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand}:{game:
  <p>Barbarian track {ck.barbarianPosition}/7 · {ck.firstInvasion?'Robber active':'Robber inactive'}</p>
  {tab==='development'&&<div className="ck-tracks">{DEVELOPMENT_TRACKS.map(track=>{
  const level=ck.improvements[playerId]![track],available=actions.filter(c=>c.type==='improveCity'&&c.track===track);
- return <article key={track} className={'ck-track '+track}><h3>{TRACK_INFO[track].label}</h3><div className="ck-levels">{Array.from({length:5},(_,i)=><i className={i<level?'filled':''} key={i}>{i+1}</i>)}</div>
+ const artLevel=artLevels[track]??Math.min(5,level+1);
+ return <article key={track} className={'ck-track '+track}><h3>{TRACK_INFO[track].label}</h3><div className="ck-improvement-feature"><img src={cityImprovementArt(track,artLevel)} alt=""/><b>{CITY_IMPROVEMENT_NAMES[track][artLevel-1]}</b></div><div className="ck-levels">{Array.from({length:5},(_,i)=><button type="button" title={CITY_IMPROVEMENT_NAMES[track][i]} aria-label={CITY_IMPROVEMENT_NAMES[track][i]} aria-pressed={artLevel===i+1} className={i<level?'filled':''} key={i} onClick={()=>setArtLevels({...artLevels,[track]:i+1})}><img src={cityImprovementArt(track,i+1)} alt=""/>{i+1}</button>)}</div>
  <p>{TRACK_INFO[track].ability}</p><p><CommodityIcon good={TRACK_COMMODITY[track]}/> Next cost {level<5?level+1:'—'}</p>
  {available.length>1&&<select aria-label="Choose metropolis city" value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Choose city automatically</option>{available.map((c,i)=><option key={i} value={String(i)}>{'nodeId' in c?c.nodeId:i}</option>)}</select>}
  <button disabled={!available.length} onClick={()=>run(available[Number(choice)||0]!)}>Improve</button></article>})}</div>}

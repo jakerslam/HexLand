@@ -52,3 +52,25 @@ export const PROGRESS_INFO:Record<ProgressCardId,string>={
  constitution:'Immediately gain one victory point.',
  wedding:'Each higher-scoring opponent gives you up to two goods of their choice.',
 };
+
+/** Names printed on the improvement cards in the 2025 Cities & Knights rulebook. */
+export const CITY_IMPROVEMENT_NAMES:Record<DevelopmentTrack,readonly string[]> = {
+ trade:['Market','Trading House','Merchant Guild','Bank','Great Exchange'],
+ politics:['Town Hall','Embassy','Fortress','Courthouse','High Assembly'],
+ science:['School','Library','Aqueduct','Theater','University'],
+};
+export const CITY_ARCHITECTURE_IDS = [
+ 'city-walls','wall-straight','wall-short','wall-long','wall-gate','wall-corner','wall-inner-corner',
+ 'wall-angled','wall-curved','wall-endcap','wall-stairs','wall-tower','wall-foundation','wall-walkway','wall-parapet','wall-battlements',
+ 'metropolis-trade','metropolis-politics','metropolis-science',
+ ...DEVELOPMENT_TRACKS.flatMap(track=>Array.from({length:5},(_,i)=>`${track}-${i+1}`)),
+ 'merchant-traveler','merchant-packhorse','barbarian-warrior','barbarian-guard','barbarian-veteran','barbarian-leader','barbarian-crew','merchant-camp','handcart','merchant-cart','covered-wagon','cargo-wagon','carriage',
+ 'barbarian-flagship','barbarian-longship','barbarian-escort','writing-desk','counting-table',
+ 'research-table','tailoring-table','bookshelf','loom','merchant-scales','telescope',
+ 'rider-tier-1','rider-tier-2','rider-tier-3','horse-batched',
+ 'manuscripts','parchment-rolls','printing-press','coin-press','paper-rack','textile-rack',
+ 'spinning-wheel','dye-vats','coin-chest','lockbox','council-table','throne','globe',
+ 'fountain','ceremonial-banner','botanical-planter',
+] as const;
+export const cityImprovementArt = (track:DevelopmentTrack,level:number) =>
+ `/assets/cities-knights/thumbnails/${track}-${Math.max(1,Math.min(5,level))}.png`;

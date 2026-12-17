@@ -1,0 +1,380 @@
+{
+  "trade-1": {
+    "runtime": "apps/web/public/assets/cities-knights/models/trade-1.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "trade-1",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/trade-1.glb"
+  },
+  "trade-2": {
+    "runtime": "apps/web/public/assets/cities-knights/models/trade-2.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "trade-2",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/trade-2.glb"
+  },
+  "trade-3": {
+    "runtime": "apps/web/public/assets/cities-knights/models/trade-3.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "trade-3",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/trade-3.glb"
+  },
+  "trade-4": {
+    "runtime": "apps/web/public/assets/cities-knights/models/trade-4.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "trade-4",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/trade-4.glb"
+  },
+  "trade-5": {
+    "runtime": "apps/web/public/assets/cities-knights/models/trade-5.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "trade-5",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/trade-5.glb"
+  },
+  "politics-1": {
+    "runtime": "apps/web/public/assets/cities-knights/models/politics-1.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "politics-1",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/politics-1.glb"
+  },
+  "politics-2": {
+    "runtime": "apps/web/public/assets/cities-knights/models/politics-2.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "politics-2",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/politics-2.glb"
+  },
+  "politics-3": {
+    "runtime": "apps/web/public/assets/cities-knights/models/politics-3.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "politics-3",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/politics-3.glb"
+  },
+  "politics-4": {
+    "runtime": "apps/web/public/assets/cities-knights/models/politics-4.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "politics-4",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/politics-4.glb"
+  },
+  "politics-5": {
+    "runtime": "apps/web/public/assets/cities-knights/models/politics-5.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "politics-5",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/politics-5.glb"
+  },
+  "science-1": {
+    "runtime": "apps/web/public/assets/cities-knights/models/science-1.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "science-1",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/science-1.glb"
+  },
+  "science-2": {
+    "runtime": "apps/web/public/assets/cities-knights/models/science-2.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "science-2",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/science-2.glb"
+  },
+  "science-3": {
+    "runtime": "apps/web/public/assets/cities-knights/models/science-3.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "science-3",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/science-3.glb"
+  },
+  "science-4": {
+    "runtime": "apps/web/public/assets/cities-knights/models/science-4.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "science-4",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/science-4.glb"
+  },
+  "science-5": {
+    "runtime": "apps/web/public/assets/cities-knights/models/science-5.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "science-5",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/science-5.glb"
+  },
+  "metropolis-trade": {
+    "runtime": "apps/web/public/assets/cities-knights/models/metropolis-trade.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "metropolis-trade",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/metropolis-trade.glb"
+  },
+  "metropolis-politics": {
+    "runtime": "apps/web/public/assets/cities-knights/models/metropolis-politics.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "metropolis-politics",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/metropolis-politics.glb"
+  },
+  "metropolis-science": {
+    "runtime": "apps/web/public/assets/cities-knights/models/metropolis-science.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "metropolis-science",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/metropolis-science.glb"
+  },
+  "city-walls": {
+    "runtime": "apps/web/public/assets/cities-knights/models/city-walls.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "city-walls",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/city-walls.glb"
+  },
+  "wall-straight": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-straight.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-straight",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-straight.glb"
+  },
+  "wall-gate": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-gate.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-gate",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-gate.glb"
+  },
+  "wall-short": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-short.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-short",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-short.glb"
+  },
+  "wall-long": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-long.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-long",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-long.glb"
+  },
+  "wall-corner": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-corner.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-corner",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-corner.glb"
+  },
+  "wall-inner-corner": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-inner-corner.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-inner-corner",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-inner-corner.glb"
+  },
+  "wall-angled": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-angled.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-angled",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-angled.glb"
+  },
+  "wall-curved": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-curved.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-curved",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-curved.glb"
+  },
+  "wall-endcap": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-endcap.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-endcap",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-endcap.glb"
+  },
+  "wall-stairs": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-stairs.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-stairs",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-stairs.glb"
+  },
+  "wall-tower": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-tower.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-tower",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-tower.glb"
+  },
+  "wall-foundation": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-foundation.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-foundation",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-foundation.glb"
+  },
+  "wall-walkway": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-walkway.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-walkway",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-walkway.glb"
+  },
+  "wall-parapet": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-parapet.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-parapet",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-parapet.glb"
+  },
+  "wall-battlements": {
+    "runtime": "apps/web/public/assets/cities-knights/models/wall-battlements.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "wall-battlements",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/wall-battlements.glb"
+  },
+  "handcart": {
+    "runtime": "apps/web/public/assets/cities-knights/models/handcart.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "handcart",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/handcart.glb"
+  },
+  "merchant-cart": {
+    "runtime": "apps/web/public/assets/cities-knights/models/merchant-cart.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "merchant-cart",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/merchant-cart.glb"
+  },
+  "covered-wagon": {
+    "runtime": "apps/web/public/assets/cities-knights/models/covered-wagon.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "covered-wagon",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/covered-wagon.glb"
+  },
+  "cargo-wagon": {
+    "runtime": "apps/web/public/assets/cities-knights/models/cargo-wagon.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "cargo-wagon",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/cargo-wagon.glb"
+  },
+  "carriage": {
+    "runtime": "apps/web/public/assets/cities-knights/models/carriage.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "carriage",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/carriage.glb"
+  },
+  "merchant-camp": {
+    "runtime": "apps/web/public/assets/cities-knights/models/merchant-camp.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "merchant-camp",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/merchant-camp.glb"
+  },
+  "barbarian-flagship": {
+    "runtime": "apps/web/public/assets/cities-knights/models/barbarian-flagship.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "barbarian-flagship",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/barbarian-flagship.glb"
+  },
+  "barbarian-longship": {
+    "runtime": "apps/web/public/assets/cities-knights/models/barbarian-longship.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "barbarian-longship",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/barbarian-longship.glb"
+  },
+  "barbarian-escort": {
+    "runtime": "apps/web/public/assets/cities-knights/models/barbarian-escort.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "barbarian-escort",
+    "lod1": "apps/web/public/assets/cities-knights/models/lod1/barbarian-escort.glb"
+  },
+  "writing-desk": {
+    "runtime": "apps/web/public/assets/cities-knights/models/writing-desk.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "writing-desk"
+  },
+  "counting-table": {
+    "runtime": "apps/web/public/assets/cities-knights/models/counting-table.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "counting-table"
+  },
+  "research-table": {
+    "runtime": "apps/web/public/assets/cities-knights/models/research-table.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "research-table"
+  },
+  "tailoring-table": {
+    "runtime": "apps/web/public/assets/cities-knights/models/tailoring-table.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "tailoring-table"
+  },
+  "bookshelf": {
+    "runtime": "apps/web/public/assets/cities-knights/models/bookshelf.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "bookshelf"
+  },
+  "loom": {
+    "runtime": "apps/web/public/assets/cities-knights/models/loom.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "loom"
+  },
+  "merchant-scales": {
+    "runtime": "apps/web/public/assets/cities-knights/models/merchant-scales.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "merchant-scales"
+  },
+  "telescope": {
+    "runtime": "apps/web/public/assets/cities-knights/models/telescope.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "telescope"
+  },
+  "manuscripts": {
+    "runtime": "apps/web/public/assets/cities-knights/models/manuscripts.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "manuscripts"
+  },
+  "parchment-rolls": {
+    "runtime": "apps/web/public/assets/cities-knights/models/parchment-rolls.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "parchment-rolls"
+  },
+  "printing-press": {
+    "runtime": "apps/web/public/assets/cities-knights/models/printing-press.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "printing-press"
+  },
+  "coin-press": {
+    "runtime": "apps/web/public/assets/cities-knights/models/coin-press.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "coin-press"
+  },
+  "paper-rack": {
+    "runtime": "apps/web/public/assets/cities-knights/models/paper-rack.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "paper-rack"
+  },
+  "textile-rack": {
+    "runtime": "apps/web/public/assets/cities-knights/models/textile-rack.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "textile-rack"
+  },
+  "spinning-wheel": {
+    "runtime": "apps/web/public/assets/cities-knights/models/spinning-wheel.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "spinning-wheel"
+  },
+  "dye-vats": {
+    "runtime": "apps/web/public/assets/cities-knights/models/dye-vats.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "dye-vats"
+  },
+  "coin-chest": {
+    "runtime": "apps/web/public/assets/cities-knights/models/coin-chest.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "coin-chest"
+  },
+  "lockbox": {
+    "runtime": "apps/web/public/assets/cities-knights/models/lockbox.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "lockbox"
+  },
+  "council-table": {
+    "runtime": "apps/web/public/assets/cities-knights/models/council-table.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "council-table"
+  },
+  "throne": {
+    "runtime": "apps/web/public/assets/cities-knights/models/throne.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "throne"
+  },
+  "globe": {
+    "runtime": "apps/web/public/assets/cities-knights/models/globe.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "globe"
+  },
+  "fountain": {
+    "runtime": "apps/web/public/assets/cities-knights/models/fountain.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "fountain"
+  },
+  "ceremonial-banner": {
+    "runtime": "apps/web/public/assets/cities-knights/models/ceremonial-banner.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "ceremonial-banner"
+  },
+  "botanical-planter": {
+    "runtime": "apps/web/public/assets/cities-knights/models/botanical-planter.glb",
+    "source": "assets/blender/cities-knights/architecture-master.blend",
+    "collection": "botanical-planter"
+  }
+}

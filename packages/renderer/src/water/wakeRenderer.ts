@@ -23,7 +23,7 @@ export function createWakeRenderer(config:VesselConfig,waves:WaveSettings,capaci
   #include <colorspace_fragment>
  }`});
  const mesh=new THREE.Mesh(geometry,material);mesh.name='WorldSpaceVesselWake';mesh.frustumCulled=false;mesh.renderOrder=2;
- return {mesh,geometry,material,update(points:readonly WakePoint[],time:number,lifetime:number,intensity:number,isWater:(x:number,y:number)=>boolean,travel?:{x:number;y:number;heading:number}){
+ return {mesh,geometry,material,update(points:readonly WakePoint[],time:number,lifetime:number,intensity:number,isWater:(x:number,y:number)=>boolean,travel?:{x:number;y:number;heading:number},surfaceHeight?:(x:number,y:number,t:number)=>number){
   material.uniforms.uTime!.value=time;if(travel){material.uniforms.uOrigin!.value.set(travel.x,travel.y);material.uniforms.uTravel!.value.set(Math.cos(travel.heading),Math.sin(travel.heading));}mesh.visible=points.length>1;if(points.length<2)return;
   for(let strip=0;strip<3;strip++){
    for(let i=0;i<capacity;i++){
@@ -39,7 +39,7 @@ export function createWakeRenderer(config:VesselConfig,waves:WaveSettings,capaci
     const edgeSafe=isWater(x+sideX*width,y+sideY*width)&&isWater(x-sideX*width,y-sideY*width);
     const taper=Math.min(1,i/3,(points.length-1-i)/3);
     const alpha=!edgeSafe?0:life*life*Math.min(1,point.speed/config.maxSpeed)*intensity*(strip===0?.52:.6)*Math.max(0,taper);
-    const z=-.18+sampleOceanWave(x,y,time,waves).height+.018;
+    const z=-.18+(surfaceHeight?.(x,y,time)??sampleOceanWave(x,y,time,waves).height)+.018;
     for(let side=0;side<2;side++){const n=(strip*capacity+i)*2+side,d=(side?1:-1)*width,px=x+sideX*d,py=y+sideY*d;
      position.setXYZ(n,px,py,z);uv.setXY(n,side,i/capacity);strength.setX(n,alpha);
     }
