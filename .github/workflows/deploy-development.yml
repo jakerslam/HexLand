@@ -1,0 +1,40 @@
+name: Deploy protected development
+on:
+  workflow_run:
+    workflows: [Validate HexLand]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: hexland-development
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: vars.HEX_VERCEL_DEPLOY_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    environment: private-development
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.25.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @hexlands/web build
+        env:
+          HEX_BUILD_ID: ${{ github.event.workflow_run.head_sha }}
+      - name: Confirm this is still the latest main revision
+        run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$VALIDATED_SHA"
+        env:
+          VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
+      - run: bash scripts/deploy-vercel-static.sh
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}

@@ -26,3 +26,14 @@ Cloudflare's [preview access documentation](https://developers.cloudflare.com/pa
 Run `pnpm typecheck` and the tests listed in the validation workflow. Start `pnpm --filter @hexlands/web exec vite preview --host 127.0.0.1 --port 4219` after building alpha. Then run `node scripts/alpha-browser-check.mjs` with `CHROME_PATH` set if required. The check covers local desktop and emulated touch viewport startup, feedback export, hidden studio navigation and refresh. Browser audio policy and slow networks still require explicit testing on tester devices.
 
 Feedback is downloaded locally as JSON. Diagnostic fields are optional. Full saves and screenshots require separate opt-ins. Full saves include hidden hands and decks, so users should share them only with trusted testers. There is no collection endpoint or automatic upload. Browser errors can contain application-provided text; review reports before sharing.
+
+
+## Protected Vercel deployment
+
+The Vercel workflows support two separate projects, one for development and one for private alpha. Each must have **Vercel Authentication → All Deployments** enabled before the first upload. The deployment script verifies this setting and aborts if it cannot verify it. No public deployment is made by these scripts.
+
+Configure GitHub environments `private-development` and `private-alpha` with environment secrets `VERCEL_TOKEN`, `VERCEL_PROJECT_ID` and `VERCEL_ORG_ID`. Use the corresponding project ID in each environment. Configure required reviewers on `private-alpha` and restrict deployment branches in repository settings. Enable the repository variable `HEX_VERCEL_DEPLOY_ENABLED=true` only after both projects are protected and the secrets are set.
+
+Successful validation of a main push deploys the development build. Dispatch **Prepare private alpha artifact** on the approved revision to build and deploy alpha after environment approval. The artifact is retained for 30 days. Both builds display their commit SHA. Studio navigation is available in development builds. Roll back using the previous deployment in the appropriate Vercel project’s deployment history, then verify authentication on its hostname and a direct asset URL. Keep an approved SHA for reproducible rebuilds.
+
+Vercel Authentication requires each tester to have access to the project. Verify signed-out access to both project domains and generated deployment URLs before inviting testers. No analytics or feedback uploads are configured.
