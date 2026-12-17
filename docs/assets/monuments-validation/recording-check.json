@@ -1,0 +1,32 @@
+{
+  "beacon": {
+    "width": 916,
+    "height": 832,
+    "meanChannelDifference": 2.19
+  },
+  "citadel": {
+    "width": 916,
+    "height": 832,
+    "meanChannelDifference": 2.477
+  },
+  "observatory": {
+    "width": 916,
+    "height": 832,
+    "meanChannelDifference": 2.635
+  },
+  "shipyard": {
+    "width": 916,
+    "height": 832,
+    "meanChannelDifference": 2.617
+  },
+  "aqueduct": {
+    "width": 916,
+    "height": 832,
+    "meanChannelDifference": 2.605
+  },
+  "construction-transition": {
+    "width": 916,
+    "height": 832,
+    "meanChannelDifference": 11.317
+  }
+}

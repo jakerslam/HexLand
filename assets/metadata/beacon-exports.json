@@ -1,0 +1,22 @@
+{
+  "beacon-1": {
+    "triangles": 2004,
+    "glb": "apps/web/public/assets/monuments/beacon-1.glb"
+  },
+  "beacon-2": {
+    "triangles": 5164,
+    "glb": "apps/web/public/assets/monuments/beacon-2.glb"
+  },
+  "beacon-3": {
+    "triangles": 7876,
+    "glb": "apps/web/public/assets/monuments/beacon-3.glb"
+  },
+  "beacon-4": {
+    "triangles": 9282,
+    "glb": "apps/web/public/assets/monuments/beacon-4.glb"
+  },
+  "beacon-lod2": {
+    "triangles": 4060,
+    "glb": "apps/web/public/assets/monuments/beacon-lod2.glb"
+  }
+}

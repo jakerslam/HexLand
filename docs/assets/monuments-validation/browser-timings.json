@@ -1,0 +1,67 @@
+{
+  "browser": "159.0.8154.59",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "method": "requestAnimationFrame intervals over 3 seconds, headless Chrome, studio scenes",
+  "timings": {
+    "beacon": {
+      "frames": 181,
+      "averageFps": 60.1,
+      "p50Ms": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8
+    },
+    "citadel": {
+      "frames": 181,
+      "averageFps": 60.2,
+      "p50Ms": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8
+    },
+    "observatory": {
+      "frames": 181,
+      "averageFps": 60.1,
+      "p50Ms": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8
+    },
+    "shipyard": {
+      "frames": 181,
+      "averageFps": 60.2,
+      "p50Ms": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8
+    },
+    "aqueduct": {
+      "frames": 181,
+      "averageFps": 60,
+      "p50Ms": 16.7,
+      "p95Ms": 16.8,
+      "p99Ms": 16.8,
+      "maxMs": 16.8
+    },
+    "civilization": {
+      "frames": 181,
+      "averageFps": 60.3,
+      "p50Ms": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8
+    },
+    "distant": {
+      "frames": 181,
+      "averageFps": 60.1,
+      "p50Ms": 16.7,
+      "p95Ms": 16.7,
+      "p99Ms": 16.8,
+      "maxMs": 16.8
+    }
+  },
+  "errors": []
+}

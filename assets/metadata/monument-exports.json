@@ -1,0 +1,82 @@
+{
+  "citadel-1": {
+    "triangles": 816,
+    "glb": "apps/web/public/assets/monuments/citadel-1.glb"
+  },
+  "citadel-2": {
+    "triangles": 2852,
+    "glb": "apps/web/public/assets/monuments/citadel-2.glb"
+  },
+  "citadel-3": {
+    "triangles": 6000,
+    "glb": "apps/web/public/assets/monuments/citadel-3.glb"
+  },
+  "citadel-4": {
+    "triangles": 6614,
+    "glb": "apps/web/public/assets/monuments/citadel-4.glb"
+  },
+  "citadel-lod2": {
+    "triangles": 2886,
+    "glb": "apps/web/public/assets/monuments/citadel-lod2.glb"
+  },
+  "observatory-1": {
+    "triangles": 732,
+    "glb": "apps/web/public/assets/monuments/observatory-1.glb"
+  },
+  "observatory-2": {
+    "triangles": 384,
+    "glb": "apps/web/public/assets/monuments/observatory-2.glb"
+  },
+  "observatory-3": {
+    "triangles": 1176,
+    "glb": "apps/web/public/assets/monuments/observatory-3.glb"
+  },
+  "observatory-4": {
+    "triangles": 4254,
+    "glb": "apps/web/public/assets/monuments/observatory-4.glb"
+  },
+  "observatory-lod2": {
+    "triangles": 3556,
+    "glb": "apps/web/public/assets/monuments/observatory-lod2.glb"
+  },
+  "shipyard-1": {
+    "triangles": 1248,
+    "glb": "apps/web/public/assets/monuments/shipyard-1.glb"
+  },
+  "shipyard-2": {
+    "triangles": 2176,
+    "glb": "apps/web/public/assets/monuments/shipyard-2.glb"
+  },
+  "shipyard-3": {
+    "triangles": 4184,
+    "glb": "apps/web/public/assets/monuments/shipyard-3.glb"
+  },
+  "shipyard-4": {
+    "triangles": 4838,
+    "glb": "apps/web/public/assets/monuments/shipyard-4.glb"
+  },
+  "shipyard-lod2": {
+    "triangles": 2814,
+    "glb": "apps/web/public/assets/monuments/shipyard-lod2.glb"
+  },
+  "aqueduct-1": {
+    "triangles": 892,
+    "glb": "apps/web/public/assets/monuments/aqueduct-1.glb"
+  },
+  "aqueduct-2": {
+    "triangles": 1804,
+    "glb": "apps/web/public/assets/monuments/aqueduct-2.glb"
+  },
+  "aqueduct-3": {
+    "triangles": 3656,
+    "glb": "apps/web/public/assets/monuments/aqueduct-3.glb"
+  },
+  "aqueduct-4": {
+    "triangles": 4464,
+    "glb": "apps/web/public/assets/monuments/aqueduct-4.glb"
+  },
+  "aqueduct-lod2": {
+    "triangles": 1866,
+    "glb": "apps/web/public/assets/monuments/aqueduct-lod2.glb"
+  }
+}

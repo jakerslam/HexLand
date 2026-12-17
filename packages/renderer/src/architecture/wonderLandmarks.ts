@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type {GameState} from '@hexlands/engine';
-import {loadSeafarersAsset} from './seafarersAssets';
+import {axialToWorld,sampleTerrainHeight} from '@hexlands/world';
+import {MONUMENTS,loadMonument,disposeMonument,animateMonument,type MonumentLod,type MonumentId} from './monumentAssets';
 
 /** Presentation landmarks occupy an existing owned settlement visually.
  * The authoritative wonder rules do not require an additional map site. */
 export function createWonderLandmarks(){
- const group=new THREE.Group(),entries=new Map<string,{signature:string;model:THREE.Group;dispose:()=>void}>();
+ const group=new THREE.Group(),entries=new Map<string,{signature:string;model:THREE.Group;dispose:()=>void;monument?:THREE.Group;lod?:MonumentLod;level?:number;owner?:string;revealAt?:number}>();
  let disposed=false;
  function make(id:string,level:number,owner:string){
   const model=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];
@@ -66,20 +67,57 @@ export function createWonderLandmarks(){
    const owner=state.players.find(p=>p.id===wonder.ownerId)?.color??'#376db6',signature=`${wonder.level}:${owner}:${nodeId}`;
    active.add(id);let entry=entries.get(id);
    if(entry?.signature!==signature){
-    if(entry){group.remove(entry.model);entry.dispose();}
-    const next=make(id,wonder.level,owner);next.model.position.set(node.x+.22,node.y+.18,heightAt(node.id));group.add(next.model);
+    const previousLevel=entry?.level;
+    if(entry){group.remove(entry.model);if(entry.monument)disposeMonument(entry.monument);entry.dispose();}
+    const next=make(id,wonder.level,owner);
+    const neighbors=node.adjacentTileIds.map(t=>state.world.tiles[t]).filter(t=>!!t);
+    const land=neighbors.filter(t=>t.terrainId!=='lake'),water=neighbors.filter(t=>t.terrainId==='lake');
+    let dx=0,dy=0;
+    for(const tile of land){const p=axialToWorld(tile.q,tile.r);dx+=p.x-node.x;dy+=p.y-node.y;}
+    if(Math.hypot(dx,dy)<.001&&water.length){
+     for(const tile of water){const p=axialToWorld(tile.q,tile.r);dx-=p.x-node.x;dy-=p.y-node.y;}
+    }
+    const length=Math.hypot(dx,dy);if(length>.001){dx/=length;dy/=length;}else{dx=.77;dy=.63;}
+    // Offset toward land while keeping the entrance facing the coast or approach.
+    const x=node.x+dx*.58,y=node.y+dy*.58;
+    next.model.position.set(x,y,Math.max(heightAt(node.id),sampleTerrainHeight(state.world,x,y)));
+    next.model.rotation.z=Math.atan2(-dy,-dx)+Math.PI/2;
+    group.add(next.model);
     entry={signature,...next};entries.set(id,entry);
     const expected=entry;
-    void loadSeafarersAsset(id+'-'+wonder.level).then(asset=>{
-     if(disposed||entries.get(id)!==expected)return;
-     asset.scale.multiplyScalar(1.05);expected.model.add(asset);
-     // Hide the temporary procedural fallback after the authored model loads.
-     for(const child of expected.model.children)if(child!==asset)child.visible=false;
-    }).catch(()=>{});
+    if(id in MONUMENTS){
+     entry.level=wonder.level;entry.owner=owner;
+     void loadMonument(id as MonumentId,wonder.level,owner).then(asset=>{
+      if(disposed||entries.get(id)!==expected){disposeMonument(asset);return;}
+      expected.monument=asset;expected.lod='detail';expected.model.add(asset);
+      if(previousLevel!==undefined&&previousLevel<wonder.level)expected.revealAt=performance.now();
+      for(const child of expected.model.children)if(child!==asset)child.visible=false;
+     }).catch(()=>{});
+    }
    }
    // Keep the underlying settlement visible beside its monument.
   }
-  for(const [id,entry] of entries)if(!active.has(id)){group.remove(entry.model);entry.dispose();entries.delete(id);}
+  for(const [id,entry] of entries)if(!active.has(id)){group.remove(entry.model);if(entry.monument)disposeMonument(entry.monument);entry.dispose();entries.delete(id);}
  };
- return {group,sync,dispose(){disposed=true;for(const entry of entries.values())entry.dispose();entries.clear();}};
+ const update=(time:number,night:number,zoom:number,paused=false,wind=1)=>{
+  for(const [id,entry] of entries){
+   if(!entry.monument)continue;
+   animateMonument(entry.monument,time,night,wind);
+   if(entry.revealAt!==undefined){
+    const progress=paused?1:Math.min(1,(performance.now()-entry.revealAt)/750);
+    entry.monument.position.z=-.10*(1-THREE.MathUtils.smoothstep(progress,0,1));
+    if(progress===1)delete entry.revealAt;
+   }
+   if(!(id in MONUMENTS)||entry.level!==4)continue;
+   const lod:MonumentLod=zoom<.65?'distant':zoom>.85?'detail':entry.lod??'detail';
+   if(lod===entry.lod)continue;
+   entry.lod=lod;
+   void loadMonument(id as MonumentId,4,entry.owner,lod).then(asset=>{
+    if(disposed||entries.get(id)!==entry||entry.lod!==lod){disposeMonument(asset);return;}
+    if(entry.monument){entry.model.remove(entry.monument);disposeMonument(entry.monument);}
+    entry.monument=asset;entry.model.add(asset);
+   }).catch(()=>{if(entry.lod===lod)entry.lod=lod==='detail'?'distant':'detail';});
+  }
+ };
+ return {group,sync,update,dispose(){disposed=true;for(const entry of entries.values()){if(entry.monument)disposeMonument(entry.monument);entry.dispose();}entries.clear();}};
 }

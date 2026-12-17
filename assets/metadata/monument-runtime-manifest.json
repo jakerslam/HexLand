@@ -1,0 +1,878 @@
+{
+  "coordinates": "glTF Y-up, authored units; runtime normalizes footprint",
+  "entries": {
+    "beacon-1": {
+      "file": "apps/web/public/assets/monuments/beacon-1.glb",
+      "bytes": 164520,
+      "triangles": 2004,
+      "primitives": 6,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          0.85,
+          1.18
+        ],
+        "size": [
+          2.2,
+          0.85,
+          2.28
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon cut stone",
+        "Beacon limestone",
+        "Beacon scaffold",
+        "Beacon warm stone",
+        "Beacon dark oak"
+      ],
+      "pivots": []
+    },
+    "beacon-2": {
+      "file": "apps/web/public/assets/monuments/beacon-2.glb",
+      "bytes": 387032,
+      "triangles": 5164,
+      "primitives": 7,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          1.24,
+          1.18
+        ],
+        "size": [
+          2.2,
+          1.24,
+          2.28
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon cut stone",
+        "Beacon limestone",
+        "Beacon scaffold",
+        "Beacon warm stone",
+        "Beacon windows",
+        "Beacon dark oak"
+      ],
+      "pivots": []
+    },
+    "beacon-3": {
+      "file": "apps/web/public/assets/monuments/beacon-3.glb",
+      "bytes": 600668,
+      "triangles": 7876,
+      "primitives": 10,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          2.21,
+          1.18
+        ],
+        "size": [
+          2.2,
+          2.21,
+          2.28
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon bronze",
+        "Beacon copper highlight",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon patinated copper",
+        "Beacon scaffold",
+        "Beacon warm stone",
+        "Beacon windows"
+      ],
+      "pivots": []
+    },
+    "beacon-4": {
+      "file": "apps/web/public/assets/monuments/beacon-4.glb",
+      "bytes": 719568,
+      "triangles": 9282,
+      "primitives": 14,
+      "boundsYUp": {
+        "min": [
+          -1.225,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          2.845,
+          1.18
+        ],
+        "size": [
+          2.325,
+          2.845,
+          2.28
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon bronze",
+        "Beacon copper highlight",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon patinated copper",
+        "Beacon warm stone",
+        "Beacon windows",
+        "Beacon heraldry",
+        "Beacon lamp",
+        "Beacon beam",
+        "Beacon glass"
+      ],
+      "pivots": [
+        "Beacon_FlagPivot",
+        "Beacon_LanternRotor"
+      ]
+    },
+    "beacon-lod2": {
+      "file": "apps/web/public/assets/monuments/beacon-lod2.glb",
+      "bytes": 325752,
+      "triangles": 4060,
+      "primitives": 14,
+      "boundsYUp": {
+        "min": [
+          -1.225,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          2.845,
+          1.18
+        ],
+        "size": [
+          2.325,
+          2.845,
+          2.28
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon bronze",
+        "Beacon copper highlight",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon patinated copper",
+        "Beacon warm stone",
+        "Beacon windows",
+        "Beacon heraldry",
+        "Beacon lamp",
+        "Beacon beam",
+        "Beacon glass"
+      ],
+      "pivots": [
+        "Beacon_FlagPivot.001",
+        "Beacon_LanternRotor.001"
+      ]
+    },
+    "citadel-1": {
+      "file": "apps/web/public/assets/monuments/citadel-1.glb",
+      "bytes": 64796,
+      "triangles": 816,
+      "primitives": 5,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          0.85,
+          1.19
+        ],
+        "size": [
+          2.2,
+          0.85,
+          2.29
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon cut stone",
+        "Beacon limestone",
+        "Beacon scaffold",
+        "Beacon dark oak"
+      ],
+      "pivots": []
+    },
+    "citadel-2": {
+      "file": "apps/web/public/assets/monuments/citadel-2.glb",
+      "bytes": 233072,
+      "triangles": 2852,
+      "primitives": 5,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          0.97,
+          1.19
+        ],
+        "size": [
+          2.2,
+          0.97,
+          2.29
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon warm stone"
+      ],
+      "pivots": []
+    },
+    "citadel-3": {
+      "file": "apps/web/public/assets/monuments/citadel-3.glb",
+      "bytes": 509840,
+      "triangles": 6000,
+      "primitives": 7,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          1.43,
+          1.19
+        ],
+        "size": [
+          2.2,
+          1.43,
+          2.29
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon scaffold",
+        "Beacon warm stone",
+        "Beacon windows"
+      ],
+      "pivots": []
+    },
+    "citadel-4": {
+      "file": "apps/web/public/assets/monuments/citadel-4.glb",
+      "bytes": 563896,
+      "triangles": 6614,
+      "primitives": 10,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          1.48,
+          1.19
+        ],
+        "size": [
+          2.2,
+          1.48,
+          2.29
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon bronze",
+        "Beacon copper highlight",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon patinated copper",
+        "Beacon warm stone",
+        "Beacon windows",
+        "Beacon heraldry"
+      ],
+      "pivots": [
+        "Citadel_BannerPivot"
+      ]
+    },
+    "citadel-lod2": {
+      "file": "apps/web/public/assets/monuments/citadel-lod2.glb",
+      "bytes": 247260,
+      "triangles": 2886,
+      "primitives": 10,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          1.48,
+          1.19
+        ],
+        "size": [
+          2.2,
+          1.48,
+          2.29
+        ]
+      },
+      "materials": [
+        "Beacon warm stone",
+        "Beacon basalt",
+        "Beacon bronze",
+        "Beacon copper highlight",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon patinated copper",
+        "Beacon windows",
+        "Beacon heraldry"
+      ],
+      "pivots": [
+        "Citadel_BannerPivot.001"
+      ]
+    },
+    "observatory-1": {
+      "file": "apps/web/public/assets/monuments/observatory-1.glb",
+      "bytes": 59276,
+      "triangles": 732,
+      "primitives": 5,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          0.8,
+          1.19
+        ],
+        "size": [
+          2.2,
+          0.8,
+          2.29
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon cut stone",
+        "Beacon scaffold",
+        "Beacon dark oak",
+        "Beacon limestone"
+      ],
+      "pivots": []
+    },
+    "observatory-2": {
+      "file": "apps/web/public/assets/monuments/observatory-2.glb",
+      "bytes": 35512,
+      "triangles": 384,
+      "primitives": 3,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          0.7,
+          1.19
+        ],
+        "size": [
+          2.2,
+          0.7,
+          2.29
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon cut stone",
+        "Beacon limestone"
+      ],
+      "pivots": []
+    },
+    "observatory-3": {
+      "file": "apps/web/public/assets/monuments/observatory-3.glb",
+      "bytes": 94412,
+      "triangles": 1176,
+      "primitives": 5,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          1.36,
+          1.19
+        ],
+        "size": [
+          2.2,
+          1.36,
+          2.29
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon cut stone",
+        "Beacon limestone",
+        "Beacon scaffold",
+        "Beacon dark oak"
+      ],
+      "pivots": []
+    },
+    "observatory-4": {
+      "file": "apps/web/public/assets/monuments/observatory-4.glb",
+      "bytes": 313368,
+      "triangles": 4254,
+      "primitives": 12,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          1.5234,
+          1.19
+        ],
+        "size": [
+          2.2,
+          1.5234,
+          2.29
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon bronze",
+        "Beacon copper highlight",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon patinated copper",
+        "Beacon warm stone",
+        "Beacon windows",
+        "Beacon heraldry"
+      ],
+      "pivots": [
+        "Observatory_BannerPivot",
+        "Observatory_Rotor"
+      ]
+    },
+    "observatory-lod2": {
+      "file": "apps/web/public/assets/monuments/observatory-lod2.glb",
+      "bytes": 260776,
+      "triangles": 3556,
+      "primitives": 12,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -1.1
+        ],
+        "max": [
+          1.1,
+          1.5234,
+          1.19
+        ],
+        "size": [
+          2.2,
+          1.5234,
+          2.29
+        ]
+      },
+      "materials": [
+        "Beacon warm stone",
+        "Beacon basalt",
+        "Beacon bronze",
+        "Beacon copper highlight",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon patinated copper",
+        "Beacon windows",
+        "Beacon heraldry"
+      ],
+      "pivots": [
+        "Observatory_BannerPivot.001",
+        "Observatory_Rotor.001"
+      ]
+    },
+    "shipyard-1": {
+      "file": "apps/web/public/assets/monuments/shipyard-1.glb",
+      "bytes": 109508,
+      "triangles": 1248,
+      "primitives": 6,
+      "boundsYUp": {
+        "min": [
+          -1.1444,
+          0,
+          -0.5925
+        ],
+        "max": [
+          1.1,
+          0.83,
+          0.66
+        ],
+        "size": [
+          2.2444,
+          0.83,
+          1.2525
+        ]
+      },
+      "materials": [
+        "Beacon limestone",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon oak",
+        "Beacon scaffold",
+        "Beacon basalt"
+      ],
+      "pivots": []
+    },
+    "shipyard-2": {
+      "file": "apps/web/public/assets/monuments/shipyard-2.glb",
+      "bytes": 179608,
+      "triangles": 2176,
+      "primitives": 6,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -0.5027
+        ],
+        "max": [
+          1.1,
+          0.792,
+          0.66
+        ],
+        "size": [
+          2.2,
+          0.792,
+          1.1627
+        ]
+      },
+      "materials": [
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon oak",
+        "Beacon warm stone",
+        "Beacon basalt"
+      ],
+      "pivots": []
+    },
+    "shipyard-3": {
+      "file": "apps/web/public/assets/monuments/shipyard-3.glb",
+      "bytes": 313372,
+      "triangles": 4184,
+      "primitives": 13,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -0.5625
+        ],
+        "max": [
+          1.1844,
+          1.3639,
+          0.66
+        ],
+        "size": [
+          2.2844,
+          1.3639,
+          1.2225
+        ]
+      },
+      "materials": [
+        "Beacon bronze",
+        "Beacon copper highlight",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon oak",
+        "Beacon patinated copper",
+        "Beacon scaffold",
+        "Beacon warm stone",
+        "Beacon basalt"
+      ],
+      "pivots": [
+        "Shipyard_Rotor"
+      ]
+    },
+    "shipyard-4": {
+      "file": "apps/web/public/assets/monuments/shipyard-4.glb",
+      "bytes": 392724,
+      "triangles": 4838,
+      "primitives": 15,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -0.5064
+        ],
+        "max": [
+          1.21,
+          1.3639,
+          0.66
+        ],
+        "size": [
+          2.31,
+          1.3639,
+          1.1664
+        ]
+      },
+      "materials": [
+        "Beacon bronze",
+        "Beacon copper highlight",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon oak",
+        "Beacon patinated copper",
+        "Beacon warm stone",
+        "Beacon heraldry",
+        "Beacon basalt"
+      ],
+      "pivots": [
+        "Shipyard_BannerPivot",
+        "Shipyard_Rotor.001"
+      ]
+    },
+    "shipyard-lod2": {
+      "file": "apps/web/public/assets/monuments/shipyard-lod2.glb",
+      "bytes": 238720,
+      "triangles": 2814,
+      "primitives": 14,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -0.5064
+        ],
+        "max": [
+          1.21,
+          1.3639,
+          0.66
+        ],
+        "size": [
+          2.31,
+          1.3639,
+          1.1664
+        ]
+      },
+      "materials": [
+        "Beacon bronze",
+        "Beacon copper highlight",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon oak",
+        "Beacon patinated copper",
+        "Beacon heraldry",
+        "Beacon basalt"
+      ],
+      "pivots": [
+        "Shipyard_BannerPivot.001",
+        "Shipyard_Rotor.002"
+      ]
+    },
+    "aqueduct-1": {
+      "file": "apps/web/public/assets/monuments/aqueduct-1.glb",
+      "bytes": 74476,
+      "triangles": 892,
+      "primitives": 5,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -0.47
+        ],
+        "max": [
+          1.1,
+          0.78,
+          0.66
+        ],
+        "size": [
+          2.2,
+          0.78,
+          1.13
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon cut stone",
+        "Beacon scaffold",
+        "Beacon limestone",
+        "Beacon dark oak"
+      ],
+      "pivots": []
+    },
+    "aqueduct-2": {
+      "file": "apps/web/public/assets/monuments/aqueduct-2.glb",
+      "bytes": 146376,
+      "triangles": 1804,
+      "primitives": 4,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -0.47
+        ],
+        "max": [
+          1.1,
+          0.565,
+          0.66
+        ],
+        "size": [
+          2.2,
+          0.565,
+          1.13
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon cut stone",
+        "Beacon limestone",
+        "Beacon warm stone"
+      ],
+      "pivots": []
+    },
+    "aqueduct-3": {
+      "file": "apps/web/public/assets/monuments/aqueduct-3.glb",
+      "bytes": 303748,
+      "triangles": 3656,
+      "primitives": 6,
+      "boundsYUp": {
+        "min": [
+          -1.1,
+          0,
+          -0.47
+        ],
+        "max": [
+          1.1844,
+          1.28,
+          0.66
+        ],
+        "size": [
+          2.2844,
+          1.28,
+          1.13
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon cut stone",
+        "Beacon limestone",
+        "Beacon scaffold",
+        "Beacon warm stone",
+        "Beacon dark oak"
+      ],
+      "pivots": []
+    },
+    "aqueduct-4": {
+      "file": "apps/web/public/assets/monuments/aqueduct-4.glb",
+      "bytes": 378080,
+      "triangles": 4464,
+      "primitives": 16,
+      "boundsYUp": {
+        "min": [
+          -1.105,
+          0,
+          -0.47
+        ],
+        "max": [
+          1.1,
+          1.22,
+          0.66
+        ],
+        "size": [
+          2.205,
+          1.22,
+          1.13
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon bronze",
+        "Beacon copper highlight",
+        "Beacon cut stone",
+        "Beacon dark oak",
+        "Beacon limestone",
+        "Beacon patinated copper",
+        "Beacon warm stone",
+        "Beacon windows",
+        "Monument channel water",
+        "Beacon heraldry"
+      ],
+      "pivots": [
+        "Aqueduct_BannerPivot",
+        "Aqueduct_Flow"
+      ]
+    },
+    "aqueduct-lod2": {
+      "file": "apps/web/public/assets/monuments/aqueduct-lod2.glb",
+      "bytes": 177272,
+      "triangles": 1866,
+      "primitives": 11,
+      "boundsYUp": {
+        "min": [
+          -1.105,
+          0,
+          -0.47
+        ],
+        "max": [
+          1.1,
+          1.22,
+          0.66
+        ],
+        "size": [
+          2.205,
+          1.22,
+          1.13
+        ]
+      },
+      "materials": [
+        "Beacon basalt",
+        "Beacon cut stone",
+        "Beacon limestone",
+        "Monument channel water.001",
+        "Beacon heraldry",
+        "Beacon windows",
+        "Beacon dark oak"
+      ],
+      "pivots": [
+        "Aqueduct_BannerPivot.001",
+        "Aqueduct_Flow.001"
+      ]
+    }
+  }
+}
