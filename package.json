@@ -10,6 +10,7 @@
     "test:browser": "node --import tsx scripts/browser-validation.mjs"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "meshoptimizer": "0.18.1",
     "playwright": "1.66.0",
     "tsx": "4.23.15",
