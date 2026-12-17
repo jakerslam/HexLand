@@ -28,3 +28,5 @@ export function validateRuleset(value:unknown):asserts value is typeof classic {
 }
 validateRuleset(RULESET);
 function isResource(value:string):value is ResourceId{return(RESOURCE_IDS as string[]).includes(value);}
+
+export * from './citiesKnights';
