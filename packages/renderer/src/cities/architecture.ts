@@ -7,6 +7,8 @@ import {CLASSIC_SAILBOAT,DEFAULT_WAVES,type WakePoint} from '../nautical';
 import {buildingVisualRotation} from '../terrain/buildingFootprint';
 import type {GameState} from '@hexlands/engine';
 import {characterAsset,characterPresentationScale,type DevelopmentTrack} from '@hexlands/content';
+import {createVehicleRoute,sampleVehicleRoute,wheelAngle,type VehicleRoute} from '../animation/vehicleMotion';
+import {attachDraftHorse} from '../animation/vehicleVisual';
 
 type CityEntry={object:THREE.Group;paint:THREE.Material[];mixers:THREE.AnimationMixer[];live:boolean;age:number;groundZ:number;setDetail?:(reduced:boolean)=>void};
 
@@ -23,6 +25,9 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
  let disposed=false,reduced=false,initialized=false;
  const fleet=new Map<string,{root:THREE.Group;target:THREE.Vector3;live:boolean;mixers:THREE.AnimationMixer[];wake:ReturnType<typeof createWakeRenderer>;samples:WakePoint[];waterBoundary:number;setDetail?:(value:boolean)=>void}>();
  let fleetTime=0;
+ let merchantTile:string|undefined,merchantInitialized=false;
+ let merchantTrip:{route:VehicleRoute;elapsed:number;state:GameState;root:THREE.Group;wheels:THREE.Object3D[];horse?:ReturnType<typeof attachDraftHorse>}|undefined;
+ const endMerchantTrip=()=>{if(merchantTrip){merchantTrip.horse?.dispose();group.remove(merchantTrip.root);merchantTrip=undefined;}};
  const release=(entry: {object:THREE.Group;paint:THREE.Material[];mixers:THREE.AnimationMixer[];live:boolean})=>{
   entry.live=false;group.remove(entry.object);entry.paint.forEach(m=>m.dispose());entry.mixers.forEach(m=>m.stopAllAction());
  };
@@ -47,6 +52,29 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
   if(disposed)return;
   const desired=new Map<string,{id:string;nodeId:string;color:string;metro:boolean;tileId?:string}>();
   const ck=state.citiesKnights;
+  const nextMerchant=ck?.merchant?.tileId;
+  if(nextMerchant!==merchantTile){
+   endMerchantTrip();
+   const old=merchantTile;merchantTile=nextMerchant;
+   const from=old?state.world.tiles[old]:undefined,to=nextMerchant?state.world.tiles[nextMerchant]:undefined;
+   if(merchantInitialized&&from&&to){
+    const center=(t:typeof from)=>({x:1.5*t.q,y:Math.sqrt(3)*(t.r+t.q/2)});
+    const a=center(from),b=center(to),route=createVehicleRoute([a,b]);
+    // Distant relocations retain the camp transition without crossing the sea.
+    if(route.length<=3.5){
+     const root=new THREE.Group(),axis=new THREE.Group();axis.rotation.x=Math.PI/2;axis.scale.setScalar(.16);root.add(axis);group.add(root);
+     const trip:NonNullable<typeof merchantTrip>={route,elapsed:0,state,root,wheels:[]};merchantTrip=trip;
+     void load('covered-wagon').then(source=>{
+      if(disposed||merchantTrip!==trip)return;
+      const wagon=clone(source);axis.add(wagon);wagon.traverse(o=>{if(o.name.startsWith('WheelPivot'))trip.wheels.push(o);});
+     }).catch(()=>{});
+     void load('horse-batched').then(source=>{
+      if(!disposed&&merchantTrip===trip)trip.horse=attachDraftHorse(axis,source,clips.get('horse-batched')??[]);
+     }).catch(()=>{});
+    }
+   }
+   merchantInitialized=true;
+  }
   const fleetIds=['barbarian-flagship','barbarian-longship','barbarian-escort'];
   if(!ck){for(const f of fleet.values()){f.live=false;f.mixers.forEach(m=>m.stopAllAction());f.wake.geometry.dispose();f.wake.material.dispose();group.remove(f.wake.mesh);group.remove(f.root);}fleet.clear();}
   else{
@@ -118,10 +146,11 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
    }
    const axis=new THREE.Group();axis.rotation.x=Math.PI/2;axis.scale.setScalar(tile?.35:.75);object.add(axis);
    entry.groundZ=object.position.z;group.add(object);instances.set(key,entry);
+   if(item.tileId&&merchantTrip)object.visible=false;
    let full:THREE.Object3D|undefined,low:THREE.Object3D|undefined,requested=false;
    const prepare=(source:THREE.Object3D)=>{
     const model=clone(source);
-    if(item.id==='city-walls')model.scale.y=.68;
+    if(item.id==='city-walls')model.scale.y=.90;
     if(item.metro){model.scale.setScalar(.60);model.position.set(-.34,0,-.19);}
     const painted=new Map<THREE.Material,THREE.Material>();
     const tint=(m:THREE.Material)=>{
@@ -161,7 +190,21 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
  const update=(delta:number,paused:boolean,time:number,surfaceHeight?:(x:number,y:number,t:number)=>number,lowDetail=false)=>{
   if(reduced!==lowDetail){reduced=lowDetail;for(const entry of instances.values())entry.setDetail?.(reduced);for(const entry of fleet.values())entry.setDetail?.(reduced);}
   if(!paused)fleetTime+=delta;
+  if(merchantTrip){
+   const trip=merchantTrip;trip.elapsed+=delta;
+   const t=paused?1:THREE.MathUtils.clamp(trip.elapsed/2.4,0,1);
+   if(t>=1)endMerchantTrip();
+   else{
+    const p=t*t*(3-2*t),pose=sampleVehicleRoute(trip.route,trip.route.length*p);
+    trip.root.position.set(pose.x,pose.y,sampleTerrainHeight(trip.state.world,pose.x,pose.y)+.035);
+    trip.root.rotation.z=pose.heading+Math.PI;
+    for(const wheel of trip.wheels)wheel.rotation.z=wheelAngle(pose.distance,.20*.16);
+    trip.horse?.seek(pose.distance,.16);
+   }
+  }
   for(const entry of instances.values()){
+   if(merchantTrip&&!entry.object.visible)continue;
+   entry.object.visible=true;
    if(entry.age>=1)continue;
    entry.age=paused?1:Math.min(1,entry.age+delta/.7);
    const t=entry.age,ease=t*t*(3-2*t);
@@ -184,5 +227,5 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
    f.wake.update(f.samples,time,CLASSIC_SAILBOAT.wakeLifetime,.7,(x)=>x>f.waterBoundary-.08,{x:f.root.position.x,y:sternY,heading:Math.PI},surfaceHeight);
   }
  };
- return {sync,update,dispose(){disposed=true;for(const f of fleet.values()){f.live=false;f.mixers.forEach(m=>m.stopAllAction());f.wake.geometry.dispose();f.wake.material.dispose();group.remove(f.wake.mesh);group.remove(f.root);}fleet.clear();for(const entry of instances.values())release(entry);instances.clear();sources.forEach(disposeSource);sources.clear();cache.clear();footingGeometry.dispose();footingMaterial.dispose();scene.remove(group);}};
+ return {sync,update,dispose(){disposed=true;endMerchantTrip();for(const f of fleet.values()){f.live=false;f.mixers.forEach(m=>m.stopAllAction());f.wake.geometry.dispose();f.wake.material.dispose();group.remove(f.wake.mesh);group.remove(f.root);}fleet.clear();for(const entry of instances.values())release(entry);instances.clear();sources.forEach(disposeSource);sources.clear();cache.clear();footingGeometry.dispose();footingMaterial.dispose();scene.remove(group);}};
 }

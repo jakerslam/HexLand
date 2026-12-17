@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import type {GameState} from '@hexlands/engine';
 import {sampleTerrainHeight} from '@hexlands/world';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createVehicleRoute,sampleVehicleRoute,wheelAngle,type VehicleRoute} from './vehicleMotion';
+import {attachDraftHorse} from './vehicleVisual';
 
 /** Decorative trade may use an existing road path between the two players.
  * Absence of a path never prevents a legal trade. */
@@ -25,34 +28,55 @@ export function findTradeRoute(state:GameState,from:string,to:string){
  return path.length>1?path.reverse():null;
 }
 export function createTradeCaravans(scene:THREE.Scene){
- const geometry=new THREE.BoxGeometry(.14,.09,.05),wheelGeometry=new THREE.CylinderGeometry(.035,.035,.014,8);
- const wood=new THREE.MeshStandardMaterial({color:'#946342',roughness:1}),cargoMaterial=new THREE.MeshStandardMaterial({color:'#c3a263',roughness:1});
- type Cart={group:THREE.Group;wheels:THREE.Mesh[];path:{x:number;y:number}[];start:number;length:number;segments:number[]};
+ const scale=.13;
+ type Cart={group:THREE.Group;axis:THREE.Group;wheels:THREE.Object3D[];route:VehicleRoute;start:number;horse?:ReturnType<typeof attachDraftHorse>};
  const carts:Cart[]=[];
- const create=()=>{
-  const group=new THREE.Group(),body=new THREE.Mesh(geometry,wood),cargo=new THREE.Mesh(geometry,cargoMaterial),wheels:THREE.Mesh[]=[];
-  body.position.z=.075;cargo.scale.set(.7,.78,.8);cargo.position.z=.116;group.add(body,cargo);
-  for(const x of [-.045,.045])for(const y of [-.05,.05]){
-   const wheel=new THREE.Mesh(wheelGeometry,wood);wheel.rotation.x=Math.PI/2;wheel.position.set(x,y,.045);group.add(wheel);wheels.push(wheel);
+ let disposed=false,source:THREE.Group|undefined,horseSource:THREE.Group|undefined,horseClips:THREE.AnimationClip[]=[],loading=false;
+ const attach=(cart:Cart)=>{
+  if(source&&!cart.wheels.length){
+   const model=source.clone(true);cart.axis.add(model);
+   model.traverse(o=>{if(o.name.startsWith('WheelPivot'))cart.wheels.push(o);if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
   }
-  scene.add(group);const cart={group,wheels,path:[],start:-Infinity,length:0,segments:[]} as Cart;carts.push(cart);return cart;
+  if(horseSource&&!cart.horse)cart.horse=attachDraftHorse(cart.axis,horseSource,horseClips);
+ };
+ const load=()=>{
+  if(loading)return;loading=true;
+  void new GLTFLoader().loadAsync('/assets/cities-knights/models/merchant-cart.glb').then(asset=>{
+   if(disposed){disposeSource(asset.scene);return;}source=asset.scene;for(const cart of carts)attach(cart);
+  }).catch(()=>{loading=false;});
+  void new GLTFLoader().loadAsync('/assets/cities-knights/models/horse-batched.glb').then(asset=>{
+   if(disposed){disposeSource(asset.scene);return;}horseSource=asset.scene;horseClips=asset.animations;for(const cart of carts)attach(cart);
+  }).catch(()=>{});
+ };
+ function disposeSource(root:THREE.Object3D){
+  const gs=new Set<THREE.BufferGeometry>(),ms=new Set<THREE.Material>();
+  root.traverse(o=>{if(o instanceof THREE.Mesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);}});
+  gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());
+ }
+ const create=()=>{
+  const group=new THREE.Group(),axis=new THREE.Group();
+  axis.rotation.x=Math.PI/2;axis.scale.setScalar(scale);group.add(axis);group.visible=false;scene.add(group);
+  const cart={group,axis,wheels:[],route:createVehicleRoute([]),start:-Infinity} as Cart;
+  carts.push(cart);attach(cart);return cart;
  };
  const enqueue=(state:GameState,from:string,to:string,now:number)=>{
   const path=findTradeRoute(state,from,to);if(!path)return;
   const cart=carts.find(c=>!c.group.visible)??(carts.length<3?create():null);if(!cart)return;
-  cart.path=path;cart.segments=path.slice(1).map((p,i)=>Math.hypot(p.x-path[i]!.x,p.y-path[i]!.y));
-  cart.length=cart.segments.reduce((a,b)=>a+b,0);cart.start=now;cart.group.visible=true;
+  cart.route=createVehicleRoute(path);cart.start=now;cart.group.visible=true;load();
  };
  const update=(state:GameState,now:number)=>{
   for(const cart of carts){
    if(!cart.group.visible)continue;
-   let distance=(now-cart.start)*.55;if(distance>=cart.length){cart.group.visible=false;continue;}
-   let index=0;while(index<cart.segments.length-1&&distance>cart.segments[index]!){distance-=cart.segments[index]!;index++;}
-   const a=cart.path[index]!,b=cart.path[index+1]!,t=distance/Math.max(.001,cart.segments[index]!);
-   const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
-   cart.group.position.set(x,y,sampleTerrainHeight(state.world,x,y)+.025);cart.group.rotation.z=Math.atan2(b.y-a.y,b.x-a.x);
+   const elapsed=Math.max(0,now-cart.start),duration=Math.max(1.6,cart.route.length/.55),t=Math.min(1,elapsed/duration);
+   if(t>=1){cart.group.visible=false;continue;}
+   const eased=t*t*(3-2*t),pose=sampleVehicleRoute(cart.route,cart.route.length*eased);
+   cart.group.position.set(pose.x,pose.y,sampleTerrainHeight(state.world,pose.x,pose.y)+.015);
+   // The authored shafts point toward local -X.
+   cart.group.rotation.z=pose.heading+Math.PI;
+   for(const wheel of cart.wheels)wheel.rotation.z=wheelAngle(pose.distance,.20*scale);
+   cart.horse?.seek(pose.distance,scale);
   }
  };
- const dispose=()=>{for(const c of carts)scene.remove(c.group);geometry.dispose();wheelGeometry.dispose();wood.dispose();cargoMaterial.dispose();};
+ const dispose=()=>{disposed=true;for(const c of carts){c.horse?.dispose();scene.remove(c.group);}if(source)disposeSource(source);if(horseSource)disposeSource(horseSource);};
  return{enqueue,update,dispose};
 }
