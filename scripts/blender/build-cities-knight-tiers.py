@@ -34,6 +34,20 @@ for tier in [1,2,3]:
    for i in range(3):v.co[i]*=scale[i]
   for p in o.data.polygons:p.use_smooth=True
   bind(o,name,material,bone)
+ # A compact heraldic shield gives each rider a readable side profile.
+ oval('Shield leather rim',(.34,-.24,2.20),(.055,.19,.25),leather,'Forearm.L')
+ oval('Shield face',(.382,-.24,2.20),(.035,.16,.22),cloth,'Forearm.L')
+ if tier>=2:
+  oval('Raised shield boss',(.415,-.24,2.20),(.035,.055,.06),gold,'Forearm.L')
+  for side in [-1,1]:
+   oval('Gorget ridge',(side*.12,-.055,2.48),(.055,.13,.055),gold,'Torso')
+   oval('Helmet brow rim',(side*.085,-.145,2.73),(.09,.05,.026),gold,'Head')
+ if tier==3:
+  oval('High helmet comb',(0,.035,2.89),(.048,.24,.14),cloth,'Head')
+  for side in [-1,1]:
+   for i in range(3):
+    oval('Overlapping shoulder lamella',(side*(.27+i*.018),.015,2.29-i*.052),(.135-i*.012,.15-i*.012,.063),gold if i==0 else leather,'Arm'+('.L' if side==1 else '.R'))
+   oval('Engraved breastplate border',(side*.13,-.14,2.31),(.032,.035,.16),gold,'Torso')
  if tier>=2:
   for side,tag in [(-1,'.R'),(1,'.L')]:
    oval('Embossed shoulder rim',(side*.25,0,2.36),(.16,.17,.035),gold,'Arm'+tag)

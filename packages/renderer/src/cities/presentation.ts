@@ -54,12 +54,13 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
    desired.add(key);let item=pieces.get(key);
    if(!item){item=build();pieces.set(key,item);group.add(item);item.position.copy(pos);}
    item.userData.target=pos.clone();
+   return item;
   };
   for(const k of Object.values(ck.knights)){
    const pos=point(state,k.nodeId);if(!pos)continue;
    const color=state.players.find(p=>p.id===k.ownerId)?.color??'#60758a';
-   const key=[k.id,k.strength,k.active,color,assets.length].join(':');
-   put(key,pos,()=>{
+   const key=[k.id,k.strength,color,assets.length].join(':');
+   const piece=put(key,pos,()=>{
     const item=new THREE.Group(),paint=new THREE.MeshStandardMaterial({color,roughness:.75});item.userData.paint=paint;
     item.add(new THREE.Mesh(base,paint));const rim=new THREE.Mesh(ring,paint);rim.position.z=.03;item.add(rim);
     if(assets.length===4){
@@ -76,8 +77,9 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
       if(!k.active){if(i)model.position.set(.68,-1.38,0);else model.position.x=-.22;}
       const clipName=i?(k.active?'Rider_Idle':'Rider_Dismounted'):'Horse_Idle';
       const mixer=new THREE.AnimationMixer(model),clip=clips[i]?.find(c=>c.name===clipName);
-      if(clip)mixer.clipAction(clip).play();players.push(mixer);
+      if(clip){const action=mixer.clipAction(clip).play();if(i)item.userData.riderAction=action;}players.push(mixer);
      });mixers.set(item,players);item.add(axis);
+     item.userData.mounted=k.active?1:0;
 
     }else{
      const marker=new THREE.Mesh(crown,paint);marker.position.z=.13;item.add(marker);
@@ -85,6 +87,12 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
     for(let i=0;i<k.strength;i++){const dot=new THREE.Mesh(dotGeometry,paint);dot.position.set((i-(k.strength-1)/2)*.052,-.15,.045);item.add(dot);}
     return item;
    });
+   piece.userData.active=k.active;
+   const riderMixer=mixers.get(piece)?.[1],nextClip=clips[k.strength]?.find(c=>c.name===(k.active?'Rider_Idle':'Rider_Dismounted'));
+   if(riderMixer&&nextClip){
+    const next=riderMixer.clipAction(nextClip),old=piece.userData.riderAction as THREE.AnimationAction|undefined;
+    if(next!==old){next.reset().play();if(old)next.crossFadeFrom(old,.35,false);piece.userData.riderAction=next;}
+   }
    load();
   }
   for(const [key,item] of pieces)if(!desired.has(key)||force&&!key.startsWith('wall:')&&!key.startsWith('metro:')&&!key.startsWith('merchant:')&&assets.length===4&&key.endsWith(':0')){remove(item);pieces.delete(key);}
@@ -95,6 +103,12 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
   for(const p of pieces.values()){
    const axis=p.userData.characterAxis as THREE.Group|undefined;
    if(axis)axis.scale.setScalar(.105*characterScaleAtZoom(p.userData.characterDefinition,relativeZoom));
+   if(axis&&p.userData.mounted!==undefined&&axis.children.length>=2){
+    const target=p.userData.active?1:0,m=paused?target:THREE.MathUtils.damp(p.userData.mounted,target,8,delta);
+    p.userData.mounted=m;
+    axis.children[0]!.position.x=-.22*(1-m);
+    axis.children[1]!.position.set(.68*(1-m),-1.38*(1-m),0);
+   }
    const target=p.userData.target as THREE.Vector3|undefined;
    if(target)p.position.lerp(target,paused?1:1-Math.exp(-delta*7));
    if(!paused)for(const mixer of mixers.get(p)??[])mixer.update(delta);

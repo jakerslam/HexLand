@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {axialToWorld,type HexTile,type WorldGraph} from '@hexlands/world';
+import {createBanditActor,type BanditAsset} from './actor';
 
 export type HideoutId='forest'|'desert'|'mountain'|'clay'|'farmland'|'pasture'|'gold';
 export const HIDEOUTS:readonly HideoutId[]=['forest','desert','mountain','clay','farmland','pasture','gold'];
@@ -63,7 +64,15 @@ export async function loadHideout(id:HideoutId){
   if(o.name==='FlamePivot')flames.push(o);
   if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}
  });
- const origins=actors.map(o=>o.position.clone());
+ root.updateMatrixWorld(true);
+ const patrols=actors.slice(0,3).map((marker,i)=>{
+  const origin=root.worldToLocal(marker.getWorldPosition(new THREE.Vector3()));
+  marker.visible=false;
+  const actor=createBanditActor((['guard','scout','looter'] as BanditAsset[])[i]!,i===2?'sack-partial':null);
+  actor.group.scale.setScalar(.32);actor.group.position.copy(origin);root.add(actor.group);
+  return {actor,origin};
+ });
+ let previousTime=0,packedAmount=0;
  const parts:{object:THREE.Object3D;position:THREE.Vector3;name:string}[]=[];
  model.traverse(o=>{
   if(o.name.startsWith('Static')||banners.includes(o)||flames.includes(o))
@@ -82,9 +91,14 @@ export async function loadHideout(id:HideoutId){
  const puffs=smokeMats.map(m=>{const o=new THREE.Sprite(m);smoke.add(o);return o;});
  root.add(smoke);
  const update=(time:number,wind=1,activity=true,night=0)=>{
-  for(const [i,o] of actors.entries()){
-   const origin=origins[i]!,a=campActivity(time,i);
-   o.position.copy(origin);if(activity){o.position.x+=Math.sin(time*.65+i*2)*.055*a.walk;o.rotation.y=a.turn;}
+  const dt=Math.min(.1,Math.max(0,time-previousTime));previousTime=time;
+  for(const [i,patrol] of patrols.entries()){
+   const a=campActivity(time,i),g=patrol.actor.group;
+   g.visible=packedAmount<.82;
+   g.position.copy(patrol.origin);
+   if(activity){g.position.x+=Math.sin(time*.65+i*2)*.018*a.walk;g.position.y+=Math.cos(time*.65+i*2)*.009*a.walk;}
+   g.rotation.z=a.turn;
+   patrol.actor.update(dt,activity&&i!==0&&a.walk>.3,!activity,false,i===0?'Idle':undefined);
   }
   for(const o of banners)o.rotation.y=Math.sin(time*2.1)*.12*wind;
   for(const o of flames){o.scale.set(1+Math.sin(time*9)*.06,1+Math.sin(time*11)*.12,1);}
@@ -106,9 +120,10 @@ export async function loadHideout(id:HideoutId){
    part.object.visible=stage<.98;
   }
   smoke.visible=p<.15;
-  actors.forEach((actor,i)=>{actor.visible=p<.9||i<2;});
+  packedAmount=p;
+  actors.forEach(actor=>{actor.visible=false;});
  };
- return {root,update,setPacked,dispose(){smokeTexture.dispose();smokeMats.forEach(m=>m.dispose());}};
+ return {root,update,setPacked,dispose(){patrols.forEach(p=>p.actor.dispose());smokeTexture.dispose();smokeMats.forEach(m=>m.dispose());}};
 }
 
 export function createHideoutPresenter(){
@@ -165,7 +180,7 @@ export function createKnightArrival(scene:THREE.Scene){
  group.add(axis);group.visible=false;scene.add(group);
  let dead=false,loading:Promise<void>|null=null,ready=false;
  const mixers:THREE.AnimationMixer[]=[],models:THREE.Object3D[]=[];
- let trip:{target:THREE.Vector3;start:number}|null=null;
+ let trip:{target:THREE.Vector3;start:number;origin?:THREE.Vector3}|null=null;
  const ensure=()=>{
   if(loading)return loading;
   loading=Promise.all(['/assets/cavalry/horse.glb','/assets/cavalry/rider.glb'].map(url=>new GLTFLoader().loadAsync(url).catch(()=>null))).then(assets=>{
@@ -186,7 +201,7 @@ export function createKnightArrival(scene:THREE.Scene){
   gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());
  }
  return {
-  start(target:THREE.Vector3,now:number){trip={target:target.clone(),start:now};void ensure();},
+  start(target:THREE.Vector3,now:number,origin?:THREE.Vector3){trip={target:target.clone(),start:now,origin:origin?.clone()};void ensure();},
   update(now:number,delta:number,paused:boolean){
    if(!trip||paused){group.visible=false;if(paused)trip=null;return;}
    const t=(now-trip.start)/2000;
@@ -195,8 +210,14 @@ export function createKnightArrival(scene:THREE.Scene){
    if(!ready)return;
    for(const m of mixers)m.update(delta);
    const a=THREE.MathUtils.smoothstep(t,0,.55),b=THREE.MathUtils.smoothstep(t,.55,1);
-   group.position.copy(trip.target);group.position.x+=-.95*(1-a)-.95*b;group.position.y+=.25*(1-a)-.25*b;
-   const dx=t<.55?1:-1,dy=t<.55?-.25:-.25;
+   let dx:number,dy:number;
+   if(trip.origin){
+    group.position.lerpVectors(trip.origin,trip.target,a*(1-b));
+    dx=(trip.target.x-trip.origin.x)*(t<.55?1:-1);dy=(trip.target.y-trip.origin.y)*(t<.55?1:-1);
+   }else{
+    group.position.copy(trip.target);group.position.x+=-.95*(1-a)-.95*b;group.position.y+=.25*(1-a)-.25*b;
+    dx=t<.55?1:-1;dy=-.25;
+   }
    group.rotation.z=Math.atan2(dy,dx)+Math.PI/2;
   },
   dispose(){dead=true;trip=null;scene.remove(group);mixers.forEach(m=>{m.stopAllAction();});models.forEach(disposeModel);}
