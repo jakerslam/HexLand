@@ -1,5 +1,7 @@
 # HexLand
 
+![HexLand main menu overlooking the miniature island](docs/assets/readme/hexland-main-menu.png)
+
 HexLand is an early-stage, local-first 3D strategy board game for the browser. Its only playable ruleset is based on Classic Catan: settle a seeded 19-hex island, collect resources from dice rolls, build roads and cities, and reach 10 victory points.
 
 ## What you can play

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "provenance": "Original HexLand artwork generated in Blender",
+  "license": "Repository license applies",
+  "generator": "scripts/blender/build-bandit-hideouts.py",
+  "runtimeScale": 0.26,
+  "assets": [
+    {"id":"forest","source":"assets/blender/hideouts/forest-master.blend","runtime":"/assets/hideouts/forest.glb"},
+    {"id":"desert","source":"assets/blender/hideouts/desert-master.blend","runtime":"/assets/hideouts/desert.glb"},
+    {"id":"mountain","source":"assets/blender/hideouts/mountain-master.blend","runtime":"/assets/hideouts/mountain.glb"},
+    {"id":"clay","source":"assets/blender/hideouts/clay-master.blend","runtime":"/assets/hideouts/clay.glb"},
+    {"id":"farmland","source":"assets/blender/hideouts/farmland-master.blend","runtime":"/assets/hideouts/farmland.glb"},
+    {"id":"pasture","source":"assets/blender/hideouts/pasture-master.blend","runtime":"/assets/hideouts/pasture.glb"},
+    {"id":"gold","source":"assets/blender/hideouts/gold-master.blend","runtime":"/assets/hideouts/gold.glb"}
+  ],
+  "footprint": "Approximately 0.86 world units across after runtime scaling",
+  "pivot": "Ground center",
+  "attachments": ["BannerPivot","FlamePivot","Actor_0","Actor_1","Actor_2"],
+  "materials": ["Wine canvas","Faded canvas","Weathered timber","Hemp cord","Amber fire"],
+  "lod": "Static meshes batched by material in the runtime export; editable components retained in the Blender master"
+}
