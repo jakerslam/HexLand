@@ -18,7 +18,7 @@ export interface Road { id: string; connectionId: string; ownerId: string }
 export type GameEvent = {
   sequence: number; round: number;
   type: 'GameStarted' | 'RoadConstructed' | 'ShipConstructed' | 'ShipMoved' | 'PirateMoved' | 'SettlementConstructed' | 'SettlementUpgraded' | 'StartingResourcesGranted' | 'DiceRolled' | 'ResourcesProduced' | 'ResourcesShortage' | 'BankTradeCompleted' | 'PlayerTradeCompleted' | 'RobberMoved' | 'ResourceStolen' | 'ResourcesDiscarded' | 'DevelopmentCardBought' | 'DevelopmentCardPlayed' | 'LongestRoadChanged' | 'LargestArmyChanged' | 'TurnEnded' | 'GameWon';
-  playerId?: string; targetId?: string; sourceTileId?: string; sourceTiles?: Partial<Record<ResourceId, string[]>>; resources?: Partial<Record<ResourceId, number>>; otherPlayerId?: string;
+  playerId?: string; targetId?: string; sourceConnectionId?: string; sourceTileId?: string; sourceTiles?: Partial<Record<ResourceId, string[]>>; resources?: Partial<Record<ResourceId, number>>; otherPlayerId?: string;
   cardType?: DevelopmentCardType; roll?: number; dice?: [number, number];tradeReceived?:TradeBundle;
 };
 export interface GameState {
@@ -586,7 +586,7 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
   } else if(command.type==='moveShip'){
     const ships=next.expansion!.ships,ship=ships[command.fromConnectionId]!;
     delete ships[command.fromConnectionId];ships[command.connectionId]={...ship,connectionId:command.connectionId};
-    next.expansion!.movedShipTurn=next.turnCount;emitGameEvent(next,{type:'ShipMoved',playerId:player.id,targetId:command.connectionId});recomputeAwards(next);
+    next.expansion!.movedShipTurn=next.turnCount;emitGameEvent(next,{type:'ShipMoved',playerId:player.id,targetId:command.connectionId,sourceConnectionId:command.fromConnectionId});recomputeAwards(next);
   } else if (command.type === 'buildRoad') {
     const free = next.freeRoadsRemaining > 0;
     if (!free) { pay(player, RULESET.construction.road); transferToBank(next, RULESET.construction.road); }
