@@ -72,3 +72,9 @@ The [reproduction script](../scripts/standard-browser-matches.ts) uses a running
 ### Additional Cities & Knights interaction validation
 
 Deserter now preserves the readiness of a transferred active knight. Espionage can be declined after inspection, and multiple Merchant Fleet cards retain their respective trade benefits. Commercial Harbor offers can be made later in the same turn, once per opponent. The [100-game Harbor regression](benchmarks/standard-completion/citiesKnights-harbor-regression.json) completed all games, averaging 38.81 rounds. These focused fixtures follow the [2025 rulebook](https://www.catan.com/sites/default/files/2025-03/CN3087%20CATAN%E2%80%93Cities%26Knights_%20Rulebook.pdf) and [official FAQ](https://www.catan.com/faq/cities-knights). Independent parity review remains open.
+
+### Expedition ship inspection and Taxation
+
+The expedition HUD can highlight owned ships and open their cargo manifests by selecting the ship on the map or from the accessible list. Movement and capacity use the engine's shared calculations. The [desktop and mobile browser check](../scripts/expedition-ship-manifest-browser-check.ts) verifies list selection and manifest contents.
+
+Taxation now rejects sea hexes and requires the first invasion. The [regression fixture](../packages/engine/test/taxation.test.ts) verifies rejection leaves state unchanged. This follows the [2025 Cities & Knights rulebook](https://www.catan.com/sites/default/files/2025-03/CN3087%20CATAN%E2%80%93Cities%26Knights_%20Rulebook.pdf#page=16).

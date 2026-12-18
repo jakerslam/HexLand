@@ -625,7 +625,7 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
    if(!c.targetPlayerId||c.targetPlayerId===id||!ck.hands[c.targetPlayerId]?.length||c.targetCardId&&!ck.hands[c.targetPlayerId]?.some(x=>x.id===c.targetCardId))return 'Choose another player with a progress card.';
    return;
   case 'taxation':
-   if(!ck.firstInvasion||!c.tileIds||c.tileIds.length!==1||!state.world.tiles[c.tileIds[0]!]||c.tileIds[0]===state.robberTileId)return 'Choose a different robber hex after the first invasion.';
+   if(!ck.firstInvasion||!c.tileIds||c.tileIds.length!==1||!state.world.tiles[c.tileIds[0]!]||state.world.tiles[c.tileIds[0]!]!.terrainId==='lake'||c.tileIds[0]===state.robberTileId)return 'Choose a different land hex after the first invasion.';
    return;
   case 'diplomacy': {
    const road=c.connectionIds?.[0];if(!road||!openRoad(state,road))return 'Choose an open road.';
