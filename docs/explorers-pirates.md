@@ -47,6 +47,10 @@ Original fish shoals and spice markets are also available in `assets/blender/exp
 
 The original harbor source is `assets/blender/exploration/harbor.blend`, exported to `apps/web/public/assets/exploration/harbor.glb` by `scripts/blender/build-exploration-harbor.py`. It uses original geometry and materials and has no third-party dependencies.
 
+## Vessel performance
+
+The development table includes a presentation-only stress test for 1, 5, 10, 25 and 50 animated vessels. Vessel geometry is instanced across ships. In a short Chromium SwiftShader run, the 50-vessel sample fell from 2,320 to 1,730 draw calls after instancing. The scene remained around 3 FPS in software rendering. The underlying board is still expensive, and these samples do not establish physical-device performance. See the [benchmark samples](benchmarks/exploration-vessels.json).
+
 ## Remaining work
 
 1. Verify frame geometry, terrain and token bags, Council docks and printed Land Ho! setup. Implement the two-player neutral pieces if supporting two players.

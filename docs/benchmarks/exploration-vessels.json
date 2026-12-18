@@ -1,0 +1,49 @@
+{
+  "backend": "Chromium headless SwiftShader",
+  "viewport": "1280x800",
+  "note": "Single short sample per count, software rendering, no physical-device measurements. Frame percentiles may include preceding samples.",
+  "results": [
+    {
+      "count": 1,
+      "stat": "4 FPS \u00b7 p95 354.9 ms \u00b7 p99 888.6 ms \u00b7 1736 calls \u00b7 577,716.333 triangles"
+    },
+    {
+      "count": 5,
+      "stat": "3 FPS \u00b7 p95 352.1 ms \u00b7 p99 888.6 ms \u00b7 1736 calls \u00b7 593,468.333 triangles"
+    },
+    {
+      "count": 10,
+      "stat": "3 FPS \u00b7 p95 311.7 ms \u00b7 p99 888.6 ms \u00b7 1736 calls \u00b7 613,158.333 triangles"
+    },
+    {
+      "count": 25,
+      "stat": "3 FPS \u00b7 p95 327.8 ms \u00b7 p99 888.6 ms \u00b7 1736 calls \u00b7 672,228.333 triangles"
+    },
+    {
+      "count": 50,
+      "stat": "3 FPS \u00b7 p95 352.1 ms \u00b7 p99 359.8 ms \u00b7 1730 calls \u00b7 770,546.333 triangles"
+    }
+  ],
+  "beforeInstancing": [
+    {
+      "count": 1,
+      "sample": "3 FPS \u00b7 p95 444.3 ms \u00b7 p99 734.2 ms \u00b7 1736 calls \u00b7 577716 triangles"
+    },
+    {
+      "count": 5,
+      "sample": "3 FPS \u00b7 p95 332.6 ms \u00b7 p99 734.2 ms \u00b7 1784 calls \u00b7 593468 triangles"
+    },
+    {
+      "count": 10,
+      "sample": "4 FPS \u00b7 p95 332.6 ms \u00b7 p99 734.2 ms \u00b7 1844 calls \u00b7 613158 triangles"
+    },
+    {
+      "count": 25,
+      "sample": "3 FPS \u00b7 p95 444.3 ms \u00b7 p99 734.2 ms \u00b7 2024 calls \u00b7 672228 triangles"
+    },
+    {
+      "count": 50,
+      "sample": "3 FPS \u00b7 p95 444.3 ms \u00b7 p99 630.9 ms \u00b7 2320 calls \u00b7 770550 triangles"
+    }
+  ]
+}

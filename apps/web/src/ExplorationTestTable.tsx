@@ -2,7 +2,7 @@ import {useEffect,useMemo,useState} from 'react';
 import {createGame,createExplorationScenario,dispatchExpedition,explorationView,expeditionVictoryPoints,expeditionSetupTargets,EXPLORATION_SCENARIOS,
  type ExpeditionState,type ExpeditionCommand,type ExplorationScenario,type ExpeditionResource,type CargoLocation,type GameState} from '@hexlands/engine';
 import {createWorldFromTiles,type HexTile} from '@hexlands/world';
-import {WorldView} from '@hexlands/renderer';
+import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
 import {stepExpeditionAI} from '@hexlands/ai';
 import './exploration-test-table.css';
 
@@ -56,11 +56,38 @@ export function ExplorationTestTable({onBack}:{onBack:()=>void}){
  const [discard,setDiscard]=useState<Record<ExpeditionResource,number>>({wood:0,brick:0,ore:0,wheat:0,wool:0});
  const [victim,setVictim]=useState(''),[message,setMessage]=useState('Choose a starting intersection to begin.');
  const [computerOpponents,setComputerOpponents]=useState(true);
+ const [stressCount,setStressCount]=useState(0),[stressTick,setStressTick]=useState(0);
+ const [stressStats,setStressStats]=useState<ForestRenderStats|null>(null);
  const [tradeTo,setTradeTo]=useState('p2'),[tradeGive,setTradeGive]=useState<ExpeditionResource|'gold'>('wood');
  const [tradeReceive,setTradeReceive]=useState<ExpeditionResource|'gold'>('brick');
  const [tradeGiveCount,setTradeGiveCount]=useState(1),[tradeReceiveCount,setTradeReceiveCount]=useState(1);
  const pid=state.pendingTrade?.to??(state.phase==='discard'?Object.keys(state.pendingDiscards)[0]!:state.activePlayerId);
  const {view,renderState,harborRotations}=usePreviewWorld(state,pid);
+ const stressPaths=useMemo(()=>{
+  if(!stressCount)return [];
+  const sea=Object.values(view.board.routes).filter(r=>r.tiles.length===1||r.tiles.some(t=>view.board.known[t]?.terrainId==='lake'));
+  const neighbors=new Map(sea.map(r=>[r.id,sea.filter(other=>other.id!==r.id&&other.ends.some(n=>r.ends.includes(n))).map(other=>other.id).sort()]));
+  const sorted=sea.map(r=>r.id).sort();
+  return Array.from({length:stressCount},(_,i)=>{
+   const path=[sorted[(i*17)%sorted.length]!];
+   for(let j=1;j<16;j++){
+    const options=neighbors.get(path[j-1]!)??[],forward=options.filter(r=>r!==path[j-2]);
+    const choices=forward.length?forward:options;
+    path.push(choices.length?choices[(i*7+j*3)%choices.length]!:path[j-1]!);
+   }
+   return path;
+  });
+ // Only recompute when the visible board changes.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[stressCount,JSON.stringify(view.board.known)]);
+ useEffect(()=>{
+  if(!stressCount)return;
+  const timer=window.setInterval(()=>setStressTick(t=>t+1),900);
+  return ()=>window.clearInterval(timer);
+ },[stressCount]);
+ const stressShips=stressPaths.map((path,i)=>({id:'stress:'+i,ownerId:players[i%players.length]!,routeId:path[(stressTick+i)%path.length]!}));
+ const renderedShips=stressCount?stressShips:Object.values(view.ships);
+
  useEffect(()=>{
   if(!computerOpponents||pid==='p1'||state.phase==='finished')return;
   const timer=window.setTimeout(()=>{
@@ -140,7 +167,7 @@ export function ExplorationTestTable({onBack}:{onBack:()=>void}){
  const actions=state.phase==='tradeBuild'?buildActions:moveActions;
  const needsLocation=isTurnPhase&&['buildSettler','buildCrew','transfer','swap'].includes(effectiveAction);
  return <main className="exploration-test-table">
-  <section className="exploration-map"><WorldView state={renderState} expeditionHarbors={harborRotations} expeditionShips={Object.values(view.ships)} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
+  <section className="exploration-map"><WorldView state={renderState} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onRenderStats={stressCount?setStressStats:undefined} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
    site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} mode={state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={false} showPortIndicators={false}
    onPick={(kind,id)=>{if(kind==='node'||kind==='connection'||kind==='tile')setTarget(id);}}/></section>
   <aside className="exploration-controls">
@@ -160,6 +187,12 @@ export function ExplorationTestTable({onBack}:{onBack:()=>void}){
      setState(saved);setScenario(saved.scenario);setTarget('');setMessage('Test table restored.');
     }catch{setMessage('No valid test table save found.');}}}>Load table</button>
    </div>
+   <details><summary>Vessel stress test</summary>
+    <label>Animated vessels<select value={stressCount} onChange={e=>{setStressCount(Number(e.target.value));setStressTick(0);setStressStats(null);}}>
+     {[0,1,5,10,25,50].map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+    {stressCount>0&&stressStats&&<p>{stressStats.fps} FPS · p95 {stressStats.frameP95Ms?.toFixed(1)} ms · p99 {stressStats.frameP99Ms?.toFixed(1)} ms · {stressStats.drawCalls} calls · {stressStats.triangles.toLocaleString()} triangles</p>}
+    <p>Presentation-only vessels. Measurements depend on the current device and viewport.</p>
+   </details>
    <label className="exploration-computer-toggle"><input type="checkbox" checked={computerOpponents} onChange={e=>setComputerOpponents(e.target.checked)}/> Computer opponents</label>
    <div className="exploration-ai-controls"><button disabled={state.phase==='finished'} onClick={()=>runComputer(false)}>Computer step</button>
     <button disabled={state.phase==='finished'||state.phase==='setup'} onClick={()=>runComputer(true)}>Computer turn</button></div>
