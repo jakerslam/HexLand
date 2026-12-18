@@ -1362,6 +1362,8 @@ function produceForRoll(state: GameState, roll: number) {
   if(state.pendingGold&&!GOLD_RESOURCES.some(r=>state.bank[r]>0)){state.pendingGold={};delete state.goldResumeStep;state.turnStep='actions';}
 }
 function finishIfWon(state: GameState, playerId: string) {
+  // A response or discard can be issued by another player during the active turn.
+  if (state.players[state.activePlayerIndex]?.id !== playerId) return;
   const player = state.players.find(item => item.id === playerId)!;
   const hiddenPoints = !state.citiesKnights&&RULESET.mechanics.victoryCardsAreHidden ? player.developmentCards.filter(card => card.type === 'victoryPoint' && !card.played).length : 0;
   const levels=Object.values(state.expansion?.wonders??{}),own=levels.find(w=>w.ownerId===playerId)?.level??0;
@@ -1494,6 +1496,7 @@ function completeTurn(next:GameState,player:Player){
     if(next.merchantTrains)next.merchantTrains.builtThisTurn=false;
     next.freeRoadsRemaining=0;next.devCardBoughtThisTurn=false;next.devCardPlayedThisTurn=false;next.pendingDiscards={};
     if(next.activePlayerIndex===next.startingPlayerIndex){next.round++;next.worldClock=advanceWorldClock(next.worldClock,{type:'roundCompleted'});}
+    finishIfWon(next,next.players[next.activePlayerIndex]!.id);
 }
 function placeTrainWagon(next:GameState,edgeId:string){
  const trains=next.merchantTrains!,ballot=trains.ballot!,wagon=wagonDestinations(next.world,trains).find(w=>w.edgeId===edgeId)!;
@@ -1984,6 +1987,9 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
     }
     if (card.type !== 'yearOfPlenty') emitGameEvent(next, { type: 'DevelopmentCardPlayed', playerId: player.id, cardType: card.type });
   } else if (command.type === 'endTurn') {
+    // Resolve an already-earned victory before advancing the active player.
+    finishIfWon(next,player.id);
+    if(next.phase==='finished')return {ok:true,state:next};
     if(next.expansion?.cloth?.official===true&&next.expansion.cloth?.villages.filter(v=>v.remaining===0).length!>=5){
       const cloth=next.expansion.cloth!,ranked=[...next.players].sort((a,b)=>{
        const points=(p:Player)=>p.victoryPoints+p.developmentCards.filter(c=>c.type==='victoryPoint'&&!c.played).length;
