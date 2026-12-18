@@ -31,6 +31,19 @@
     },
     {
       "mode": "tradersBarbarians",
+      "scenario": "caravans",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 18.63,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": [],
+      "tradeInvariantViolations": 0
+    },
+    {
+      "mode": "tradersBarbarians",
       "scenario": "fishing",
       "attempts": 100,
       "outcomes": {
@@ -63,7 +76,8 @@
       "averageRound": 14.22,
       "accountingViolations": 0,
       "invalidActions": 0,
-      "unresolved": []
+      "unresolved": [],
+      "tradeInvariantViolations": 0
     },
     {
       "mode": "seafarers",

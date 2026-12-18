@@ -3,6 +3,7 @@
   "preset": "integrated",
   "tradersScenario": "tradersTrade",
   "clothSetup": "fixed",
+  "newWorldPortSetup": "automatic",
   "strategy": "balanced",
   "experiment": "baseline",
   "games": 100,
@@ -42,6 +43,7 @@
     "ResourcesShortage": 6
   },
   "accountingViolations": 0,
+  "tradeInvariantViolations": 0,
   "startingSeats": {
     "0": 25,
     "1": 25,
@@ -99,6 +101,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -145,6 +148,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -193,6 +197,7 @@
         7
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -240,6 +245,7 @@
         7
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -287,6 +293,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -334,6 +341,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -381,6 +389,7 @@
         8
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -428,6 +437,7 @@
         11
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -475,6 +485,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -522,6 +533,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -569,6 +581,7 @@
         11
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -616,6 +629,7 @@
         7
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -663,6 +677,7 @@
         7
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -710,6 +725,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -757,6 +773,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -805,6 +822,7 @@
         7
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -852,6 +870,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -900,6 +919,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -947,6 +967,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -994,6 +1015,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1042,6 +1064,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1090,6 +1113,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1137,6 +1161,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1185,6 +1210,7 @@
         11
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1232,6 +1258,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1280,6 +1307,7 @@
         7
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1327,6 +1355,7 @@
         12
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1375,6 +1404,7 @@
         12
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1422,6 +1452,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1469,6 +1500,7 @@
         7
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1516,6 +1548,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1563,6 +1596,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1612,6 +1646,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1660,6 +1695,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1707,6 +1743,7 @@
         8
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1754,6 +1791,7 @@
         5
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1801,6 +1839,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1848,6 +1887,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1895,6 +1935,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1942,6 +1983,7 @@
         12
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -1990,6 +2032,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2037,6 +2080,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2084,6 +2128,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2131,6 +2176,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2179,6 +2225,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2226,6 +2273,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2273,6 +2321,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2318,6 +2367,7 @@
         7
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2365,6 +2415,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2414,6 +2465,7 @@
         12
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2462,6 +2514,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2508,6 +2561,7 @@
         8
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2555,6 +2609,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2602,6 +2657,7 @@
         8
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2649,6 +2705,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2696,6 +2753,7 @@
         11
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2744,6 +2802,7 @@
         11
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2792,6 +2851,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2839,6 +2899,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2884,6 +2945,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2932,6 +2994,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -2979,6 +3042,7 @@
         14
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3027,6 +3091,7 @@
         6
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3074,6 +3139,7 @@
         8
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3121,6 +3187,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3168,6 +3235,7 @@
         12
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3215,6 +3283,7 @@
         6
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3262,6 +3331,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3310,6 +3380,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3357,6 +3428,7 @@
         11
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3405,6 +3477,7 @@
         12
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3452,6 +3525,7 @@
         8
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3499,6 +3573,7 @@
         11
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3546,6 +3621,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3593,6 +3669,7 @@
         11
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3640,6 +3717,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3687,6 +3765,7 @@
         9
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3734,6 +3813,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3781,6 +3861,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3828,6 +3909,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3875,6 +3957,7 @@
         8
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3922,6 +4005,7 @@
         12
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -3969,6 +4053,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4015,6 +4100,7 @@
         8
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4062,6 +4148,7 @@
         6
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4109,6 +4196,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4154,6 +4242,7 @@
         8
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4201,6 +4290,7 @@
         12
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4248,6 +4338,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4295,6 +4386,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4342,6 +4434,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4389,6 +4482,7 @@
         6
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4436,6 +4530,7 @@
         6
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4483,6 +4578,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4530,6 +4626,7 @@
         8
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4577,6 +4674,7 @@
         13
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4624,6 +4722,7 @@
         11
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4671,6 +4770,7 @@
         7
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4718,6 +4818,7 @@
         10
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     },
@@ -4765,6 +4866,7 @@
         11
       ],
       "accountingViolations": 0,
+      "tradeInvariantViolations": 0,
       "overseasSettlements": 0,
       "cloth": 0
     }

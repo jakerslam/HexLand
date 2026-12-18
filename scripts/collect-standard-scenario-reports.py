@@ -9,7 +9,7 @@ parser.add_argument("input", type=Path)
 parser.add_argument("--output", type=Path, default=Path("docs/benchmarks/standard-scenarios"))
 args = parser.parse_args()
 scenarios = {
-    "tradersBarbarians": ["rivers", "merchantTrains", "fishing", "barbarianAttack", "tradersTrade"],
+    "tradersBarbarians": ["rivers", "merchantTrains", "caravans", "fishing", "barbarianAttack", "tradersTrade"],
     "seafarers": ["newShores", "fourIslands", "fogIslands", "throughDesert", "forgottenTribe",
                   "cloth", "pirate", "officialWonders", "newWorld"],
 }
@@ -24,6 +24,7 @@ for mode, names in scenarios.items():
                         "outcomes": data["outcomes"], "averageRound": data["averageRound"],
                         "accountingViolations": data["accountingViolations"],
                         "invalidActions": data["eventTotals"].get("AI:invalidAction", 0),
+                        **({"tradeInvariantViolations": data["tradeInvariantViolations"]} if "tradeInvariantViolations" in data else {}),
                         "unresolved": [r["seed"] for r in data["results"] if r["result"] != "completed"]})
 expeditions = [json.loads(line) for line in (args.input / "expeditions-invariants.jsonl").read_text().splitlines()]
 if len(expeditions) != 5 or any(d["attempts"] != 100 for d in expeditions):
