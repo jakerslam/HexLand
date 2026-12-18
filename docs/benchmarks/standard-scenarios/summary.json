@@ -1,0 +1,232 @@
+{
+  "firstSeed": 65000,
+  "lastSeed": 65099,
+  "standardPlayers": 4,
+  "expeditionPlayers": 3,
+  "turnLimit": 500,
+  "reports": [
+    {
+      "mode": "tradersBarbarians",
+      "scenario": "rivers",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 18.71,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "tradersBarbarians",
+      "scenario": "merchantTrains",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 21.91,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "tradersBarbarians",
+      "scenario": "fishing",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 21.28,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "tradersBarbarians",
+      "scenario": "barbarianAttack",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 23.95,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "tradersBarbarians",
+      "scenario": "tradersTrade",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 14.22,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "seafarers",
+      "scenario": "newShores",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 32.07,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "seafarers",
+      "scenario": "fourIslands",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 29.18,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "seafarers",
+      "scenario": "fogIslands",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 31.9,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "seafarers",
+      "scenario": "throughDesert",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 30.27,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "seafarers",
+      "scenario": "forgottenTribe",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 30.21,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "seafarers",
+      "scenario": "cloth",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 16.95,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "seafarers",
+      "scenario": "pirate",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 47.93,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "seafarers",
+      "scenario": "officialWonders",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 31.59,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "seafarers",
+      "scenario": "newWorld",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageRound": 31.56,
+      "accountingViolations": 0,
+      "invalidActions": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "explorersPirates",
+      "scenario": "landHo",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageTurns": 26.18,
+      "accountingViolations": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "explorersPirates",
+      "scenario": "pirateLairs",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageTurns": 50.08,
+      "accountingViolations": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "explorersPirates",
+      "scenario": "fish",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageTurns": 64.82,
+      "accountingViolations": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "explorersPirates",
+      "scenario": "spices",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageTurns": 64.03,
+      "accountingViolations": 0,
+      "unresolved": []
+    },
+    {
+      "mode": "explorersPirates",
+      "scenario": "explorersPirates",
+      "attempts": 100,
+      "outcomes": {
+        "completed": 100
+      },
+      "averageTurns": 74.26,
+      "accountingViolations": 0,
+      "unresolved": []
+    }
+  ]
+}

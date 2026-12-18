@@ -12,6 +12,7 @@ const preset=(process.env.HEX_SEAFARERS_PRESET??'integrated') as SeafarersPreset
 const tradersScenario=(process.env.HEX_TRADERS_SCENARIO??'rivers') as 'rivers'|'merchantTrains'|'fishing'|'barbarianAttack'|'tradersTrade';
 if(!['rivers','merchantTrains','fishing','barbarianAttack','tradersTrade'].includes(tradersScenario))throw new Error('Unknown Traders & Barbarians scenario.');
 const clothSetup=process.env.HEX_CLOTH_SETUP==='variable'?'variable':'fixed';
+const newWorldPortSetup=preset==='newWorld'?'players':'automatic';
 const experiment=process.env.HEX_WONDER_EXPERIMENT??'baseline';
 const experiments:Record<string,Partial<WonderBalance>|undefined>={
  baseline:DEFAULT_WONDER_BALANCE,threshold:{leadVictoryPoints:12,completedVictoryPoints:8},
@@ -25,7 +26,7 @@ const results:{seed:number;startingSeat:number;round:number;turns:number;result:
 for(let i=0;i<games;i++){
  const seed=firstSeed+i,startingSeat=i%4,players=Array.from({length:4},(_,n)=>({name:`AI ${n+1}`,controller:'ai' as const,strategy}));
  if(experiment==='planned')for(const player of players)player.strategy=strategy+'-planned';
- let state:GameState=createGame({seed,ruleset:mode,seafarersPreset:preset,tradersScenario,clothSetup,players,startingPlayerIndex:startingSeat,wonderBalance:experiments[experiment]??{}}),turns=0,stalled=false,accountingViolations=0;
+ let state:GameState=createGame({seed,ruleset:mode,seafarersPreset:preset,tradersScenario,clothSetup,newWorldPortSetup,players,startingPlayerIndex:startingSeat,wonderBalance:experiments[experiment]??{}}),turns=0,stalled=false,accountingViolations=0;
  const diagnostics:Record<AiDiagnostic,number>={invalidAction:0,actionLimit:0,expansionRoad:0,objectiveCompleted:0};
  while(state.phase!=='finished'&&turns<turnLimit){
   const previous=state;state=playAiTurn(state,12,event=>diagnostics[event]++);turns++;
@@ -52,7 +53,7 @@ for(const result of results){
  for(const [key,value] of Object.entries(result.events))totals[key]=(totals[key]??0)+value;
 }
 const rounds=results.map(r=>r.round).sort((a,b)=>a-b),medianRound=(rounds[Math.floor((games-1)/2)]!+rounds[Math.floor(games/2)]!)/2;
-console.log(JSON.stringify({mode,preset,tradersScenario,clothSetup,strategy,experiment,games,firstSeed,turnLimit,outcomes,victories,averageRound:results.reduce((sum,r)=>sum+r.round,0)/games,medianRound,eventTotals:totals,
+console.log(JSON.stringify({mode,preset,tradersScenario,clothSetup,newWorldPortSetup,strategy,experiment,games,firstSeed,turnLimit,outcomes,victories,averageRound:results.reduce((sum,r)=>sum+r.round,0)/games,medianRound,eventTotals:totals,
  accountingViolations:results.reduce((n,r)=>n+r.accountingViolations,0),
  startingSeats:results.reduce<Record<string,number>>((a,r)=>(a[r.startingSeat]=(a[r.startingSeat]??0)+1,a),{}),
  strategyDistribution:{[strategy]:games*4},

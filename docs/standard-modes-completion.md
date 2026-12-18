@@ -94,3 +94,9 @@ The main menu defers the AI runtime and spectator panel until gameplay. In match
 The [post-sailing-AI simulation](validation/expedition-sailing-simulation.jsonl) completed 20/20 games in each of the five expedition scenarios with zero resource-accounting violations. The [knight displacement fixture](../packages/engine/test/knightMovement.test.ts) checks blocked retreat paths and preserved activation.
 
 City development upgrades now keep the comparison open and confirm the authoritative new level, including newly unlocked abilities and metropolis acquisition. [Desktop](evidence/ck-upgrade-confirmation/ck-upgrade-completed-desktop.png) · [Mobile](evidence/ck-upgrade-confirmation/ck-upgrade-completed-mobile.png). The browser check verifies the next upgrade is available after confirmation.
+
+### Scenario simulation coverage
+
+The [scenario summary](benchmarks/standard-scenarios/summary.json) records 100 deterministic attempts per supported Seafarers, Traders & Barbarians and Explorers & Pirates scenario. All 1,900 attempts completed with zero recorded accounting violations. The Seafarers and Traders & Barbarians runs used four AI players, including player-selected ports for New World. Expedition runs used three AI players and additionally checked cargo ownership, capacity, gold and movement. Per-seed reports are in the same directory.
+
+Reproduce with `bash scripts/run-standard-scenario-benchmarks.sh /tmp/hex-standard-runs` followed by `python3 scripts/collect-standard-scenario-reports.py /tmp/hex-standard-runs`. These simulations validate completion under the tested configurations. They do not establish independent official-rule parity or replace human playtesting.
