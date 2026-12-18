@@ -1,7 +1,7 @@
 import type {GameState} from './index';
 
 export interface ClothVillage {nodeId:string;tileId:string;number:number;remaining:number;connectedPlayerIds:string[]}
-export interface ClothState {villages:ClothVillage[];reserve:number;holdings:Record<string,number>}
+export interface ClothState {official?:true;villages:ClothVillage[];reserve:number;holdings:Record<string,number>}
 
 /** Original integrated adaptation: villages are coastal nodes on the
  * unexplored island. Their location is only actionable after discovery. */

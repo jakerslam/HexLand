@@ -10,7 +10,7 @@ Classic remains independently playable. The selectable presets are HexLand adapt
 | Pirate | Implemented | Relocation and theft from adjacent ship owners in applicable presets. |
 | Naval warfare | Variant implemented | Pirate preset supports ship conversion, a moving fleet, fortress encounters and conquest. See limitations below. |
 | Neutral villages | Implemented adaptation | Reserved nodes and persistent cloth connections. |
-| Cloth | Implemented adaptation | Matching production numbers distribute finite cloth; two cloth score one point. |
+| Cloth | Implemented | Matching production numbers distribute finite cloth; two cloth score one point. |
 | Wonders | Implemented adaptation | Five staged projects; integrated balance differs from the dedicated Wonders preset. |
 | Configuration | Implemented | Presets and dependency-checked module switches in new-game setup. |
 | Saves | Compatible additions | Optional fields preserve old games; legacy wonder balance remains the default for saves without a balance field. |
@@ -26,7 +26,7 @@ The [official rulebook](https://www.catan.com/sites/default/files/2025-03/CN3083
 | The Fog Islands | Fixed visible islands, ports and starting markers; seeded concealed terrain and number discs, with discovery rewards. Local saves contain hidden tiles. |
 | Through the Desert | Fixed land, ports and starting markers; first settlement in each marked region awards two points per player. |
 | The Forgotten Tribe | Fixed island outlines with seeded constrained number placement, collectible VP tokens, development cards and relocatable ports. Port placement is available in Scenario objectives. |
-| Cloth for Catan | Optional cloth preset; official setup and restrictions pending. |
+| Cloth for Catan | Fixed diagram and eight village positions, three starting settlements, restricted robber/pirate, no longest-route award, finite production and end-of-turn depletion scoring. Variable setup remains pending. |
 | The Pirate Islands | Playable experimental variant with coastal starting settlements and ships, a shortest nonbranching offshore route, and beachheads where generated geography permits. The official fixed map remains pending. Fleet resource choice is supported. |
 | Wonders of Catan | Dedicated adapted preset; official wonder requirements and scoring remain pending. |
 | New World | Seeded archipelago; free-form official setup pending. |

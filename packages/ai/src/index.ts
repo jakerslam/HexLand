@@ -1,3 +1,4 @@
+import {CLOTH_SMALL} from '@hexlands/engine';
 import {homeIslandId,desertRegionReward,navalHomeNode,planNavalRoute,navalDistanceToFortress,navalLiveDistance,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection,attackCardChoices,attackMoveOptions,tradeWagonMoves,tradeWagonPlan,tradeBarbarianEdges} from '@hexlands/engine';
 import { citiesDecisionActions,invasionStrength,GOODS_IDS,isCommodity,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
@@ -222,7 +223,7 @@ function discardCommand(state: GameState, playerId: string): GameCommand {
   return { type: 'discardResources', playerId, resources };
 }
 function bestRobberMove(state: GameState, playerId: string, strong: boolean): GameCommand {
-  const tiles = Object.values(state.world.tiles).filter(tile => tile.id !== state.robberTileId&&(!state.expansion||tile.terrainId!=='lake'));
+  const tiles = Object.values(state.world.tiles).filter(tile => tile.id !== state.robberTileId&&(!state.expansion||tile.terrainId!=='lake')&&(!state.expansion?.cloth?.official||!CLOTH_SMALL.includes(tile.id)));
   if (!tiles.length) return { type: 'endTurn', playerId };
   const victimsByTile = new Map(tiles.map(tile => [tile.id, robberVictimsForTile(state, playerId, tile.id)]));
   const victimTiles = tiles.filter(tile => victimsByTile.get(tile.id)!.length > 0);
@@ -266,7 +267,7 @@ function planOverseasShip(state:GameState,owner:string,actions:GameCommand[]){
  const expansion=state.expansion;if(!expansion)return;
  const ships=actions.filter((a):a is Extract<GameCommand,{type:'buildShip'}>=>a.type==='buildShip');if(!ships.length)return;
  const geo=analyzeMaritimeGeography(state.world),home=homeIslandId(state);
- const villages=expansion.modules?.cloth?expansion.cloth?.villages.filter(v=>!expansion.fogTiles?.[v.tileId]&&!v.connectedPlayerIds.includes(owner)&&(v.remaining>0||expansion.cloth!.reserve>0))??[]:[];
+ const villages=expansion.modules?.cloth?expansion.cloth?.villages.filter(v=>!expansion.fogTiles?.[v.tileId]&&!v.connectedPlayerIds.includes(owner)&&v.remaining>0)??[]:[];
  const targets=villages.length?Object.values(state.world.nodes).filter(n=>villages.some(v=>v.nodeId===n.id)):
   Object.values(state.world.nodes).filter(n=>n.type==='vertex'&&settlementSiteAllowed(state,n.id)&&n.adjacentTileIds.some(t=>geo.islandByTile[t]&&geo.islandByTile[t]!==home));
  const ownEdges=new Set([...Object.entries(state.roads),...Object.entries(expansion.ships)].filter(([,e])=>e.ownerId===owner).map(([id])=>id));
@@ -422,7 +423,7 @@ export class HeuristicController implements PlayerController {
     if (state.turnStep === 'discard') return discardCommand(state, playerId);
     if (state.turnStep === 'moveRobber') {
       const robber=bestRobberMove(state,playerId,strong);
-      if(state.expansion){
+      if(state.expansion&&(!state.expansion.cloth?.official||state.expansion.cloth.villages.some(v=>v.connectedPlayerIds.includes(playerId)))){
         const pirates=Object.values(state.world.tiles).filter(t=>t.terrainId==='lake'&&t.id!==state.expansion!.pirateTileId)
           .flatMap(t=>pirateVictims(state,t.id,playerId).map(v=>({tile:t.id,victim:v.id})));
         const robberHasVictim=robber.type==='moveRobber'&&!!robber.stealFromPlayerId;
