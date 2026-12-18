@@ -91,7 +91,8 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
    const px=pointer?pointer.x/Math.max(1,viewportWidth)*2-1:Infinity,py=pointer?1-pointer.y/Math.max(1,viewportHeight)*2:Infinity;
    for(const [cloudIndex,cloud] of clouds.entries()){
     const local=sample?.(cloud.x,cloud.y),localCover=local?.cloudCoverage??cover;
-    if(local)cloudTint.copy(daylight).lerp(stormlight,local.cloudDarkness).lerp(nightlight,darkness*.65);
+    const cloudDarkness=THREE.MathUtils.clamp(local?.cloudDarkness??stormDarkness,0,1);
+    cloudTint.copy(daylight).lerp(stormlight,cloudDarkness).lerp(nightlight,darkness*.65);
     if(!paused){
      const speed=Math.max(0,strength)*.27;
      cloud.x+=Math.cos(wind)*speed*dt;cloud.y+=Math.sin(wind)*speed*dt;
@@ -115,7 +116,7 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
     cloud.opacity=THREE.MathUtils.damp(cloud.opacity,target,14,Math.min(.1,dt));
     const offset=cloudShadowOffset(cloud.z,sun),sx=cloud.x+offset.x,sy=cloud.y+offset.y;
     cloud.shadow.position.set(sx,sy,0);
-    cloud.shadow.material.opacity=.20*cloud.opacity*boundary*(1-darkness);
+    cloud.shadow.material.opacity=.20*(1+cloudDarkness*.6)*cloud.opacity*boundary*(1-darkness);
     cloud.shadowAge+=dt;
     // Sample the terrain at a lower frequency than the cloud motion.
     const shadowTravel=Math.hypot(sx-cloud.shadowX,sy-cloud.shadowY);
@@ -129,7 +130,7 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
      cloud.shadowX=sx;cloud.shadowY=sy;cloud.shadowAge=0;
     }
     for(const part of cloud.parts){
-     part.sprite.material.opacity=part.alpha*cloud.opacity*boundary*(1-darkness*.18);
+     part.sprite.material.opacity=Math.min(1,part.alpha*(1+cloudDarkness*1.15))*cloud.opacity*boundary*(1-darkness*.18);
      part.sprite.material.color.copy(cloudTint);
     }
    }
