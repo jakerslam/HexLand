@@ -34,3 +34,20 @@ test('a shortage affecting multiple players withholds that resource',()=>{
  assert.equal(state.players[0]!.resources.wheat,0);assert.equal(state.players[1]!.resources.wheat,0);
  assert.equal(state.bank.wheat,1);assert.ok(state.events.some(e=>e.type==='ResourcesShortage'));
 });
+
+test('cities produce twice, settlements once, and the robber blocks both',()=>{
+ const game=fixture(false);
+ const tile=Object.values(game.world.tiles).find(t=>t.numberToken===6)!;
+ const node=Object.values(game.world.nodes).find(n=>n.type==='vertex'&&n.adjacentTileIds.includes(tile.id)&&!game.structures[n.id])!;
+ game.structures[node.id]={id:'extra',nodeId:node.id,ownerId:'p2',level:1};
+ game.bank.wheat=10;
+ const produced=rollSix(game);
+ assert.equal(produced.players[0]!.resources.wheat,2);
+ assert.equal(produced.players[1]!.resources.wheat,1);
+ assert.equal(produced.bank.wheat,7);
+ game.robberTileId=tile.id;
+ const blocked=rollSix(game);
+ assert.equal(blocked.players[0]!.resources.wheat,0);
+ assert.equal(blocked.players[1]!.resources.wheat,0);
+ assert.equal(blocked.bank.wheat,10);
+});
