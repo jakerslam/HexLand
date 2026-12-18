@@ -167,3 +167,20 @@ Unknown opponent card holdings remain hidden. The
 these rejections. The
 [100-match regression](benchmarks/standard-completion/citiesKnights-progress-legality.json)
 completed all games.
+
+### Developed-board production performance
+
+The [five-mode production preview sample](benchmarks/standard-developed-browser/results.json)
+uses seeded, AI-developed saves at low graphics quality and a 1280 × 800
+viewport. On the tested Apple M3 Pro Metal browser backend, the five-second
+samples reached approximately 60 RAF frames per second. WebGL instrumentation
+recorded about 621, 769, 907, 696 and 393 draw calls per RAF frame for
+Classic, Seafarers, Cities & Knights, Traders & Barbarians, and Explorers &
+Pirates respectively. Results include frame-time percentiles, resource transfer
+sizes, heap estimates, AI time and save serialization time. They do not measure
+GPU time, physical phones or long-session memory growth.
+
+Run `pnpm exec tsx scripts/standard-developed-performance.ts` against a
+production preview. Set `HEX_URL` and `CHROMIUM_PATH` as needed. The script
+loads each fixture through the save UI and samples browser rendering. The
+transfer total covers resource timing entries, excluding the document request.
