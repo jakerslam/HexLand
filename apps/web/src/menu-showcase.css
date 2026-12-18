@@ -38,3 +38,7 @@
 .menu-navigation,.menu-scene-footer{z-index:2}
 .menu-tool-note{z-index:3}
 .menu-nav-actions .menu-continue-button{display:flex;align-items:center;gap:10px}
+.menu-footer-details{display:flex;align-items:center;gap:14px}
+.menu-footer-details>span{letter-spacing:.05em}
+.menu-footer-details .menu-feedback-link{min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:inherit;font:inherit;letter-spacing:.05em;text-transform:none;cursor:pointer}
+.menu-footer-details .menu-feedback-link:hover,.menu-footer-details .menu-feedback-link:focus-visible{text-decoration:underline;transform:none}

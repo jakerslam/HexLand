@@ -2,15 +2,19 @@ import {defineConfig} from 'vite';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
 function revision(){try{return execFileSync('git',['rev-parse','--short=12','HEAD'],{encoding:'utf8'}).trim();}catch{return 'unknown';}}
 const channel=process.env.HEX_BUILD_CHANNEL==='alpha'?'alpha':'development';
+const packageVersion=JSON.parse(readFileSync(new URL('./package.json',import.meta.url),'utf8')).version;
+const buildId=(process.env.HEX_BUILD_ID||process.env.VERCEL_GIT_COMMIT_SHA||process.env.CF_PAGES_COMMIT_SHA||process.env.GITHUB_SHA||revision()).slice(0,12);
 
 /** Explicit Ocean Lab recordings can be saved to the local development checkout. */
 export default defineConfig({
  define:{
   __HEX_DEV_TOOLS__:JSON.stringify(channel==='development'),
   __HEX_BUILD_CHANNEL__:JSON.stringify(channel),
-  __HEX_BUILD_ID__:JSON.stringify(process.env.HEX_BUILD_ID||process.env.CF_PAGES_COMMIT_SHA?.slice(0,12)||revision())
+  __HEX_BUILD_ID__:JSON.stringify(buildId),
+  __HEX_BUILD_VERSION__:JSON.stringify(`v${packageVersion}+${buildId}`)
  },
  build:{rollupOptions:{output:{
   entryFileNames:'bundles/[name]-[hash].js',
