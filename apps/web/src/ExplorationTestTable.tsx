@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createGame,createExplorationScenario,dispatchExpedition,explorationView,expeditionVictoryPoints,expeditionSetupTargets,EXPLORATION_SCENARIOS,
- type ExpeditionState,type ExpeditionCommand,type ExplorationScenario,type ExpeditionResource,type CargoLocation,type GameState} from '@hexlands/engine';
+ type ExpeditionState,type ExpeditionReplay,type ExpeditionCommand,type ExplorationScenario,type ExpeditionResource,type CargoLocation,type GameState} from '@hexlands/engine';
 import {createWorldFromTiles,type HexTile} from '@hexlands/world';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
 import {stepExpeditionAI} from '@hexlands/ai';
@@ -62,12 +62,14 @@ function usePreviewWorld(state:ExpeditionState,viewerId:string,profiles?:Expedit
  return {view,renderState,harborRotations};
 }
 
-export function ExplorationTestTable({onBack,initialState,onSave,profiles}:{
- onBack:()=>void;profiles?:ExpeditionProfile[];initialState?:ExpeditionState;onSave?:(state:ExpeditionState)=>Promise<void>;
+export function ExplorationTestTable({onBack,initialState,onSave,profiles,initialReplay}:{
+ onBack:()=>void;profiles?:ExpeditionProfile[];initialReplay?:ExpeditionReplay;initialState?:ExpeditionState;onSave?:(state:ExpeditionState,replay?:ExpeditionReplay)=>Promise<void>;
 }){
  const playing=!!initialState;
  const [scenario,setScenario]=useState<ExplorationScenario>(initialState?.scenario??'landHo'),[seed,setSeed]=useState(42);
  const [state,setState]=useState(()=>initialState??createExplorationScenario('landHo',42,players));
+ const replayRef=useRef<ExpeditionReplay|undefined>(initialReplay?structuredClone(initialReplay):undefined);
+ const record=(command:ExpeditionCommand)=>{replayRef.current?.commands.push(structuredClone(command));};
  const saveHandler=useRef(onSave);
  saveHandler.current=onSave;
  const [saveStatus,setSaveStatus]=useState('');
@@ -77,7 +79,7 @@ export function ExplorationTestTable({onBack,initialState,onSave,profiles}:{
   if(!playing)return;
   let cancelled=false;
   const timer=window.setTimeout(()=>{
-   void saveHandler.current?.(state).then(()=>{if(!cancelled)setSaveStatus('Saved');}).catch(()=>{
+   void saveHandler.current?.(state,replayRef.current?structuredClone(replayRef.current):undefined).then(()=>{if(!cancelled)setSaveStatus('Saved');}).catch(()=>{
     if(!cancelled)setSaveStatus('Save failed');
    });
   },350);
@@ -130,7 +132,7 @@ export function ExplorationTestTable({onBack,initialState,onSave,profiles}:{
     if(actor==='p1')break;
     const result=stepExpeditionAI(next);
     if(result.error){setComputerOpponents(false);setMessage(result.error);break;}
-    next=result.state;steps++;
+    if(result.command)record(result.command);next=result.state;steps++;
    }
    setState(next);setTarget('');if(steps)setMessage('Computer played.');
   },250);
@@ -140,7 +142,7 @@ export function ExplorationTestTable({onBack,initialState,onSave,profiles}:{
  const submit=(command:ExpeditionCommand)=>{
   const result=dispatchExpedition(state,command);
   if(!result.ok){setMessage(result.reason);return;}
-  setState(result.state);setTarget('');setMessage(result.state.winnerId?`${result.state.winnerId} wins.`:'Action completed.');
+  record(command);setState(result.state);setTarget('');setMessage(result.state.winnerId?`${result.state.winnerId} wins.`:'Action completed.');
  };
  const runComputer=(wholeTurn:boolean)=>{
   let next=state,steps=0;
@@ -148,7 +150,7 @@ export function ExplorationTestTable({onBack,initialState,onSave,profiles}:{
   do{
    const result=stepExpeditionAI(next);
    if(result.error){setMessage(result.error);break;}
-   next=result.state;steps++;
+   if(result.command)record(result.command);next=result.state;steps++;
   }while(wholeTurn&&steps<80&&next.phase!=='finished'&&next.turnNumber===turn&&phase!=='setup');
   setState(next);setTarget('');if(steps)setMessage(`Computer completed ${steps} action(s).`);
  };
@@ -238,10 +240,14 @@ export function ExplorationTestTable({onBack,initialState,onSave,profiles}:{
    <button onClick={()=>setControlsOpen(open=>!open)} aria-expanded={controlsOpen}>{controlsOpen?'Hide actions':'Show actions'}</button>
   </div>}
   <aside className="exploration-controls" hidden={playing&&!controlsOpen}>
-   <header><button onClick={async()=>{if(playing){try{await onSave?.(state);}catch{setMessage('Unable to save game.');return;}}onBack();}}>{playing?'Main menu':'Back'}</button><h2>{playing?names[state.scenario]:'Exploration test table'}</h2></header>
+   <header><button onClick={async()=>{if(playing){try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);}catch{setMessage('Unable to save game.');return;}}onBack();}}>{playing?'Main menu':'Back'}</button><h2>{playing?names[state.scenario]:'Exploration test table'}</h2></header>
    {playing?<div className="exploration-ai-controls"><button onClick={async()=>{
-    try{await onSave?.(state);setMessage('Game saved.');}catch{setMessage('Unable to save game.');}
-   }}>Save game</button><button onClick={()=>setManualOpen(true)}>Manual</button><small role="status">{saveStatus}</small></div>:<>
+    try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);setMessage('Game saved.');}catch{setMessage('Unable to save game.');}
+   }}>Save game</button><button disabled={!replayRef.current} onClick={()=>{
+    if(!replayRef.current)return;
+    const url=URL.createObjectURL(new Blob([JSON.stringify(replayRef.current)],{type:'application/json'}));
+    const link=document.createElement('a');link.href=url;link.download='hexland-expedition-replay.json';link.click();URL.revokeObjectURL(url);
+   }}>Export replay</button><button onClick={()=>setManualOpen(true)}>Manual</button><small role="status">{saveStatus}</small></div>:<>
 
    <p>Development prototype. Select a scenario and place pieces on the map.</p>
    <label>Scenario<select value={scenario} onChange={e=>setScenario(e.target.value as ExplorationScenario)}>

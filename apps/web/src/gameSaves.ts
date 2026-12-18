@@ -1,4 +1,4 @@
-import type {GameState,ExpeditionState} from '@hexlands/engine';
+import type {GameState,ExpeditionState,ExpeditionReplay} from '@hexlands/engine';
 
 export const MAX_GAME_SAVES=10;
 
@@ -10,7 +10,7 @@ interface SaveDetails {
 export interface ExpeditionProfile {name:string;color:string}
 export type GameSave=SaveDetails&(
  | {game:GameState; expedition?:never}
- | {expedition:ExpeditionState; expeditionProfiles?:ExpeditionProfile[]; game?:never}
+ | {expedition:ExpeditionState; expeditionProfiles?:ExpeditionProfile[]; expeditionReplay?:ExpeditionReplay; game?:never}
 );
 
 let database:Promise<IDBDatabase>|undefined;

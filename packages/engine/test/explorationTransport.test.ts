@@ -2,7 +2,7 @@ import {createExplorationScenario} from '../src/explorationScenarios';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld, seededRandom, type HexTile } from '@hexlands/world';
-import { createExplorationBoard, createExpeditionState, dispatchExpedition, explorationView, EXPLORATION_SCENARIOS,
+import { createExplorationBoard, expeditionSetupTargets, createExpeditionState, dispatchExpedition, explorationView, EXPLORATION_SCENARIOS,
   type ExpeditionCommand, type ExpeditionState } from '../src/explorationTransport';
 import {createMissionTrack,missionPoints} from '../src/explorationMissions';
 
@@ -213,4 +213,19 @@ test('unaffordable and invalid trade offers cannot mutate wallets',()=>{
  assert.equal(dispatchExpedition(offer.state,{type:'respondTrade',playerId:'b',accept:true}).ok,false);
  const rejected=dispatchExpedition(offer.state,{type:'respondTrade',playerId:'b',accept:false});
  assert.ok(rejected.ok);if(rejected.ok)assert.deepEqual(rejected.state.wallets,initial.wallets);
+});
+
+test('scenario replay reconstructs setup and production without changing rejected state',async()=>{
+ const {replayExpedition}=await import('../src/explorationScenarios');
+ const seed=731,players=['p1','p2','p3'],commands:ExpeditionCommand[]=[];
+ let state=createExplorationScenario('landHo',seed,players);
+ while(state.phase==='setup'){
+  const step=state.setup!.queue[state.setup!.index]!;
+  const command:ExpeditionCommand={type:'setupPlace',playerId:step.playerId,kind:step.kind,targetId:expeditionSetupTargets(state)[0]!};
+  state=run(state,command);commands.push(command);
+ }
+ const roll:ExpeditionCommand={type:'rollProduction',playerId:'p1'};
+ state=run(state,roll);commands.push(roll);
+ assert.deepEqual(replayExpedition({scenario:'landHo',seed,players,commands}),state);
+ assert.throws(()=>replayExpedition({scenario:'landHo',seed,players,commands:[{type:'endTurn',playerId:'p1'}]}),/rejected/);
 });

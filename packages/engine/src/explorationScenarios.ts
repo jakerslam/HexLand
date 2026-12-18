@@ -1,5 +1,5 @@
 import {axialToWorld,createWorldFromTiles,seededRandom,type HexTile,type TerrainId} from '@hexlands/world';
-import {beginExpeditionSetup,createExplorationBoard,createExpeditionState,type ExplorationRegion,type ExplorationScenario,type ExpeditionState} from './explorationTransport';
+import {dispatchExpedition,beginExpeditionSetup,createExplorationBoard,createExpeditionState,type ExplorationRegion,type ExplorationScenario,type ExpeditionState} from './explorationTransport';
 import type {ExplorationSite,SpiceAdvantage} from './explorationMissions';
 
 type Rows=Record<number,number[]>;
@@ -104,4 +104,21 @@ export function explorationHarborCandidates(s:ExpeditionState){
   const mean=land.reduce((n,id)=>{const t=s.board.known[id]!;return n+axialToWorld(t.q,t.r).y;},0)/land.length;
   return cornerY>mean+.1;
  }).map(c=>c.id);
+}
+
+/** Reconstruct a scenario from its seed and accepted commands. */
+export interface ExpeditionReplay {
+ scenario:ExplorationScenario;
+ seed:number;
+ players:string[];
+ commands:import('./explorationTransport').ExpeditionCommand[];
+}
+export function replayExpedition(replay:ExpeditionReplay):ExpeditionState{
+ let state=createExplorationScenario(replay.scenario,replay.seed,replay.players);
+ for(const [index,command] of replay.commands.entries()){
+  const result=dispatchExpedition(state,command);
+  if(!result.ok)throw Error(`Replay command ${index} was rejected: ${result.reason}`);
+  state=result.state;
+ }
+ return state;
 }
