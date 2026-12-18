@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {createGame,createExplorationScenario,dispatchExpedition,explorationView,expeditionVictoryPoints,expeditionSetupTargets,EXPLORATION_SCENARIOS,EXPEDITION_SHIP_CAPACITY,expeditionCargoSize,expeditionMovementAllowance,
+import {createGame,createExplorationScenario,dispatchExpedition,explorationView,expeditionVictoryPoints,expeditionSetupTargets,EXPLORATION_SCENARIOS,EXPEDITION_COSTS,EXPEDITION_SHIP_CAPACITY,expeditionCargoSize,expeditionMovementAllowance,
  type ExpeditionState,type ExpeditionReplay,type ExpeditionCommand,type ExplorationScenario,type ExpeditionResource,type CargoLocation,type GameState} from '@hexlands/engine';
 import {createWorldFromTiles,type HexTile} from '@hexlands/world';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
@@ -9,6 +9,7 @@ import {playGameSound} from './audio';
 import {BuildingUpgradePopup} from './BuildingUpgradePopup';
 import {ExpeditionManual} from './ExpeditionManual';
 import {StyledDropdown} from './StyledDropdown';
+import {ResourceIcon} from './ResourceIcon';
 import type {ExpeditionProfile} from './gameSaves';
 import type {UserSettings} from './App';
 
@@ -40,6 +41,10 @@ const phaseLabels:Record<ExpeditionState['phase'],string>={
 };
 const buildActions:Action[]=['buildRoad','buildSettlement','buildHarbor','buildShip','buildSettler','buildCrew','tradeResource','buyResource','fastGold'];
 const moveActions:Action[]=['move','finishShip','boost','transfer','swap','deploySettler','placeCrew','recoverCrew','rollFish','catchFish','deliverCargo','chasePirate'];
+const constructionCosts:Partial<Record<Action,Partial<Record<ExpeditionResource,number>>>>={
+ buildRoad:EXPEDITION_COSTS.road,buildSettlement:EXPEDITION_COSTS.settlement,buildHarbor:EXPEDITION_COSTS.harbor,
+ buildShip:EXPEDITION_COSTS.ship,buildSettler:EXPEDITION_COSTS.settlement,buildCrew:EXPEDITION_COSTS.crew
+};
 
 /** A read-only adapter for the existing world renderer. Its terrain is built
  * exclusively from the player projection, including featureless unknowns. */
@@ -214,6 +219,8 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const selectedShip=ownedShips.some(s=>s.id===ship)?ship:ownedShips[0]?.id??'';
  const selectedCargo=ownedCargo.some(c=>c.id===cargo)?cargo:ownedCargo[0]?.id??'';
  const selectedLocation:CargoLocation={kind:location,id:locationId||(location==='ship'?selectedShip:ownedHarbors[0]?.id??'')};
+ const constructionCost=state.phase==='tradeBuild'?constructionCosts[effectiveAction]:undefined;
+ const missingCost=constructionCost?resources.filter(r=>(constructionCost[r]??0)>(view.ownWallet?.resources[r]??0)):[];
  const targetCommand=(id:string):ExpeditionCommand|undefined=>{
   if(state.phase==='setup'&&setup)return {type:'setupPlace',playerId:pid,kind:setup.kind,targetId:id};
   if(state.phase==='placePirate')return {type:'placePirate',playerId:pid,tileId:id,victimId:victim||undefined};
@@ -372,6 +379,13 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    {isTurnPhase&&<ExpeditionSelect label="Action" value={effectiveAction}
     options={actions.filter(a=>state.scenario==='landHo'&&!['buildCrew','placeCrew','recoverCrew','chasePirate','rollFish','catchFish','deliverCargo'].includes(a)||state.scenario!=='landHo'&&(!(a==='rollFish'||a==='catchFish')||!!view.tracks.fish)&&(!(a==='placeCrew'||a==='recoverCrew')||!!view.tracks.pirateLairs||!!view.tracks.spices)).map(value=>({value,label:actionLabels[value]}))}
     onChange={value=>{setAction(value);setTarget('');}}/>}
+   {playing&&constructionCost&&<div className="expedition-cost" aria-label="Construction cost">
+    <b>Cost</b><div>{resources.filter(r=>constructionCost[r]).map(r=><span key={r} className={missingCost.includes(r)?'missing':''}>
+     <ResourceIcon resource={r} size={22}/>{constructionCost[r]}<small> / {view.ownWallet?.resources[r]??0} owned</small>
+    </span>)}</div>
+    {missingCost.length>0&&<small role="status">Insufficient resources</small>}
+    {!missingCost.length&&targetKind!=='none'&&!filteredTargets.length&&<small role="status">No legal locations for this action.</small>}
+   </div>}
    {state.phase==='movement'&&!state.pendingTrade&&<button onClick={()=>submit({type:'endTurn',playerId:pid})}>End turn</button>}
    {state.phase==='tradeBuild'&&!state.pendingTrade&&<button onClick={()=>submit({type:'beginMovement',playerId:pid})}>Begin movement</button>}
    {state.phase==='discard'&&<><p>Discard for {Object.keys(state.pendingDiscards)[0]}</p>

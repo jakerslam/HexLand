@@ -37,10 +37,17 @@
 .expedition-select{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:.85rem}
 .expedition-select .styled-dropdown{min-width:0}
 .expedition-select .styled-dropdown-list{max-height:min(220px,35vh);overflow-y:auto}
+.expedition-cost{display:grid;gap:4px;padding:8px;border:1px solid #806e50;border-radius:8px;background:#1e2c31}
+.expedition-cost>div{display:flex;flex-wrap:wrap;gap:5px 10px}
+.expedition-cost span{display:inline-flex;align-items:center;gap:3px;font-weight:700}
+.expedition-cost span.missing,.expedition-cost>small[role=status]{color:#f3ae91}
+.expedition-cost small{font-weight:400}
 
 .expedition-ship-picker{position:absolute;top:66px;right:12px;display:grid;gap:6px;max-width:calc(100% - 24px);padding:12px;border:1px solid #a38b60;border-radius:10px;background:#26363c;color:#f4e6c9;box-shadow:0 4px 16px #17252b80}
 .expedition-ship-picker button{padding:8px 12px;border:1px solid #a38b60;border-radius:6px;background:#34474d;color:#fff0d5;text-align:left;cursor:pointer}
 @media(max-width:760px){
+ .expedition-context-bar{flex-wrap:wrap;width:max-content}
+ .expedition-context-bar button,.expedition-hud button{min-height:44px}
  .expedition-hud{max-width:calc(100% - 12px);flex-wrap:wrap}
  .expedition-ship-picker{top:53px;right:6px}
  .expedition-ship-picker button{min-height:40px}
