@@ -795,3 +795,9 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
  .game-shell>.build-drawer-toggle,.game-shell>.build-drawer{right:var(--hud-inset)}
  .game-shell>.turn-action-prompt{left:var(--hud-inset)}
 }
+.mobile-display-controls{display:inline-flex;align-items:center;gap:10px}
+.mobile-display-controls .menu-feedback-link{min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:inherit;font:inherit;cursor:pointer}
+.mobile-display-controls .menu-feedback-link:hover{text-decoration:underline;transform:none}
+.mobile-install-dialog{max-width:min(420px,90vw);border:1px solid #a99a7c;border-radius:12px;background:#f7eed9;color:#493c2c;padding:20px;text-align:left}
+.mobile-install-dialog::backdrop{background:#14272aa8}
+.mobile-install-dialog h2{margin:0 0 10px}
