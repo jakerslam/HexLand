@@ -46,3 +46,24 @@
 .ck-upgrade-flow>div{display:grid;justify-items:center;flex:1;min-width:0}
 .ck-upgrade-flow img{width:min(100%,150px);aspect-ratio:1;object-fit:contain}
 .ck-upgrade-detail p{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+.building-level-badge{display:inline-block;white-space:nowrap;border:1px solid #a88952;border-radius:5px;padding:1px 5px;background:linear-gradient(#f4d994,#d2a454);color:#49351d;font-size:10px;font-weight:800;line-height:1.3;text-shadow:none}
+.ck-upgrade-detail .upgrade-art,.upgrade-comparison .upgrade-art{width:clamp(76px,24vw,132px);height:clamp(70px,20vw,105px);object-fit:contain}
+.upgrade-comparison:has(>.upgrade-model:only-child){grid-template-columns:1fr}
+.ck-popup-details{display:grid;gap:7px;color:#594930;font-size:14px}
+.ck-popup-details p{margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ck-popup-details label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.military-build-symbol{width:45px;height:45px;flex:none}
+.ck-military-tool{display:flex;align-items:center;gap:9px}
+@media(max-width:700px){.building-upgrade-popup{max-height:calc(100dvh - 20px);overflow-y:auto;overflow-x:hidden}.upgrade-comparison .building-model-preview{max-width:100%}}
+@media(max-height:500px){
+ .building-upgrade-popup:has(.ck-popup-details){width:min(500px,calc(100vw - 24px));max-height:calc(100dvh - 16px);overflow:hidden}
+ .building-upgrade-popup:has(.ck-popup-details)>header{height:39px;flex-shrink:0;margin-bottom:3px}
+ .building-upgrade-popup:has(.ck-popup-details) .upgrade-model-flow{padding:3px 4px 5px}
+ .building-upgrade-popup:has(.ck-popup-details) .upgrade-model{min-height:85px;gap:1px}
+ .building-upgrade-popup:has(.ck-popup-details) .upgrade-art,.building-upgrade-popup:has(.ck-popup-details) .upgrade-empty-art{height:52px;width:85px}
+ .building-upgrade-popup:has(.ck-popup-details) .ck-popup-details{gap:4px;font-size:12px}
+ .building-upgrade-popup:has(.ck-popup-details) .dialog-footer{padding:5px 10px}
+ .building-upgrade-popup:has(.ck-popup-details) .upgrade-confirm{margin:0;min-height:38px}
+}
+.upgrade-empty-art{display:grid;place-items:center;width:clamp(76px,24vw,132px);height:clamp(70px,20vw,105px);color:#9b896c;font-size:26px}

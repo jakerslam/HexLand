@@ -1248,7 +1248,7 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
      ck.metropolises[command.track]={ownerId:player.id,nodeId:command.nodeId!};
      emitGameEvent(next,{type:'MetropolisPlaced',playerId:player.id,targetId:command.nodeId,track:command.track});recomputeAwards(next);
     }
-    emitGameEvent(next,{type:'CityImproved',playerId:player.id,track:command.track,commodity:cost.commodity,roll:level+1});
+    emitGameEvent(next,{type:'CityImproved',playerId:player.id,targetId:command.nodeId,track:command.track,commodity:cost.commodity,roll:level+1});
   } else if(command.type==='bankTradeGoods') {
     const given=goodsRatio(next,player.id,command.give)*(command.amount??1),amount=command.amount??1;
     changeGood(next,player.id,command.give,-given);changeGoodBank(next,command.give,given);

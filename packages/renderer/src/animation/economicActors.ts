@@ -30,12 +30,16 @@ export function createEconomicActors(scene:THREE.Scene){
   const actor:Actor={group,cargo,cargoModel,cargoFallback,tool,site,started:-Infinity,from:{x:0,y:0},to:{x:0,y:0},duration:2.6,kind:'delivery'};actors.push(actor);return actor;
  };
  const enqueue=(state:GameState,events:readonly GameEvent[],now:number)=>{
+  const constructionSites=new Set<string>();
   for(const event of events){
-   if(!event.targetId)continue;
-   if(event.type==='SettlementConstructed'||event.type==='SettlementUpgraded')construction.enqueue(state,event.targetId,now);
-   const tile=event.sourceTileId?state.world.tiles[event.sourceTileId]:undefined,node=state.world.nodes[event.targetId],resource=Object.keys(event.resources??{})[0] as ResourceId|undefined;
+   const development=event.type==='CityImproved';
+   const targetId=event.targetId??(development?Object.values(state.structures).find(s=>s.ownerId===event.playerId&&s.level===2)?.nodeId:undefined);
+   if(!targetId)continue;
+   const building=['SettlementConstructed','SettlementUpgraded','CityWallBuilt','MetropolisPlaced','CityImproved'].includes(event.type);
+   if(building&&!constructionSites.has(targetId)){construction.enqueue(state,targetId,now);constructionSites.add(targetId);}
+   const tile=event.sourceTileId?state.world.tiles[event.sourceTileId]:undefined,node=state.world.nodes[targetId],resource=Object.keys(event.resources??{})[0] as ResourceId|undefined;
    const delivery=event.type==='ResourcesProduced'&&tile&&node&&resource&&resource in materials;
-   const builder=['RoadConstructed','SettlementConstructed','SettlementUpgraded'].includes(event.type);
+   const builder=event.type==='RoadConstructed'||building;
    if(!delivery&&!builder)continue;
    let from:{x:number;y:number},to:{x:number;y:number};
    if(delivery){
@@ -45,9 +49,9 @@ export function createEconomicActors(scene:THREE.Scene){
     from={x:cx+dx/length*reach,y:cy+dy/length*reach};to={x:node.x,y:node.y};
    }
    else{
-    const edge=state.world.connections[event.targetId],a=edge&&state.world.nodes[edge.fromNodeId],b=edge&&state.world.nodes[edge.toNodeId];
+    const edge=state.world.connections[targetId],a=edge&&state.world.nodes[edge.fromNodeId],b=edge&&state.world.nodes[edge.toNodeId];
     if(node)to={x:node.x,y:node.y};else if(a&&b)to={x:(a.x+b.x)/2,y:(a.y+b.y)/2};else continue;
-    const origin=Object.values(state.structures).filter(s=>s.ownerId===event.playerId&&s.nodeId!==event.targetId).map(s=>state.world.nodes[s.nodeId]!).sort((a,b)=>Math.hypot(a.x-to.x,a.y-to.y)-Math.hypot(b.x-to.x,b.y-to.y))[0];
+    const origin=Object.values(state.structures).filter(s=>s.ownerId===event.playerId&&s.nodeId!==targetId).map(s=>state.world.nodes[s.nodeId]!).sort((a,b)=>Math.hypot(a.x-to.x,a.y-to.y)-Math.hypot(b.x-to.x,b.y-to.y))[0];
     from=origin?{x:origin.x,y:origin.y}:{x:to.x-.2,y:to.y-.2};
    }
    const actor=actors.find(a=>now-a.started>=a.duration)??(actors.length<12?create():null);if(!actor)break;
