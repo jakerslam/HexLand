@@ -21,3 +21,16 @@ export function contextualGuidance(game:GameState,mode:string):Guidance|null{
  if(game.expansion)return {id:'sea-actions',required:false,text:'Build ships from your coast to explore islands. Select a port you control to trade at its rate.'};
  return {id:'classic-actions',required:false,text:'Use Build to spend resources or Trade to exchange them. Select Next when you are done.'};
 }
+
+/** Guidance uses public phase and scenario information only. */
+export function expeditionGuidance(game:import('@hexlands/engine').ExpeditionState):Guidance|null {
+ if(game.phase==='tradeBuild')return {id:'expedition-trade-build',required:false,text:'Trade or build at your harbors, then begin movement. Load cargo before sailing.'};
+ if(game.phase==='movement'){
+  const mission=game.scenario==='landHo'?'Carry settlers to new land.':
+   game.scenario==='pirateLairs'?'Send crews to revealed pirate lairs.':
+   game.scenario==='fish'?'Catch fish and deliver them to a Council dock.':
+   game.scenario==='spices'?'Trade with spice villages and deliver the sacks.':'Choose between settlement, pirate, fishing and spice missions.';
+  return {id:'expedition-movement-'+game.scenario,required:false,text:'Select a ship in Actions to sail or handle cargo. '+mission};
+ }
+ return null;
+}

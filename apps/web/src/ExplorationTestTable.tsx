@@ -12,6 +12,8 @@ import {StyledDropdown} from './StyledDropdown';
 import {ResourceIcon} from './ResourceIcon';
 import {InterfaceIcon} from './InterfaceIcon';
 import {PlayerStandings,ResourceReadouts} from './StandardGameHud';
+import {expeditionGuidance} from './contextualGuidance';
+import {GuidancePrompt} from './GuidancePrompt';
 import type {ExpeditionProfile} from './gameSaves';
 import type {UserSettings} from './App';
 
@@ -49,8 +51,8 @@ const constructionCosts:Partial<Record<Action,Partial<Record<ExpeditionResource,
 };
 
 
-export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,settings,initialState,onSave,profiles,initialReplay}:{
- onBack:()=>void;onRematch?:()=>void;onSettings?:()=>void;onStateChange?:(state:ExpeditionState)=>void;settings?:UserSettings;profiles?:ExpeditionProfile[];initialReplay?:ExpeditionReplay;initialState?:ExpeditionState;onSave?:(state:ExpeditionState,replay?:ExpeditionReplay)=>Promise<void>;
+export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,settings,initialState,onSave,profiles,initialReplay,dismissedGuidance,onDismissGuidance}:{
+ dismissedGuidance?:ReadonlySet<string>;onDismissGuidance?:(id:string)=>void;onBack:()=>void;onRematch?:()=>void;onSettings?:()=>void;onStateChange?:(state:ExpeditionState)=>void;settings?:UserSettings;profiles?:ExpeditionProfile[];initialReplay?:ExpeditionReplay;initialState?:ExpeditionState;onSave?:(state:ExpeditionState,replay?:ExpeditionReplay)=>Promise<void>;
 }){
  const playing=!!initialState;
  const [scenario,setScenario]=useState<ExplorationScenario>(initialState?.scenario??'landHo'),[seed,setSeed]=useState(42);
@@ -95,7 +97,12 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const [location,setLocation]=useState<'ship'|'harbor'>('ship'),[locationId,setLocationId]=useState('');
  const [give,setGive]=useState<ExpeditionResource>('wood'),[receive,setReceive]=useState<ExpeditionResource|'gold'>('gold');
  const [discard,setDiscard]=useState<Record<ExpeditionResource,number>>({wood:0,brick:0,ore:0,wheat:0,wool:0});
- const [victim,setVictim]=useState(''),[message,setMessage]=useState('Choose a starting intersection to begin.');
+ const [victim,setVictim]=useState(''),[message,setMessage]=useState(initialState?'':'Choose a starting intersection to begin.');
+ useEffect(()=>{
+  if(!playing||!message)return;
+  const timer=window.setTimeout(()=>setMessage(''),4500);
+  return()=>window.clearTimeout(timer);
+ },[playing,message]);
  const [computerOpponents,setComputerOpponents]=useState(true);
  const [stressCount,setStressCount]=useState(0),[stressTick,setStressTick]=useState(0);
  const [stressStats,setStressStats]=useState<ForestRenderStats|null>(null);
@@ -250,6 +257,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const isTurnPhase=state.phase==='tradeBuild'||state.phase==='movement';
  const actions=state.phase==='tradeBuild'?buildActions:moveActions;
  const needsLocation=isTurnPhase&&['buildSettler','buildCrew','transfer','swap'].includes(effectiveAction);
+ const guidance=playing&&humanTurn&&!controlsOpen&&settings?.contextualHints!==false?expeditionGuidance(state):null;
  return <main className={`exploration-test-table ${playing?'game-shell expedition-play':''}`}>
   <section className="exploration-map"><WorldView state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} enableBoardProbe={import.meta.env.DEV} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onExpeditionShipPick={selectingShip?id=>{const found=ownedShips.find(s=>s.id===id);if(found){setShip(id);setInspectedShipId(id);setSelectingShip(false);}}:undefined} adaptiveResolution={settings?.adaptiveResolution} graphicsQuality={settings?.graphicsQuality}
     worldLighting={settings?.worldLighting} environmentOptions={settings?.environment}
@@ -287,6 +295,8 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    <button className="build-drawer-toggle" onClick={()=>setControlsOpen(open=>!open)} aria-label={controlsOpen?'Close actions':'Actions'} aria-expanded={controlsOpen} title="Actions"><InterfaceIcon kind="hammer"/></button>
    {(state.phase==='tradeBuild'||state.phase==='movement')&&humanTurn&&ownedShips.length>0&&<button className="expedition-inspect-ships" onClick={()=>{setSelectingShip(v=>!v);setControlsOpen(false);}}>{selectingShip?'Cancel selection':'Inspect ships'}</button>}
   </>}
+  {playing&&humanTurn&&!controlsOpen&&(message?<div className="turn-action-prompt" role="status">{message}</div>:
+   guidance&&!dismissedGuidance?.has(guidance.id)&&<GuidancePrompt guidance={guidance} onDismiss={onDismissGuidance??(()=>{})}/>)}
   {playing&&humanTurn&&!controlsOpen&&state.phase!=='finished'&&<div className="expedition-context-bar" aria-label="Current action">
    {state.phase==='awaitRoll'?<button onClick={()=>submit({type:'rollProduction',playerId:pid})}>Roll dice</button>:
     state.phase==='setup'?<><span>{target?'Location selected':`Choose a highlighted location for your ${setup?.kind}.`}</span>
