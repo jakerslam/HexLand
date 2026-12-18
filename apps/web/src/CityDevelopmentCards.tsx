@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {CITY_IMPROVEMENT_NAMES,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,cityImprovementArt,type DevelopmentTrack} from '@hexlands/content';
 import {improvementCost,commandRejectionReason,type GameState,type GameCommand} from '@hexlands/engine';
 import {CommodityIcon} from './CitiesKnightsIcons';
@@ -68,12 +68,24 @@ export function DevelopmentUpgrade({game,playerId,track,onCommand}:{game:GameSta
 export function DevelopmentPopup({game,playerId,track,onCommand,onClose,readOnly=false}:{game:GameState;playerId:string;track:DevelopmentTrack;onCommand:(c:GameCommand)=>void;onClose:()=>void;readOnly?:boolean}){
  const info=developmentCardInfo(game,playerId,track);
  const [city,setCity]=useState('');
+ const pendingLevel=useRef<{level:number;metropolisOwner?:string}|null>(null);
+ const [announcement,setAnnouncement]=useState('');
+ const metropolisOwner=game.citiesKnights!.metropolises[track]?.ownerId;
+ useEffect(()=>{
+  if(pendingLevel.current===null||info.level<=pendingLevel.current.level)return;
+  const previous=pendingLevel.current;
+  pendingLevel.current=null;
+  const unlocked=previous.level<3&&info.level>=3?' '+TRACK_INFO[track].ability:'';
+  const metropolis=previous.metropolisOwner!==playerId&&metropolisOwner===playerId?' Your metropolis is established.':'';
+  setAnnouncement(`${info.currentName} completed · Level ${info.level}.${unlocked}${metropolis}`);
+ },[info.level,info.currentName,metropolisOwner,playerId,track]);
  const selected=info.available.find(o=>o.command.nodeId===city)??info.available[0];
  const model=(level:number,name:string)=> <>{level?<img className="upgrade-art" src={cityImprovementArt(track,level)} alt=""/>:<span className="upgrade-empty-art" aria-hidden="true">—</span>}<b>{name}</b><small>{level?<LevelBadge level={level}/>:'Available to build'}</small></>;
  return <BuildingUpgradePopup title={TRACK_INFO[track].label+' development'} onClose={onClose}
-  footer={!readOnly&&info.cost&&<button className="primary upgrade-confirm" disabled={!selected} onClick={()=>{if(selected){onCommand(selected.command);onClose();}}}>Upgrade to {info.nextName}</button>}>
+  footer={!readOnly&&info.cost&&<button className="primary upgrade-confirm" disabled={!selected} onClick={()=>{if(selected){pendingLevel.current={level:info.level,metropolisOwner};setAnnouncement('');onCommand(selected.command);}}}>Upgrade to {info.nextName}</button>}>
   <UpgradeComparison current={model(info.level,info.currentName??'No improvements')} next={info.cost?model(info.level+1,info.nextName!):undefined}/>
   <div className="ck-popup-details">
+   {announcement&&<p className="ck-upgrade-announcement" role="status">{announcement}</p>}
    <div className="ck-benefit-comparison">
     <section><b>Current benefits</b><DevelopmentBenefits track={track} level={info.level}/></section>
     {info.cost&&<section><b>After upgrade</b><DevelopmentBenefits track={track} level={info.level+1}/></section>}

@@ -46,6 +46,10 @@ async function main(){
    const size=await (mobile?page.frames()[1]!:page).evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);assert.equal(size[0],size[1]);
    await page.screenshot({path:out+'/ck-upgrade-'+name+'.png'});
    await ui.getByRole('button',{name:'Upgrade to Market'}).click();
+   await ui.getByRole('status').getByText(/Market completed · Level 1/).waitFor();
+   await ui.getByRole('button',{name:'Upgrade to Trading House'}).waitFor();
+   await page.screenshot({path:out+'/ck-upgrade-completed-'+name+'.png'});
+   await ui.getByRole('button',{name:'Close upgrade popup'}).click();
    await page.waitForTimeout(1200);
    await page.screenshot({path:out+'/ck-development-world-'+name+'.png'});
    if(!mobile){

@@ -51,3 +51,7 @@ The corrected 500-match batch completed 500/500 without stalls (seeds 51000–51
 A production-preview browser match reached victory at round 72 with no page errors. Desktop mode selection and the mobile development panel also passed. See [browser-match.json](assets/cities-knights-validation/browser-match.json) and [browser-check.json](assets/cities-knights-validation/browser-check.json).
 
 The [performance sample](assets/cities-knights-validation/performance.json) covers Classic, Seafarers and Cities & Knights at 1280 × 800 on low quality. Headless Chromium used software WebGL on the test host. The short samples had only 11–13 frames each, so their percentiles and frame rates are unsuitable for predicting hardware performance. Draw counts are WebGL API measurements and can vary with scene and renderer settings. Run `node --import tsx scripts/cities-knights-performance.ts` against the production preview on port 4173 to repeat the measurement.
+
+## City improvement names
+
+The interface uses the names printed on the [2025 English improvement boards](https://www.catan.com/sites/default/files/2025-03/CN3087%20%20CATAN%E2%80%93Cities%26Knights_%20Rulebook.pdf#page=3). Several names in the requested thematic list differ from that edition. The displayed sequences are Market, Trading House, Merchant Guild, Bank, Great Exchange; Town Hall, Embassy, Fortress, Courthouse, High Assembly; School, Library, Aqueduct, Theater, University. Names do not alter costs or benefits.

@@ -1,0 +1,35 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {createGame} from '@hexlands/engine';
+
+async function main(){
+ const game=createGame({seed:50123,ruleset:'citiesKnights',players:[
+  {name:'You',controller:'human'},{name:'B',controller:'ai'},{name:'C',controller:'ai'}
+ ]});
+ game.phase='playing';game.turnStep='actions';game.activePlayerIndex=0;
+ const node=Object.values(game.world.nodes).find(n=>n.type==='vertex'&&n.buildable)!;
+ game.structures[node.id]={id:'s:'+node.id,nodeId:node.id,ownerId:'p1',level:2};
+ const ck=game.citiesKnights!;
+ ck.improvements.p1!.trade=2;ck.commodities.p1!.cloth=7;ck.commodityBank.cloth=5;
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+ try{
+  const page=await browser.newPage({viewport:{width:1280,height:800}});
+  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(({game})=>{
+   localStorage.setItem('hexlands-save',JSON.stringify(game));
+   localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:true,graphicsQuality:'low',soundEffects:false,music:false}));
+  },{game});
+  await page.goto(process.env.HEX_URL??'http://127.0.0.1:4173/');
+  await page.getByRole('button',{name:'Load Game'}).click();
+  await page.getByRole('button',{name:'Load',exact:true}).click();
+  await page.getByRole('button',{name:'Build',exact:true}).click();
+  await page.getByRole('button',{name:'Trade development'}).click();
+  await page.getByRole('button',{name:'Upgrade to Merchant Guild'}).click();
+  await page.getByRole('status').getByText(/Merchant Guild completed.*Exchange two identical commodities/).waitFor();
+  await page.getByRole('button',{name:'Upgrade to Bank'}).click();
+  await page.getByRole('status').getByText(/Bank completed.*Your metropolis is established/).waitFor();
+  assert.deepEqual(errors,[]);
+  await page.close();
+ }finally{await browser.close();}
+}
+void main();
