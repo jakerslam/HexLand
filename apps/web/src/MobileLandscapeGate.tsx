@@ -1,8 +1,5 @@
 import {useLayoutEffect,useState,type ReactNode} from 'react';
 
-const LANDSCAPE_WIDTH=800;
-const LANDSCAPE_HEIGHT=460;
-
 function needsLandscapeViewport(){
  if(typeof window==='undefined')return false;
  // The inner document already has its own landscape viewport.
@@ -13,7 +10,7 @@ function needsLandscapeViewport(){
 }
 
 /**
- * Give phones a real landscape CSS viewport while keeping the device upright.
+ * Give phones a full-screen landscape viewport even when rotation is locked.
  * An independent same-origin viewport lets the browser map touch coordinates
  * to the canvas and apply landscape media queries consistently.
  */
@@ -35,7 +32,6 @@ export function MobileLandscapeGate({children}:{children:ReactNode}){
  },[useViewport]);
  if(!useViewport)return <>{children}</>;
  const portrait=size.height>size.width;
- const scale=Math.min(size.width/LANDSCAPE_WIDTH,size.height/LANDSCAPE_HEIGHT);
  return <div className={portrait?'mobile-viewport mobile-viewport--portrait':'mobile-viewport'}>
   <iframe
    id="hexland-landscape-viewport"
@@ -43,8 +39,8 @@ export function MobileLandscapeGate({children}:{children:ReactNode}){
    src={window.location.href}
    allow="fullscreen; autoplay"
    style={portrait?{
-    width:LANDSCAPE_WIDTH,height:LANDSCAPE_HEIGHT,
-    transform:`translate(-50%, -50%) scale(${scale})`
+    width:size.height,height:size.width,
+    transform:'translate(-50%, -50%) rotate(90deg)'
    }:undefined}
   />
  </div>;
