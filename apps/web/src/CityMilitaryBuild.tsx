@@ -5,7 +5,6 @@ import {BuildingModelPreview} from './BuildingModelPreview';
 import {ResourceIcon} from './ResourceIcon';
 
 export type MilitaryBuildKind='wall'|'knight';
-const models={wall:'city-walls',knight:'rider-tier-1'} as const;
 
 function MilitarySymbol({kind}:{kind:MilitaryBuildKind}){
  return <svg className="military-build-symbol" viewBox="0 0 48 48" aria-hidden="true">
@@ -32,8 +31,11 @@ export function MilitaryPopup({game,playerId,kind,onClose,onCommand}:{game:GameS
  const cost=selected?.type==='activateKnight'?['wheat'] as const:kind==='wall'?['brick','brick'] as const:['ore','wool'] as const;
  const label=(c:GameCommand)=>c.type==='promoteKnight'?'Promote knight':c.type==='activateKnight'?'Activate knight':c.type==='buildWall'?'Fortify city':'Recruit basic knight';
  const title=kind==='wall'?'City wall':'Knights';
+ const knight=selected&&(selected.type==='promoteKnight'||selected.type==='activateKnight')?game.citiesKnights!.knights[selected.knightId]:undefined;
+ const tier=knight?.strength??1;
+ const preview=(level:number,name:string)=><><BuildingModelPreview kind="city" color={game.players.find(p=>p.id===playerId)!.color} modelUrl={`/assets/cities-knights/models/${kind==='wall'?'city-walls':'rider-tier-'+level}.glb`} size={125} height={90}/><b>{name}</b></>;
  return <BuildingUpgradePopup title={title} onClose={onClose} footer={<button className="primary upgrade-confirm" disabled={!selected} onClick={()=>{if(selected){onCommand(selected);onClose();}}}>{selected?label(selected):'Unavailable'}</button>}>
-  <UpgradeComparison current={<><BuildingModelPreview kind="city" color={game.players.find(p=>p.id===playerId)!.color} modelUrl={`/assets/cities-knights/models/${models[kind]}.glb`} size={125} height={90}/><b>{kind==='wall'?'City wall':'Basic knight'}</b></>}/>
+  <UpgradeComparison current={preview(tier,kind==='wall'?'City wall':['','Basic knight','Strong knight','Mighty knight'][tier]!)} next={selected?.type==='promoteKnight'?preview(tier+1,['','Basic knight','Strong knight','Mighty knight'][tier+1]!):undefined}/>
   <div className="ck-popup-details">
    <p>{kind==='wall'?'Walls increase the number of cards you may keep when a 7 is rolled.':'Recruit, activate or promote knights on your road network.'}</p>
    <p>{cost.map((r,i)=><ResourceIcon key={i} resource={r} size={22}/>)} Required for {selected?label(selected).toLowerCase():kind==='wall'?'a wall':'recruitment'}</p>
