@@ -1,30 +1,18 @@
 import {useEffect,useRef,useState} from 'react';
 import {CITY_IMPROVEMENT_NAMES,CITY_IMPROVEMENT_RULEBOOK_NAMES,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,cityImprovementArt,type DevelopmentTrack} from '@hexlands/content';
-import {improvementCost,commandRejectionReason,type GameState,type GameCommand} from '@hexlands/engine';
+import type {GameState,GameCommand} from '@hexlands/engine';
+import {developmentCardInfo,developmentCardPresentation} from './developmentCardInfo';
 import {CommodityIcon} from './CitiesKnightsIcons';
 import {BuildingUpgradePopup,UpgradeComparison} from './BuildingUpgradePopup';
 import {StyledDropdown} from './StyledDropdown';
 import {cityLocationLabel} from './cityLocation';
 import {LevelBadge} from './LevelBadge';
 
-export function developmentCardInfo(game:GameState,playerId:string,track:DevelopmentTrack){
- const ck=game.citiesKnights!,level=ck.improvements[playerId]![track],cost=improvementCost(track,level);
- const cityCommands=Object.values(game.structures).filter(s=>s.ownerId===playerId&&s.level===2)
-  .map(s=>({type:'improveCity' as const,playerId,track,nodeId:s.nodeId}));
- const options=cityCommands.map(command=>({command,reason:commandRejectionReason(game,command)}));
- const available=options.filter(o=>!o.reason);
- return {level,cost,options,available,currentName:level?CITY_IMPROVEMENT_NAMES[track][level-1]:undefined,
-  nextName:cost?CITY_IMPROVEMENT_NAMES[track][level]:undefined,
-  commodity:TRACK_COMMODITY[track],owned:ck.commodities[playerId]![TRACK_COMMODITY[track]]};
-}
-
 export function DevelopmentBuildCards({game,playerId,enabled,onOpen,showInventory=true}:{game:GameState;playerId:string;enabled:boolean;onOpen:(track:DevelopmentTrack)=>void;showInventory?:boolean}){
  return <>{DEVELOPMENT_TRACKS.map(track=>{
   const info=developmentCardInfo(game,playerId,track);
-  const restriction=!info.cost?'Complete':!info.options.length?'City required':info.owned<info.cost.amount?'Insufficient '+info.commodity:
-   !info.available.length?info.options[0]?.reason:undefined;
-  const status=info.cost?`Level ${info.level} to ${info.level+1}, ${info.cost.amount} ${info.commodity}${showInventory&&restriction?` · ${restriction}`:''}`:'Maximum level';
-  return <button key={track} className={'build-tool ck-build-tool '+(restriction?'unaffordable':'affordable')} disabled={!enabled} onClick={()=>onOpen(track)} aria-label={TRACK_INFO[track].label+' development'} aria-description={status} title={status}>
+  const {restriction,status,unaffordable}=developmentCardPresentation(info,showInventory);
+  return <button key={track} className={'build-tool ck-build-tool '+(unaffordable?'unaffordable':'affordable')} disabled={!enabled} onClick={()=>onOpen(track)} aria-label={TRACK_INFO[track].label+' development'} aria-description={status} title={status}>
    <img className="ck-build-art" src={cityImprovementArt(track,Math.max(1,info.level))} alt=""/>
    <span className="build-tool-info ck-build-info"><span className="build-tool-label">{info.currentName??info.nextName??TRACK_INFO[track].label}</span>
     <small className="ck-build-subtitle">{info.level?<><LevelBadge level={info.level}/> · {info.cost?`Next: ${info.nextName} (Lv ${info.level+1})`:'Complete'}</>:<>Unbuilt · Level 1</>}{showInventory&&restriction&&restriction!=='Complete'?` · ${restriction}`:''}</small>
