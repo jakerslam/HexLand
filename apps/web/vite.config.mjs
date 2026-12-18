@@ -2,10 +2,10 @@ import {defineConfig} from 'vite';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
+import {resolveReleaseVersion} from '../../scripts/release-version.mjs';
 function revision(){try{return execFileSync('git',['rev-parse','--short=12','HEAD'],{encoding:'utf8'}).trim();}catch{return 'unknown';}}
 const channel=process.env.HEX_BUILD_CHANNEL==='alpha'?'alpha':'development';
-const packageVersion=JSON.parse(readFileSync(new URL('./package.json',import.meta.url),'utf8')).version;
+const packageVersion=resolveReleaseVersion();
 const buildId=(process.env.HEX_BUILD_ID||process.env.VERCEL_GIT_COMMIT_SHA||process.env.CF_PAGES_COMMIT_SHA||process.env.GITHUB_SHA||revision()).slice(0,12);
 
 /** Explicit Ocean Lab recordings can be saved to the local development checkout. */
@@ -25,7 +25,7 @@ export default defineConfig({
  plugins:[{
   name:'hexland-local-ocean-capture',
   generateBundle(){
-   this.emitFile({type:'asset',fileName:'build-channel.json',source:JSON.stringify({channel,inviteAuth:channel==='alpha'&&process.env.HEX_INVITE_AUTH==='1',buildId})});
+   this.emitFile({type:'asset',fileName:'build-channel.json',source:JSON.stringify({channel,inviteAuth:channel==='alpha'&&process.env.HEX_INVITE_AUTH==='1',buildId,version:packageVersion})});
   },
   configureServer(server){
    const benchmark=async(req,res)=>{

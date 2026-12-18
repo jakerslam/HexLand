@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
           version: 11.25.0
@@ -24,7 +26,7 @@ jobs:
         shell: bash
         run: |
           mapfile -t tests < <(find packages apps -name node_modules -prune -o -name dist -prune -o -name '*.test.ts' -print)
-          node --import tsx --test "${tests[@]}" scripts/audio.test.mjs scripts/version-presentation.test.mjs
+          node --import tsx --test "${tests[@]}" scripts/audio.test.mjs scripts/version-presentation.test.mjs scripts/release-version.test.mjs
       - name: Test invitation authorization against Redis
         run: |
           sudo apt-get update -qq
