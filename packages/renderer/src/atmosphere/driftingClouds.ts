@@ -3,6 +3,7 @@ import {sampleTerrainHeight,type WorldGraph,type AtmosphericState} from '@hexlan
 
 /** Cloud center height above sea level, in board world units. */
 export const CLOUD_ALTITUDE={mean:2.125,variation:.325} as const;
+export const MAX_DRIFTING_CLOUDS=40;
 
 /** Project a cloud onto the ground along the sunlight direction. */
 export function cloudShadowOffset(height:number,sun:{x:number;y:number;z:number}){
@@ -81,7 +82,8 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
  const xs=tiles.map(t=>1.5*t.q),ys=tiles.map(t=>Math.sqrt(3)*(t.r+t.q/2));
  const minX=Math.min(...xs)-3,maxX=Math.max(...xs)+3,minY=Math.min(...ys)-3,maxY=Math.max(...ys)+3;
  const width=maxX-minX,height=maxY-minY;
- const count=2*Math.min(10,Math.max(4,Math.round(tiles.length/7)));
+ const count=4*Math.min(10,Math.max(4,Math.round(tiles.length/7)));
+ const rainClouds=Array.from({length:count},()=>new THREE.Vector4(0,0,0,0));
  const clouds:Cloud[]=Array.from({length:count},(_,i)=>{
   // Stratification keeps the first frame distributed across the map.
   const cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);
@@ -109,6 +111,7 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
  let flashCloud:Cloud|undefined,flashAge=0,nextFlash=3+random()*5;
  const daylight=new THREE.Color('#ffffff'),nightlight=new THREE.Color('#7189b4'),stormlight=new THREE.Color('#596575'),cloudTint=new THREE.Color();
  return {
+  rainClouds,
   update(dt:number,wind:number,strength:number,camera:THREE.Camera,pointer:{x:number;y:number}|null,viewportWidth:number,viewportHeight:number,paused:boolean,night=0,sun:{x:number;y:number;z:number}={x:0,y:0,z:1},cover=1,stormDarkness=0,sample?:(x:number,y:number)=>AtmosphericState){
    camera.updateMatrixWorld();
    const darkness=THREE.MathUtils.clamp(night,0,1);
@@ -158,6 +161,7 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
     const visibility=localCover<=0?0:THREE.MathUtils.smoothstep(localCover,(cloudIndex/clouds.length)*.82,Math.min(1,(cloudIndex/clouds.length)*.82+.18));
     const target=visibility*(1-.88*hover);
     cloud.opacity=THREE.MathUtils.damp(cloud.opacity,target,14,Math.min(.1,dt));
+    rainClouds[cloudIndex]!.set(cloud.x,cloud.y,cloud.z,cloud.opacity*boundary);
     const offset=cloudShadowOffset(cloud.z,sun),sx=cloud.x+offset.x,sy=cloud.y+offset.y;
     cloud.shadow.position.set(sx,sy,0);
     cloud.shadow.material.opacity=.20*(1+cloudDarkness*.6)*cloud.opacity*boundary*(1-darkness);

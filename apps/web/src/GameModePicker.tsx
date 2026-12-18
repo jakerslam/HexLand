@@ -1,6 +1,6 @@
 import {matchLength} from './matchLength';
 import {TerrainMark} from './TerrainMark';
-import {ScenarioMapPreview,type ScenarioChoice} from './ScenarioBrief';
+import {ScenarioMapPreview,scenarioSummary,type ScenarioChoice} from './ScenarioBrief';
 import {generateWorld,axialToWorld,type TerrainId} from '@hexlands/world';
 import {RULESET} from '@hexlands/content';
 
@@ -57,6 +57,7 @@ export function GameModePicker({value,onChange,previewChoice}:{value:GameMode;on
  const current=modes.find(mode=>mode.id===value)!;
  const details=modeDetails[value];
  const scenario=previewChoice?.mode===value?previewChoice.scenario:undefined;
+ const summary=previewChoice?.mode===value?scenarioSummary(previewChoice):undefined;
  const duration=matchLength(value,scenario??(value==='seafarers'?'default':undefined));
  return <fieldset className="game-mode-picker"><legend>Game mode</legend>
   <div className="game-mode-tiles" role="group" aria-label="Game modes">
@@ -70,13 +71,15 @@ export function GameModePicker({value,onChange,previewChoice}:{value:GameMode;on
    {previewChoice&&previewChoice.mode===value&&<span className="game-mode-map"><ScenarioMapPreview {...previewChoice}/></span>}
    <div className="game-mode-description">
     <b>{current.title}{(value==='tradersBarbarians'||value==='explorersPirates')&&<em className="mode-experimental"> · Experimental</em>}</b>
-    <small>{current.description}</small>
-    <small className="game-mode-details">{details.players} · {details.complexity}</small>
+    {summary&&<strong className="game-mode-scenario-name">{summary.name}</strong>}
+    <small>{summary?.description??current.description}</small>
+    <small className="game-mode-details">{details.players} · {summary?.complexity??details.complexity}</small>
     {duration&&<small className="game-mode-duration" title={duration.explanation}>
      {duration.label} estimated · {Math.round(duration.rounds)} rounds in AI tests
      <span>{duration.explanation}</span>
     </small>}
-    <small>{details.features}</small>
+    <small>{summary?.features??details.features}</small>
+    {summary?.victoryTarget!==undefined&&<small>Victory target · {summary.victoryTarget} points{summary.victoryNote?' · '+summary.victoryNote:''}</small>}
    </div>
   </div>
  </fieldset>;

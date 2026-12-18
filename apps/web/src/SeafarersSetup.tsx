@@ -1,5 +1,4 @@
 import {StyledDropdown} from './StyledDropdown';
-import {ScenarioBrief} from './ScenarioBrief';
 import {SEAFARERS_PRESETS,seafarersPresetModules,validateSeafarersModules,type SeafarersModules,type SeafarersPreset} from '@hexlands/content';
 const labels:Record<keyof SeafarersModules,string>={
  maritime:'Maritime construction',shipRelocation:'Ship relocation',overseasRewards:'Overseas rewards',
@@ -21,7 +20,6 @@ export function SeafarersSetup({preset,modules,onChange,clothSetup,onClothSetup}
    onChange={p=>onChange(p,p==='custom'?modules:seafarersPresetModules(p))}/>
   {preset==='cloth'&&<StyledDropdown<'fixed'|'variable'> label="Cloth for Catan setup" value={clothSetup}
    options={[{value:'fixed',label:'Recommended layout'},{value:'variable',label:'Variable mainland'}]} onChange={onClothSetup}/>}
-  <ScenarioBrief mode="seafarers" scenario={preset} modules={modules}/>
   {preset==='custom'&&<div className="seafarers-module-list">
    {(Object.keys(labels) as (keyof SeafarersModules)[]).map(key=><label key={key}><input type="checkbox" checked={modules[key]} onChange={e=>toggle(key,e.target.checked)}/>{labels[key]}</label>)}
    <small>Relocation and cloth require ships. Cloth also requires neutral villages. Custom configurations use the standard 14-point victory.</small>

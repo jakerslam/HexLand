@@ -23,6 +23,6 @@ export function CloudCurtain({phase,onMotionEnd,recovery}:{phase:CloudPhase;onMo
     {Array.from({length:6},(_,i)=><i key={i} className={`cloud-puff cloud-puff-${i+1}`}/>)}
    </div>
   )}
-  {phase==='covered'&&(recovery??<div className="cloud-loading-text" role="status" aria-live="polite">Preparing your world…</div>)}
+  {phase==='covered'&&(recovery??<div className="cloud-loading-text" role="status" aria-live="polite">Loading...</div>)}
  </div>;
 }

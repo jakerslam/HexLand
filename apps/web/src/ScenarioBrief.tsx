@@ -1,7 +1,7 @@
 import {useMemo} from 'react';
 import {createGame,createExplorationScenario,explorationView,EXPLORATION_SCENARIOS,victoryTargetForPlayer,type ExplorationScenario} from '@hexlands/engine';
 import {axialToWorld,type TerrainId} from '@hexlands/world';
-import {type SeafarersModules,type SeafarersPreset} from '@hexlands/content';
+import {SEAFARERS_PRESETS,type SeafarersModules,type SeafarersPreset} from '@hexlands/content';
 import {TerrainMark} from './TerrainMark';
 
 type TradersScenario='rivers'|'merchantTrains'|'caravans'|'fishing'|'barbarianAttack'|'tradersTrade';
@@ -66,6 +66,14 @@ function preview(choice:ScenarioChoice):PreviewBoard{
  const board=generatePreview(choice);
  if(previewCache.size>=32)previewCache.delete(previewCache.keys().next().value!);
  previewCache.set(key,board);return board;
+}
+/** Text for the single mode preview, using the same seeded board as its map. */
+export function scenarioSummary(props:ScenarioChoice){
+ const brief=props.mode==='seafarers'?sea[props.scenario]:props.mode==='tradersBarbarians'?traders[props.scenario]:expeditions[props.scenario];
+ const board=preview(props);
+ const names:Record<string,string>={custom:'Custom',rivers:'Rivers of Catan',merchantTrains:'Merchant Trains',caravans:'The Caravans',fishing:'The Fishermen of Catan',barbarianAttack:'Barbarian Attack',tradersTrade:'Traders & Barbarians',landHo:'Land Ho!',pirateLairs:'Pirate Lairs',fish:'Fish for Catan',spices:'Spices for Catan',explorersPirates:'Explorers & Pirates'};
+ const name=props.mode==='seafarers'?(props.scenario==='custom'?'Custom':SEAFARERS_PRESETS[props.scenario].label):names[props.scenario];
+ return {...brief,name,description:brief.description.trim(),victoryTarget:board.victoryTarget,victoryNote:board.victoryNote};
 }
 export function BoardPreview({board:{tiles,riverCourses},label='Seeded scenario board preview'}:{board:PreviewBoard;label?:string}){
  const points=tiles.map(t=>({...t,p:axialToWorld(t.q,t.r)}));

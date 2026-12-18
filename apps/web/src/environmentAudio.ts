@@ -39,7 +39,7 @@ function scheduleThunder(){
 }
 function updateRain(){
  const target=enabled&&sceneActive&&!document.hidden?volume*rainTarget*.42:0;
- if(target>0&&!rainTrack){rainTrack=new Audio('/audio/rainstorm.mp3');rainTrack.loop=true;rainTrack.volume=0;}
+ if(target>0&&!rainTrack){rainTrack=new Audio('/audio/outdoor-rain.m4a');rainTrack.loop=true;rainTrack.volume=0;}
  if(!rainTrack)return;
  if(rainFade!==undefined)window.clearInterval(rainFade);
  const track=rainTrack,from=track.volume,start=performance.now();
