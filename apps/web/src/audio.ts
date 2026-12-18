@@ -117,7 +117,15 @@ function installUnlockListener(){
  };
 }
 
-export function setSoundEnabled(value:boolean){effectsEnabled=value;}
+const liveEffects=new Set<HTMLAudioElement>();
+function stopEffects(){
+ for(const sound of liveEffects)sound.pause();
+ liveEffects.clear();
+ for(const voice of navalVoices){try{voice.stop();}catch{}}
+ navalVoices.clear();
+ if(navalContext)void navalContext.suspend().catch(()=>{});
+}
+export function setSoundEnabled(value:boolean){effectsEnabled=value;if(!value&&typeof window!=='undefined')stopEffects();}
 export function setInterfaceVolume(value:number){interfaceMaster=Math.max(0,Math.min(1,value));}
 export function setSoundVolume(value:number){soundMaster=Math.max(0,Math.min(1,value));}
 export function setMusicVolume(value:number){musicMaster=Math.max(0,Math.min(1,value));if(!activeMusic||!musicEnabled||activeMusic.paused||musicFadeTimer!==undefined)return;if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);const from=activeMusic.volume,target=musicVolume*musicMaster*(musicDucked?.42:1),started=performance.now();musicLevelTimer=window.setInterval(()=>{const progress=Math.min(1,(performance.now()-started)/180);if(activeMusic)activeMusic.volume=from+(target-from)*progress;if(progress>=1){if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);musicLevelTimer=undefined;}},25);}
@@ -163,12 +171,15 @@ export function setMusicDucked(value:boolean){
 
 let lastSheepSoundAt=-Infinity;
 export function playGameSound(kind:SoundKind){
- if(!effectsEnabled||typeof window==='undefined')return;
+ if(!effectsEnabled||typeof window==='undefined'||document.hidden)return;
  const play=()=>{
-  if(!effectsEnabled)return;
+  if(!effectsEnabled||document.hidden||liveEffects.size>=6)return;
   const sound=new Audio(effects[kind]);
   sound.preload='auto';sound.volume=soundVolumes[kind]*(kind==='uiClick'?interfaceMaster:soundMaster);
-  void sound.play().catch(()=>{});
+  liveEffects.add(sound);
+  const release=()=>liveEffects.delete(sound);
+  sound.addEventListener('ended',release,{once:true});sound.addEventListener('error',release,{once:true});
+  void sound.play().catch(release);
  };
  if(kind==='sheep'){
   const now=performance.now();if(now-lastSheepSoundAt<700)return;lastSheepSoundAt=now;
@@ -185,7 +196,7 @@ const navalBuffers=new Map<NavalSound,Promise<AudioBuffer>>();
 const navalVoices=new Set<AudioBufferSourceNode>();
 /** Short positional ambience for cosmetic events, limited to four concurrent voices. */
 export function playNavalSound(kind:NavalSound,x=0,y=0){
- if(!effectsEnabled||typeof window==='undefined'||!window.AudioContext||navalVoices.size>=4)return;
+ if(!effectsEnabled||typeof window==='undefined'||document.hidden||!window.AudioContext||navalVoices.size>=4)return;
  try{
   const context=navalContext??=new AudioContext();
   if(context.state==='suspended')void context.resume().catch(()=>{});
@@ -200,4 +211,9 @@ export function playNavalSound(kind:NavalSound,x=0,y=0){
    source.onended=()=>{navalVoices.delete(source);source.disconnect();gain.disconnect();pan.disconnect();};source.start();
   }).catch(()=>{});
  }catch{}
+}
+
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopEffects();});
+ window.addEventListener('pagehide',stopEffects);
 }

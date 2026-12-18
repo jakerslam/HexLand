@@ -10,11 +10,26 @@ type HoverAmbience='forest'|'gold';
 const hoverTracks:Record<HoverAmbience,string>={forest:'/audio/cicadas.ogg',gold:'/audio/gold-waterfall.ogg'};
 type HoverChannel={track?:HTMLAudioElement;fade?:number;target:number};
 const hoverChannels:Record<HoverAmbience,HoverChannel>={forest:{target:0},gold:{target:0}};
+function pauseRecordings(){
+ if(bird){bird.pause();bird=undefined;}
+ if(gull){gull.pause();gull=undefined;}
+ for(const channel of Object.values(hoverChannels)){
+  if(channel.fade!==undefined){window.clearInterval(channel.fade);channel.fade=undefined;}
+  channel.track?.pause();
+ }
+}
+function resumeHover(){
+ if(!enabled||!sceneActive||document.hidden)return;
+ for(const channel of Object.values(hoverChannels))if(channel.target&&channel.track?.paused){
+  channel.track.volume=channel.target;void channel.track.play().catch(()=>{});
+ }
+}
+
 /** Fade terrain recordings independently as the pointer moves between tiles. */
 export function setTerrainHover(terrain:HoverAmbience|null,level:number){
  if(typeof window==='undefined')return;
  for(const kind of ['forest','gold'] as const){
-  const channel=hoverChannels[kind],target=terrain===kind?Math.min(1,Math.max(0,level))*(kind==='forest'?.18:.22):0;
+  const channel=hoverChannels[kind],target=enabled&&sceneActive&&!document.hidden&&terrain===kind?Math.min(1,Math.max(0,level))*(kind==='forest'?.18:.22):0;
   if(channel.target===target)continue;
   channel.target=target;
   if(target>0&&!channel.track){channel.track=new Audio(hoverTracks[kind]);channel.track.loop=true;channel.track.volume=0;}
@@ -32,7 +47,7 @@ export function setTerrainHover(terrain:HoverAmbience|null,level:number){
 }
 // Resume a hovered recording after a gesture if autoplay was blocked.
 if(typeof window!=='undefined'){
- const unlock=()=>{for(const channel of Object.values(hoverChannels))if(channel.target&&channel.track?.paused){channel.track.volume=channel.target;void channel.track.play().catch(()=>{});}};
+ const unlock=()=>resumeHover();
  window.addEventListener('pointerdown',unlock);
  window.addEventListener('keydown',unlock);
 }
@@ -40,7 +55,7 @@ const gullTracks=['/audio/gulls-distant.ogg','/audio/gulls-close.ogg'];
 function scheduleGulls(){
  if(gullTimer!==undefined)window.clearTimeout(gullTimer);
  gullTimer=undefined;
- if(!enabled||!sceneActive||!seafaring)return;
+ if(!enabled||!sceneActive||!seafaring||document.hidden)return;
  gullTimer=window.setTimeout(()=>{
   if(!document.hidden&&(!gull||gull.paused)){
    const recording=new Audio(gullTracks[Math.floor(Math.random()*gullTracks.length)]!);
@@ -61,7 +76,7 @@ function apply(){
  }
 }
 function initialize(){
- if(!enabled||!sceneActive||typeof window==='undefined')return;
+ if(!enabled||!sceneActive||typeof window==='undefined'||document.hidden)return;
  if(!context){
   const AudioContextClass=window.AudioContext;
   if(!AudioContextClass)return;
@@ -83,7 +98,7 @@ function initialize(){
 function scheduleBirds(){
  if(birdsTimer!==undefined)window.clearInterval(birdsTimer);
  birdsTimer=undefined;
- if(!enabled||!sceneActive)return;
+ if(!enabled||!sceneActive||document.hidden)return;
  birdsTimer=window.setInterval(()=>{
   if(document.hidden||mix.night>.6||mix.woodland<.08||bird&&!bird.paused)return;
   bird=new Audio('/audio/birds.ogg');bird.volume=Math.min(.12,.045*volume*mix.woodland);
@@ -96,16 +111,32 @@ export function setEnvironmentAudio(options:{enabled:boolean;volume:number;activ
  seafaring=!!options.seafaring;
  enabled=options.enabled;volume=Math.max(0,Math.min(1,options.volume));sceneActive=options.active;mix=options.mix;
  if(typeof window==='undefined')return;
+ if(document.hidden){pauseRecordings();if(context)void context.suspend().catch(()=>{});scheduleBirds();scheduleGulls();return;}
  if(enabled&&sceneActive){
   if(suspendTimer!==undefined){window.clearTimeout(suspendTimer);suspendTimer=undefined;}
   if(!context){window.addEventListener('pointerdown',initialize,{once:true});window.addEventListener('keydown',initialize,{once:true});}
   initialize();
  }else{
-  if(bird){bird.pause();bird=undefined;}
+  setTerrainHover(null,0);pauseRecordings();
   if(context&&suspendTimer===undefined)suspendTimer=window.setTimeout(()=>{
    suspendTimer=undefined;if(context&&(!enabled||!sceneActive))void context.suspend().catch(()=>{});
   },1500);
  }
  if(!enabled||!sceneActive||!seafaring){if(gull){gull.pause();gull=undefined;}}
  apply();if(changed)scheduleBirds();if(gullsChanged)scheduleGulls();
+}
+
+// Background tabs and mobile app switching must stop all ambience immediately.
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+ const suspend=()=>{
+  pauseRecordings();
+  if(birdsTimer!==undefined)window.clearInterval(birdsTimer);
+  if(gullTimer!==undefined)window.clearTimeout(gullTimer);
+  birdsTimer=undefined;gullTimer=undefined;
+  if(context)void context.suspend().catch(()=>{});
+ };
+ const resume=()=>{if(document.hidden)return;initialize();resumeHover();scheduleBirds();scheduleGulls();};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else resume();});
+ window.addEventListener('pagehide',suspend);
+ window.addEventListener('pageshow',resume);
 }
