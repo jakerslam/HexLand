@@ -14,7 +14,7 @@ export function ScenarioObjectives({game,playerId,onClose,canAct,onCommand}:{gam
    <h3>Victory</h3><p>{player.name} · {player.victoryPoints} / {game.naval?10:ISLAND_CROSSING.requiredPoints} points</p>
    {game.naval&&<><h3>Naval warfare</h3>
     <p>Fortress defenses · {game.naval.fortresses[playerId]?.remaining??0} · Warships · {navalWarshipCount(game,playerId)}</p>
-    <p>Connect ships to your fortress. Convert the nearest eligible ship with a knight card, or a victory card in four-player games.</p>
+    <p>Build one shortest, nonbranching shipping line from a coastal building to your marked beachhead and fortress. You may settle your beachhead after reaching it. Convert the nearest eligible ship with a knight card, or a victory card in four-player games.</p>
     {canAct&&<>{(()=>{
       const ships=convertibleShipIds(game,playerId),ship=ships.includes(chosenShip)?chosenShip:ships[0];
       const card=player.developmentCards.find(c=>navalCardEligible(game,c));

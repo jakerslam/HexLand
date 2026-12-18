@@ -31,10 +31,13 @@ test('conversion validates ownership, card timing and preserves rejected state',
 
 test('fortress encounter requires a connected route and resolves only once',()=>{
  const s=createGame({seed:42851,ruleset:'seafarers',seafarersPreset:'pirate'});s.phase='playing';s.turnStep='actions';
- const edge=Object.values(s.world.connections).find(e=>s.world.nodes[e.fromNodeId]?.buildable&&e.fromNodeId!==e.toNodeId)!;
- s.structures[edge.fromNodeId]={id:'start',nodeId:edge.fromNodeId,ownerId:'p1',level:1};
- s.expansion!.ships[edge.id]={connectionId:edge.id,ownerId:'p1',builtTurn:0,warship:true};
- s.naval!.fortresses.p1!.nodeId=edge.toNodeId;
+ const ship=Object.values(s.expansion!.ships).find(x=>x.ownerId==='p1')!;
+ const edge=s.world.connections[ship.connectionId]!;
+ const start=Object.values(s.structures).find(x=>x.ownerId==='p1')!.nodeId;
+ const end=edge.fromNodeId===start?edge.toNodeId:edge.fromNodeId;
+ s.expansion!.ships[edge.id]!.warship=true;
+ s.naval!.fortresses.p1!.nodeId=end;
+ delete s.naval!.fortresses.p1!.beachheadNodeId;
  assert.deepEqual(navalRoute(s,'p1'),[edge.id]);assert.equal(navalAttackReason(s,'p1'),undefined);
  assert.equal(dispatch(s,{type:'endTurn',playerId:'p1'}).ok,false);
  const result=dispatch(s,{type:'attackFortress',playerId:'p1'});assert.ok(result.ok);

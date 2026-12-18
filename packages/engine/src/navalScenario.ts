@@ -1,7 +1,7 @@
 import type {GameState,DevelopmentCard} from './index';
 import {analyzeMaritimeGeography, type ResourceId} from '@hexlands/world';
 
-export interface NavalFortress {nodeId:string;ownerId:string;remaining:number}
+export interface NavalFortress {nodeId:string;ownerId:string;remaining:number;beachheadNodeId?:string}
 export interface NavalScenarioState {fleetPath:string[];fleetIndex:number;fortresses:Record<string,NavalFortress>;lastAttackTurn?:number}
 const adjacent=(s:GameState,a:string,b:string)=>{
  const x=s.world.tiles[a],y=s.world.tiles[b];
@@ -22,13 +22,41 @@ export function createNavalScenario(s:GameState):NavalScenarioState{
  for(let i=0;i<queue.length;i++)for(const next of adjacency.get(queue[i]!)??[])if(!reachable.has(next)){reachable.set(next,reachable.get(queue[i]!)!+1);queue.push(next);}
  const coast=Object.values(s.world.nodes).filter(n=>n.type==='vertex'&&reachable.has(n.id)&&n.adjacentTileIds.some(t=>island.has(t))&&n.adjacentTileIds.some(t=>s.world.tiles[t]?.terrainId==='lake')).sort((a,b)=>(reachable.get(a.id)??Infinity)-(reachable.get(b.id)??Infinity)||a.id.localeCompare(b.id));
  const fortresses:Record<string,NavalFortress>={};
- const separated=(a:string,b:string)=>a!==b&&!Object.values(s.world.connections).some(e=>(e.fromNodeId===a&&e.toNodeId===b)||(e.toNodeId===a&&e.fromNodeId===b));
- const choose=(start:number,ids:string[]):string[]|undefined=>{
-  if(ids.length===s.players.length)return ids;
-  for(let i=start;i<coast.length;i++){const id=coast[i]!.id;if(ids.every(other=>separated(id,other))){const result=choose(i+1,[...ids,id]);if(result)return result;}}
+ const separated=(a:string,b:string)=>a!==b&&!Object.values(s.world.connections).some(e=>(e.fromNodeId===a&&e.toNodeId===b)||(e.fromNodeId===b&&e.toNodeId===a));
+ const pairs=coast.flatMap(fort=>{
+  const distances=navalDistanceToFortress(s,'',fort.id);
+  return coast.filter(beach=>beach.id!==fort.id&&distances.has(beach.id)&&
+   (reachable.get(beach.id)??Infinity)+(distances.get(beach.id)??Infinity)===reachable.get(fort.id))
+   .map(beach=>({fort:fort.id,beach:beach.id,distance:reachable.get(fort.id)!,leg:distances.get(beach.id)!}));
+ }).sort((a,b)=>a.distance-b.distance||a.leg-b.leg||a.fort.localeCompare(b.fort)||a.beach.localeCompare(b.beach));
+ const choose=(selected:typeof pairs):typeof pairs|undefined=>{
+  if(selected.length===s.players.length)return selected;
+  for(const pair of pairs){
+   if(selected.some(p=>!separated(p.fort,pair.fort)||p.beach===pair.beach||p.beach===pair.fort||p.fort===pair.beach))continue;
+   const result=choose([...selected,pair]);if(result)return result;
+  }
  };
- const sites=choose(0,[]);if(!sites)throw Error('The pirate island has insufficient fortress sites.');
- s.players.forEach((p,i)=>{fortresses[p.id]={nodeId:sites[i]!,ownerId:p.id,remaining:3};});
+ let sites=choose([]);
+ if(!sites){
+  // Some procedural islands have too few distinct shortest approaches.
+  // Keep those older layouts playable and use the fortress as the waypoint.
+  const forts:string[]=[];
+  const select=(start:number):boolean=>{
+   if(forts.length===s.players.length)return true;
+   for(let i=start;i<coast.length;i++)if(forts.every(f=>separated(f,coast[i]!.id))){
+    forts.push(coast[i]!.id);if(select(i+1))return true;forts.pop();
+   }
+   return false;
+  };
+  if(!select(0))throw Error('The pirate island has insufficient fortress sites.');
+  const usedBeaches=new Set<string>();
+  sites=forts.map(fort=>{
+   const beach=pairs.find(p=>p.fort===fort&&!forts.includes(p.beach)&&!usedBeaches.has(p.beach))?.beach??'';
+   if(beach)usedBeaches.add(beach);
+   return {fort,beach,distance:0,leg:0};
+  });
+ }
+ s.players.forEach((p,i)=>{const site=sites![i]!;fortresses[p.id]={nodeId:site.fort,...(site.beach?{beachheadNodeId:site.beach}:{}),ownerId:p.id,remaining:3};});
  const waters=Object.values(s.world.tiles).filter(t=>t.terrainId==='lake'&&!s.expansion?.fogTiles?.[t.id]&&[...island].some(i=>adjacent(s,t.id,i))).map(t=>t.id).sort();
  // Find a closed, adjacent patrol circuit around the island.
  let path:string[]=[];
@@ -55,16 +83,16 @@ export function fortressAt(s:GameState,nodeId:string){
 export function navalRoute(s:GameState,playerId:string):string[]|undefined{
  const fortress=s.naval?.fortresses[playerId];if(!fortress)return;
  const ships=Object.values(s.expansion?.ships??{}).filter(x=>x.ownerId===playerId);
- const starts=Object.values(s.structures).filter(x=>x.ownerId===playerId).map(x=>x.nodeId);
- const queue=starts.map(node=>({node,path:[] as string[]})),seen=new Set(starts);
+ const starts=Object.values(s.structures).filter(x=>x.ownerId===playerId&&navalHomeNode(s,x.nodeId)).map(x=>x.nodeId);
+ const queue=starts.map(node=>({node,path:[] as string[],beach:node===fortress.beachheadNodeId})),seen=new Set(starts.map(n=>n+':false'));
  for(let i=0;i<queue.length;i++){
-  const {node,path}=queue[i]!;
-  if(node===fortress.nodeId)return path;
+  const {node,path,beach}=queue[i]!;
+  if(node===fortress.nodeId&&(beach||!fortress.beachheadNodeId))return path;
   if(s.structures[node]&&s.structures[node]!.ownerId!==playerId)continue;
   for(const ship of ships){
    const edge=s.world.connections[ship.connectionId];if(!edge)continue;
    const next=edge.fromNodeId===node?edge.toNodeId:edge.toNodeId===node?edge.fromNodeId:undefined;
-   if(next&&!seen.has(next)){seen.add(next);queue.push({node:next,path:[...path,ship.connectionId]});}
+   if(next){const visited=beach||next===fortress.beachheadNodeId,key=next+':'+visited;if(!seen.has(key)){seen.add(key);queue.push({node:next,path:[...path,ship.connectionId],beach:visited});}}
   }
  }
 }
@@ -105,12 +133,12 @@ export function navalFleetTargets(s:GameState):string[]{
 }
 export function navalWarshipCount(s:GameState,playerId:string){return Object.values(s.expansion?.ships??{}).filter(x=>x.ownerId===playerId&&x.warship).length;}
 const fortressDistanceCache=new WeakMap<GameState['world'],Map<string,Map<string,number>>>();
-export function navalDistanceToFortress(s:GameState,playerId:string):Map<string,number>{
- const fort=s.naval?.fortresses[playerId],dist=new Map<string,number>();if(!fort)return dist;
+export function navalDistanceToFortress(s:GameState,playerId:string,explicitNodeId?:string):Map<string,number>{
+ const nodeId=explicitNodeId??s.naval?.fortresses[playerId]?.nodeId,dist=new Map<string,number>();if(!nodeId)return dist;
  const cache=fortressDistanceCache.get(s.world)??new Map<string,Map<string,number>>();
  fortressDistanceCache.set(s.world,cache);
- const cached=cache.get(fort.nodeId);if(cached)return cached;
- const geography=analyzeMaritimeGeography(s.world),queue=[fort.nodeId],adj=new Map<string,string[]>();dist.set(fort.nodeId,0);
+ const cached=cache.get(nodeId);if(cached)return cached;
+ const geography=analyzeMaritimeGeography(s.world),queue=[nodeId],adj=new Map<string,string[]>();dist.set(nodeId,0);
  for(const edge of Object.values(s.world.connections)){
   if(!['sea','coast'].includes(geography.connectionTypes[edge.id]??''))continue;
   for(const [from,to] of [[edge.fromNodeId,edge.toNodeId],[edge.toNodeId,edge.fromNodeId]]){
@@ -121,7 +149,7 @@ export function navalDistanceToFortress(s:GameState,playerId:string):Map<string,
   const node=queue[i]!;
   for(const next of adj.get(node)??[])if(!dist.has(next)){dist.set(next,dist.get(node)!+1);queue.push(next);}
  }
- cache.set(fort.nodeId,dist);
+ cache.set(nodeId,dist);
  return dist;
 }
 export function navalResourceChoice(s:GameState):ResourceId|undefined{
@@ -129,9 +157,13 @@ export function navalResourceChoice(s:GameState):ResourceId|undefined{
 }
 /** Shortest navigable route, accounting for existing ships and known obstacles.
  * Only public geography is consulted. Existing ships cost zero new pieces. */
+/** Plan a route through the beachhead using the same shortest-line constraints
+ * as placement. Existing owned edges cost no additional ships. */
 export function planNavalRoute(s:GameState,playerId:string):string[]{
  const fort=s.naval?.fortresses[playerId];if(!fort?.remaining)return [];
  const geo=analyzeMaritimeGeography(s.world),adj=new Map<string,string[]>();
+ const beach=fort.beachheadNodeId??fort.nodeId;
+ const toBeach=navalDistanceToFortress(s,playerId,beach),toFort=navalDistanceToFortress(s,playerId);
  for(const e of Object.values(s.world.connections)){
   if(!['sea','coast'].includes(geo.connectionTypes[e.id]??'')||s.roads[e.id]||
    s.expansion?.ships[e.id]&&s.expansion.ships[e.id]!.ownerId!==playerId||
@@ -139,20 +171,116 @@ export function planNavalRoute(s:GameState,playerId:string):string[]{
    e.adjacentTileIds.some(id=>!!s.expansion?.fogTiles?.[id]))continue;
   for(const node of [e.fromNodeId,e.toNodeId]){const a=adj.get(node)??[];a.push(e.id);adj.set(node,a);}
  }
- const queue=Object.values(s.structures).filter(x=>x.ownerId===playerId).map(x=>x.nodeId);
- const costs=new Map(queue.map(n=>[n,0])),paths=new Map<string,string[]>(queue.map(n=>[n,[]]));
- const visited=new Set<string>();
- while(true){
-  let node:string|undefined,best=Infinity;
-  for(const [n,c] of costs)if(!visited.has(n)&&c<best){node=n;best=c;}
-  if(!node)return [];
-  if(node===fort.nodeId)return paths.get(node)??[];
-  visited.add(node);
-  if(s.structures[node]&&s.structures[node]!.ownerId!==playerId)continue;
-  for(const id of adj.get(node)??[]){
-   const e=s.world.connections[id]!,next=e.fromNodeId===node?e.toNodeId:e.fromNodeId;
-   const cost=best+(s.expansion?.ships[id]?0:1)+.001;
-   if(cost<(costs.get(next)??Infinity)){costs.set(next,cost);paths.set(next,[...(paths.get(node)??[]),id]);}
+ type Step={node:string;path:string[];offshore:boolean;beached:boolean;cost:number};
+ const queue:Step[]=Object.values(s.structures).filter(x=>x.ownerId===playerId&&navalHomeNode(s,x.nodeId))
+  .map(x=>({node:x.nodeId,path:[],offshore:false,beached:x.nodeId===beach,cost:0}));
+ const best=new Map<string,number>();
+ while(queue.length){
+  queue.sort((a,b)=>a.cost-b.cost||a.node.localeCompare(b.node));
+  const step=queue.shift()!,key=step.node+':'+step.offshore+':'+step.beached;
+  if((best.get(key)??Infinity)<=step.cost)continue;best.set(key,step.cost);
+  if(step.node===fort.nodeId&&step.beached)return step.path;
+  if(s.structures[step.node]&&s.structures[step.node]!.ownerId!==playerId)continue;
+  for(const id of adj.get(step.node)??[]){
+   if(step.path.includes(id))continue;
+   const edge=s.world.connections[id]!,next=edge.fromNodeId===step.node?edge.toNodeId:edge.fromNodeId;
+   if(next===fort.nodeId&&!step.beached&&next!==beach)continue;
+   const homeEdge=navalHomeNode(s,step.node)&&navalHomeNode(s,next);
+   if(step.offshore&&homeEdge)continue;
+   if(!homeEdge){
+    if(!step.offshore&&s.structures[step.node]?.ownerId!==playerId)continue;
+    const distance=step.beached?toFort:toBeach;
+    if((distance.get(step.node)??Infinity)!==(distance.get(next)??Infinity)+1)continue;
+   }
+   queue.push({node:next,path:[...step.path,id],offshore:step.offshore||!homeEdge,
+    beached:step.beached||next===beach,cost:step.cost+(s.expansion?.ships[id]?0:1)+.001});
   }
  }
+ return [];
+}
+
+/** The main island is the connected landmass containing the home tile. */
+export function navalHomeNode(s:GameState,nodeId:string){
+ const geo=analyzeMaritimeGeography(s.world),home=geo.islandByTile[s.expansion?.homeTileId??''];
+ return !!home&&!!s.world.nodes[nodeId]?.adjacentTileIds.some(id=>geo.islandByTile[id]===home);
+}
+/** Enforce the single shortest offshore line in the Pirate Islands scenario.
+ * Main-island coastal routes retain the ordinary shipping rules. */
+export function navalShipPlacementReason(s:GameState,owner:string,id:string,removedId?:string){
+ if(!s.naval)return;
+ const edge=s.world.connections[id],fort=s.naval.fortresses[owner];
+ if(!edge||!fort)return;
+ const homeEdge=navalHomeNode(s,edge.fromNodeId)&&navalHomeNode(s,edge.toNodeId);
+ if(homeEdge)return;
+ const offshore=Object.values(s.expansion?.ships??{}).filter(ship=>ship.ownerId===owner&&ship.connectionId!==removedId)
+  .map(ship=>s.world.connections[ship.connectionId]).filter((e):e is NonNullable<typeof e>=>!!e&&!(navalHomeNode(s,e.fromNodeId)&&navalHomeNode(s,e.toNodeId)));
+ const endpoints=[edge.fromNodeId,edge.toNodeId];
+ const reached=!!fort.beachheadNodeId&&offshore.some(e=>e.fromNodeId===fort.beachheadNodeId||e.toNodeId===fort.beachheadNodeId);
+ const goal=!reached&&fort.beachheadNodeId?fort.beachheadNodeId:fort.nodeId;
+ const distance=navalDistanceToFortress(s,owner,goal);
+ if(!offshore.length){
+  const roots=endpoints.filter(n=>s.structures[n]?.ownerId===owner&&navalHomeNode(s,n));
+  if(!roots.length)return 'Start your pirate route at your coastal building on the main island.';
+  if(!roots.some(root=>Number.isFinite(distance.get(root))&&distance.get(root)===distance.get(endpoints.find(n=>n!==root)!)!+1))
+   return 'The pirate route must follow a shortest path to your fortress.';
+  return;
+ }
+ const degree=new Map<string,number>();
+ for(const e of offshore)for(const n of [e.fromNodeId,e.toNodeId])degree.set(n,(degree.get(n)??0)+1);
+ const ends=endpoints.filter(n=>degree.get(n)===1&&!navalHomeNode(s,n));
+ if(ends.length!==1||degree.has(endpoints.find(n=>n!==ends[0])!))return 'Your offshore shipping line cannot branch.';
+ const end=ends[0]!,next=endpoints.find(n=>n!==end)!;
+ if(!Number.isFinite(distance.get(end))||distance.get(end)!==distance.get(next)!+1)return 'The pirate route must follow a shortest path to your fortress.';
+ return;
+}
+
+/** Whether the owner's continuous ship line reaches a specific node. */
+export function navalReachesNode(s:GameState,owner:string,target:string){
+ const queue=Object.values(s.structures).filter(x=>x.ownerId===owner&&navalHomeNode(s,x.nodeId)).map(x=>x.nodeId);
+ const seen=new Set(queue),ships=Object.values(s.expansion?.ships??{}).filter(x=>x.ownerId===owner);
+ for(let i=0;i<queue.length;i++){
+  const node=queue[i]!;if(node===target)return true;
+  if(s.structures[node]&&s.structures[node]!.ownerId!==owner)continue;
+  for(const ship of ships){
+   const edge=s.world.connections[ship.connectionId];if(!edge)continue;
+   const next=edge.fromNodeId===node?edge.toNodeId:edge.toNodeId===node?edge.fromNodeId:undefined;
+   if(next&&!seen.has(next)){seen.add(next);queue.push(next);}
+  }
+ }
+ return false;
+}
+
+/** Seed the scenario's coastal settlement and ship before ordinary setup. */
+export function placeNavalStartingHarbors(s:GameState){
+ if(!s.naval||!s.expansion)return;
+ const geo=analyzeMaritimeGeography(s.world);
+ const coast=Object.values(s.world.nodes).filter(n=>n.type==='vertex'&&navalHomeNode(s,n.id))
+  .flatMap(n=>Object.values(s.world.connections).filter(e=>[e.fromNodeId,e.toNodeId].includes(n.id)&&
+   geo.connectionTypes[e.id]==='coast'&&navalHomeNode(s,e.fromNodeId)&&navalHomeNode(s,e.toNodeId)).map(e=>({node:n.id,edge:e.id})));
+ const chosen:{node:string;edge:string}[]=[];
+ const adjacentNodes=(a:string,b:string)=>Object.values(s.world.connections).some(e=>
+  e.kind==='perimeter'&&((e.fromNodeId===a&&e.toNodeId===b)||(e.fromNodeId===b&&e.toNodeId===a)));
+ const choose=(i:number):boolean=>{
+  if(i===s.players.length)return true;
+  const owner=s.players[i]!.id,dist=navalDistanceToFortress(s,owner);
+  const candidates=[...coast].sort((a,b)=>{
+   const spread=(n:string)=>chosen.length?Math.min(...chosen.map(c=>{
+    const x=s.world.nodes[n]!,y=s.world.nodes[c.node]!;return Math.hypot(x.x-y.x,x.y-y.y);
+   })):0;
+   return spread(b.node)-spread(a.node)||(dist.get(a.node)??Infinity)-(dist.get(b.node)??Infinity)||a.node.localeCompare(b.node)||a.edge.localeCompare(b.edge);
+  });
+  for(const c of candidates){
+   if(chosen.some(p=>p.node===c.node||p.edge===c.edge||adjacentNodes(p.node,c.node)))continue;
+   chosen.push(c);if(choose(i+1))return true;chosen.pop();
+  }
+  return false;
+ };
+ if(!choose(0))throw new Error('The main island lacks starting coastal locations.');
+ chosen.forEach((c,i)=>{
+  const ownerId=s.players[i]!.id;
+  s.structures[c.node]={id:'s:'+c.node,nodeId:c.node,ownerId,level:1};
+  s.expansion!.ships[c.edge]={connectionId:c.edge,ownerId,builtTurn:-1};
+  s.players[i]!.victoryPoints=1;
+ });
+ s.robberTileId='';
 }

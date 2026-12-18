@@ -1,4 +1,4 @@
-import {homeIslandId,planNavalRoute,navalDistanceToFortress,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection,attackCardChoices,attackMoveOptions,tradeWagonMoves,tradeWagonPlan,tradeBarbarianEdges} from '@hexlands/engine';
+import {homeIslandId,navalHomeNode,planNavalRoute,navalDistanceToFortress,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection,attackCardChoices,attackMoveOptions,tradeWagonMoves,tradeWagonPlan,tradeBarbarianEdges} from '@hexlands/engine';
 import { citiesDecisionActions,invasionStrength,GOODS_IDS,isCommodity,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 import { seededRandom, analyzeMaritimeGeography,type ResourceId } from '@hexlands/world';
@@ -125,11 +125,18 @@ function chooseBankTrade(state: GameState, playerId: string, objective: Expansio
   return best;
 }
 function navalCoastApproach(state:GameState,playerId:string):{nodeId:string;path:string[]}|undefined {
-  const distances=navalDistanceToFortress(state,playerId),pathToSite=pathsFromNetwork(state,playerId);
+  const beach=state.naval?.fortresses[playerId]?.beachheadNodeId;
+ const distances=navalDistanceToFortress(state,playerId,beach),pathToSite=pathsFromNetwork(state,playerId);
   let best:{nodeId:string;path:string[];score:number}|undefined;
   for(const [nodeId,distance] of distances){
     const node=state.world.nodes[nodeId];
-    if(!node||!settlementSiteAllowed(state,nodeId)||node.adjacentTileIds.some(id=>state.expansion?.pirateIslandTileIds?.includes(id)))continue;
+    if(!node||!navalHomeNode(state,nodeId)||!settlementSiteAllowed(state,nodeId))continue;
+    const exit=Object.values(state.world.connections).some(e=>{
+     if(![e.fromNodeId,e.toNodeId].includes(nodeId)||state.roads[e.id]||state.expansion?.ships[e.id])return false;
+     const next=e.fromNodeId===nodeId?e.toNodeId:e.fromNodeId;
+     return !navalHomeNode(state,next)&&distance===(distances.get(next)??Infinity)+1;
+    });
+    if(!exit)continue;
     const path=pathToSite(nodeId);if(!path)continue;
     const score=path.length*2+distance;
     if(!best||score<best.score)best={nodeId,path,score};

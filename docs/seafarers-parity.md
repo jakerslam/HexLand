@@ -27,7 +27,7 @@ The [official rulebook](https://www.catan.com/sites/default/files/2025-03/CN3083
 | Through the Desert | Exact map and land bonus rules pending. |
 | The Forgotten Tribe | Neutral village infrastructure; official gifts and setup pending. |
 | Cloth for Catan | Optional cloth preset; official setup and restrictions pending. |
-| The Pirate Islands | Playable experimental variant; official map, special setup, beachhead and nonbranching route restrictions remain pending. Fleet resource choice is supported. |
+| The Pirate Islands | Playable experimental variant with coastal starting settlements and ships, a shortest nonbranching offshore route, and beachheads where generated geography permits. The official fixed map remains pending. Fleet resource choice is supported. |
 | Wonders of Catan | Dedicated adapted preset; official wonder requirements and scoring remain pending. |
 | New World | Seeded archipelago; free-form official setup pending. |
 
@@ -41,7 +41,7 @@ The pirate preset assigns distinct fortress nodes, a seeded patrol path and a te
 
 Discovery updates elevation in the affected neighborhood and shares unchanged topology objects. The renderer still reinitializes on world identity changes. Physical geography and player knowledge separation remain incomplete. Fog is presentation-level concealment and is unsuitable as a security boundary for competitive multiplayer. Long-duration GPU memory validation, comprehensive performance measurements and official scenario parity remain open. Browser validation results are in `docs/assets/seafarers-validation/`.
 
-The official [Pirate Islands rules](https://www.catan.com/sites/default/files/2025-03/CN3083%20CATAN%E2%80%93Seafarers%20Rulebook%202025%20secured%20reduced.pdf#page=16) also specify one shortest, nonbranching route through a beachhead, a third starting settlement, and no ordinary robber or route/army awards. HexLand currently retains normal setup and lacks the beachhead and route restrictions. Fleet movement and combat are deterministic through the saved random state. The route/army awards are disabled in this preset.
+The official [Pirate Islands rules](https://www.catan.com/sites/default/files/2025-03/CN3083%20CATAN%E2%80%93Seafarers%20Rulebook%202025%20secured%20reduced.pdf#page=16) also specify one shortest, nonbranching route through a beachhead, a third starting settlement, and no ordinary robber or route/army awards. HexLand now seeds the coastal start and enforces the offshore route. Procedural maps can lack enough distinct shortest-path beachheads, in which case a route ends directly at the fortress. The official fixed layout remains unimplemented. Fleet movement and combat are deterministic through the saved random state. The route/army awards are disabled in this preset.
 
 ## Validation status
 

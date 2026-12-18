@@ -11,7 +11,7 @@ export * from './fishing';
 import { generateWorld, seededRandom,createWorldClock,advanceWorldClock,analyzeMaritimeGeography,generateElevation,updateWorldElevation,type HexTile,type WorldClockState,type WorldClockConfig, type ResourceId, type WorldGraph } from '@hexlands/world';
 import { RESOURCE_IDS, RULESET,ISLAND_CROSSING,SEAFARERS_WORLD,WONDERS_SCENARIO,resolveSeafarersModules,createSeafarersWorldGeneration,resolveWonderBalance,INTEGRATED_WONDER_BALANCE,seafarersPresetModules,type SeafarersPreset,type WonderBalance,type SeafarersModules } from '@hexlands/content';
 import {longestMaritimeRoute,longestMaritimeRoutePath,shipPlacementReason,shipMovementReason,type ShipRoute,type MaritimeRouteState} from './maritimeRoutes';
-import {createNavalScenario,fortressAt,navalRoute,convertibleShipIds,navalCardEligible,navalAttackReason,navalFleetPosition,navalFleetTargets,navalWarshipCount,navalResourceChoice,type NavalScenarioState} from './navalScenario';
+import {createNavalScenario,placeNavalStartingHarbors,navalShipPlacementReason,navalHomeNode,navalReachesNode,fortressAt,navalRoute,convertibleShipIds,navalCardEligible,navalAttackReason,navalFleetPosition,navalFleetTargets,navalWarshipCount,navalResourceChoice,type NavalScenarioState} from './navalScenario';
 import {knightAt,knightSupply,onOwnedRoad,knightDestinations,knightCanAct,metropolisAt,invasionStrength} from './citiesMilitary';
 import {createCitiesKnightsState,cityProduction,isCommodity,cityCommodity,goodsBankRatio,validGoodsBundle,GOODS_IDS,improvementCost,eventFace,progressEligible,type CitiesKnightsState,type GoodId,type GoodsBundle,type EventFace,type Knight,type ProgressCard,type CitiesDecision} from './citiesKnights';
 import {COMMODITY_IDS,DEVELOPMENT_TRACKS,CITIES_KNIGHTS,type DevelopmentTrack,type CommodityId,type ProgressCardId} from '@hexlands/content';
@@ -292,6 +292,7 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
     // The patrol fleet replaces the ordinary stationary pirate in this scenario.
     initial.expansion.pirateTileId='';
     initial.naval=createNavalScenario(initial);
+    placeNavalStartingHarbors(initial);
     if(players.length===3)initial.developmentDeck=initial.developmentDeck.filter(c=>c!=='victoryPoint');
   }
   if(initial.expansion&&modules.neutralVillages)initial.expansion.cloth=createClothState(initial,islandLayout!.fogLandTileIds);
@@ -747,7 +748,11 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
       if(state.tradersTrade&&!adjacentConnections(state.world,command.nodeId).some(e=>validConnection(state,e.id)&&!state.roads[e.id]))return 'Choose a location with an available road edge.';
       if (!validNode(state, command.nodeId)) return 'That location cannot hold a settlement.';
       if(fortressAt(state,command.nodeId))return 'A pirate fortress occupies this location.';
-    if(state.naval&&state.world.nodes[command.nodeId]?.adjacentTileIds.some(id=>state.expansion?.pirateIslandTileIds?.includes(id)))return 'Reclaim pirate island settlements through their fortresses.';
+    if(state.naval&&state.world.nodes[command.nodeId]?.adjacentTileIds.some(id=>state.expansion?.pirateIslandTileIds?.includes(id))){
+     const beach=state.naval.fortresses[player.id]?.beachheadNodeId;
+     const adjacentShip=navalReachesNode(state,player.id,command.nodeId);
+     if(command.nodeId!==beach||!adjacentShip)return 'Reach your beachhead before building on the pirate island.';
+    }
       if(visibleClothVillage(state,command.nodeId))return 'A neutral village occupies this location.';
       if(state.expansion&&!isMainIslandNode(state,command.nodeId))return 'Start on the main island.';
       if (state.structures[command.nodeId]||knightAt(state,command.nodeId)) return 'That location is occupied.';
@@ -841,6 +846,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
   if(command.type==='buildShip'){
     const sea=maritimeState(state);if(!sea)return 'Ships are only available in Seafarers.';
     const reason=shipPlacementReason(sea,player.id,command.connectionId);if(reason)return reason;
+    const navalReason=navalShipPlacementReason(state,player.id,command.connectionId);if(navalReason)return navalReason;
     if(Object.values(sea.ships).filter(s=>s.ownerId===player.id).length>=15)return 'You have no ships left.';
     if(checkAffordability&&!canPay(player,ISLAND_CROSSING.shipCost))return 'You need one wood and one wool for a ship.';
     return;
@@ -851,7 +857,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
     const reason=shipMovementReason(sea,player.id,command.fromConnectionId);if(reason)return reason;
     if(command.fromConnectionId===command.connectionId)return 'Choose a different edge.';
     const remaining={...sea.ships};delete remaining[command.fromConnectionId];
-    return shipPlacementReason({...sea,ships:remaining},player.id,command.connectionId);
+    return shipPlacementReason({...sea,ships:remaining},player.id,command.connectionId)??navalShipPlacementReason(state,player.id,command.connectionId,command.fromConnectionId);
   }
   if(attack){
    const adjacent=command.type==='buildRoad'?state.world.connections[command.connectionId]?.adjacentTileIds:
@@ -871,7 +877,11 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
   if (command.type === 'buildSettlement') {
     if (!validNode(state, command.nodeId)) return 'That location cannot hold a settlement.';
     if(fortressAt(state,command.nodeId))return 'A pirate fortress occupies this location.';
-    if(state.naval&&state.world.nodes[command.nodeId]?.adjacentTileIds.some(id=>state.expansion?.pirateIslandTileIds?.includes(id)))return 'Reclaim pirate island settlements through their fortresses.';
+    if(state.naval&&state.world.nodes[command.nodeId]?.adjacentTileIds.some(id=>state.expansion?.pirateIslandTileIds?.includes(id))){
+     const beach=state.naval.fortresses[player.id]?.beachheadNodeId;
+     const adjacentShip=navalReachesNode(state,player.id,command.nodeId);
+     if(command.nodeId!==beach||!adjacentShip)return 'Reach your beachhead before building on the pirate island.';
+    }
       if(visibleClothVillage(state,command.nodeId))return 'A neutral village occupies this location.';
     if (state.structures[command.nodeId]||knightAt(state,command.nodeId)) return 'That location is occupied.';
     if (violatesSettlementSpacing(state, command.nodeId)) return 'Settlements must be at least two geographic connections apart.';

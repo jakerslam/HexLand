@@ -4,6 +4,12 @@ import {loadSeafarersAsset} from '../architecture/seafarersAssets';
 
 export function createNavalLandmarks(){
  const group=new THREE.Group(),forts=new Map<string,THREE.Group>(),fleet=new THREE.Group();
+ const beachheads=new Map<string,THREE.Group>();
+ const beachRing=new THREE.RingGeometry(.19,.24,24);
+ const beachPole=new THREE.CylinderGeometry(.018,.022,.48,7);
+ const beachFlag=new THREE.PlaneGeometry(.25,.16);
+ const poleMaterial=new THREE.MeshStandardMaterial({color:'#87633e',roughness:.8});
+ const markerMaterials=new Map<string,THREE.MeshStandardMaterial>();
  group.add(fleet);fleet.visible=false;
  let requestedFleet=false,disposed=false,initialized=false;
  const target=new THREE.Vector3();
@@ -43,6 +49,24 @@ export function createNavalLandmarks(){
    obj.userData.remaining=f.remaining;
    if(f.remaining<3){const effect=damageEffects.get(f.nodeId)??makeDamage(f.nodeId,obj);effect.stage=3-f.remaining;}
   }
+  const activeBeaches=new Set<string>();
+  for(const fort of Object.values(naval.fortresses)){
+   const id=fort.beachheadNodeId,node=id?s.world.nodes[id]:undefined;if(!id||!node)continue;
+   activeBeaches.add(id);
+   let marker=beachheads.get(id);
+   if(!marker){
+    const color=s.players.find(p=>p.id===fort.ownerId)?.color??'#ddbc70';
+    let material=markerMaterials.get(color);
+    if(!material){material=new THREE.MeshStandardMaterial({color,roughness:.75,side:THREE.DoubleSide});markerMaterials.set(color,material);}
+    marker=new THREE.Group();
+    const ring=new THREE.Mesh(beachRing,material),pole=new THREE.Mesh(beachPole,poleMaterial),flag=new THREE.Mesh(beachFlag,material);
+    pole.rotation.x=Math.PI/2;pole.position.z=.24;
+    flag.rotation.x=Math.PI/2;flag.position.set(.13,0,.41);
+    ring.position.z=.025;marker.add(ring,pole,flag);group.add(marker);beachheads.set(id,marker);
+   }
+   marker.position.set(node.x,node.y,height(id));
+  }
+  for(const [id,marker] of beachheads)if(!activeBeaches.has(id)){group.remove(marker);beachheads.delete(id);}
   for(const [id,obj] of forts)if(!active.has(id)){
    const effect=damageEffects.get(id);
    if(effect){const position=obj.position.clone();obj.remove(effect.group);effect.group.position.copy(position);group.add(effect.group);effect.aftermath=true;effect.age=0;}
@@ -79,5 +103,5 @@ export function createNavalLandmarks(){
    fleet.position.lerp(target,reduceMotion?1:Math.min(1,delta*2));
   }
  }
- return {group,sync,update,dispose(){disposed=true;forts.clear();damageEffects.clear();smokeGeometry.dispose();smokeMaterial.dispose();scorchGeometry.dispose();scorchMaterial.dispose();rubbleGeometry.dispose();rubbleMaterial.dispose();group.clear();}};
+ return {group,sync,update,dispose(){disposed=true;forts.clear();beachheads.clear();beachRing.dispose();beachPole.dispose();beachFlag.dispose();poleMaterial.dispose();for(const m of markerMaterials.values())m.dispose();markerMaterials.clear();damageEffects.clear();smokeGeometry.dispose();smokeMaterial.dispose();scorchGeometry.dispose();scorchMaterial.dispose();rubbleGeometry.dispose();rubbleMaterial.dispose();group.clear();}};
 }
