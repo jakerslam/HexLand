@@ -1,0 +1,102 @@
+{
+  "greatWall-1.glb": {
+    "source": "assets/blender/monuments/greatWall-master.blend",
+    "runtime": "apps/web/public/assets/monuments/greatWall-1.glb"
+  },
+  "greatWall-2.glb": {
+    "source": "assets/blender/monuments/greatWall-master.blend",
+    "runtime": "apps/web/public/assets/monuments/greatWall-2.glb"
+  },
+  "greatWall-3.glb": {
+    "source": "assets/blender/monuments/greatWall-master.blend",
+    "runtime": "apps/web/public/assets/monuments/greatWall-3.glb"
+  },
+  "greatWall-4.glb": {
+    "source": "assets/blender/monuments/greatWall-master.blend",
+    "runtime": "apps/web/public/assets/monuments/greatWall-4.glb"
+  },
+  "greatWall-lod2.glb": {
+    "source": "assets/blender/monuments/greatWall-master.blend",
+    "runtime": "apps/web/public/assets/monuments/greatWall-lod2.glb"
+  },
+  "greatBridge-1.glb": {
+    "source": "assets/blender/monuments/greatBridge-master.blend",
+    "runtime": "apps/web/public/assets/monuments/greatBridge-1.glb"
+  },
+  "greatBridge-2.glb": {
+    "source": "assets/blender/monuments/greatBridge-master.blend",
+    "runtime": "apps/web/public/assets/monuments/greatBridge-2.glb"
+  },
+  "greatBridge-3.glb": {
+    "source": "assets/blender/monuments/greatBridge-master.blend",
+    "runtime": "apps/web/public/assets/monuments/greatBridge-3.glb"
+  },
+  "greatBridge-4.glb": {
+    "source": "assets/blender/monuments/greatBridge-master.blend",
+    "runtime": "apps/web/public/assets/monuments/greatBridge-4.glb"
+  },
+  "greatBridge-lod2.glb": {
+    "source": "assets/blender/monuments/greatBridge-master.blend",
+    "runtime": "apps/web/public/assets/monuments/greatBridge-lod2.glb"
+  },
+  "grandTheater-1.glb": {
+    "source": "assets/blender/monuments/grandTheater-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandTheater-1.glb"
+  },
+  "grandTheater-2.glb": {
+    "source": "assets/blender/monuments/grandTheater-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandTheater-2.glb"
+  },
+  "grandTheater-3.glb": {
+    "source": "assets/blender/monuments/grandTheater-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandTheater-3.glb"
+  },
+  "grandTheater-4.glb": {
+    "source": "assets/blender/monuments/grandTheater-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandTheater-4.glb"
+  },
+  "grandTheater-lod2.glb": {
+    "source": "assets/blender/monuments/grandTheater-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandTheater-lod2.glb"
+  },
+  "grandCastle-1.glb": {
+    "source": "assets/blender/monuments/grandCastle-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandCastle-1.glb"
+  },
+  "grandCastle-2.glb": {
+    "source": "assets/blender/monuments/grandCastle-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandCastle-2.glb"
+  },
+  "grandCastle-3.glb": {
+    "source": "assets/blender/monuments/grandCastle-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandCastle-3.glb"
+  },
+  "grandCastle-4.glb": {
+    "source": "assets/blender/monuments/grandCastle-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandCastle-4.glb"
+  },
+  "grandCastle-lod2.glb": {
+    "source": "assets/blender/monuments/grandCastle-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandCastle-lod2.glb"
+  },
+  "grandMonument-1.glb": {
+    "source": "assets/blender/monuments/grandMonument-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandMonument-1.glb"
+  },
+  "grandMonument-2.glb": {
+    "source": "assets/blender/monuments/grandMonument-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandMonument-2.glb"
+  },
+  "grandMonument-3.glb": {
+    "source": "assets/blender/monuments/grandMonument-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandMonument-3.glb"
+  },
+  "grandMonument-4.glb": {
+    "source": "assets/blender/monuments/grandMonument-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandMonument-4.glb"
+  },
+  "grandMonument-lod2.glb": {
+    "source": "assets/blender/monuments/grandMonument-master.blend",
+    "runtime": "apps/web/public/assets/monuments/grandMonument-lod2.glb"
+  }
+}

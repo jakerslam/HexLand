@@ -28,7 +28,7 @@ The [official rulebook](https://www.catan.com/sites/default/files/2025-03/CN3083
 | The Forgotten Tribe | Fixed island outlines with seeded constrained number placement, collectible VP tokens, development cards and relocatable ports. Port placement is available in Scenario objectives. |
 | Cloth for Catan | Fixed diagram and eight village positions, three starting settlements, restricted robber/pirate, no longest-route award, finite production and end-of-turn depletion scoring. Variable setup remains pending. |
 | The Pirate Islands | Playable experimental variant with coastal starting settlements and ships, a shortest nonbranching offshore route, and beachheads where generated geography permits. The official fixed map remains pending. Fleet resource choice is supported. |
-| Wonders of Catan | Dedicated adapted preset; official wonder requirements and scoring remain pending. |
+| Wonders of Catan | Fixed land diagram, marker intersections, seeded port types, five free exclusive claims, individual costs, four stages, and strict lead/completion victory. Sea frame is represented by surrounding sea cells. The separate HexLand variant remains available. |
 | New World | Seeded 42-hex frame with official terrain and disc counts, separated ports, player-specific home islands and one-point discoveries. Port placement is automatic; the official alternating player placement and free-form map editor remain unavailable. |
 
 ## Naval variant
@@ -50,3 +50,7 @@ The production build and 123 automated tests passed. Playwright checked actual d
 The discovery profile in `docs/benchmarks/seafarers-balance/discovery-{before,after}.json` measures CPU dispatch, cloning, elevation, serialization and a process memory snapshot over 19 samples. Mean dispatch was about 1.49 ms before and 0.81 ms after. Concurrent workloads affected these measurements. They do not establish GPU performance or long-running memory stability. The renderer can still reinitialize when discovery changes world identity.
 
 The pirate route-conversion and hidden victory scoring fixes improved the 100-game run from 9 to 78 completed games. The remaining 22 timed out with no resource-accounting violations. Seeds and event counts are in [the simulation report](benchmarks/seafarers-balance/pirate-beachheads-100.json). The scenario remains experimental pending its fixed map and full validation. See [balance results](seafarers-balance.md). The Blender assets and Studio previews are initial versions and still need the requested broader visual validation and polish.
+
+## Recent validation
+
+Cloth for Catan and New World each completed 100 seeded AI matches with zero resource-accounting violations. See [Cloth](benchmarks/seafarers-balance/cloth-official-100.json) and [New World](benchmarks/seafarers-balance/new-world-100.json). Wonders also completed 100 matches with zero resource-accounting violations after fixed port locations were added. [Report](benchmarks/seafarers-balance/wonders-official-100.json). Desktop and emulated mobile claim screenshots are in [evidence](evidence/). The original landmark models and Blender sources are documented in `assets/metadata/wonders-of-catan.json`.

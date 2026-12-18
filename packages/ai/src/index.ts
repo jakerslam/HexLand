@@ -517,7 +517,7 @@ export class HeuristicController implements PlayerController {
     if (beginner && settlements.length > 1) return settlements[settlements.length - 1]!;
     if (settlements[0] && siteScore(state, settlements[0].nodeId, playerId) > .35) return settlements[0];
     if (city) return city;
-    const wonder=actions.find(action=>action.type==='buildWonder');
+    const wonder=actions.find(action=>action.type==='buildWonder'||action.type==='claimWonder');
     const plannedWonders=player.strategy.endsWith('-planned');
     if(wonder&&!plannedWonders)return wonder;
     if(wonder&&plannedWonders){

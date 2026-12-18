@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-export type MonumentId='beacon'|'citadel'|'observatory'|'shipyard'|'aqueduct';
+export type MonumentId='beacon'|'citadel'|'observatory'|'shipyard'|'aqueduct'|'greatWall'|'greatBridge'|'grandTheater'|'grandCastle'|'grandMonument';
 export type MonumentLod='detail'|'distant';
 export interface MonumentDefinition {
  id:MonumentId;name:string;category:'maritime'|'fortification'|'scholarship'|'infrastructure';
@@ -19,7 +19,12 @@ export const MONUMENTS:Record<MonumentId,MonumentDefinition>={
  citadel:define('citadel','Highland Citadel','fortification',['Citadel_BannerPivot'],['banner']),
  observatory:define('observatory','Celestial Observatory','scholarship',['Observatory_Rotor','Observatory_BannerPivot'],['telescope','banner']),
  shipyard:define('shipyard','Grand Shipyard','maritime',['Shipyard_Rotor','Shipyard_BannerPivot'],['crane','banner']),
- aqueduct:define('aqueduct','Royal Aqueduct','infrastructure',['Aqueduct_Flow','Aqueduct_BannerPivot'],['water glints','banner'])
+ aqueduct:define('aqueduct','Royal Aqueduct','infrastructure',['Aqueduct_Flow','Aqueduct_BannerPivot'],['water glints','banner']),
+ greatWall:define('greatWall','Great Wall','fortification',[],[]),
+ greatBridge:define('greatBridge','Great Bridge','infrastructure',[],[]),
+ grandTheater:define('grandTheater','Grand Theater','scholarship',[],[]),
+ grandCastle:define('grandCastle','Grand Castle','fortification',[],[]),
+ grandMonument:define('grandMonument','Grand Monument','infrastructure',[],[])
 };
 type CachedAsset={request:Promise<THREE.Group>;users:number};
 const cache=new Map<string,CachedAsset>();

@@ -40,17 +40,17 @@ export function createNewWorld(seed:number):WorldGraph{
  return createWorldFromTiles(seed,[...all.values()]);
 }
 /** Port placement is seeded for single-player setup. Ports cannot share a vertex. */
-export function newWorldPorts(world:WorldGraph,seed:number):Port[]{
+export function newWorldPorts(world:WorldGraph,seed:number,count=10):Port[]{
  const geo=analyzeMaritimeGeography(world),random=seededRandom(seed^0x504f5254);
  const edges=Object.values(world.connections).filter(e=>e.kind==='perimeter'&&geo.connectionTypes[e.id]==='coast');
  for(let i=edges.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[edges[i],edges[j]]=[edges[j]!,edges[i]!];}
  const chosen:typeof edges=[];
  for(const e of edges){
   if(chosen.some(c=>[c.fromNodeId,c.toNodeId].some(n=>n===e.fromNodeId||n===e.toNodeId)))continue;
-  chosen.push(e);if(chosen.length===10)break;
+  chosen.push(e);if(chosen.length===count)break;
  }
- if(chosen.length!==10)throw Error('Not enough separate New World ports.');
- const types:(ResourceId|undefined)[]=['wood','brick','ore','wheat','wool',...Array<undefined>(5).fill(undefined)];
+ if(chosen.length!==count)throw Error('Not enough separate New World ports.');
+ const types:(ResourceId|undefined)[]=['wood','brick','ore','wheat','wool',...Array<undefined>(count-5).fill(undefined)];
  for(let i=types.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[types[i],types[j]]=[types[j],types[i]];}
  return chosen.map((e,i)=>({id:'port:'+i,connectionId:e.id,ratio:types[i]?2:3,...(types[i]?{resourceId:types[i]}:{})}));
 }

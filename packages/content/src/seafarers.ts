@@ -119,7 +119,8 @@ export const SEAFARERS_PRESETS={
  integrated:{label:'Integrated Seafarers',modules:DEFAULT_SEAFARERS_MODULES},
  maritime:{label:'Maritime expansion',modules:{...DEFAULT_SEAFARERS_MODULES,exploration:false,gold:false,wonders:false}},
  exploration:{label:'Exploration',modules:{...DEFAULT_SEAFARERS_MODULES,wonders:false}},
- wonders:{label:'Wonders',modules:{...DEFAULT_SEAFARERS_MODULES,wonders:true,exploration:false}},
+ officialWonders:{label:'The Wonders of Catan',modules:{...DEFAULT_SEAFARERS_MODULES,pirate:false,gold:true,exploration:false,wonders:true}},
+ wonders:{label:'Wonders · HexLand variant',modules:{...DEFAULT_SEAFARERS_MODULES,wonders:true,exploration:false}},
  cloth:{label:'Cloth trade',modules:{...DEFAULT_SEAFARERS_MODULES,cloth:true,neutralVillages:true,wonders:false}},
  pirate:{label:'Pirate islands · HexLand variant',modules:{...DEFAULT_SEAFARERS_MODULES,pirate:false,exploration:false,gold:false,wonders:false,overseasRewards:false}},
 } as const;
@@ -136,3 +137,11 @@ export function seafarersPresetModules(preset:SeafarersPreset,custom:Partial<Sea
  if(errors.length)throw new Error(errors.join(' '));
  return modules;
 }
+
+export const OFFICIAL_WONDERS=[
+ {id:'greatWall',name:'Great Wall',asset:'greatWall',requirement:'Build at a Great Wall marker',cost:{wood:1,brick:3,wheat:1}},
+ {id:'greatBridge',name:'Great Bridge',asset:'greatBridge',requirement:'Build at a Great Bridge marker',cost:{wood:3,wheat:1,wool:1}},
+ {id:'grandTheater',name:'Grand Theater',asset:'grandTheater',requirement:'Own two cities',cost:{wood:1,brick:1,wool:3}},
+ {id:'grandCastle',name:'Grand Castle',asset:'grandCastle',requirement:'Own a city and at least 6 victory points',cost:{brick:1,wheat:1,ore:3}},
+ {id:'grandMonument',name:'Grand Monument',asset:'grandMonument',requirement:'Own a port city and a route of 5 roads or ships',cost:{wheat:3,ore:2}},
+] as const;

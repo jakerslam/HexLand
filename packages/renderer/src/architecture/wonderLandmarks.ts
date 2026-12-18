@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type {GameState} from '@hexlands/engine';
+import {WONDER_SITES,type GameState} from '@hexlands/engine';
+import {OFFICIAL_WONDERS} from '@hexlands/content';
 import {axialToWorld,sampleTerrainHeight} from '@hexlands/world';
 import {MONUMENTS,loadMonument,disposeMonument,animateMonument,type MonumentLod,type MonumentId} from './monumentAssets';
 
@@ -8,6 +9,12 @@ import {MONUMENTS,loadMonument,disposeMonument,animateMonument,type MonumentLod,
 export function createWonderLandmarks(){
  const group=new THREE.Group(),entries=new Map<string,{signature:string;model:THREE.Group;dispose:()=>void;monument?:THREE.Group;lod?:MonumentLod;level?:number;owner?:string;revealAt?:number}>();
  let disposed=false;
+ const markers=new THREE.Group(),markerGeometry=new THREE.BoxGeometry(.13,.13,.045);
+ const wallMarker=new THREE.MeshStandardMaterial({color:'#b88452',roughness:.85});
+ const bridgeMarker=new THREE.MeshStandardMaterial({color:'#a93b89',roughness:.85});
+ group.add(markers);
+ let markerWorld:GameState['world']|undefined;
+ function assetId(id:string){return OFFICIAL_WONDERS.find(w=>w.id===id)?.asset??id;}
  function make(id:string,level:number,owner:string){
   const model=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];
   const material=(color:string)=>{const m=new THREE.MeshStandardMaterial({color,roughness:.86,flatShading:true});materials.push(m);return m;};
@@ -60,8 +67,19 @@ export function createWonderLandmarks(){
  }
  const sync=(state:GameState,buildingAt:(id:string)=>THREE.Object3D|undefined,heightAt:(id:string)=>number,visible=true)=>{
 
+  const showMarkers=visible&&state.expansion?.preset==='officialWonders';
+  markers.visible=showMarkers;
+  if(showMarkers&&markerWorld!==state.world){
+   markerWorld=state.world;markers.clear();
+   for(const [ids,material] of [[WONDER_SITES.greatWall,wallMarker],[WONDER_SITES.greatBridge,bridgeMarker]] as const)
+    for(const id of ids){const n=state.world.nodes[id];if(!n)continue;
+     const marker=new THREE.Mesh(markerGeometry,material);
+     marker.position.set(n.x,n.y,heightAt(id)+.035);marker.rotation.z=Math.PI/4;marker.receiveShadow=true;markers.add(marker);
+    }
+  }
   const active=new Set<string>();
   if(visible)for(const [id,wonder] of Object.entries(state.expansion?.wonders??{})){
+   if(wonder.level===0)continue;
    const nodeId=wonder.nodeId??Object.values(state.structures).filter(s=>s.ownerId===wonder.ownerId).map(s=>s.nodeId).sort()[0];
    const node=nodeId&&state.world.nodes[nodeId];if(!node)continue;
    const owner=state.players.find(p=>p.id===wonder.ownerId)?.color??'#376db6',signature=`${wonder.level}:${owner}:${nodeId}`;
@@ -85,9 +103,10 @@ export function createWonderLandmarks(){
     group.add(next.model);
     entry={signature,...next};entries.set(id,entry);
     const expected=entry;
-    if(id in MONUMENTS){
+    const modelId=assetId(id);
+    if(modelId in MONUMENTS){
      entry.level=wonder.level;entry.owner=owner;
-     void loadMonument(id as MonumentId,wonder.level,owner).then(asset=>{
+     void loadMonument(modelId as MonumentId,wonder.level,owner).then(asset=>{
       if(disposed||entries.get(id)!==expected){disposeMonument(asset);return;}
       expected.monument=asset;expected.lod='detail';expected.model.add(asset);
       if(previousLevel!==undefined&&previousLevel<wonder.level)expected.revealAt=performance.now();
@@ -108,16 +127,16 @@ export function createWonderLandmarks(){
     entry.monument.position.z=-.10*(1-THREE.MathUtils.smoothstep(progress,0,1));
     if(progress===1)delete entry.revealAt;
    }
-   if(!(id in MONUMENTS)||entry.level!==4)continue;
+   if(!(assetId(id) in MONUMENTS)||entry.level!==4)continue;
    const lod:MonumentLod=zoom<.65?'distant':zoom>.85?'detail':entry.lod??'detail';
    if(lod===entry.lod)continue;
    entry.lod=lod;
-   void loadMonument(id as MonumentId,4,entry.owner,lod).then(asset=>{
+   void loadMonument(assetId(id) as MonumentId,4,entry.owner,lod).then(asset=>{
     if(disposed||entries.get(id)!==entry||entry.lod!==lod){disposeMonument(asset);return;}
     if(entry.monument){entry.model.remove(entry.monument);disposeMonument(entry.monument);}
     entry.monument=asset;entry.model.add(asset);
    }).catch(()=>{if(entry.lod===lod)entry.lod=lod==='detail'?'distant':'detail';});
   }
  };
- return {group,sync,update,dispose(){disposed=true;for(const entry of entries.values()){if(entry.monument)disposeMonument(entry.monument);entry.dispose();}entries.clear();}};
+ return {group,sync,update,dispose(){disposed=true;markerGeometry.dispose();wallMarker.dispose();bridgeMarker.dispose();markers.clear();for(const entry of entries.values()){if(entry.monument)disposeMonument(entry.monument);entry.dispose();}entries.clear();}};
 }

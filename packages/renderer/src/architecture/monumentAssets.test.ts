@@ -18,7 +18,8 @@ function readGlb(path:string){
  };
 }
 test('monument registry maps all stages and distant assets to valid GLBs and editable masters',()=>{
- assert.equal(ids.length,5);
+ assert.equal(ids.length,10);
+ for(const id of ['greatWall','greatBridge','grandTheater','grandCastle','grandMonument'] as const)assert.ok(ids.includes(id));
  for(const id of ids){
   const definition=MONUMENTS[id];
   assert.ok(statSync(resolve(root,definition.source)).size>0);
