@@ -84,3 +84,6 @@
 @media(max-width:900px),(max-height:600px){
  .expedition-play .exploration-controls{top:58px;bottom:118px;right:86px;width:min(340px,calc(100% - 100px));max-height:none}
 }
+
+.expedition-build-cards{display:flex;flex-direction:column;gap:6px}
+.expedition-build-cards .build-tool{cursor:pointer}

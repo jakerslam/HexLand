@@ -1,5 +1,7 @@
 import {GameHudHeader} from './GameHudHeader';
 import {GameBuildDrawer} from './GameBuildDrawer';
+import {ConstructionTool} from './ConstructionTool';
+import {LazyBuildingModelPreview,LazyRoadModelPreview} from './LazyPresentation';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {createGame,createExplorationScenario,dispatchExpedition,explorationView,expeditionVictoryPoints,expeditionSetupTargets,EXPLORATION_SCENARIOS,EXPEDITION_COSTS,EXPEDITION_SHIP_CAPACITY,expeditionCargoSize,expeditionMovementAllowance,
  type ExpeditionState,type ExpeditionReplay,type ExpeditionCommand,type ExplorationScenario,type ExpeditionResource,type CargoLocation,type GameState} from '@hexlands/engine';
@@ -47,6 +49,8 @@ const phaseLabels:Record<ExpeditionState['phase'],string>={
 };
 const buildActions:Action[]=['buildRoad','buildSettlement','buildHarbor','buildShip','buildSettler','buildCrew','tradeResource','buyResource','fastGold'];
 const moveActions:Action[]=['move','finishShip','boost','transfer','swap','deploySettler','placeCrew','recoverCrew','rollFish','catchFish','deliverCargo','chasePirate'];
+const sharedBuildActions=['buildRoad','buildSettlement','buildHarbor','buildShip'] as const;
+const sharedBuildLabels={buildRoad:'Road',buildSettlement:'Settlement',buildHarbor:'Harbor',buildShip:'Ship'};
 const constructionCosts:Partial<Record<Action,Partial<Record<ExpeditionResource,number>>>>={
  buildRoad:EXPEDITION_COSTS.road,buildSettlement:EXPEDITION_COSTS.settlement,buildHarbor:EXPEDITION_COSTS.harbor,
  buildShip:EXPEDITION_COSTS.ship,buildSettler:EXPEDITION_COSTS.settlement,buildCrew:EXPEDITION_COSTS.crew
@@ -360,9 +364,22 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     <button onClick={()=>submit({type:'offerTrade',playerId:pid,to:tradeTo!==pid?tradeTo:state.players.find(p=>p!==pid)!,
      give:{[tradeGive]:tradeGiveCount},receive:{[tradeReceive]:tradeReceiveCount}})}>Offer trade</button></details>}
    {state.phase==='setup'&&<p>Place your {setup?.kind} on the map or select a target below.</p>}
-   {isTurnPhase&&<ExpeditionSelect label="Action" value={effectiveAction}
-    options={actions.filter(a=>state.scenario==='landHo'&&!['buildCrew','placeCrew','recoverCrew','chasePirate','rollFish','catchFish','deliverCargo'].includes(a)||state.scenario!=='landHo'&&(!(a==='rollFish'||a==='catchFish')||!!view.tracks.fish)&&(!(a==='placeCrew'||a==='recoverCrew')||!!view.tracks.pirateLairs||!!view.tracks.spices)).map(value=>({value,label:actionLabels[value]}))}
-    onChange={value=>{setAction(value);setTarget('');}}/>}
+   {playing&&state.phase==='tradeBuild'&&<div className="expedition-build-cards" aria-label="Construction">
+    <b>Build</b>
+    {sharedBuildActions.map(build=>{
+     const cost=constructionCosts[build]!;
+     const color=profiles?.[state.players.indexOf(pid)]?.color??'#4685ca';
+     return <ConstructionTool key={build} label={sharedBuildLabels[build]} cost={cost} inventory={view.ownWallet?.resources??{}}
+      selected={effectiveAction===build} disabled={!humanTurn||!!state.pendingTrade}
+      art={build==='buildRoad'?<LazyRoadModelPreview color={color}/>:<LazyBuildingModelPreview kind={build==='buildShip'?'ship':build==='buildSettlement'?'village':'city'} color={color} size={64} height={60} modelScale={2.25}/>}
+      onClick={()=>{setAction(build);setTarget('');setControlsOpen(false);}}/>;
+    })}
+   </div>}
+   {isTurnPhase&&<ExpeditionSelect<Action|''> label="Other action" value={sharedBuildActions.some(a=>a===effectiveAction)?'':effectiveAction}
+    options={[{value:'',label:'Choose an action',disabled:true},...actions.filter(a=>!sharedBuildActions.some(b=>b===a))
+     .filter(a=>state.scenario==='landHo'&&!['buildCrew','placeCrew','recoverCrew','chasePirate','rollFish','catchFish','deliverCargo'].includes(a)||state.scenario!=='landHo'&&(!(a==='rollFish'||a==='catchFish')||!!view.tracks.fish)&&(!(a==='placeCrew'||a==='recoverCrew')||!!view.tracks.pirateLairs||!!view.tracks.spices))
+     .map(value=>({value,label:actionLabels[value]}))]}
+    onChange={value=>{if(value){setAction(value);setTarget('');}}}/>}
    {playing&&constructionCost&&<div className="expedition-cost" aria-label="Construction cost">
     <b>Cost</b><div>{resources.filter(r=>constructionCost[r]).map(r=><span key={r} className={missingCost.includes(r)?'missing':''}>
      <ResourceIcon resource={r} size={22}/>{constructionCost[r]}<small> / {view.ownWallet?.resources[r]??0} owned</small>
