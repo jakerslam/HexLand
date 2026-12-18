@@ -33,6 +33,14 @@ async function main(){
    await page.screenshot({path:out+'/ck-build-'+name+'.png'});
    await ui.getByRole('button',{name:'Trade development'}).click();
    await ui.getByRole('dialog',{name:'Trade development'}).waitFor();
+   if(!mobile){
+    const close=ui.getByRole('button',{name:'Close upgrade popup'});
+    assert.equal(await close.evaluate(el=>document.activeElement===el),true);
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await ui.getByRole('button',{name:'Upgrade to Market'}).evaluate(el=>document.activeElement===el),true);
+    await page.keyboard.press('Tab');
+    assert.equal(await close.evaluate(el=>document.activeElement===el),true);
+   }
    assert.equal(await ui.getByText('Current benefits').count(),1);
    assert.equal(await ui.getByText('After upgrade').count(),1);
    const size=await (mobile?page.frames()[1]!:page).evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);assert.equal(size[0],size[1]);
