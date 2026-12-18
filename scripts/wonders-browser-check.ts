@@ -26,9 +26,12 @@ async function main(){
    const card=ui.locator('.wonder-card').filter({hasText:'Great Wall'});
    await card.getByRole('button',{name:'View stages'}).click();
    await ui.getByRole('button',{name:'Claim wonder'}).waitFor();
+   await ui.getByText('Claiming reserves this wonder at no resource cost. Build its first stage afterward.').waitFor();
    await page.screenshot({path:out+'/wonders-claim-'+name+'.png'});
    await ui.getByRole('button',{name:'Claim wonder'}).click();
    await ui.getByRole('button',{name:'Build first stage'}).waitFor();
+   await ui.getByText('Claimed site').waitFor();
+   await ui.getByText('Next stage cost').waitFor();
    assert.deepEqual(errors,[]);await page.close();
   }
  }finally{await browser.close();}

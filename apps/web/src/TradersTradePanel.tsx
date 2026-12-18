@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {tradeWagonMoves,tradeBarbarianEdges,WAGON_UPGRADE_COSTS,WAGON_MOVEMENT,commandRejectionReason,type GameCommand,type GameState} from '@hexlands/engine';
+import {tradeWagonMoves,tradeBarbarianEdges,WAGON_UPGRADE_COSTS,WAGON_MOVEMENT,WAGON_DRIVE_MIN,commandRejectionReason,type GameCommand,type GameState} from '@hexlands/engine';
 import {RESOURCE_IDS,RESOURCE_INFO} from '@hexlands/content';
 import {BuildingUpgradePopup,UpgradeComparison} from './BuildingUpgradePopup';
 import {BuildingModelPreview} from './BuildingModelPreview';
@@ -34,10 +34,13 @@ export function TradersTradePanel({game,onCommand,onClose}:{game:GameState;onCom
     {p.developmentCards.filter(c=>c.type==='swiftJourney'&&!c.played).map(c=><button key={c.id} disabled={!!commandRejectionReason(game,{type:'tradeSwiftJourney',playerId,cardId:c.id})} onClick={()=>onCommand({type:'tradeSwiftJourney',playerId,cardId:c.id})}>Play Swift Journey</button>)}
    </>}
    {!required&&<><div className="dialog-footer"><button onClick={()=>setView('wagon')}>Wagon</button><button onClick={()=>setView('gold')}>Gold</button></div>
-    {view==='wagon'?<><UpgradeComparison current={<><BuildingModelPreview kind="city" color={p.color} modelUrl="/assets/cities-knights/models/cargo-wagon.glb" size={110} height={78}/><b>Wagon</b><small>Level {w.level+1}</small></>}
-     next={WAGON_UPGRADE_COSTS[w.level]?<><BuildingModelPreview kind="city" color={p.color} modelUrl="/assets/cities-knights/models/cargo-wagon.glb" size={110} height={78}/><b>Wagon upgrade</b><small>Level {w.level+2}</small></>:undefined}/>
+    {view==='wagon'?<><UpgradeComparison current={<><BuildingModelPreview kind="city" color={p.color} modelUrl="/assets/cities-knights/models/cargo-wagon.glb" size={110} height={78}/><b>Wagon</b><small>Level {w.level+1}</small><small>{WAGON_MOVEMENT[w.level]} movement · Drive off on {WAGON_DRIVE_MIN[w.level]}+</small></>}
+     next={WAGON_UPGRADE_COSTS[w.level]?<><BuildingModelPreview kind="city" color={p.color} modelUrl="/assets/cities-knights/models/cargo-wagon.glb" size={110} height={78}/><b>Wagon upgrade</b><small>Level {w.level+2}</small><small>{WAGON_MOVEMENT[w.level+1]} movement · Drive off on {WAGON_DRIVE_MIN[w.level+1]}+</small></>:undefined}/>
      <p>Level {w.level+1} · {WAGON_MOVEMENT[w.level]} movement · {w.delivered} deliveries · {w.cargo??'Empty'}</p>
-     {WAGON_UPGRADE_COSTS[w.level]&&<p>Upgrade cost {RESOURCE_IDS.filter(r=>(WAGON_UPGRADE_COSTS[w.level] as Partial<Record<typeof r,number>>)[r]).map(r=><span key={r}> {(WAGON_UPGRADE_COSTS[w.level] as Partial<Record<typeof r,number>>)[r]} <ResourceIcon resource={r} size={18}/></span>)}</p>}
+     {WAGON_UPGRADE_COSTS[w.level]&&<p>Upgrade cost {RESOURCE_IDS.filter(r=>(WAGON_UPGRADE_COSTS[w.level] as Partial<Record<typeof r,number>>)[r]).map(r=>{
+      const cost=(WAGON_UPGRADE_COSTS[w.level] as Partial<Record<typeof r,number>>)[r]!;
+      return <span key={r} className={p.resources[r]>=cost?'ready':'missing'}>{cost} <ResourceIcon resource={r} size={18}/> · {p.resources[r]} in hand</span>;
+     })}</p>}
      {WAGON_UPGRADE_COSTS[w.level]?
       <><button disabled={!!commandRejectionReason(game,upgrade)} onClick={()=>onCommand(upgrade)}>Upgrade wagon</button>
        {commandRejectionReason(game,upgrade)&&<p role="status">{commandRejectionReason(game,upgrade)}</p>}</>:

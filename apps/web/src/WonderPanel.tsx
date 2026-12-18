@@ -17,13 +17,15 @@ export function WonderPanel({game,playerId,onBuild,onClose}:{game:GameState;play
   const claiming=game.expansion?.preset==='officialWonders'&&!entry;
   const reason=wonderBuildReason(game,playerId,wonder.id,!claiming),cost=wonderCost(game,level,wonder.id);
   const model=(stage:number)=><>{stage?<BuildingModelPreview kind="city" color={player.color} modelUrl={`/assets/monuments/${asset(wonder.id)}-${stage}.glb`} size={125} height={90}/>:<span className="upgrade-empty-art">—</span>}
-   <b>{stage?wonder.name:'Unclaimed'}</b><small>{stage?<LevelBadge level={stage}/>:'Available to claim'}</small></>;
+   <b>{stage?wonder.name:entry?'Claimed site':'Unclaimed site'}</b><small>{stage?<LevelBadge level={stage}/>:entry?'Level 0 · Awaiting construction':'Available to claim'}</small></>;
   return <BuildingUpgradePopup title={wonder.name} onClose={()=>setSelected(null)}
    footer={level<WONDERS_SCENARIO.levels&&<button className="primary" disabled={!!reason} onClick={()=>onBuild(wonder.id,claiming)}>{level?'Build next stage':game.expansion?.preset==='officialWonders'?(entry?'Build first stage':'Claim wonder'):'Claim & build'}</button>}>
    <UpgradeComparison current={model(level)} next={level<WONDERS_SCENARIO.levels?model(level+1):undefined}/>
    <div className="ck-popup-details">
     {!entry&&<p>{game.expansion?.preset==='officialWonders'?wonder.requirement:requirements[wonder.requirement as keyof typeof requirements]}</p>}
-    {level<WONDERS_SCENARIO.levels?<p>{RESOURCE_IDS.filter(r=>(cost[r]??0)>0).map(r=><span key={r} className={player.resources[r]>=(cost[r]??0)?'ready':'missing'}>{cost[r]} <ResourceIcon resource={r} size={20}/></span>)}</p>:<p>Construction complete.</p>}
+    {claiming&&<p>Claiming reserves this wonder at no resource cost. Build its first stage afterward.</p>}
+    {level<WONDERS_SCENARIO.levels?<><p>{claiming?'First stage cost':'Next stage cost'}</p><p>{RESOURCE_IDS.filter(r=>(cost[r]??0)>0).map(r=><span key={r} className={player.resources[r]>=(cost[r]??0)?'ready':'missing'}>{cost[r]} <ResourceIcon resource={r} size={20}/></span>)}</p></>:<p>Construction complete.</p>}
+    {entry&&<p>Claimed by {game.players.find(p=>p.id===entry.ownerId)?.name}.</p>}
     {reason&&<p role="status">{reason}</p>}
     <button onClick={()=>setSelected(null)}>All wonders</button>
    </div>
