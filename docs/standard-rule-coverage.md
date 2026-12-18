@@ -156,3 +156,7 @@ EP-15 · All | Replay valid commands and reject invalid actions atomically | [ex
 - [Seafarers parity](seafarers-parity.md), [Cities & Knights parity](cities-knights-parity.md), [Traders & Barbarians reports](traders-barbarians-readiness.md), [Explorers & Pirates report](explorers-pirates.md).
 - [Browser and performance evidence](phase2-validation.md) covers selected interfaces. [Scenario previews](scenario-previews.md) document setup inspection. These do not establish complete manual playthroughs for each rule.
 - Priorities include Classic edge-case fixtures, all progress-card interactions, official scenario geometry, and full desktop/mobile matches. Compare each row with the applicable rulebook before promoting its status.
+
+### Progress-card timing and no-effect plays
+
+[Hand-limit and victory-card fixtures](../packages/engine/test/progressHandLimit.test.ts) cover active and passive overflow and immediate VP rewards. [No-benefit fixtures](../packages/engine/test/noBenefitProgress.test.ts) cover cards that can be played without an applicable target. The [2025 rulebook](https://www.catan.com/sites/default/files/2025-03/CN3087%20CATAN%E2%80%93Cities%26Knights_%20Rulebook.pdf#page=10) allows a played card to have no benefit. AI avoids these no-effect plays when it can retain the card.

@@ -385,7 +385,17 @@ function citiesAction(state:GameState):GameCommand {
  const actions=legalActions(state,id),find=(type:GameCommand['type'])=>actions.find(a=>a.type===type);
  const harborOffers=actions.filter((a):a is Extract<GameCommand,{type:'harborOffer'}>=>a.type==='harborOffer');
  if(harborOffers.length)return harborOffers.sort((a,b)=>needWeight(state,id,a.resource)-needWeight(state,id,b.resource)||a.targetPlayerId.localeCompare(b.targetPlayerId)||a.resource.localeCompare(b.resource))[0]!;
- const progress=find('playProgress');
+ const usefulProgress=(command:Extract<GameCommand,{type:'playProgress'}>)=>{
+  const card=ck.hands[id]?.find(c=>c.id===command.cardId);
+  if(card?.type==='encouragement')return Object.values(ck.knights).some(k=>k.ownerId===id&&!k.active);
+  if(card?.type==='sabotage'||card?.type==='wedding')return state.players.some(p=>p.id!==id&&(card.type==='sabotage'?p.victoryPoints>=player.victoryPoints:p.victoryPoints>player.victoryPoints));
+  if(card?.type==='irrigation'||card?.type==='mining'){
+   const terrain=card.type==='irrigation'?'farmland':'mountain';
+   return Object.values(state.structures).some(s=>s.ownerId===id&&state.world.nodes[s.nodeId]!.adjacentTileIds.some(t=>state.world.tiles[t]?.terrainId===terrain));
+  }
+  return true;
+ };
+ const progress=actions.find((a):a is Extract<GameCommand,{type:'playProgress'}>=>a.type==='playProgress'&&usefulProgress(a));
  if(progress?.type==='playProgress'){
   const card=ck.hands[id]?.find(c=>c.id===progress.cardId);
   if(card?.type==='merchant'){

@@ -590,11 +590,7 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
    if(!c.nodeId||state.structures[c.nodeId]?.ownerId!==id||state.structures[c.nodeId]?.level!==1||structuresAndPieces(state,id,2)>=RULESET.pieces.cities)return 'Choose an eligible settlement.';
    if(!canPay(player,{wheat:1,ore:2}))return 'You need one wheat and two ore.';
    return;
-  case 'irrigation':case 'mining': {
-   const terrain=card.type==='irrigation'?'farmland':'mountain';
-   if(!Object.values(state.structures).some(s=>s.ownerId===id&&state.world.nodes[s.nodeId]!.adjacentTileIds.some(t=>state.world.tiles[t]?.terrainId===terrain)))return 'You have no building beside the matching terrain.';
-   return;
-  }
+  case 'irrigation':case 'mining':return;
   case 'inventor': {
    const tiles=Array.isArray(c.tileIds)?[state.world.tiles[c.tileIds[0]!],state.world.tiles[c.tileIds[1]!]]:undefined;
    if(!tiles||c.tileIds!.length!==2||tiles[0]?.id===tiles[1]?.id||tiles.some(t=>!t?.numberToken||[2,6,8,12].includes(t.numberToken)))return 'Choose two eligible number tokens.';
@@ -625,9 +621,7 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
   case 'merchantFleet':case 'resourceMonopoly':case 'tradeMonopoly':
    if(!c.good||!GOODS_IDS.includes(c.good)||card.type==='resourceMonopoly'&&isCommodity(c.good)||card.type==='tradeMonopoly'&&!isCommodity(c.good))return 'Choose an eligible good.';
    return;
-  case 'encouragement':
-   if(!Object.values(ck.knights).some(k=>k.ownerId===id&&!k.active))return 'You have no inactive knights.';
-   return;
+  case 'encouragement':return;
   case 'espionage':
    if(!c.targetPlayerId||c.targetPlayerId===id||!ck.hands[c.targetPlayerId]?.length||c.targetCardId&&!ck.hands[c.targetPlayerId]?.some(x=>x.id===c.targetCardId))return 'Choose another player with a progress card.';
    return;
@@ -652,12 +646,7 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
   case 'treason':
    if(!c.targetPlayerId||c.targetPlayerId===id||!Object.values(ck.knights).some(k=>k.ownerId===c.targetPlayerId))return 'Choose an opponent with a knight.';
    return;
-  case 'sabotage':
-   if(!state.players.some(p=>p.id!==id&&p.victoryPoints>=player.victoryPoints))return 'No eligible opponents.';
-   return;
-  case 'wedding':
-   if(!state.players.some(p=>p.id!==id&&p.victoryPoints>player.victoryPoints))return 'No eligible opponents.';
-   return;
+  case 'sabotage':case 'wedding':return;
   case 'commercialHarbor': {
    const offers=Object.entries(c.harborOffers??{});
    if(offers.some(([p,g])=>p===id||!state.players.some(x=>x.id===p)||isCommodity(g)||!GOODS_IDS.includes(g)))return 'Choose a resource offer for each selected opponent.';
