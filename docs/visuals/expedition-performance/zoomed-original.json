@@ -1,0 +1,19 @@
+{
+  "method": "Headless Chromium, WebGL backend unverified, same seed and setup scene",
+  "view": "zoomed out",
+  "viewport": [
+    1280,
+    800
+  ],
+  "quality": "low",
+  "sampleSeconds": 5,
+  "initializationMs": 23498,
+  "frames": 22,
+  "fps": 4.25828429854444,
+  "p50": 233.3000000000029,
+  "p95": 250,
+  "p99": 250,
+  "callsPerFrame": 1892.2727272727273,
+  "trianglesPerFrame": 852681.0909090909,
+  "jsHeapBytes": 97400000
+}

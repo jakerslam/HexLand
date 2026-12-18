@@ -16,24 +16,20 @@ export function fogPresentationWorld(world:WorldGraph,fog:Record<string,HexTile>
 /** Soft, overlapping smoke-texture puffs with no hex-shaped boundary. */
 export function createFogIslandsCover(world:WorldGraph,tiles:Record<string,HexTile>,texture:THREE.Texture){
  const geometry=new THREE.PlaneGeometry(1,1);
- const material=new THREE.MeshBasicMaterial({map:texture,color:'#f0f3ee',transparent:true,opacity:.93,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+ const material=new THREE.MeshBasicMaterial({map:texture,color:'#f0f3ee',transparent:true,opacity:.93,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,forceSinglePass:true});
  const group=new THREE.Group();group.name='Drifting exploration fog';
- const puffs:{mesh:THREE.Mesh;baseX:number;baseY:number;baseZ:number;phase:number;scale:number}[]=[];
+ type Puff={x:number;y:number;z:number;phase:number;rotation:number;sx:number;sy:number};
+ const layers=new Map<number,Puff[]>();
+ const add=(order:number,puff:Puff)=>{const layer=layers.get(order)??[];layer.push(puff);layers.set(order,layer);};
  for(const tile of Object.values(tiles)){
   const center=axialToWorld(tile.q,tile.r),seed=tile.q*17+tile.r*31;
   for(let i=0;i<5;i++){
    const angle=seed+i*Math.PI*2/5,x=center.x+Math.cos(angle)*.25,y=center.y+Math.sin(angle)*.25;
-   const z=sampleTerrainHeight(world,x,y)+.24+i*.025,mesh=new THREE.Mesh(geometry,material);
-   mesh.position.set(x,y,z);mesh.rotation.z=angle*.15;mesh.scale.set(1.75,1.52,1);mesh.renderOrder=5+i;
-   group.add(mesh);puffs.push({mesh,baseX:x,baseY:y,baseZ:z,phase:angle,scale:1.95});
+   add(5+i,{x,y,z:sampleTerrainHeight(world,x,y)+.24+i*.025,phase:angle,rotation:angle*.15,sx:1.75,sy:1.52});
   }
-  // Extend the cover toward each side of the hex, with soft cloud edges.
   for(let i=0;i<6;i++){
    const angle=(i+.5)*Math.PI/3,x=center.x+Math.cos(angle)*.66,y=center.y+Math.sin(angle)*.66;
-   const z=sampleTerrainHeight(world,x,y)+.27,mesh=new THREE.Mesh(geometry,material);
-   mesh.position.set(x,y,z);mesh.rotation.z=angle+Math.PI/2;
-   mesh.scale.set(1.05,.72,1);mesh.renderOrder=9;
-   group.add(mesh);puffs.push({mesh,baseX:x,baseY:y,baseZ:z,phase:angle+seed,scale:1.05});
+   add(9,{x,y,z:sampleTerrainHeight(world,x,y)+.27,phase:angle+seed,rotation:angle+Math.PI/2,sx:1.05,sy:.72});
   }
  }
  // Bridge shared edges so adjacent fog patches merge across the hex seam.
@@ -43,24 +39,34 @@ export function createFogIslandsCover(world:WorldGraph,tiles:Record<string,HexTi
   for(const [dq,dr] of [[1,0],[0,1],[1,-1]] as const){
    const neighborId=`${tile.q+dq},${tile.r+dr}`;
    if(!fogIds.has(neighborId))continue;
-   const neighbor=axialToWorld(tile.q+dq,tile.r+dr);
-   const mx=(center.x+neighbor.x)/2,my=(center.y+neighbor.y)/2;
-   const angle=Math.atan2(neighbor.y-center.y,neighbor.x-center.x);
-   const tx=-Math.sin(angle),ty=Math.cos(angle);
+   const neighbor=axialToWorld(tile.q+dq,tile.r+dr),mx=(center.x+neighbor.x)/2,my=(center.y+neighbor.y)/2;
+   const angle=Math.atan2(neighbor.y-center.y,neighbor.x-center.x),tx=-Math.sin(angle),ty=Math.cos(angle);
    for(const offset of [-.42,0,.42]){
-    const x=mx+tx*offset,y=my+ty*offset,z=sampleTerrainHeight(world,x,y)+.32;
-    const mesh=new THREE.Mesh(geometry,material);
-    mesh.position.set(x,y,z);mesh.rotation.z=angle+Math.PI/2;
-    mesh.scale.set(1.02,.82,1);mesh.renderOrder=10;
-    group.add(mesh);puffs.push({mesh,baseX:x,baseY:y,baseZ:z,phase:angle+offset,scale:1.02});
+    const x=mx+tx*offset,y=my+ty*offset;
+    add(10,{x,y,z:sampleTerrainHeight(world,x,y)+.32,phase:angle+offset,rotation:angle+Math.PI/2,sx:1.02,sy:.82});
    }
   }
  }
- const update=(time:number,wind=0)=>{for(const puff of puffs){
-  const drift=Math.sin(time*.19+puff.phase)*.13;
-  puff.mesh.position.set(puff.baseX+Math.cos(wind)*drift,puff.baseY+Math.sin(wind)*drift,puff.baseZ+Math.sin(time*.24+puff.phase)*.025);
- }};
- return {group,update,setOpacity:(opacity:number)=>{material.opacity=.93*opacity;},dispose(){geometry.dispose();material.dispose();texture.dispose();}};
+ const batches=[...layers].sort(([a],[b])=>a-b).map(([order,puffs])=>{
+  const mesh=new THREE.InstancedMesh(geometry,material,puffs.length);
+  mesh.renderOrder=order;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.raycast=()=>{};group.add(mesh);return {mesh,puffs};
+ });
+ const dummy=new THREE.Object3D();
+ const update=(time:number,wind=0)=>{
+  const dx=Math.cos(wind),dy=Math.sin(wind);
+  for(const {mesh,puffs} of batches){
+   for(const [index,puff] of puffs.entries()){
+    const drift=Math.sin(time*.19+puff.phase)*.13;
+    dummy.position.set(puff.x+dx*drift,puff.y+dy*drift,puff.z+Math.sin(time*.24+puff.phase)*.025);
+    dummy.rotation.set(0,0,puff.rotation);dummy.scale.set(puff.sx,puff.sy,1);dummy.updateMatrix();
+    mesh.setMatrixAt(index,dummy.matrix);
+   }
+   mesh.instanceMatrix.needsUpdate=true;
+  }
+ };
+ update(0);
+ return {group,update,setOpacity:(opacity:number)=>{material.opacity=.93*opacity;},dispose(){for(const {mesh} of batches)mesh.dispose();geometry.dispose();material.dispose();texture.dispose();}};
 }
 
 /** Animate only the newly exposed resource art, including merged terrain relief

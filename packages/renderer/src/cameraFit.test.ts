@@ -23,6 +23,12 @@ test('map fit is centered and independent of rotation for top-down gameplay',()=
  const w=world(),a=fittedWorldView(w,900,420,0,0),b=fittedWorldView(w,900,420,0,90);
  assert.deepEqual(a,b);assert.ok(a.zoom>0);
 });
+test('a starting-island focus can be closer than the full playable map',()=>{
+ const w=world(),focus=Object.keys(w.tiles).slice(0,2);
+ const start=fittedWorldView(w,900,420,0,0,[],focus);
+ const full=fittedWorldView(w,900,420,0,0);
+ assert.ok(start.zoom>full.zoom);
+});
 test('decorative ocean does not shrink the view, but unexplored hexes remain in frame',()=>{
  const w=world(),tiles=Object.values(w.tiles);
  for(const tile of tiles)if(Math.max(Math.abs(tile.q),Math.abs(tile.r),Math.abs(tile.q+tile.r))===2)tile.terrainId='lake';
