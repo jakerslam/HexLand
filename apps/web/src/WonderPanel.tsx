@@ -4,7 +4,7 @@ import {ResourceIcon} from './ResourceIcon';
 import {useState} from 'react';
 import {BuildingUpgradePopup,UpgradeComparison} from './BuildingUpgradePopup';
 import {BuildingModelPreview} from './BuildingModelPreview';
-import {LevelBadge} from './CityDevelopmentCards';
+import {LevelBadge} from './LevelBadge';
 
 const requirements={port:'Control a port',cities:'Own a city',settlements:'Own 3 buildings',ships:'Own 3 ships',roads:'Own 5 roads'};
 export function WonderPanel({game,playerId,onBuild,onClose}:{game:GameState;playerId:string;onBuild:(id:string,claim?:boolean)=>void;onClose:()=>void}){

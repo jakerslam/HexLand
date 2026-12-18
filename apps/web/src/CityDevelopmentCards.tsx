@@ -5,6 +5,7 @@ import {CommodityIcon} from './CitiesKnightsIcons';
 import {BuildingUpgradePopup,UpgradeComparison} from './BuildingUpgradePopup';
 import {StyledDropdown} from './StyledDropdown';
 import {cityLocationLabel} from './cityLocation';
+import {LevelBadge} from './LevelBadge';
 
 export function developmentCardInfo(game:GameState,playerId:string,track:DevelopmentTrack){
  const ck=game.citiesKnights!,level=ck.improvements[playerId]![track],cost=improvementCost(track,level);
@@ -31,10 +32,6 @@ export function DevelopmentBuildCards({game,playerId,enabled,onOpen,showInventor
    </span>
   </button>;
  })}</>;
-}
-
-export function LevelBadge({level}:{level:number}){
- return <span className="building-level-badge" aria-label={`Level ${level}`}>Lv {level}</span>;
 }
 
 function DevelopmentBenefits({track,level}:{track:DevelopmentTrack;level:number}){

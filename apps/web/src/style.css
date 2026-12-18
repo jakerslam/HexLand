@@ -873,3 +873,5 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 .cloth-robber-choices{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .cloth-robber-choices button{flex:1 1 130px;min-height:40px}
 .cloth-robber-map [role="button"]:focus polygon{stroke:#9a5517;stroke-width:.2}
+
+.panel-loading{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:1000;padding:8px 14px;border:1px solid #8b7553;border-radius:8px;background:#332e26;color:#fff1d4;pointer-events:none}
