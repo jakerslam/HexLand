@@ -1,5 +1,6 @@
 import {DEVELOPMENT_TRACKS,type DevelopmentTrack} from '@hexlands/content';
 import type {GameState} from '@hexlands/engine';
+import {buildingVisualRotation} from '../terrain/buildingFootprint';
 
 export type DevelopmentDisplay={ownerId:string;nodeId:string;track:DevelopmentTrack;level:number;slot:number};
 
@@ -20,4 +21,12 @@ export function developmentDisplays(state:GameState):DevelopmentDisplay[]{
    return level>0?[{ownerId:player.id,nodeId:city.nodeId,track,level,slot}]:[];
   });
  });
+}
+
+/** Shared position for the model, its selection target and construction activity. */
+export function developmentDisplaySite(state:GameState,display:DevelopmentDisplay){
+ const node=state.world.nodes[display.nodeId];
+ if(!node)return undefined;
+ const angle=buildingVisualRotation(state.world.seed,node.id)+display.slot*Math.PI*2/3;
+ return {x:node.x+Math.cos(angle)*.49,y:node.y+Math.sin(angle)*.49,angle};
 }

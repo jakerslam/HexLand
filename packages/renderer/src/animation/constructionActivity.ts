@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import type {GameState} from '@hexlands/engine';
-import {buildingBaseHeight} from '../terrain/terrainPlacement';
+import {buildingBaseHeight,terrainSurfaceHeight} from '../terrain/terrainPlacement';
 
 let timberRequest:Promise<THREE.Group>|undefined;
 function loadTimber(){
@@ -41,11 +41,18 @@ export function createConstructionActivity(scene:THREE.Scene){
   const dust=Array.from({length:6},()=>{const m=new THREE.Mesh(dustGeometry,dustMaterial);group.add(m);return m;});
   const site={group,dust,started:-Infinity};sites.push(site);return site;
  };
- const enqueue=(state:GameState,nodeId:string,now:number)=>{
+ const enqueue=(state:GameState,nodeId:string,now:number,displaySite?:{x:number;y:number})=>{
   const node=state.world.nodes[nodeId],structure=state.structures[nodeId];if(!node||!structure)return;
   const site=sites.find(s=>now-s.started>1.7)??(sites.length<4?create():null);if(!site)return;
-  site.started=now;site.group.position.set(node.x,node.y,buildingBaseHeight(state.world,nodeId,state.structures)+.015);
-  site.group.scale.setScalar(structure.level===2?1.2:.9);site.group.visible=true;
+  site.started=now;
+  if(displaySite){
+   const z=terrainSurfaceHeight(state.world,displaySite.x,displaySite.y,node.adjacentTileIds,state.structures);
+   site.group.position.set(displaySite.x,displaySite.y,z+.025);site.group.scale.setScalar(.32);
+  }else{
+   site.group.position.set(node.x,node.y,buildingBaseHeight(state.world,nodeId,state.structures)+.015);
+   site.group.scale.setScalar(structure.level===2?1.2:.9);
+  }
+  site.group.visible=true;
  };
  const update=(now:number)=>{
   for(const site of sites){

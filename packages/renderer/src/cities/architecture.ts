@@ -9,7 +9,7 @@ import type {GameState} from '@hexlands/engine';
 import {characterAsset,characterPresentationScale,type DevelopmentTrack} from '@hexlands/content';
 import {createVehicleRoute,roadVehiclePath,sampleVehicleRoute,wheelAngle,type VehicleRoute} from '../animation/vehicleMotion';
 import {attachDraftHorse} from '../animation/vehicleVisual';
-import {developmentDisplays,type DevelopmentDisplay} from './developmentPresentation';
+import {developmentDisplays,developmentDisplaySite,type DevelopmentDisplay} from './developmentPresentation';
 
 type CityEntry={object:THREE.Group;paint:THREE.Material[];mixers:THREE.AnimationMixer[];live:boolean;age:number;groundZ:number;development?:DevelopmentDisplay;setDetail?:(reduced:boolean)=>void};
 
@@ -137,10 +137,10 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
     object.position.set(x,y,sampleTerrainHeight(state.world,x,y)+.05);
    }else if(node&&item.developmentSlot!==undefined){
     // Three small civic displays sit around one representative city.
-    const angle=buildingVisualRotation(state.world.seed,item.nodeId)+item.developmentSlot*Math.PI*2/3;
-    const x=node.x+Math.cos(angle)*.49,y=node.y+Math.sin(angle)*.49;
-    object.position.set(x,y,surfaceAt(state,item.nodeId,x,y)+.025);
-    object.rotation.z=angle;
+    const site=developmentDisplaySite(state,item.development!);
+    if(!site)continue;
+    object.position.set(site.x,site.y,surfaceAt(state,item.nodeId,site.x,site.y)+.025);
+    object.rotation.z=site.angle;
    }else if(node){
     object.position.set(node.x,node.y,heightAt(state,item.nodeId)+.015);
     object.rotation.z=buildingVisualRotation(state.world.seed,item.nodeId);

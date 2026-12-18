@@ -5,7 +5,7 @@ import {createWorker,poseWorker,setWorkerCargo,setWorkerAppearance} from './work
 import {createConstructionActivity} from './constructionActivity';
 import {setResourceWorksite} from './resourceWorksite';
 import {terrainSurfaceHeight} from '../terrain/terrainPlacement';
-import {developmentDisplays} from '../cities/developmentPresentation';
+import {developmentDisplays,developmentDisplaySite} from '../cities/developmentPresentation';
 
 const CARGO:Record<ResourceId,string>={wood:'#90613e',brick:'#b85e37',ore:'#65707a',wheat:'#e7bc52',wool:'#e1d8bf',water:'#68b9d2'};
 type Actor={group:THREE.Group;cargo:THREE.Group;cargoModel:THREE.Group;cargoFallback:THREE.Mesh;tool:THREE.Group;site:THREE.Group;siteKey?:string;started:number;from:{x:number;y:number};to:{x:number;y:number};duration:number;kind:'delivery'|'builder';resource?:ResourceId};
@@ -34,12 +34,12 @@ export function createEconomicActors(scene:THREE.Scene){
   const constructionSites=new Set<string>();
   for(const event of events){
    const development=event.type==='CityImproved';
-   const targetId=development
-    ?developmentDisplays(state).find(display=>display.ownerId===event.playerId&&display.track===event.track)?.nodeId??event.targetId
-    :event.targetId;
+   const display=development?developmentDisplays(state).find(item=>item.ownerId===event.playerId&&item.track===event.track):undefined;
+   const displaySite=display?developmentDisplaySite(state,display):undefined;
+   const targetId=display?.nodeId??event.targetId;
    if(!targetId)continue;
    const building=['SettlementConstructed','SettlementUpgraded','CityWallBuilt','MetropolisPlaced','CityImproved'].includes(event.type);
-   if(building&&!constructionSites.has(targetId)){construction.enqueue(state,targetId,now);constructionSites.add(targetId);}
+   if(building&&!constructionSites.has(targetId)){construction.enqueue(state,targetId,now,displaySite);constructionSites.add(targetId);}
    const tile=event.sourceTileId?state.world.tiles[event.sourceTileId]:undefined,node=state.world.nodes[targetId],resource=Object.keys(event.resources??{})[0] as ResourceId|undefined;
    const delivery=event.type==='ResourcesProduced'&&tile&&node&&resource&&resource in materials;
    const builder=event.type==='RoadConstructed'||building;
@@ -53,7 +53,7 @@ export function createEconomicActors(scene:THREE.Scene){
    }
    else{
     const edge=state.world.connections[targetId],a=edge&&state.world.nodes[edge.fromNodeId],b=edge&&state.world.nodes[edge.toNodeId];
-    if(node)to={x:node.x,y:node.y};else if(a&&b)to={x:(a.x+b.x)/2,y:(a.y+b.y)/2};else continue;
+    if(displaySite)to={x:displaySite.x,y:displaySite.y};else if(node)to={x:node.x,y:node.y};else if(a&&b)to={x:(a.x+b.x)/2,y:(a.y+b.y)/2};else continue;
     const origin=Object.values(state.structures).filter(s=>s.ownerId===event.playerId&&s.nodeId!==targetId).map(s=>state.world.nodes[s.nodeId]!).sort((a,b)=>Math.hypot(a.x-to.x,a.y-to.y)-Math.hypot(b.x-to.x,b.y-to.y))[0];
     from=origin?{x:origin.x,y:origin.y}:{x:to.x-.2,y:to.y-.2};
    }
