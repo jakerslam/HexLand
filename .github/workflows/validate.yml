@@ -25,5 +25,10 @@ jobs:
         run: |
           mapfile -t tests < <(find packages apps -name node_modules -prune -o -name dist -prune -o -name '*.test.ts' -print)
           node --import tsx --test "${tests[@]}"
+      - name: Test invitation authorization against Redis
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq redis-server redis-tools
+          HEX_TEST_REDIS_SERVER="$(command -v redis-server)" HEX_TEST_REDIS_CLI="$(command -v redis-cli)" node --test auth/gateway.test.mjs
       - name: Development build
         run: pnpm --filter @hexlands/web build

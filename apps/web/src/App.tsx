@@ -1,6 +1,6 @@
 import {contextualGuidance} from './contextualGuidance';
 import {FeedbackDialog} from './FeedbackDialog';
-import {DEV_TOOLS,BUILD_VERSION} from './buildInfo';
+import {DEV_TOOLS,BUILD_VERSION,INVITE_AUTH} from './buildInfo';
 import {worldClockReading,worldSolarLighting,worldElevation,createWorldClock,TERRAIN_TRANSITION_PRESETS} from '@hexlands/world';
 import {graphicsProfile,type GraphicsPreset,ENVIRONMENT_DEFAULTS,normalizeEnvironment,type EnvironmentConfig,type WorldLightingMode} from '@hexlands/world';
 import {MenuShowcase,MenuWordmark} from './MenuShowcase';
@@ -364,7 +364,7 @@ function App(){
    </nav>
 
   </section>
-  <footer className="menu-scene-footer"><div className="menu-footer-details"><span title="Build version">{BUILD_VERSION}</span><button className="menu-feedback-link" onClick={()=>setFeedbackOpen(true)}>Feedback</button></div>{DEV_TOOLS&&<details className="menu-tools"><summary>Studio &amp; tools</summary><div>{([['Cavalry Studio','cavalry-studio'],['Forest Gallery','gallery'],['Mountain Gallery','mountain-gallery'],['Farmland Gallery','farmland-gallery'],['Clay Gallery','clay-gallery'],['Pasture Gallery','pasture-gallery'],['Lake Gallery','lake-gallery'],['Village & City Gallery','building-gallery'],['Art Studio','art-studio']] as const).map(([label,screen])=><button key={screen} onClick={()=>setScreen(screen)}>{label}</button>)}<button onClick={()=>setMessage('Simulation Lab is available from the simulator command line.')}>Simulation Lab</button></div></details>}</footer>
+  <footer className="menu-scene-footer"><div className="menu-footer-details"><span title="Build version">{BUILD_VERSION}</span><button className="menu-feedback-link" onClick={()=>setFeedbackOpen(true)}>Feedback</button>{INVITE_AUTH&&<form method="post" action="/auth/signout"><button className="menu-feedback-link" type="submit">Sign out</button></form>}</div>{DEV_TOOLS&&<details className="menu-tools"><summary>Studio &amp; tools</summary><div>{([['Cavalry Studio','cavalry-studio'],['Forest Gallery','gallery'],['Mountain Gallery','mountain-gallery'],['Farmland Gallery','farmland-gallery'],['Clay Gallery','clay-gallery'],['Pasture Gallery','pasture-gallery'],['Lake Gallery','lake-gallery'],['Village & City Gallery','building-gallery'],['Art Studio','art-studio']] as const).map(([label,screen])=><button key={screen} onClick={()=>setScreen(screen)}>{label}</button>)}<button onClick={()=>setMessage('Simulation Lab is available from the simulator command line.')}>Simulation Lab</button></div></details>}</footer>
   {message&&<aside className="menu-tool-note">{message}<button onClick={()=>setMessage('')}>Dismiss</button></aside>}
 
   {settingsDialog}

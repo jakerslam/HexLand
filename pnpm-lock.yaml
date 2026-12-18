@@ -11,6 +11,9 @@ importers:
       '@types/node':
         specifier: ^24.19.5
         version: 24.19.5
+      esbuild:
+        specifier: 0.25.12
+        version: 0.25.12
       meshoptimizer:
         specifier: 0.18.1
         version: 0.18.1

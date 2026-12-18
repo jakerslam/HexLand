@@ -1,6 +1,12 @@
 name: Prepare private alpha artifact
 on:
   workflow_dispatch:
+    inputs:
+      deployment:
+        description: Deployment target
+        type: choice
+        options: [artifact, protected-staging, production]
+        default: artifact
 permissions:
   contents: read
 jobs:
@@ -24,20 +30,36 @@ jobs:
         run: |
           mapfile -t tests < <(find packages apps -name node_modules -prune -o -name dist -prune -o -name '*.test.ts' -print)
           node --import tsx --test "${tests[@]}"
+      - name: Test invitation authorization against Redis
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq redis-server redis-tools
+          HEX_TEST_REDIS_SERVER="$(command -v redis-server)" HEX_TEST_REDIS_CLI="$(command -v redis-cli)" node --test auth/gateway.test.mjs
       - name: Build alpha
         run: pnpm --filter @hexlands/web run build:alpha
         env:
           HEX_BUILD_ID: ${{ github.sha }}
+          HEX_INVITE_AUTH: "1"
+      - run: node scripts/prepare-vercel-alpha.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: hexland-alpha-${{ github.sha }}
-          path: apps/web/dist
+          path: .vercel/output
           include-hidden-files: true
           retention-days: 30
-      - name: Deploy approved private alpha
-        if: vars.HEX_VERCEL_DEPLOY_ENABLED == 'true'
-        run: bash scripts/deploy-vercel-static.sh
+      - name: Deploy protected staging
+        if: inputs.deployment == 'protected-staging' && vars.HEX_VERCEL_DEPLOY_ENABLED == 'true'
+        run: bash scripts/deploy-vercel-alpha-staging.sh
         env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      - name: Deploy approved private alpha
+        if: inputs.deployment == 'production' && vars.HEX_AUTH_DEPLOY_ENABLED == 'true'
+        run: bash scripts/deploy-vercel-alpha.sh
+        env:
+          HEX_AUTH_DEPLOY_ENABLED: ${{ vars.HEX_AUTH_DEPLOY_ENABLED }}
+          HEX_AUTH_PROJECT_ISOLATED: ${{ vars.HEX_AUTH_PROJECT_ISOLATED }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}

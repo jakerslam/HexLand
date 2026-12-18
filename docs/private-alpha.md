@@ -1,45 +1,70 @@
-# Private alpha deployment
+# Private alpha invitation access
 
-## Current status
+## Status and boundaries
 
-The private alpha and development builds are deployed to Vercel with Vercel Authentication set to All Deployments. Access requires a Vercel account authorized for the project.
+The invitation gateway is implemented and locally tested. Hosted invitation access requires a configured Redis REST store and an approved Vercel deployment. Existing development and legacy alpha projects retain Vercel Authentication on All Deployments. The legacy alpha URL still requires a Vercel account.
 
-- [Private alpha](https://hexland-private-alpha.vercel.app/) — deployment `dpl_8SzGTES9dtvnXvHpFaQ6jzvgz4d7`
-- [Private development](https://hexland-private-development.vercel.app/) — deployment `dpl_CJDfkvKh7ZjAWr8jJ26cfj5hqo8s`
-- Both builds use commit `1d55f8a8b663c68608684f639771cd4d3c835689`. These static deployments were uploaded through the Vercel API.
-- Signed-out requests to project domains, generated deployment URLs and direct asset URLs returned authentication redirects. [Desktop](visuals/private-alpha-live/desktop.png) and [emulated mobile](visuals/private-alpha-live/mobile.png) alpha startup and feedback checks passed. Development studio navigation was checked in a browser.
-- GitHub `private-alpha` requires approval from the repository owner. Project and organization IDs are configured as environment secrets. Automated deployment remains disabled until `VERCEL_TOKEN` is configured in both environments and `HEX_VERCEL_DEPLOY_ENABLED` is set to `true`.
+Use a **new, isolated Vercel project** for invitation-only production. Never turn off SSO on the legacy project because its historical deployments contain ungated files. In the new project, deploy only gateway-protected output, including previews and rollbacks. Keep SSO enabled during staging validation. Disabling project-wide SSO is an explicit owner action after verification of every surface.
 
-## Build channels
+## Architecture
 
-- Development is the default. `pnpm --filter @hexlands/web dev` includes the studios. `pnpm --filter @hexlands/web build` creates a development-channel static build.
-- `pnpm --filter @hexlands/web run build:alpha` produces the player build in `apps/web/dist`. Studio navigation and its lazy JavaScript chunks are omitted. Experimental modes are labeled. Build ID defaults to the Git revision, with `HEX_BUILD_ID` or `CF_PAGES_COMMIT_SHA` overrides.
-- CI validates development pushes and pull requests. The manually dispatched alpha-artifact workflow builds an artifact from the selected revision. Configure required reviewers on the GitHub `private-alpha` environment before relying on it as an approval gate. The workflow does not deploy.
-- Public files are copied into the build, including some studio-only assets. They are downloaded on demand by the browser. Source Blender files are outside the public directory. The current main JavaScript bundle still includes all game modes.
+The Vercel Build Output API routes every request through one edge middleware before filesystem handling. The gateway serves a self-contained invitation page and checks Redis for invitation redemption and document navigation. A short-lived, HMAC-signed, host-only cookie authorizes static requests without a Redis call per texture. An opaque session cookie is stored only as a SHA-256 hash in Redis. Both cookies are Secure, HttpOnly, SameSite=Lax and use the __Host- prefix. The browser refreshes the asset grant every minute outside the render loop. Sessions last 30 days by default.
 
-## Cloudflare Pages setup
+Invitation codes are random 192-bit values stored as hashes. Redis Lua scripts atomically enforce expiry, revocation and redemption limits across instances. Failed and successful attempts share per-address and global rate limits. Session checks also check the invitation, so revoking an invitation revokes its sessions at the next check. Sign-out deletes the session. Static grants expire within two minutes of issue, including after revocation. Already downloaded files cannot be recalled. This is private testing access, not permanent player identity or DRM. IP limits can affect users sharing a network. Redis outages fail closed for new authorizations and document requests.
 
-1. Create a Pages project using a temporary, non-game placeholder. Do not upload HexLand or connect an auto-deploying branch yet.
-2. In the Cloudflare dashboard enable Access for previews. Configure an allow policy for the tester email addresses. Protect the production `<project>.pages.dev` hostname separately using the steps in [Cloudflare's known issues](https://developers.cloudflare.com/pages/platform/known-issues/). Protect each custom hostname as well. Preview protection alone does not cover production.
-3. Test both allowed and denied identities on every hostname, including preview URLs. Check in a signed-out browser that the placeholder cannot be viewed. Confirm the policy is active before uploading the game.
-4. Configure the GitHub environment approval and manually dispatch the alpha artifact workflow on the approved revision. Download the approved artifact. Upload it to the protected project with `npx wrangler pages deploy <artifact-directory> --project-name <project>` using an authorized Cloudflare account. Verify the actual returned URL and Access challenge before sharing it.
-5. Keep the prior approved deployment ID. Use Pages deployment history to roll back to it, then repeat the signed-out and signed-in checks. Do not enable automatic production deployment from main.
+Local game saves remain in browser storage. Expiring access does not delete saves. No account, cloud save, identity profile, or server-side feedback collection is introduced. Feedback is exported locally. Future player identity and multiplayer authorization should be separate services.
 
-Cloudflare's [preview access documentation](https://developers.cloudflare.com/pages/configuration/preview-deployments/) describes the distinction between preview and production protection. The `_headers` file configures caching and basic response headers; it does not authenticate users. Do not treat obscurity, noindex or the alpha build flag as access control.
+## Configuration
+
+Set these server-only variables in the Vercel project environment and the administrator's secure shell. Never put them in VITE variables or commit them.
+
+| Variable | Purpose |
+| --- | --- |
+| HEX_AUTH_NAMESPACE | Unique lowercase environment namespace, 1–40 letters, digits or hyphens |
+| HEX_SESSION_SECRET | 32 random bytes encoded as 64 hexadecimal characters |
+| HEX_REDIS_REST_URL | HTTPS Redis REST endpoint supporting EVAL |
+| HEX_REDIS_REST_TOKEN | Server-only read/write token |
+| HEX_SESSION_DAYS | Optional integer from 1 to 90, default 30 |
+| HEX_BRAND_NAME, HEX_BRAND_TAGLINE | Optional invitation page branding |
+
+Use separate namespaces and secrets for staging and production. Keep configuration stable across routine deployments. Changing the namespace invalidates sessions and invitations for that environment. The Redis service must support the commands and Lua used in auth/redis.mjs. Provisioning a new service or paid plan requires owner authorization. See [Redis REST](https://upstash.com/docs/redis/features/restapi) and [Vercel environment variables](https://vercel.com/docs/environment-variables).
+
+## Invitation administration
+
+Run from a trusted terminal with the server-only variables securely injected. Creation prints the code once. Do not run it in CI or capture its output in shared logs. Share the code privately with the tester.
+
+```sh
+node scripts/alpha-invites.mjs create
+node scripts/alpha-invites.mjs create --uses 1 --expires <ISO-8601-date>
+node scripts/alpha-invites.mjs list
+node scripts/alpha-invites.mjs revoke --id <invitation-id>
+node scripts/alpha-invites.mjs sessions
+node scripts/alpha-invites.mjs revoke-session --id <session-id>
+```
+
+The first command creates a reusable shared code. A limited-use invitation counts successful redemptions, including a new browser session. Rotate a shared code by creating its replacement and revoking the old ID. Session IDs shown by the administrative command are hashes. Revoked invitations cannot be restored. Expired session index entries are cleaned up when sessions are listed. Invitation links are deliberately omitted to keep reusable codes out of URLs and logs.
+
+## Build and deploy
+
+```sh
+HEX_INVITE_AUTH=1 pnpm --filter @hexlands/web run build:alpha
+node scripts/prepare-vercel-alpha.mjs
+```
+
+The output in .vercel/output contains static files and the edge gateway. A plain upload of apps/web/dist has no server protection and must never be published. Development builds retain studios and use the existing SSO-protected development workflow.
+
+The manually dispatched alpha-artifact workflow validates and builds the protected output. Configure required reviewers on the GitHub private-alpha environment. Configure VERCEL_TOKEN, VERCEL_PROJECT_ID and VERCEL_ORG_ID as environment secrets. Protected staging deployment additionally requires HEX_VERCEL_DEPLOY_ENABLED=true in the repository variables. Its script verifies SSO covers all deployments and checks the target's preview environment variable names before upload.
+
+1. Create an isolated project with Vercel Authentication set to All Deployments. Configure its preview and production server variables in the appropriate environments.
+2. Dispatch protected-staging after review. Test signed-out access under SSO, valid and invalid redemption, refresh, revocation, and direct asset requests. Verify the actual middleware and generated deployment URLs.
+3. Before switching the isolated project to invitation-only access, ensure every deployment in that project contains the gateway. Verify production configuration and test a protected production deployment with SSO still enabled. The production workflow requires HEX_AUTH_DEPLOY_ENABLED=true and HEX_AUTH_PROJECT_ISOLATED=true as explicit owner attestations. The latter is not an automated historical deployment audit.
+4. Only after verifying the replacement, remove SSO on the isolated project and test the primary domain, generated URLs, preview URLs, direct assets and endpoints in a signed-out browser. Confirm invited desktop and mobile players can start and reload a game. Keep SSO on development and the legacy alpha project.
+5. Roll back only to a verified gateway-protected deployment in the isolated project. If none is available, re-enable SSO before rollback. Never roll back to a static-only build.
+
+Routine development pushes use the existing SSO-protected development workflow. Alpha deployments require manual dispatch and environment approval. Platform configuration changes apply separately from Git commits. See [Build Output API](https://vercel.com/docs/build-output-api).
 
 ## Validation
 
-Run `pnpm typecheck` and the tests listed in the validation workflow. Start `pnpm --filter @hexlands/web exec vite preview --host 127.0.0.1 --port 4219` after building alpha. Then run `node scripts/alpha-browser-check.mjs` with `CHROME_PATH` set if required. The check covers local desktop and emulated touch viewport startup, feedback export, hidden studio navigation and refresh. Browser audio policy and slow networks still require explicit testing on tester devices.
+Run `node --test auth/gateway.test.mjs` with HEX_TEST_REDIS_SERVER and HEX_TEST_REDIS_CLI pointing to local Redis executables. CI runs these tests against Redis, including concurrent redemption. Run `pnpm typecheck` and the repository test suite. The local browser harness `scripts/check-alpha-invite-browser.mjs` exercises desktop and emulated mobile with real Redis and local HTTPS. [Local screenshots](visuals/alpha-invitations/) provide visual evidence. Hosted verification remains a separate required step.
 
-Feedback is downloaded locally as JSON. Diagnostic fields are optional. Full saves and screenshots require separate opt-ins. Full saves include hidden hands and decks, so users should share them only with trusted testers. There is no collection endpoint or automatic upload. Browser errors can contain application-provided text; review reports before sharing.
-
-
-## Protected Vercel deployment
-
-The Vercel workflows support two separate projects, one for development and one for private alpha. Each must have **Vercel Authentication → All Deployments** enabled before the first upload. The deployment script verifies this setting and aborts if it cannot verify it. No public deployment is made by these scripts.
-
-Configure GitHub environments `private-development` and `private-alpha` with environment secrets `VERCEL_TOKEN`, `VERCEL_PROJECT_ID` and `VERCEL_ORG_ID`. Use the corresponding project ID in each environment. Configure required reviewers on `private-alpha` and restrict deployment branches in repository settings. Enable the repository variable `HEX_VERCEL_DEPLOY_ENABLED=true` only after both projects are protected and the secrets are set.
-
-Successful validation of a main push deploys the development build. Dispatch **Prepare private alpha artifact** on the approved revision to build and deploy alpha after environment approval. The artifact is retained for 30 days. Both builds display their commit SHA. Studio navigation is available in development builds. Roll back using the previous deployment in the appropriate Vercel project’s deployment history, then verify authentication on its hostname and a direct asset URL. Keep an approved SHA for reproducible rebuilds.
-
-Vercel Authentication requires each tester to have access to the project. Verify signed-out access to both project domains and generated deployment URLs before inviting testers. No analytics or feedback uploads are configured.
+Known limitations include the short revocation window for static assets, dependence on a shared Redis service, no invitation links, and no physical-device validation. A downloaded client can be retained by an authorized tester. This system protects access to hosted resources and cannot prevent redistribution.

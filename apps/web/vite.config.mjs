@@ -12,6 +12,7 @@ const buildId=(process.env.HEX_BUILD_ID||process.env.VERCEL_GIT_COMMIT_SHA||proc
 export default defineConfig({
  define:{
   __HEX_DEV_TOOLS__:JSON.stringify(channel==='development'),
+  __HEX_INVITE_AUTH__:JSON.stringify(channel==='alpha'&&process.env.HEX_INVITE_AUTH==='1'),
   __HEX_BUILD_CHANNEL__:JSON.stringify(channel),
   __HEX_BUILD_ID__:JSON.stringify(buildId),
   __HEX_BUILD_VERSION__:JSON.stringify(`v${packageVersion}+${buildId}`)
@@ -23,6 +24,9 @@ export default defineConfig({
  }}},
  plugins:[{
   name:'hexland-local-ocean-capture',
+  generateBundle(){
+   this.emitFile({type:'asset',fileName:'build-channel.json',source:JSON.stringify({channel,inviteAuth:channel==='alpha'&&process.env.HEX_INVITE_AUTH==='1',buildId})});
+  },
   configureServer(server){
    const benchmark=async(req,res)=>{
     const remote=req.socket.remoteAddress;
