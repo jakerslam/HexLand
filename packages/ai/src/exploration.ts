@@ -71,7 +71,7 @@ export function rankExpeditionActions(view:View,setupTargets:string[]=[],playerI
     add({type:'buildCrew',at:atHarbor},45);
    if(ships.length<3&&can({wood:1,wool:1}))for(const r of routes)
     if(r.ends.includes(h.nodeId)&&r.tiles.some(t=>board.known[t]?.terrainId==='lake')&&
-     r.tiles.every(t=>!!board.known[t])&&Object.values(view.ships).filter(s=>s.routeId===r.id).length<2)
+     r.tiles.every(t=>!!board.known[t])&&!Object.values(view.ships).some(s=>s.routeId===r.id))
       add({type:'buildShip',routeId:r.id},50);
   }
   // Exchange only toward the next useful purchase. Avoid circular trades.

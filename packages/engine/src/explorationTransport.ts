@@ -121,8 +121,8 @@ function pay(s:ExpeditionState,id:string,cost:Partial<Record<ExpeditionResource,
 function reward(s:ExpeditionState,id:string,tile:HexTile){
   const resource=s.sites[tile.id]||tile.goldField?undefined:tile.deposits.find(d=>resources.includes(d.resourceId as ExpeditionResource))?.resourceId as ExpeditionResource|undefined;
   if(resource){
-    insist(s.resourceSupply[resource]>0,'The resource supply is empty.');
-    s.resourceSupply[resource]--;s.wallets[id]!.resources[resource]++;
+    // Discovery is mandatory even when the matching resource is exhausted.
+    if(s.resourceSupply[resource]>0){s.resourceSupply[resource]--;s.wallets[id]!.resources[resource]++;}
   }
   else {insist(s.goldSupply>=2,'Insufficient gold supply.');s.goldSupply-=2;s.wallets[id]!.gold+=2;}
 }
@@ -313,7 +313,7 @@ function legalExpeditionSetupTargets(s:ExpeditionState):string[]{
     r.ends.includes(setup.settlementNodes[step.playerId]!)&&openLand(s,r.tiles)&&!s.roads[r.id]).map(r=>r.id);
   return Object.values(s.board.routes).filter(r=>seaRoute(s.board,r.id)&&!r.tiles.some(t=>s.board.concealed[t])&&
     Object.values(s.harbors).some(h=>h.ownerId===step.playerId&&r.ends.includes(h.nodeId))&&
-    Object.values(s.ships).filter(ship=>ship.routeId===r.id).length<2).map(r=>r.id);
+    !Object.values(s.ships).some(ship=>ship.routeId===r.id)).map(r=>r.id);
 }
 function setupPlace(s:ExpeditionState,command:Extract<ExpeditionCommand,{type:'setupPlace'}>){
   const setup=s.setup,step=setup?.queue[setup.index],id=command.playerId,target=command.targetId;
@@ -337,7 +337,7 @@ function setupPlace(s:ExpeditionState,command:Extract<ExpeditionCommand,{type:'s
     const route=s.board.routes[target];
     insist(!!route&&seaRoute(s.board,target)&&!route.tiles.some(t=>s.board.concealed[t])&&
       Object.values(s.harbors).some(h=>h.ownerId===id&&route.ends.includes(h.nodeId)),'Place the settler ship beside your harbor.');
-    insist(Object.values(s.ships).filter(x=>x.routeId===target).length<2,'This route already contains two ships.');
+    insist(!Object.values(s.ships).some(x=>x.routeId===target),'Build new ships on an empty route.');
     const shipId=nextId(s,'ship');s.ships[shipId]={id:shipId,ownerId:id,routeId:target,moved:0,boosted:false,stopped:false};
     const cargoId=nextId(s,'settler');s.cargo[cargoId]={id:cargoId,kind:'settler',ownerId:id,location:{kind:'ship',id:shipId}};
   }
@@ -360,7 +360,10 @@ function resolveLairs(s:ExpeditionState){
     const start=s.players.indexOf(s.activePlayerId);
     for(let i=0;i<s.players.length;i++){
       const player=s.players[(start+i)%s.players.length]!;
-      if(site.crews.includes(player))points(s,'pirateLairs',player);
+      if(site.crews.includes(player)){
+        const gold=Math.min(2,s.goldSupply);s.goldSupply-=gold;s.wallets[player]!.gold+=gold;
+        points(s,'pirateLairs',player);
+      }
     }
     const hero=lairHero(site.crews,()=>rollDie(s));points(s,'pirateLairs',hero);
     site.crews.splice(site.crews.indexOf(hero),1);site.resolved=true;
@@ -545,7 +548,7 @@ export function dispatchExpedition(state:ExpeditionState,command:ExpeditionComma
         const route=s.board.routes[command.routeId]!;
         insist(!route.tiles.some(t=>s.board.concealed[t]),'A new ship cannot discover a tile.');
         insist(Object.values(s.harbors).some(h=>h.ownerId===id&&route.ends.includes(h.nodeId)),'Build beside your harbor.');
-        insist(Object.values(s.ships).filter(x=>x.routeId===route.id).length<2,'This route already contains two ships.');
+        insist(!Object.values(s.ships).some(x=>x.routeId===route.id),'Build new ships on an empty route.');
         if(command.replaceShipId){
           const old=shipFor(command.replaceShipId);
           insist(Object.values(s.ships).filter(x=>x.ownerId===id).length===3,'Replace a ship only when all ships are in use.');
@@ -578,11 +581,7 @@ export function dispatchExpedition(state:ExpeditionState,command:ExpeditionComma
         if(site!.kind==='lair'){
           insist(!!s.tracks.pirateLairs&&site!.capturedTurn===undefined&&site!.crews.length<3,'This lair cannot receive crews.');
           site!.crews.push(id);delete s.cargo[crew!.id];
-          if(site!.crews.length===3){
-            const participants=[...new Set(site!.crews)];insist(s.goldSupply>=participants.length*2,'Insufficient gold supply.');
-            for(const p of participants){s.goldSupply-=2;s.wallets[p]!.gold+=2;}
-            site!.capturedTurn=s.turnNumber;
-          }
+          if(site!.crews.length===3)site!.capturedTurn=s.turnNumber;
         } else if(site!.kind==='spice'){
           insist(!!s.tracks.spices&&!site!.friendId&&site!.remaining>0,'This village already has a crew.');
           site!.friendId=id;site!.remaining--;
