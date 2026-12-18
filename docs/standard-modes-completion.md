@@ -58,3 +58,5 @@ Protected deployment requires the existing workflow's GitHub environment credent
 Variable Cloth for Catan now shuffles the mainland, preserves village locations and prompts for the starting robber. [100 games](benchmarks/seafarers-balance/cloth-variable-100.json) completed with zero invalid AI actions. [Desktop](evidence/cloth-variable/desktop.png) · [Mobile](evidence/cloth-variable/mobile.png).
 
 Espionage now commits the card before revealing the opponent’s choices. [The regression fixture](../packages/engine/test/espionage.test.ts) covers authorization and replay. The [100-game Cities & Knights run](benchmarks/standard-completion/citiesKnights-espionage-regression.json) completed all games. [Award tie fixtures](../packages/engine/test/awardTies.test.ts) cover Longest Road and Largest Army transfers.
+
+Guild Dues also requires commitment before revealing goods. [Desktop interaction](evidence/guild-dues/committed-choice.png) and [100-game regression](benchmarks/standard-completion/citiesKnights-guild-regression.json) passed.

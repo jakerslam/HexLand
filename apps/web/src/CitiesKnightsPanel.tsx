@@ -37,23 +37,7 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  const actions=useMemo(()=>legalActions(game,playerId),[game,playerId]);
  const player=game.players.find(p=>p.id===playerId)!;
  const selected=ck.hands[playerId]?.find(c=>c.id===cardId);
- const options=useMemo(()=>{
-  if(!selected)return [];
-  if(selected.type!=='guildDues')return progressOptions(game,playerId,selected);
-  const candidates:GameCommand[]=[];
-  for(const opponent of game.players.filter(p=>p.id!==playerId)){
-   const available=GOODS_IDS.flatMap(g=>Array.from({length:Math.min(2,isCommodity(g)?ck.commodities[opponent.id]![g]:opponent.resources[g])},()=>g));
-   const pairs=available.length<2?[available]:available.flatMap((a,i)=>available.slice(i+1).map(b=>[a,b]));
-   const seen=new Set<string>();
-   for(const pair of pairs){
-    const goods:GoodsBundle={};for(const good of pair)goods[good]=(goods[good]??0)+1;
-    const key=JSON.stringify(goods);if(seen.has(key))continue;seen.add(key);
-    const command:GameCommand={type:'playProgress',playerId,cardId:selected.id,choices:{targetPlayerId:opponent.id,goods}};
-    if(!commandRejectionReason(game,command))candidates.push(command);
-   }
-  }
-  return candidates;
- },[game,playerId,selected,ck]);
+ const options=useMemo(()=>selected?progressOptions(game,playerId,selected):[],[game,playerId,selected]);
  const chosen=choice!==''?options[Number(choice)]:undefined;
  const extended=chosen?.type==='playProgress'&&selected&&['roadBuilding','smithing','diplomacy'].includes(selected.type);
  const extraOptions=useMemo(()=>{
@@ -81,7 +65,14 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  {discard?<div className="ck-body"><p>Return {game.pendingDiscards[playerId]} goods to the supply.</p>{GOODS_IDS.map(g=><label className="ck-good" key={g}><GoodIcon good={g}/>{g}<input type="number" min={0} max={count(g)} value={goods[g]??0} onChange={e=>setGoods({...goods,[g]:Math.max(0,Math.min(count(g),Number(e.target.value)))})}/></label>)}<button disabled={Object.values(goods).reduce((n,v)=>n+(v??0),0)!==game.pendingDiscards[playerId]} onClick={()=>run({type:'discardGoods',playerId,goods})}>Discard</button></div>:
  aqueduct?<div className="ck-body"><p>Choose a resource from the supply.</p>{(['wood','brick','ore','wheat','wool'] as const).map(resource=><button key={resource} disabled={!game.bank[resource]} onClick={()=>run({type:'chooseGold',playerId,resource})}><ResourceIcon resource={resource}/>{resource}</button>)}</div>:
  isDecision?<div className="ck-body"><p>{decision!.kind==='espionage'?'Choose one progress card to take.':title(decision!.kind)} · {player.name}</p>
- {decision!.kind==='giveGoods'?<><p>Choose {decision!.amount} cards.</p>{GOODS_IDS.map(g=><label className="ck-good" key={g}><GoodIcon good={g}/>{g}<input type="number" min={0} max={count(g)} value={goods[g]??0} onChange={e=>setGoods({...goods,[g]:Math.max(0,Math.min(count(g),Number(e.target.value)))})}/></label>)}
+ {decision!.kind==='guildDues'?<>
+  <p>Choose {decision!.amount} goods to take.</p>
+  {GOODS_IDS.map(g=>{const target=decision!.kind==='guildDues'?decision!.targetPlayerId:playerId;
+   const max=Math.min(decision!.kind==='guildDues'?decision!.amount:0,isCommodity(g)?ck.commodities[target]![g]:game.players.find(p=>p.id===target)!.resources[g]);
+   return <label className="ck-good" key={g}><GoodIcon good={g}/>{g}<input type="number" min={0} max={max} value={goods[g]??0} onChange={e=>setGoods({...goods,[g]:Math.max(0,Math.min(max,Number(e.target.value)))})}/></label>;
+  })}
+  <button disabled={!!commandRejectionReason(game,{type:'chooseGuildDues',playerId,goods})} onClick={()=>run({type:'chooseGuildDues',playerId,goods})}>Take goods</button>
+ </>:decision!.kind==='giveGoods'?<><p>Choose {decision!.amount} cards.</p>{GOODS_IDS.map(g=><label className="ck-good" key={g}><GoodIcon good={g}/>{g}<input type="number" min={0} max={count(g)} value={goods[g]??0} onChange={e=>setGoods({...goods,[g]:Math.max(0,Math.min(count(g),Number(e.target.value)))})}/></label>)}
  <button disabled={Object.values(goods).reduce((n,v)=>n+(v??0),0)!==decision!.amount} onClick={()=>run({type:'giveGoods',playerId,goods})}>Confirm</button></>:
  <div className="ck-list">{decisionActions.map((c,i)=><button key={i} onClick={()=>run(c)}>{c.type==='chooseEspionage'
   ?title(ck.hands[decision!.kind==='espionage'?decision!.targetPlayerId:playerId]!.find(card=>card.id===c.cardId)?.type??'Progress card')
@@ -99,7 +90,7 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  <button onClick={()=>setUpgradeTrack(track)}>View upgrade</button></article>})}</div>}
  {tab==='knights'&&<><p>Recruit on a connected intersection. Activate before moving on a later turn.</p><div className="ck-list">{group.map((c,i)=><button key={i} onClick={()=>run(c)}>{label(c)}</button>)}</div></>}
  {tab==='cards'&&<><div className="ck-cards">{ck.hands[playerId]!.map(c=><button key={c.id} className={cardId===c.id?'active':''} onClick={()=>{setCardId(c.id);setChoice('');setExtra('');setHarborExtras({});}}><CardArt track={c.track}/><small>{title(c.track)}</small><b>{title(c.type)}</b></button>)}</div>
- {selected&&<><p>{PROGRESS_INFO[selected.type]}</p><p>{selected.type==='espionage'?'Choose a player. Their cards appear after you play Espionage.':'Choose a valid effect target.'}</p><select value={choice} onChange={e=>{setChoice(e.target.value);setExtra('');setHarborExtras({});}}><option value="">Select an effect</option>{options.map((c,i)=><option key={i} value={String(i)}>{c.type==='playProgress'&&c.choices.targetPlayerId?game.players.find(p=>p.id===c.choices.targetPlayerId)?.name??label(c):label(c)}</option>)}</select>
+ {selected&&<><p>{PROGRESS_INFO[selected.type]}</p><p>{selected.type==='espionage'||selected.type==='guildDues'?'Choose a player. Their cards appear after you play this card.':'Choose a valid effect target.'}</p><select value={choice} onChange={e=>{setChoice(e.target.value);setExtra('');setHarborExtras({});}}><option value="">Select an effect</option>{options.map((c,i)=><option key={i} value={String(i)}>{c.type==='playProgress'&&c.choices.targetPlayerId?game.players.find(p=>p.id===c.choices.targetPlayerId)?.name??label(c):label(c)}</option>)}</select>
  {extended&&extraOptions.length>0&&<select aria-label="Optional second selection" value={extra} onChange={e=>setExtra(e.target.value)}><option value="">No second selection</option>{extraOptions.map(id=><option key={id} value={id}>{id}</option>)}</select>}
  {harborCommand&&<div>{game.players.filter(p=>p.id!==playerId&&chosen?.type==='playProgress'&&!chosen.choices.harborOffers?.[p.id]).map(p=><label key={p.id}>{p.name}<select value={harborExtras[p.id]??''} onChange={e=>{const next={...harborExtras};if(e.target.value)next[p.id]=e.target.value as GoodId;else delete next[p.id];setHarborExtras(next);}}><option value="">No offer</option>{GOODS_IDS.filter(g=>!isCommodity(g)).map(g=><option key={g}>{g}</option>)}</select></label>)}</div>}
  <button disabled={!chosen||harborInvalid} onClick={()=>{if(!chosen)return;let command=harborCommand??chosen;if(extra&&extended&&chosen.type==='playProgress'){command={...chosen,choices:selected.type==='smithing'?{...chosen.choices,knightIds:[...chosen.choices.knightIds!,extra]}:{...chosen.choices,connectionIds:[...chosen.choices.connectionIds!,extra]}};}run(command);setCardId('');setExtra('');}}>Play card</button>

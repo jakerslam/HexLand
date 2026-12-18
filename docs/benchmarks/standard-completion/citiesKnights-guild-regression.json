@@ -1,0 +1,752 @@
+{
+  "games": 100,
+  "completed": 100,
+  "metrics": {
+    "produced.coin": 1168,
+    "improved.politics": 382,
+    "progress.diplomacy": 193,
+    "defense.failure": 159,
+    "knight.recruitKnight": 966,
+    "knight.activateKnight": 4030,
+    "defense.success": 834,
+    "progress.taxation": 194,
+    "knight.promoteKnight": 673,
+    "progress.sabotage": 138,
+    "progress.espionage": 263,
+    "produced.paper": 1590,
+    "improved.science": 477,
+    "knight.chaseRobber": 743,
+    "walls": 487,
+    "knight.buildWall": 432,
+    "progress.inventor": 172,
+    "progress.encouragement": 191,
+    "progress.crane": 144,
+    "improved.trade": 505,
+    "progress.medicine": 106,
+    "progress.irrigation": 172,
+    "metropolis.science": 28,
+    "progress.treason": 195,
+    "progress.roadBuilding": 183,
+    "progress.alchemy": 179,
+    "progress.smithing": 101,
+    "progress.wedding": 119,
+    "progress.merchant": 594,
+    "progress.engineering": 55,
+    "progress.resourceMonopoly": 407,
+    "produced.cloth": 1709,
+    "wins.seat2": 41,
+    "progress.merchantFleet": 199,
+    "progress.commercialHarbor": 204,
+    "progress.tradeMonopoly": 201,
+    "metropolis.trade": 22,
+    "progress.mining": 122,
+    "progress.guildDues": 116,
+    "metropolis.politics": 23,
+    "wins.seat3": 10,
+    "wins.seat0": 26,
+    "wins.seat1": 23,
+    "progress.intrigue": 34
+  },
+  "results": [
+    {
+      "seed": 62000,
+      "players": 3,
+      "round": 59,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62001,
+      "players": 4,
+      "round": 33,
+      "winner": "p4",
+      "stalled": false
+    },
+    {
+      "seed": 62002,
+      "players": 3,
+      "round": 47,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62003,
+      "players": 4,
+      "round": 41,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62004,
+      "players": 3,
+      "round": 48,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62005,
+      "players": 4,
+      "round": 35,
+      "winner": "p4",
+      "stalled": false
+    },
+    {
+      "seed": 62006,
+      "players": 3,
+      "round": 40,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62007,
+      "players": 4,
+      "round": 37,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62008,
+      "players": 3,
+      "round": 28,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62009,
+      "players": 4,
+      "round": 51,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62010,
+      "players": 3,
+      "round": 71,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62011,
+      "players": 4,
+      "round": 34,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62012,
+      "players": 3,
+      "round": 36,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62013,
+      "players": 4,
+      "round": 44,
+      "winner": "p4",
+      "stalled": false
+    },
+    {
+      "seed": 62014,
+      "players": 3,
+      "round": 47,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62015,
+      "players": 4,
+      "round": 26,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62016,
+      "players": 3,
+      "round": 51,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62017,
+      "players": 4,
+      "round": 38,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62018,
+      "players": 3,
+      "round": 45,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62019,
+      "players": 4,
+      "round": 41,
+      "winner": "p4",
+      "stalled": false
+    },
+    {
+      "seed": 62020,
+      "players": 3,
+      "round": 40,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62021,
+      "players": 4,
+      "round": 37,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62022,
+      "players": 3,
+      "round": 52,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62023,
+      "players": 4,
+      "round": 32,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62024,
+      "players": 3,
+      "round": 35,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62025,
+      "players": 4,
+      "round": 57,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62026,
+      "players": 3,
+      "round": 67,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62027,
+      "players": 4,
+      "round": 22,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62028,
+      "players": 3,
+      "round": 61,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62029,
+      "players": 4,
+      "round": 34,
+      "winner": "p4",
+      "stalled": false
+    },
+    {
+      "seed": 62030,
+      "players": 3,
+      "round": 41,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62031,
+      "players": 4,
+      "round": 32,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62032,
+      "players": 3,
+      "round": 24,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62033,
+      "players": 4,
+      "round": 25,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62034,
+      "players": 3,
+      "round": 35,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62035,
+      "players": 4,
+      "round": 26,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62036,
+      "players": 3,
+      "round": 49,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62037,
+      "players": 4,
+      "round": 42,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62038,
+      "players": 3,
+      "round": 59,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62039,
+      "players": 4,
+      "round": 31,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62040,
+      "players": 3,
+      "round": 27,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62041,
+      "players": 4,
+      "round": 44,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62042,
+      "players": 3,
+      "round": 39,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62043,
+      "players": 4,
+      "round": 32,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62044,
+      "players": 3,
+      "round": 59,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62045,
+      "players": 4,
+      "round": 40,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62046,
+      "players": 3,
+      "round": 32,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62047,
+      "players": 4,
+      "round": 31,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62048,
+      "players": 3,
+      "round": 45,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62049,
+      "players": 4,
+      "round": 39,
+      "winner": "p4",
+      "stalled": false
+    },
+    {
+      "seed": 62050,
+      "players": 3,
+      "round": 42,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62051,
+      "players": 4,
+      "round": 49,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62052,
+      "players": 3,
+      "round": 59,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62053,
+      "players": 4,
+      "round": 40,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62054,
+      "players": 3,
+      "round": 21,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62055,
+      "players": 4,
+      "round": 68,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62056,
+      "players": 3,
+      "round": 43,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62057,
+      "players": 4,
+      "round": 31,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62058,
+      "players": 3,
+      "round": 40,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62059,
+      "players": 4,
+      "round": 37,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62060,
+      "players": 3,
+      "round": 43,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62061,
+      "players": 4,
+      "round": 28,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62062,
+      "players": 3,
+      "round": 43,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62063,
+      "players": 4,
+      "round": 43,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62064,
+      "players": 3,
+      "round": 56,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62065,
+      "players": 4,
+      "round": 51,
+      "winner": "p4",
+      "stalled": false
+    },
+    {
+      "seed": 62066,
+      "players": 3,
+      "round": 34,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62067,
+      "players": 4,
+      "round": 38,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62068,
+      "players": 3,
+      "round": 84,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62069,
+      "players": 4,
+      "round": 54,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62070,
+      "players": 3,
+      "round": 51,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62071,
+      "players": 4,
+      "round": 48,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62072,
+      "players": 3,
+      "round": 61,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62073,
+      "players": 4,
+      "round": 55,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62074,
+      "players": 3,
+      "round": 33,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62075,
+      "players": 4,
+      "round": 33,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62076,
+      "players": 3,
+      "round": 63,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62077,
+      "players": 4,
+      "round": 29,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62078,
+      "players": 3,
+      "round": 45,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62079,
+      "players": 4,
+      "round": 34,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62080,
+      "players": 3,
+      "round": 31,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62081,
+      "players": 4,
+      "round": 34,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62082,
+      "players": 3,
+      "round": 36,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62083,
+      "players": 4,
+      "round": 15,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62084,
+      "players": 3,
+      "round": 17,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62085,
+      "players": 4,
+      "round": 40,
+      "winner": "p4",
+      "stalled": false
+    },
+    {
+      "seed": 62086,
+      "players": 3,
+      "round": 36,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62087,
+      "players": 4,
+      "round": 38,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62088,
+      "players": 3,
+      "round": 45,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62089,
+      "players": 4,
+      "round": 36,
+      "winner": "p4",
+      "stalled": false
+    },
+    {
+      "seed": 62090,
+      "players": 3,
+      "round": 74,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62091,
+      "players": 4,
+      "round": 41,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62092,
+      "players": 3,
+      "round": 48,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62093,
+      "players": 4,
+      "round": 30,
+      "winner": "p3",
+      "stalled": false
+    },
+    {
+      "seed": 62094,
+      "players": 3,
+      "round": 56,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62095,
+      "players": 4,
+      "round": 32,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62096,
+      "players": 3,
+      "round": 51,
+      "winner": "p2",
+      "stalled": false
+    },
+    {
+      "seed": 62097,
+      "players": 4,
+      "round": 42,
+      "winner": "p4",
+      "stalled": false
+    },
+    {
+      "seed": 62098,
+      "players": 3,
+      "round": 32,
+      "winner": "p1",
+      "stalled": false
+    },
+    {
+      "seed": 62099,
+      "players": 4,
+      "round": 34,
+      "winner": "p3",
+      "stalled": false
+    }
+  ]
+}

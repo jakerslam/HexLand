@@ -327,6 +327,17 @@ function chooseCitiesDecision(state:GameState,playerId:string):GameCommand|undef
    const value=(track:typeof a.track)=>{const level=ck.improvements[playerId]![track];return level===5?0:level===3||level===2?3:level===4?2:1;};
    return value(b.track)-value(a.track)||a.track.localeCompare(b.track);
   })[0];
+ if(decision.kind==='guildDues'){
+  const target=state.players.find(p=>p.id===decision.targetPlayerId)!;
+  const count=(g:GoodId)=>isCommodity(g)?ck.commodities[target.id]![g]:target.resources[g];
+  const value=(g:GoodId)=>isCommodity(g)?2/(1+ck.commodities[playerId]![g]):needWeight(state,playerId,g);
+  const goods:Partial<Record<GoodId,number>>={};let remaining=decision.amount;
+  for(const g of [...GOODS_IDS].sort((a,b)=>value(b)-value(a)||a.localeCompare(b))){
+   const n=Math.min(remaining,count(g));if(n)goods[g]=n;remaining-=n;
+  }
+  const command:GameCommand={type:'chooseGuildDues',playerId,goods};
+  if(!remaining&&!commandRejectionReason(state,command))return command;
+ }
  if(decision.kind==='espionage'){
   const value=(id:string)=>{
    const type=ck.hands[decision.targetPlayerId]!.find(c=>c.id===id)?.type;

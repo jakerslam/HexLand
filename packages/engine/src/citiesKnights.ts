@@ -8,6 +8,7 @@ export type EventFace = 'barbarian' | DevelopmentTrack;
 export interface ProgressCard {id:string;type:ProgressCardId;track:DevelopmentTrack}
 export interface Knight {id:string;ownerId:string;nodeId:string;strength:1|2|3;active:boolean;activatedTurn?:number;promotedTurn?:number;createdTurn:number}
 export type CitiesDecision =
+ | {kind:'guildDues';playerId:string;targetPlayerId:string;amount:number}
  | {kind:'espionage';playerId:string;targetPlayerId:string}
  | {kind:'retreat';playerId:string;knight:Knight;destinations:string[]}
  | {kind:'pillage';playerId:string;nodes:string[]}
