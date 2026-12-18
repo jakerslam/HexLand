@@ -160,6 +160,10 @@ Encouragement requires at least one inactive owned knight. These checks
 follow the [official progress card clarification](https://www.catan.com/faq/cities-knights)
 that a card with a known lack of effect cannot be played. The
 [regression fixtures](../packages/engine/test/citiesKnights.test.ts) cover
-rejection without mutation and successful effects. The
+rejection without mutation and successful effects. Sabotage and Wedding also
+require an opponent meeting their respective public victory-point conditions.
+Unknown opponent card holdings remain hidden. The
+[no-benefit fixture](../packages/engine/test/noBenefitProgress.test.ts) covers
+these rejections. The
 [100-match regression](benchmarks/standard-completion/citiesKnights-progress-legality.json)
 completed all games.

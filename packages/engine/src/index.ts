@@ -659,7 +659,10 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
   case 'treason':
    if(!c.targetPlayerId||c.targetPlayerId===id||!Object.values(ck.knights).some(k=>k.ownerId===c.targetPlayerId))return 'Choose an opponent with a knight.';
    return;
-  case 'sabotage':case 'wedding':return;
+  case 'sabotage':case 'wedding':
+   if(!state.players.some(p=>p.id!==id&&(card.type==='sabotage'?p.victoryPoints>=player.victoryPoints:p.victoryPoints>player.victoryPoints)))
+    return card.type==='sabotage'?'No opponent has at least as many victory points.':'No opponent has more victory points.';
+   return;
   case 'commercialHarbor': {
    const offers=Object.entries(c.harborOffers??{});
    if(offers.some(([p,g])=>p===id||!state.players.some(x=>x.id===p)||isCommodity(g)||!GOODS_IDS.includes(g)))return 'Choose a resource offer for each selected opponent.';
