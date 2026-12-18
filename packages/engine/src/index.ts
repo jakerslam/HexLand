@@ -1,3 +1,5 @@
+import {tradeBarbarianEdges,createTradersTradeWorld,createTradersTradeState,tradeEdgeCost,tradeWagonMoves,resolveTradeArrival,WAGON_UPGRADE_COSTS,WAGON_MOVEMENT,WAGON_DRIVE_MIN,type TradersTradeState} from './tradersTrade';
+export * from './tradersTrade';
 import {createAttackWorld,createAttackState,attackConquered,attackBuildingConquered,attackAfterBuilding,attackResolve,attackKnightReach,attackGold,attackCardChoices,sameAttackChoice,applyAttackCard,attackMoveOptions,type BarbarianAttackState,type AttackCard} from './barbarianAttack';
 export * from './barbarianAttack';
 import {createRiversWorld,createRiversState,riverWealth,awardRiverGold,isRiverNumber,RIVER_BRIDGE_COST,RIVER_BRIDGES_PER_PLAYER,type RiversState} from './rivers';
@@ -22,10 +24,10 @@ export * from './navalScenario';
 
 export type Controller = 'human' | 'ai';
 export const GAME_STATE_FORMAT_VERSION = 4;
-export type DevelopmentCardType = AttackCard | 'knight' | 'victoryPoint' | 'roadBuilding' | 'yearOfPlenty' | 'monopoly';
+export type DevelopmentCardType = 'swiftJourney' | AttackCard | 'knight' | 'victoryPoint' | 'roadBuilding' | 'yearOfPlenty' | 'monopoly';
 export interface DevelopmentCard { id: string; type: DevelopmentCardType; boughtTurn: number; played: boolean }
 export interface Port { id: string; connectionId: string; ratio: 2 | 3; resourceId?: ResourceId }
-export type TurnStep = 'awaitRoll' | 'discard' | 'moveRobber' | 'actions' | 'chooseGold' | 'chooseFleetVictim' | 'chooseFleetResource' | 'attackCard' | 'attackMove' | 'attackSteal';
+export type TurnStep = 'awaitRoll' | 'discard' | 'moveRobber' | 'actions' | 'chooseGold' | 'chooseFleetVictim' | 'chooseFleetResource' | 'attackCard' | 'attackMove' | 'attackSteal' | 'tradeMove' | 'tradeBarbarian';
 export interface Player {
   id: string; name: string; color: string; controller: Controller; strategy: string;
   resources: Record<ResourceId, number>; victoryPoints: number; developmentCards: DevelopmentCard[]; knightsPlayed: number;
@@ -34,7 +36,7 @@ export interface Structure { id: string; nodeId: string; ownerId: string; level:
 export interface Road { id: string; connectionId: string; ownerId: string; bridge?:true }
 export type GameEvent = {
   sequence: number; round: number;
-  type: 'BarbariansPlaced' | 'BarbariansResolved' | 'AttackCardPlayed' | 'AttackKnightMoved' | 'AttackGoldTraded' | 'FishSpent' | 'BootPassed' | 'WagonPlaced' | 'BridgeConstructed' | 'RiverGoldTraded' | 'ProgressPlayed' | 'KnightChanged' | 'BarbarianAttack' | 'ProgressDrawn' | 'CityWallBuilt' | 'MetropolisPlaced' | 'CommodityProduced' | 'CityImproved' | 'ExpansionEventRolled' | 'GoodsTraded' | 'FleetMoved' | 'FleetResolved' | 'ShipConverted' | 'FortressAttacked' | 'FortressConquered' | 'GameStarted' | 'RoadConstructed' | 'ShipConstructed' | 'ShipMoved' | 'TerritoryDiscovered' | 'ClothTraded' | 'ClothProduced' | 'WonderBuilt' | 'PirateMoved' | 'SettlementConstructed' | 'SettlementUpgraded' | 'StartingResourcesGranted' | 'DiceRolled' | 'ResourcesProduced' | 'ResourcesShortage' | 'BankTradeCompleted' | 'PlayerTradeCompleted' | 'RobberMoved' | 'ResourceStolen' | 'ResourcesDiscarded' | 'DevelopmentCardBought' | 'DevelopmentCardPlayed' | 'LongestRoadChanged' | 'LargestArmyChanged' | 'TurnEnded' | 'GameWon';
+  type: 'WagonMoved' | 'WagonDelivered' | 'WagonUpgraded' | 'TradeBarbarianMoved' | 'TradeGoldTraded' | 'BarbariansPlaced' | 'BarbariansResolved' | 'AttackCardPlayed' | 'AttackKnightMoved' | 'AttackGoldTraded' | 'FishSpent' | 'BootPassed' | 'WagonPlaced' | 'BridgeConstructed' | 'RiverGoldTraded' | 'ProgressPlayed' | 'KnightChanged' | 'BarbarianAttack' | 'ProgressDrawn' | 'CityWallBuilt' | 'MetropolisPlaced' | 'CommodityProduced' | 'CityImproved' | 'ExpansionEventRolled' | 'GoodsTraded' | 'FleetMoved' | 'FleetResolved' | 'ShipConverted' | 'FortressAttacked' | 'FortressConquered' | 'GameStarted' | 'RoadConstructed' | 'ShipConstructed' | 'ShipMoved' | 'TerritoryDiscovered' | 'ClothTraded' | 'ClothProduced' | 'WonderBuilt' | 'PirateMoved' | 'SettlementConstructed' | 'SettlementUpgraded' | 'StartingResourcesGranted' | 'DiceRolled' | 'ResourcesProduced' | 'ResourcesShortage' | 'BankTradeCompleted' | 'PlayerTradeCompleted' | 'RobberMoved' | 'ResourceStolen' | 'ResourcesDiscarded' | 'DevelopmentCardBought' | 'DevelopmentCardPlayed' | 'LongestRoadChanged' | 'LargestArmyChanged' | 'TurnEnded' | 'GameWon';
   playerId?: string; targetId?: string; sourceConnectionId?: string; sourceTileId?: string; sourceTiles?: Partial<Record<ResourceId, string[]>>; resources?: Partial<Record<ResourceId, number>>; otherPlayerId?: string;
   action?:string; progressType?:ProgressCardId; defended?:boolean; amount?:number; commodity?:CommodityId; track?:DevelopmentTrack; eventFace?:EventFace; redDie?:number; goods?:GoodsBundle;
   cardType?: DevelopmentCardType; roll?: number; dice?: [number, number];tradeReceived?:TradeBundle;
@@ -45,6 +47,7 @@ export interface GameState {
   merchantTrains?:MerchantTrainsState;
   fishing?:FishingState;
   barbarianAttack?:BarbarianAttackState;
+  tradersTrade?:TradersTradeState;
   pendingGoodsTrade?:{from:string;to:string;give:GoodsBundle;receive:GoodsBundle};
   wonderBalance?:WonderBalance;
   naval?:NavalScenarioState;
@@ -76,6 +79,12 @@ export type GameCommand =
   | {type:'finishAttack';playerId:string}
   | {type:'attackGold';playerId:string;resource:ResourceId;buy:boolean}
   | {type:'attackSteal';playerId:string;targetPlayerId?:string}
+  | {type:'upgradeTradeWagon';playerId:string}
+  | {type:'finishTradeWagon';playerId:string}
+  | {type:'moveTradeWagon';playerId:string;edgeId:string;extend?:boolean}
+  | {type:'moveTradeBarbarian'|'driveTradeBarbarian';playerId:string;barbarianId:string;edgeId:string}
+  | {type:'tradeGold';playerId:string;resource:ResourceId;buy:boolean}
+  | {type:'tradeSwiftJourney';playerId:string;cardId:string}
 
   | {type:'playProgress';playerId:string;cardId:string;choices:ProgressChoices}
   | {type:'recruitKnight';playerId:string;nodeId:string}
@@ -150,7 +159,9 @@ function validConnection(state: GameState, connectionId: string) {
   const connection = state.world.connections[connectionId];
   return !!connection && connection.id === connectionId && connection.buildable &&
     state.world.nodes[connection.fromNodeId]?.id === connection.fromNodeId && state.world.nodes[connection.toNodeId]?.id === connection.toNodeId &&
-    connection.fromNodeId !== connection.toNodeId && (connection.kind === 'interior' ? RULESET.world.allowInteriorRoads : RULESET.world.allowPerimeterRoads);
+    connection.fromNodeId !== connection.toNodeId && (state.tradersTrade
+      ?!!tradeEdgeCost(state.world,state.tradersTrade,state.roads,activePlayer(state).id,connectionId)
+      :(connection.kind === 'interior' ? RULESET.world.allowInteriorRoads : RULESET.world.allowPerimeterRoads));
 }
 function maritimeState(state:GameState):MaritimeRouteState|undefined{
  return state.expansion?{world:state.world,structures:state.structures,roads:state.roads,ships:state.expansion.ships,pirateTileId:state.expansion.pirateTileId,neutralVillageNodeIds:state.expansion.cloth?.villages.filter(v=>!state.expansion?.fogTiles?.[v.tileId]).map(v=>v.nodeId),turnCount:state.turnCount}:undefined;
@@ -208,18 +219,19 @@ function violatesSettlementSpacing(state: GameState, nodeId: string) {
   return false;
 }
 
-export function createGame(options: { seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers'|'citiesKnights'|'tradersBarbarians';tradersScenario?:'rivers'|'merchantTrains'|'fishing'|'barbarianAttack';seafarersModules?:Partial<SeafarersModules>;seafarersPreset?:SeafarersPreset;wonderBalance?:Partial<WonderBalance>; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
+export function createGame(options: { seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers'|'citiesKnights'|'tradersBarbarians';tradersScenario?:'rivers'|'merchantTrains'|'fishing'|'barbarianAttack'|'tradersTrade';seafarersModules?:Partial<SeafarersModules>;seafarersPreset?:SeafarersPreset;wonderBalance?:Partial<WonderBalance>; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
   const seed = options.seed ?? 1;
   const definitions = options.players ?? [{ name: 'You', controller: 'human' as const }, { name: 'Rowan', controller: 'ai' as const }, { name: 'Ash', controller: 'ai' as const }, { name: 'Oak', controller: 'ai' as const }];
   if (!options.preview && (definitions.length < 3 || definitions.length > 4)) throw new Error('Classic Catan requires three or four players.');
   const seafarers=options.ruleset==='seafarers';
   const citiesKnights=options.ruleset==='citiesKnights';
+  const trade=options.ruleset==='tradersBarbarians'&&options.tradersScenario==='tradersTrade';
   const attack=options.ruleset==='tradersBarbarians'&&options.tradersScenario==='barbarianAttack';
-  const traders=options.ruleset==='tradersBarbarians',trains=traders&&options.tradersScenario==='merchantTrains',fishing=traders&&options.tradersScenario==='fishing',rivers=traders&&!trains&&!fishing&&!attack;
+  const traders=options.ruleset==='tradersBarbarians',trains=traders&&options.tradersScenario==='merchantTrains',fishing=traders&&options.tradersScenario==='fishing',rivers=traders&&!trains&&!fishing&&!attack&&!trade;
   const islandLayout=seafarers?createSeafarersWorldGeneration(seed):undefined;
   const generation = islandLayout?islandLayout.generation:options.preview ? { terrainCounts: { forest: 4, farmland: 4, mountain: 3, clay: 3, pasture: 4, lake: 1, desert: 1 }, productivityWeights: RULESET.generation.productivityWeights } : RULESET.generation;
   const modules=options.seafarersPreset?seafarersPresetModules(options.seafarersPreset,options.seafarersModules):resolveSeafarersModules(options.seafarersModules);
-  const world = attack?createAttackWorld(seed):fishing?createFishingWorld(seed):trains?createMerchantTrainsWorld(seed):rivers?createRiversWorld(seed):generateWorld(seed, seafarers?ISLAND_CROSSING.radius:options.radius ?? RULESET.world.defaultRadius, generation);
+  const world = trade?createTradersTradeWorld(seed):attack?createAttackWorld(seed):fishing?createFishingWorld(seed):trains?createMerchantTrainsWorld(seed):rivers?createRiversWorld(seed):generateWorld(seed, seafarers?ISLAND_CROSSING.radius:options.radius ?? RULESET.world.defaultRadius, generation);
   if(seafarers)world.oceanTiles=true;
   if(islandLayout&&modules.gold){
     for(const id of [islandLayout.pirateIslandTileIds[0],islandLayout.fogLandTileIds[0]]){
@@ -251,7 +263,8 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   const clockwise = players.map((_, index) => (startingPlayerIndex + index) % players.length);
   const setupOrder = Array.from({ length: RULESET.mechanics.setupSettlementsPerPlayer }, (_, round) => round % 2 ? [...clockwise].reverse() : clockwise).flat();
   const initial:GameState={
-    formatVersion: GAME_STATE_FORMAT_VERSION, ...(seafarers?{wonderBalance:resolveWonderBalance(options.wonderBalance??(options.seafarersPreset==='wonders'?{}:INTEGRATED_WONDER_BALANCE))}:{}), seed, rulesetId: attack?'hexland-barbarian-attack':fishing?'hexland-fishing':trains?'hexland-merchant-trains':rivers?'hexland-rivers':citiesKnights?CITIES_KNIGHTS.id:seafarers?'hexland-seafarers':RULESET.id, rulesetVersion: traders?'1.0.0':citiesKnights?CITIES_KNIGHTS.version:seafarers?SEAFARERS_WORLD.id:RULESET.version, world, players,worldClock:createWorldClock(options.worldClock),
+    formatVersion: GAME_STATE_FORMAT_VERSION, ...(seafarers?{wonderBalance:resolveWonderBalance(options.wonderBalance??(options.seafarersPreset==='wonders'?{}:INTEGRATED_WONDER_BALANCE))}:{}), seed, rulesetId: trade?'hexland-traders-trade':attack?'hexland-barbarian-attack':fishing?'hexland-fishing':trains?'hexland-merchant-trains':rivers?'hexland-rivers':citiesKnights?CITIES_KNIGHTS.id:seafarers?'hexland-seafarers':RULESET.id, rulesetVersion: traders?'1.0.0':citiesKnights?CITIES_KNIGHTS.version:seafarers?SEAFARERS_WORLD.id:RULESET.version, world, players,worldClock:createWorldClock(options.worldClock),
+    ...(trade?{tradersTrade:createTradersTradeState(world,seed,players.map(p=>p.id))}:{}),
     ...(attack?{barbarianAttack:createAttackState(world,players.map(p=>p.id))}:{}),
     ...(trains?{merchantTrains:createMerchantTrainsState()}:{}),
     ...(fishing?{fishing:createFishingState(world,seed,players.map(p=>p.id))}:{}),
@@ -264,7 +277,11 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
     robberResumeStep: 'awaitRoll', freeRoadsRemaining: 0, devCardBoughtThisTurn: false, devCardPlayedThisTurn: false, longestRoadLengths: {},
     setupOrder, setupIndex: 0, history: ['Place your first settlement.'], randomState: seed >>> 0,
   };
-  if(trains||fishing||attack)initial.robberTileId='';
+  if(trains||fishing||attack||trade)initial.robberTileId='';
+  if(trade){
+   const deck:DevelopmentCardType[]=[...Array<DevelopmentCardType>(16).fill('knight'),...Array<DevelopmentCardType>(3).fill('roadBuilding'),...Array<DevelopmentCardType>(3).fill('swiftJourney'),...Array<DevelopmentCardType>(3).fill('victoryPoint')];
+   const rand=seededRandom(seed^0x43415244);for(let i=deck.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[deck[i],deck[j]]=[deck[j]!,deck[i]!];}initial.developmentDeck=deck;
+  }
   if(attack){
    const deck:AttackCard[]=[...Array<AttackCard>(4).fill('capture'),...Array<AttackCard>(14).fill('knighthood'),...Array<AttackCard>(4).fill('swiftKnight'),...Array<AttackCard>(4).fill('treason')];
    const rand=seededRandom(seed^0x43415244);
@@ -388,12 +405,12 @@ export function robberVictimsForTile(state: GameState, playerId: string, tileId:
 function countCards(cards: TradeBundle) { return Object.values(cards).reduce((total, value) => total + (value ?? 0), 0); }
 function validTradeBundles(state:GameState,give:TradeBundle,receive:TradeBundle,giveGold=0,receiveGold=0){
  const valid=(bundle:TradeBundle)=>!!bundle&&Object.entries(bundle).every(([id,n])=>isResource(id)&&Number.isSafeInteger(n)&&n!>=0&&n!<=RULESET.economy.resourceCardsPerType);
- const goldValid=(n:number)=>Number.isSafeInteger(n)&&n>=0&&n<=((state.rivers?.supply??state.barbarianAttack?.goldSupply??0)+(state.rivers?Object.values(state.rivers.gold).reduce((a,b)=>a+b,0):state.barbarianAttack?Object.values(state.barbarianAttack.gold).reduce((a,b)=>a+b,0):0));
+ const goldValid=(n:number)=>Number.isSafeInteger(n)&&n>=0&&n<=((state.rivers?.supply??state.barbarianAttack?.goldSupply??state.tradersTrade?.goldSupply??0)+(state.rivers?Object.values(state.rivers.gold).reduce((a,b)=>a+b,0):state.barbarianAttack?Object.values(state.barbarianAttack.gold).reduce((a,b)=>a+b,0):state.tradersTrade?Object.values(state.tradersTrade.gold).reduce((a,b)=>a+b,0):0));
  return valid(give)&&valid(receive)&&goldValid(giveGold)&&goldValid(receiveGold)&&!(giveGold&&receiveGold)&&
   countCards(give)+giveGold>0&&countCards(receive)+receiveGold>0&&!RESOURCE_IDS.some(id=>(give[id]??0)>0&&(receive[id]??0)>0);
 }
 function canPayTrade(state:GameState,player:Player,bundle:TradeBundle,gold=0){
- return canPay(player,bundle)&&(!gold||(state.rivers?.gold[player.id]??state.barbarianAttack?.gold[player.id]??0)>=gold);
+ return canPay(player,bundle)&&(!gold||(state.rivers?.gold[player.id]??state.barbarianAttack?.gold[player.id]??state.tradersTrade?.gold[player.id]??0)>=gold);
 }
 function goodCount(state:GameState,id:string,good:GoodId):number {
  return isCommodity(good)?state.citiesKnights?.commodities[id]?.[good]??0:state.players.find(p=>p.id===id)?.resources[good]??0;
@@ -575,6 +592,43 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
    if(command.action==='development'&&!state.developmentDeck.length)return 'No development cards remain.';
    return;
   }
+  const trade=state.tradersTrade;
+  if(command.type==='upgradeTradeWagon'||command.type==='finishTradeWagon'||command.type==='moveTradeWagon'||
+   command.type==='moveTradeBarbarian'||command.type==='driveTradeBarbarian'||command.type==='tradeGold'||command.type==='tradeSwiftJourney'){
+   if(!trade||state.phase!=='playing'||command.playerId!==activePlayer(state).id)return 'Traders & Barbarians action unavailable.';
+   if(state.pendingTrade||state.pendingGoodsTrade)return 'Resolve the pending trade first.';
+   const p=activePlayer(state),w=trade.wagons[p.id]!;
+   if(command.type==='upgradeTradeWagon'){
+    const cost=WAGON_UPGRADE_COSTS[w.level];
+    return state.turnStep==='actions'&&cost&&canPay(p,cost)?undefined:'You cannot upgrade this wagon now.';
+   }
+   if(command.type==='tradeGold'){
+    if(state.turnStep!=='actions'||!isResource(command.resource))return 'Trade gold during your action phase.';
+    return command.buy?trade.gold[p.id]!>=2&&trade.goldPurchases[p.id]!<2&&state.bank[command.resource]>0?undefined:'Two gold and an available purchase are required.'
+     :p.resources[command.resource]>=portTradeRatio(state,p.id,command.resource)&&trade.goldSupply>0?undefined:'Insufficient resources.';
+   }
+   if(command.type==='moveTradeBarbarian'){
+    if(state.turnStep!=='tradeBarbarian'||!trade.pendingBarbarian||!trade.barbarians[command.barbarianId])return 'No barbarian movement is pending.';
+    if(Object.values(trade.barbarians).includes(command.edgeId)||!tradeEdgeCost(state.world,trade,state.roads,p.id,command.edgeId))return 'Choose an empty edge.';
+    return;
+   }
+   if(state.turnStep!=='tradeMove')return 'Move the wagon during the end-of-turn phase.';
+   if(command.type==='tradeSwiftJourney'){
+    const card=p.developmentCards.find(c=>c.id===command.cardId&&c.type==='swiftJourney'&&!c.played&&c.boughtTurn<state.turnCount);
+    return card&&!state.devCardPlayedThisTurn&&!w.arrived&&w.journeys===1?undefined:'Use an eligible Swift Journey card.';
+   }
+   if(command.type==='finishTradeWagon')return;
+   if(command.type==='moveTradeWagon'){
+    const move=tradeWagonMoves(state.world,trade,state.roads,p.id,p.resources.wheat).find(m=>m.edgeId===command.edgeId);
+    return move&&!!move.extend===!!command.extend?undefined:'Choose an affordable adjacent edge.';
+   }
+   const origin=state.world.connections[trade.barbarians[command.barbarianId]??''];
+   if(!origin||w.level===0||w.attempted.includes(command.barbarianId)||
+    ![origin.fromNodeId,origin.toNodeId].includes(w.nodeId)||Object.values(trade.barbarians).includes(command.edgeId)||
+    !tradeEdgeCost(state.world,trade,state.roads,p.id,command.edgeId))return 'Choose an adjacent barbarian and an empty destination.';
+   return;
+  }
+  if(trade&&(state.turnStep==='tradeMove'||state.turnStep==='tradeBarbarian'))return 'Resolve the pending transportation action first.';
   const attack=state.barbarianAttack;
   if(command.type==='playAttackCard'||command.type==='moveAttackKnight'||command.type==='finishAttack'||command.type==='attackGold'||command.type==='attackSteal'){
    if(!attack||state.phase!=='playing'||command.playerId!==activePlayer(state).id)return 'Barbarian Attack action unavailable.';
@@ -690,6 +744,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
   if (state.phase === 'setup') {
     if (command.type === 'buildSettlement') {
       if (state.pendingSetupSettlementNodeId) return 'Place the road beside your new settlement first.';
+      if(state.tradersTrade&&!adjacentConnections(state.world,command.nodeId).some(e=>validConnection(state,e.id)&&!state.roads[e.id]))return 'Choose a location with an available road edge.';
       if (!validNode(state, command.nodeId)) return 'That location cannot hold a settlement.';
       if(fortressAt(state,command.nodeId))return 'A pirate fortress occupies this location.';
     if(state.naval&&state.world.nodes[command.nodeId]?.adjacentTileIds.some(id=>state.expansion?.pirateIslandTileIds?.includes(id)))return 'Reclaim pirate island settlements through their fortresses.';
@@ -909,6 +964,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
     const card = player.developmentCards.find(item => item.id === command.cardId && !item.played);
     if (!card) return 'That development card is not in your hand.';
     if(state.naval&&card.type==='knight')return 'In this scenario, use knights to convert ships.';
+    if(card.type==='swiftJourney')return 'Play Swift Journey during wagon movement.';
     if (card.type === 'victoryPoint') return 'Victory point cards are revealed automatically when they win the game.';
     if (!RULESET.mechanics.developmentCardMayBePlayedSameTurn && card.boughtTurn === state.turnCount) return 'You cannot play a development card on the turn you bought it.';
     if (RULESET.mechanics.oneActionDevelopmentCardPerTurn && state.devCardPlayedThisTurn) return 'You have already played a development card this turn.';
@@ -990,6 +1046,11 @@ export function describeGameEvent(state: GameState, event: GameEvent) {
     case 'LargestArmyChanged': return event.playerId ? `${name} now holds Largest Army.` : 'Largest Army is no longer held.';
     case 'BridgeConstructed': return `${name} built a bridge.`;
     case 'WagonPlaced': return 'A merchant wagon joined the trade route.';
+    case 'WagonMoved': return `${name} moved their wagon.`;
+    case 'WagonDelivered': return `${name} delivered a commodity.`;
+    case 'WagonUpgraded': return `${name} upgraded their wagon.`;
+    case 'TradeBarbarianMoved': return 'A barbarian moved.';
+    case 'TradeGoldTraded': return `${name} traded gold.`;
     case 'BarbariansPlaced': return 'Barbarians landed on the coast.';
     case 'BarbariansResolved': return 'The knights resolved the coastal encounters.';
     case 'AttackCardPlayed': return `${name} resolved a development card.`;
@@ -1197,7 +1258,7 @@ function finishIfWon(state: GameState, playerId: string) {
   const wonderWin=(own>=WONDERS_SCENARIO.levels&&player.victoryPoints+hiddenPoints>=balance.completedVictoryPoints)||(balance.allowLeadVictory&&own>0&&player.victoryPoints+hiddenPoints>=balance.leadVictoryPoints&&levels.every(w=>w.ownerId===playerId||w.level<own));
   if(state.naval){
    if(state.naval.fortresses[playerId]?.remaining!==0||player.victoryPoints<10)return;
-  }else if (!wonderWin&&player.victoryPoints + hiddenPoints < (state.merchantTrains?12:state.barbarianAttack?12:state.fishing?.bootOwnerId===playerId?11:state.citiesKnights?CITIES_KNIGHTS.requiredPoints:state.expansion?ISLAND_CROSSING.requiredPoints:RULESET.victory.requiredPoints)) return;
+  }else if (!wonderWin&&player.victoryPoints + hiddenPoints < (state.merchantTrains?12:state.tradersTrade?13:state.barbarianAttack?12:state.fishing?.bootOwnerId===playerId?11:state.citiesKnights?CITIES_KNIGHTS.requiredPoints:state.expansion?ISLAND_CROSSING.requiredPoints:RULESET.victory.requiredPoints)) return;
   player.victoryPoints += hiddenPoints;
   for (const card of player.developmentCards) if (card.type === 'victoryPoint') card.played = true;
   state.phase = 'finished'; state.winnerId = playerId;
@@ -1226,7 +1287,7 @@ function longestRoadFor(state: GameState, playerId: string) {
 }
 function recomputeAwards(state: GameState) {
   const previousRoad = state.longestRoadOwnerId, previousArmy = state.largestArmyOwnerId;
-  const lengths = Object.fromEntries(state.players.map(player => [player.id, longestRoadFor(state, player.id)]));
+  const lengths = Object.fromEntries(state.players.map(player => [player.id, state.tradersTrade?0:longestRoadFor(state, player.id)]));
   state.longestRoadLengths = lengths;
   const maxRoad = Math.max(0, ...Object.values(lengths)), roadLeaders = state.players.filter(player => lengths[player.id] === maxRoad && maxRoad >= RULESET.victory.longestRoadLength);
   state.longestRoadOwnerId = roadLeaders.length === 1 ? roadLeaders[0]!.id : roadLeaders.some(player => player.id === previousRoad) ? previousRoad : undefined;
@@ -1234,6 +1295,7 @@ function recomputeAwards(state: GameState) {
   state.largestArmyOwnerId = armyLeaders.length === 1 ? armyLeaders[0]!.id : armyLeaders.some(player => player.id === previousArmy) ? previousArmy : undefined;
   if(state.naval){state.longestRoadOwnerId=undefined;state.largestArmyOwnerId=undefined;}
   if(state.citiesKnights||state.barbarianAttack)state.largestArmyOwnerId=undefined;
+  if(state.tradersTrade)state.longestRoadOwnerId=undefined;
   if (previousRoad !== state.longestRoadOwnerId) emitGameEvent(state, { type: 'LongestRoadChanged', playerId: state.longestRoadOwnerId });
   if (previousArmy !== state.largestArmyOwnerId) emitGameEvent(state, { type: 'LargestArmyChanged', playerId: state.largestArmyOwnerId });
   for (const player of state.players) {
@@ -1252,7 +1314,7 @@ function recomputeAwards(state: GameState) {
     }
     const wealth=state.rivers?riverWealth(state.rivers):undefined;
     const trainPoints=state.merchantTrains?Object.values(state.structures).filter(s=>s.ownerId===player.id).reduce((n,s)=>n+wagonBuildingBonus(state.world,state.merchantTrains!,s.nodeId),0):0;
-    player.victoryPoints = sites + (state.barbarianAttack?Math.floor(state.barbarianAttack.prisoners[player.id]!/2):0) + trainPoints + (wealth?.wealthiest===player.id?1:0) - (wealth?.poor.includes(player.id)?2:0) + (state.citiesKnights?state.citiesKnights.victoryCards[player.id]!+state.citiesKnights.defenderPoints[player.id]!+Object.values(state.citiesKnights.metropolises).filter(m=>m?.ownerId===player.id).length*2:0) + revealedCards + Math.floor((state.expansion?.cloth?.holdings[player.id]??0)/2) + islandPoints + (state.citiesKnights?.merchant?.ownerId===player.id?1:0) + (state.longestRoadOwnerId === player.id ? RULESET.victory.longestRoadPoints : 0) + (state.largestArmyOwnerId === player.id ? RULESET.victory.largestArmyPoints : 0);
+    player.victoryPoints = sites + (state.tradersTrade?(state.tradersTrade.wagons[player.id]?.delivered??0)+Number(state.tradersTrade.wagons[player.id]?.level===4):0) + (state.barbarianAttack?Math.floor(state.barbarianAttack.prisoners[player.id]!/2):0) + trainPoints + (wealth?.wealthiest===player.id?1:0) - (wealth?.poor.includes(player.id)?2:0) + (state.citiesKnights?state.citiesKnights.victoryCards[player.id]!+state.citiesKnights.defenderPoints[player.id]!+Object.values(state.citiesKnights.metropolises).filter(m=>m?.ownerId===player.id).length*2:0) + revealedCards + Math.floor((state.expansion?.cloth?.holdings[player.id]??0)/2) + islandPoints + (state.citiesKnights?.merchant?.ownerId===player.id?1:0) + (state.longestRoadOwnerId === player.id ? RULESET.victory.longestRoadPoints : 0) + (state.largestArmyOwnerId === player.id ? RULESET.victory.largestArmyPoints : 0);
   }
 }
 function resolveDiceOutcome(next:GameState,playerId:string,roll:number){
@@ -1264,7 +1326,7 @@ function resolveDiceOutcome(next:GameState,playerId:string,roll:number){
    const threshold=RULESET.economy.robberDiscardThreshold+(next.citiesKnights?.walls.filter(n=>next.structures[n]?.ownerId===owner.id).length??0)*2;
    if(total>threshold)next.pendingDiscards[owner.id]=Math.floor(total/2);
   }
-  next.turnStep=Object.keys(next.pendingDiscards).length?'discard':next.barbarianAttack?(next.players.some(p=>p.id!==playerId&&countCards(p.resources)>0)?'attackSteal':'actions'):next.citiesKnights&&!next.citiesKnights.firstInvasion?'actions':next.naval?'chooseFleetVictim':'moveRobber';
+  next.turnStep=Object.keys(next.pendingDiscards).length?'discard':next.tradersTrade?(next.tradersTrade.pendingBarbarian='roll','tradeBarbarian'):next.barbarianAttack?(next.players.some(p=>p.id!==playerId&&countCards(p.resources)>0)?'attackSteal':'actions'):next.citiesKnights&&!next.citiesKnights.firstInvasion?'actions':next.naval?'chooseFleetVictim':'moveRobber';
   if(next.turnStep==='chooseFleetVictim'&&!next.players.some(p=>p.id!==playerId&&countCards(p.resources)>0))next.turnStep='actions';
  }else{
   produceForRoll(next,roll);
@@ -1305,6 +1367,7 @@ function completeTurn(next:GameState,player:Player){
     next.worldClock=advanceWorldClock(next.worldClock,{type:'turnCompleted'});
     emitGameEvent(next,{type:'TurnEnded',playerId:player.id});next.turnCount++;
     next.activePlayerIndex=(next.activePlayerIndex+1)%next.players.length;next.turnStep='awaitRoll';
+    if(next.tradersTrade)next.tradersTrade.goldPurchases[next.players[next.activePlayerIndex]!.id]=0;
     if(next.barbarianAttack)next.barbarianAttack.goldPurchases[next.players[next.activePlayerIndex]!.id]=0;
     if(next.rivers)next.rivers.goldPurchases[next.players[next.activePlayerIndex]!.id]=0;
     if(next.merchantTrains)next.merchantTrains.builtThisTurn=false;
@@ -1343,6 +1406,49 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
   }
   if(command.type==='placeWagon'){placeTrainWagon(next,command.edgeId);return {ok:true,state:next};}
 
+  if(command.type==='upgradeTradeWagon'){
+   const t=next.tradersTrade!,w=t.wagons[player.id]!,cost=WAGON_UPGRADE_COSTS[w.level]!;
+   pay(player,cost);transferToBank(next,cost);w.level++;emitGameEvent(next,{type:'WagonUpgraded',playerId:player.id});recomputeAwards(next);finishIfWon(next,player.id);return {ok:true,state:next};
+  }
+  if(command.type==='tradeGold'){
+   const t=next.tradersTrade!,r=command.resource;
+   if(command.buy){t.gold[player.id]!-=2;t.goldSupply+=2;t.goldPurchases[player.id]!++;next.bank[r]--;player.resources[r]++;}
+   else{const ratio=portTradeRatio(next,player.id,r);player.resources[r]-=ratio;next.bank[r]+=ratio;t.gold[player.id]!++;t.goldSupply--;}
+   emitGameEvent(next,{type:'TradeGoldTraded',playerId:player.id,targetId:r});return {ok:true,state:next};
+  }
+  if(command.type==='moveTradeBarbarian'||command.type==='driveTradeBarbarian'){
+   const t=next.tradersTrade!,w=t.wagons[player.id]!;
+   let moved=true;
+   if(command.type==='driveTradeBarbarian'){w.attempted.push(command.barbarianId);moved=Math.floor(random(next)*6)+1>=WAGON_DRIVE_MIN[w.level]!;}
+   if(moved){
+    t.barbarians[command.barbarianId]=command.edgeId;
+    const owner=next.roads[command.edgeId]?.ownerId;
+    if(command.type==='moveTradeBarbarian'&&owner&&owner!==player.id)drawRobberTheft(next,player.id,owner);
+    emitGameEvent(next,{type:'TradeBarbarianMoved',playerId:player.id,targetId:command.edgeId});
+   }
+   if(command.type==='moveTradeBarbarian'){const before=t.pendingBarbarian==='knightBeforeRoll';delete t.pendingBarbarian;next.turnStep=before?'awaitRoll':'actions';}
+   return {ok:true,state:next};
+  }
+  if(command.type==='tradeSwiftJourney'){
+   const card=player.developmentCards.find(c=>c.id===command.cardId)!;card.played=true;next.devCardPlayedThisTurn=true;next.tradersTrade!.wagons[player.id]!.journeys=2;
+   emitGameEvent(next,{type:'DevelopmentCardPlayed',playerId:player.id,cardType:'swiftJourney'});return {ok:true,state:next};
+  }
+  if(command.type==='moveTradeWagon'){
+   const t=next.tradersTrade!,w=t.wagons[player.id]!,move=tradeWagonMoves(next.world,t,next.roads,player.id,player.resources.wheat).find(m=>m.edgeId===command.edgeId)!;
+   if(move.extend){player.resources.wheat--;next.bank.wheat++;w.remaining+=2;w.extended=true;}
+   w.remaining-=move.mp;w.nodeId=move.nodeId;
+   if(move.gold&&move.recipient){t.gold[player.id]!--;t.gold[move.recipient]!++;}
+   const delivered=w.delivered;resolveTradeArrival(t,player.id);
+   emitGameEvent(next,{type:'WagonMoved',playerId:player.id,targetId:w.nodeId});
+   if(w.delivered>delivered){emitGameEvent(next,{type:'WagonDelivered',playerId:player.id});recomputeAwards(next);finishIfWon(next,player.id);}
+   return {ok:true,state:next};
+  }
+  if(command.type==='finishTradeWagon'){
+   const w=next.tradersTrade!.wagons[player.id]!;
+   if(w.journeys>1&&!w.arrived){w.journeys--;w.remaining=WAGON_MOVEMENT[w.level]!;}
+   else completeTurn(next,player);
+   return {ok:true,state:next};
+  }
   if(command.type==='playAttackCard'){
    const attack=next.barbarianAttack!,card=attack.pendingCard!;
    applyAttackCard(attack,player.id,command,next.world);next.turnStep='actions';
@@ -1508,15 +1614,18 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
       }else if(next.barbarianAttack){
        const delta=(offer.receiveGold??0)-(offer.giveGold??0);
        next.barbarianAttack.gold[from.id]!+=delta;next.barbarianAttack.gold[to.id]!-=delta;
+      }else if(next.tradersTrade){
+       const delta=(offer.receiveGold??0)-(offer.giveGold??0);next.tradersTrade.gold[from.id]!+=delta;next.tradersTrade.gold[to.id]!-=delta;
       }
       emitGameEvent(next,{type:'PlayerTradeCompleted',playerId:from.id,otherPlayerId:to.id,resources:offer.give,tradeReceived:offer.receive});
     }
     delete next.pendingTrade;
   } else if (next.phase === 'setup' && command.type === 'buildSettlement') {
     const node = next.world.nodes[command.nodeId]!;
-    const startingCity=!!(next.citiesKnights||next.barbarianAttack)&&next.setupIndex>=next.players.length;
+    const startingCity=!!(next.citiesKnights||next.barbarianAttack||next.tradersTrade)&&next.setupIndex>=next.players.length;
     if(next.rivers&&next.world.nodes[node.id]!.adjacentTileIds.some(id=>next.rivers!.riverTileIds.includes(id)))awardRiverGold(next.rivers,player.id,1);
     next.structures[node.id] = { id: `s:${node.id}`, nodeId: node.id, ownerId: player.id, level: startingCity?2:1 };
+    if(next.tradersTrade&&startingCity)next.tradersTrade.wagons[player.id]!.nodeId=node.id;
     next.pendingSetupSettlementNodeId = node.id; next.lastSetupSettlementNodeId = node.id; recomputeAwards(next);
     emitGameEvent(next, { type: startingCity?'SettlementUpgraded':'SettlementConstructed', playerId: player.id, targetId: node.id });
   } else if (next.phase === 'setup' && (command.type === 'buildRoad'||command.type==='buildShip')) {
@@ -1546,7 +1655,9 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
       }
     } else next.activePlayerIndex = next.setupOrder[next.setupIndex]!;
   } else if (command.type === 'rollDice') {
-    const dice: [number, number] = next.citiesKnights?.forcedDice??[Math.floor(random(next) * RULESET.economy.diceSides) + 1, Math.floor(random(next) * RULESET.economy.diceSides) + 1];
+    let dice: [number, number] = next.citiesKnights?.forcedDice??[Math.floor(random(next) * RULESET.economy.diceSides) + 1, Math.floor(random(next) * RULESET.economy.diceSides) + 1];
+    if(next.tradersTrade)while(dice[0]+dice[1]===2||dice[0]+dice[1]===12)
+     dice=[Math.floor(random(next)*RULESET.economy.diceSides)+1,Math.floor(random(next)*RULESET.economy.diceSides)+1];
     if(next.citiesKnights)delete next.citiesKnights.forcedDice;
     const roll = dice[0] + dice[1]; next.lastRoll = dice; emitGameEvent(next, { type: 'DiceRolled', playerId: player.id, dice, roll });
     if(next.citiesKnights) {
@@ -1582,7 +1693,7 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
     const discardPlayer = next.players.find(item => item.id === command.playerId)!;
     for (const [resource, amount] of Object.entries(command.resources)) { discardPlayer.resources[resource as ResourceId] -= amount ?? 0; next.bank[resource as ResourceId] += amount ?? 0; }
     delete next.pendingDiscards[command.playerId]; emitGameEvent(next, { type: 'ResourcesDiscarded', playerId: discardPlayer.id, resources: command.resources });
-    if (!Object.keys(next.pendingDiscards).length) {next.turnStep=next.barbarianAttack?(next.players.some(p=>p.id!==activePlayer(next).id&&countCards(p.resources)>0)?'attackSteal':'actions'):next.citiesKnights&&!next.citiesKnights.firstInvasion?'actions':next.naval?'chooseFleetVictim':'moveRobber';if(next.naval&&!next.players.some(p=>p.id!==activePlayer(next).id&&countCards(p.resources)>0))next.turnStep='actions';}
+    if (!Object.keys(next.pendingDiscards).length) {next.turnStep=next.tradersTrade?(next.tradersTrade.pendingBarbarian='roll','tradeBarbarian'):next.barbarianAttack?(next.players.some(p=>p.id!==activePlayer(next).id&&countCards(p.resources)>0)?'attackSteal':'actions'):next.citiesKnights&&!next.citiesKnights.firstInvasion?'actions':next.naval?'chooseFleetVictim':'moveRobber';if(next.naval&&!next.players.some(p=>p.id!==activePlayer(next).id&&countCards(p.resources)>0))next.turnStep='actions';}
   } else if(command.type==='movePirate'){
     next.expansion!.pirateTileId=command.tileId;
     emitGameEvent(next,{type:'PirateMoved',playerId:player.id,targetId:command.tileId});
@@ -1705,7 +1816,11 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
   } else if (command.type === 'playDevelopmentCard') {
     const card = player.developmentCards.find(item => item.id === command.cardId)!; card.played = true; if (RULESET.mechanics.oneActionDevelopmentCardPerTurn) next.devCardPlayedThisTurn = true;
     if (card.type === 'knight') {
+      if(next.tradersTrade){
+       next.tradersTrade.pendingBarbarian=state.turnStep==='awaitRoll'?'knightBeforeRoll':'knight';next.turnStep='tradeBarbarian';player.knightsPlayed++;recomputeAwards(next);
+      }else{
       player.knightsPlayed++; next.robberResumeStep = state.turnStep === 'awaitRoll' ? 'awaitRoll' : 'actions'; next.turnStep = 'moveRobber'; recomputeAwards(next);
+      }
     } else if (card.type === 'roadBuilding') {
       for (const {connectionId,kind} of command.routes??command.roadConnectionIds?.map(connectionId=>({kind:'road' as const,connectionId}))??[]) {
         if(kind==='ship'){
@@ -1729,7 +1844,9 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
     }
     if (card.type !== 'yearOfPlenty') emitGameEvent(next, { type: 'DevelopmentCardPlayed', playerId: player.id, cardType: card.type });
   } else if (command.type === 'endTurn') {
-    if(next.barbarianAttack){
+    if(next.tradersTrade){
+     const w=next.tradersTrade.wagons[player.id]!;w.remaining=WAGON_MOVEMENT[w.level]!;w.extended=false;w.arrived=false;w.attempted=[];w.journeys=1;next.turnStep='tradeMove';
+    }else if(next.barbarianAttack){
      next.barbarianAttack.moving={remaining:Object.fromEntries(Object.values(next.barbarianAttack.knights).filter(k=>k.ownerId===player.id).map(k=>[k.id,3]))};
      next.turnStep='attackMove';
     }else if(next.merchantTrains?.builtThisTurn&&wagonDestinations(next.world,next.merchantTrains).length){
@@ -1833,6 +1950,15 @@ export function progressOptions(state:GameState,playerId:string,card:ProgressCar
 }
 export function legalActions(state: GameState, playerId = currentPlayer(state).id): GameCommand[] {
   if(state.citiesKnights?.decisions.length)return citiesDecisionActions(state,playerId);
+  if(state.tradersTrade&&state.phase==='playing'&&currentPlayer(state).id===playerId){
+   const t=state.tradersTrade,w=t.wagons[playerId]!,p=currentPlayer(state);
+   if(state.turnStep==='tradeMove')return [
+    {type:'finishTradeWagon' as const,playerId},
+    ...tradeWagonMoves(state.world,t,state.roads,playerId,p.resources.wheat).map(m=>({type:'moveTradeWagon' as const,playerId,edgeId:m.edgeId,extend:m.extend})),
+    ...p.developmentCards.filter(c=>c.type==='swiftJourney'&&!c.played).map(c=>({type:'tradeSwiftJourney' as const,playerId,cardId:c.id}))
+   ].filter(c=>!legal(state,c)) as GameCommand[];
+   if(state.turnStep==='tradeBarbarian')return Object.keys(t.barbarians).flatMap(barbarianId=>tradeBarbarianEdges(state.world,t).map(edgeId=>({type:'moveTradeBarbarian' as const,playerId,barbarianId,edgeId})));
+  }
   if(state.barbarianAttack&&state.phase==='playing'){
    const a=state.barbarianAttack,p=state.players.find(p=>p.id===playerId);
    if(!p||currentPlayer(state).id!==playerId)return [];
@@ -1868,7 +1994,7 @@ export function legalActions(state: GameState, playerId = currentPlayer(state).i
      ...GOODS_IDS.flatMap(give=>GOODS_IDS.filter(receive=>receive!==give).map(receive=>({type:'bankTradeGoods' as const,playerId,give,receive}))),
      ...state.citiesKnights.hands[playerId]!.map(c=>({type:'discardProgress' as const,playerId,cardId:c.id}))
     ]:[]),
-    ...Object.values(state.world.connections).filter(c=>c.buildable&&(c.kind==='perimeter'?RULESET.world.allowPerimeterRoads:RULESET.world.allowInteriorRoads)).map(connection => ({ type: 'buildRoad', playerId, connectionId: connection.id } as const)),
+    ...Object.values(state.world.connections).filter(c=>c.buildable&&(state.tradersTrade?!!tradeEdgeCost(state.world,state.tradersTrade,state.roads,playerId,c.id):c.kind==='perimeter'?RULESET.world.allowPerimeterRoads:RULESET.world.allowInteriorRoads)).map(connection => ({ type: 'buildRoad', playerId, connectionId: connection.id } as const)),
     ...(state.naval?[
      ...convertibleShipIds(state,playerId).flatMap(connectionId=>state.players.find(p=>p.id===playerId)!.developmentCards.filter(c=>navalCardEligible(state,c)).map(c=>({type:'convertShip' as const,playerId,connectionId,cardId:c.id}))),
      {type:'attackFortress' as const,playerId}

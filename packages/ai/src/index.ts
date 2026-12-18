@@ -1,4 +1,4 @@
-import {homeIslandId,planNavalRoute,navalDistanceToFortress,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection,attackCardChoices,attackMoveOptions} from '@hexlands/engine';
+import {homeIslandId,planNavalRoute,navalDistanceToFortress,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection,attackCardChoices,attackMoveOptions,tradeWagonMoves,tradeWagonPlan,tradeBarbarianEdges} from '@hexlands/engine';
 import { citiesDecisionActions,invasionStrength,GOODS_IDS,isCommodity,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 import { seededRandom, analyzeMaritimeGeography,type ResourceId } from '@hexlands/world';
@@ -323,6 +323,29 @@ function discardCities(state:GameState,playerId:string):GameCommand {
 }
 export class HeuristicController implements PlayerController {
   chooseAction(state: GameState): GameCommand {
+    if(state.tradersTrade&&state.phase==='playing'){
+     const t=state.tradersTrade,p=currentPlayer(state),playerId=p.id,w=t.wagons[playerId]!;
+     if(state.turnStep==='tradeBarbarian'){
+      const edges=tradeBarbarianEdges(state.world,t),best=edges.sort((a,b)=>Number(!!state.roads[b]&&state.roads[b]?.ownerId!==playerId)-Number(!!state.roads[a]&&state.roads[a]?.ownerId!==playerId))[0];
+      return {type:'moveTradeBarbarian',playerId,barbarianId:Object.keys(t.barbarians)[0]!,edgeId:best!};
+     }
+     if(state.turnStep==='tradeMove'){
+      const planned=tradeWagonPlan(state.world,t,state.roads,playerId);
+      const move=tradeWagonMoves(state.world,t,state.roads,playerId,p.resources.wheat).find(m=>m.edgeId===planned);
+      if(move)return {type:'moveTradeWagon',playerId,edgeId:move.edgeId,extend:move.extend};
+      const card=p.developmentCards.find(c=>c.type==='swiftJourney'&&!c.played&&c.boughtTurn<state.turnCount);
+      if(card){const cmd:GameCommand={type:'tradeSwiftJourney',playerId,cardId:card.id};if(!commandRejectionReason(state,cmd))return cmd;}
+      return {type:'finishTradeWagon',playerId};
+     }
+     if(state.turnStep==='actions'){
+      const upgrade:GameCommand={type:'upgradeTradeWagon',playerId};
+      if(!commandRejectionReason(state,upgrade))return upgrade;
+      for(const resource of RESOURCE_IDS){
+       const buy:GameCommand={type:'tradeGold',playerId,resource,buy:true};
+       if(!commandRejectionReason(state,buy)&&needWeight(state,playerId,resource)>1.5)return buy;
+      }
+     }
+    }
     if(state.barbarianAttack&&state.phase==='playing'){
      const a=state.barbarianAttack,p=currentPlayer(state),playerId=p.id;
      if(state.turnStep==='attackCard')return {type:'playAttackCard',playerId,...attackCardChoices(state.world,a,playerId)[0]};

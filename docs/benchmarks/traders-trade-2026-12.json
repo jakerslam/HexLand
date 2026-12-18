@@ -1,0 +1,14 @@
+{
+  "scenario": "Traders & Barbarians",
+  "seeds": [
+    64000,
+    64099
+  ],
+  "matches": 100,
+  "completed": 100,
+  "invalidActions": 0,
+  "violations": 0,
+  "averageRound": 15.37,
+  "averageDeliveries": 13.37,
+  "unresolved": []
+}
