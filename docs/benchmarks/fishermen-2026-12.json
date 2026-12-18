@@ -1,0 +1,14 @@
+{
+  "scenario": "Fishermen of Catan",
+  "seeds": [
+    62000,
+    62099
+  ],
+  "matches": 100,
+  "completed": 100,
+  "invalidActions": 0,
+  "violations": 0,
+  "averageRound": 29.77,
+  "averageDiscardedTokens": 13.28,
+  "unresolved": []
+}

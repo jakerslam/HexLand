@@ -1,4 +1,4 @@
-import {homeIslandId,planNavalRoute,navalDistanceToFortress,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations} from '@hexlands/engine';
+import {homeIslandId,planNavalRoute,navalDistanceToFortress,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection} from '@hexlands/engine';
 import { citiesDecisionActions,invasionStrength,GOODS_IDS,isCommodity,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 import { seededRandom, analyzeMaritimeGeography,type ResourceId } from '@hexlands/world';
@@ -323,6 +323,20 @@ function discardCities(state:GameState,playerId:string):GameCommand {
 }
 export class HeuristicController implements PlayerController {
   chooseAction(state: GameState): GameCommand {
+    if(state.fishing&&state.turnStep==='actions'&&state.phase==='playing'){
+      const p=currentPlayer(state),f=state.fishing,hand=f.hands[p.id]!;
+      if(f.bootOwnerId===p.id){
+       const target=state.players.filter(o=>o.id!==p.id&&o.victoryPoints>=p.victoryPoints).sort((a,b)=>b.victoryPoints-a.victoryPoints)[0];
+       if(target)return {type:'passBoot',playerId:p.id,toPlayerId:target.id};
+      }
+      const development=fishSpendSelection(hand,7);
+      if(development&&state.developmentDeck.length)return {type:'spendFish',playerId:p.id,indices:development,action:'development'};
+      const resource=RESOURCE_IDS.filter(r=>state.bank[r]>0).sort((a,b)=>needWeight(state,p.id,b)-needWeight(state,p.id,a))[0];
+      const take=fishSpendSelection(hand,4);
+      if(take&&resource)return {type:'spendFish',playerId:p.id,indices:take,action:'takeResource',resource};
+      const steal=fishSpendSelection(hand,3),target=state.players.filter(o=>o.id!==p.id&&RESOURCE_IDS.some(r=>o.resources[r]>0)).sort((a,b)=>b.victoryPoints-a.victoryPoints)[0];
+      if(steal&&target)return {type:'spendFish',playerId:p.id,indices:steal,action:'steal',targetPlayerId:target.id};
+    }
     if(state.citiesKnights&&state.phase!=='setup')return citiesAction(state);
     const player = currentPlayer(state), playerId = player.id, actions = legalActions(state, playerId), first = (type: GameCommand['type']) => actions.find(action => action.type === type);
     const beginner = player.strategy === 'beginner', strong = player.strategy === 'strong'||player.strategy==='strong-planned';

@@ -70,3 +70,7 @@
 .wagon-vote-map{display:block;width:100%;height:min(190px,27dvh);border:1px solid #c7b38d;border-radius:8px;background:#e7d8b7}
 .wagon-vote-map [role="button"]{cursor:pointer;outline:none}
 .wagon-vote-map [role="button"]:focus line:last-child{stroke:#8b4c1d}
+.fish-token-list{display:flex;gap:5px;flex-wrap:wrap}
+.fish-token-list button{padding:2px;min-height:36px;background:#d8c39c}
+.fish-token-list button.selected{outline:2px solid #73944f;outline-offset:1px}
+.fish-hud-button{display:flex;align-items:center;gap:3px;padding:3px 7px}
