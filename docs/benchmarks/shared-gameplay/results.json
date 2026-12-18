@@ -60,6 +60,46 @@
       "saveSerializationMs": 0.43066600000020117,
       "fixtureMs": 695.4921250000043,
       "errors": []
+    },
+    {
+      "mode": "tradersBarbarians",
+      "firstCanvasMs": 32969,
+      "transferBytes": 10266669,
+      "frames": 7,
+      "fps": 1.3770853005980492,
+      "p50": 516.6999999999971,
+      "p95": 2016.5999999999985,
+      "p99": 2016.5999999999985,
+      "callsPerFrame": 1078.857142857143,
+      "trianglesPerFrame": 1614525.7142857143,
+      "jsHeapBytes": 72200000,
+      "backend": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "aiSteps": 47,
+      "aiTotalMs": 264.32862599997316,
+      "aiMeanMs": 5.624013319148365,
+      "saveSerializationMs": 0.25941700002294965,
+      "fixtureMs": 276.7402080000029,
+      "errors": []
+    },
+    {
+      "mode": "explorersPirates",
+      "firstCanvasMs": 26710,
+      "transferBytes": 6447690,
+      "frames": 11,
+      "fps": 2.088713352574813,
+      "p50": 483.1999999999971,
+      "p95": 516.5999999999985,
+      "p99": 516.5999999999985,
+      "callsPerFrame": 622,
+      "trianglesPerFrame": 1481609.8181818181,
+      "jsHeapBytes": 76600000,
+      "backend": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+      "aiSteps": 330,
+      "aiTotalMs": 675.3057450003689,
+      "aiMeanMs": 2.0463810454556635,
+      "saveSerializationMs": 0.13683400000445545,
+      "fixtureMs": 688.4449170000153,
+      "errors": []
     }
   ]
 }
