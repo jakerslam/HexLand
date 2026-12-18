@@ -1,4 +1,4 @@
-import {PASTURE_PALETTE} from './pasturePalette';
+import {MATERIAL_DEFINITIONS} from '../../materials/materialRegistry';
 import * as THREE from 'three';
 
 function combine(parts:THREE.BufferGeometry[]){
@@ -25,7 +25,9 @@ export function createSheepGeometries(){
 }
 
 export function createGrassTuftGeometry(){
- const positions:number[]=[],colors:number[]=[],palette=[PASTURE_PALETTE.grass,PASTURE_PALETTE.lightGrass,PASTURE_PALETTE.grass,PASTURE_PALETTE.deepGrass].map(color=>new THREE.Color(color));
+ const positions:number[]=[],colors:number[]=[];
+ const groundColor=new THREE.Color(MATERIAL_DEFINITIONS['terrain.grass'].baseColor);
+ const palette=[.95,1.04,1,.92].map(brightness=>groundColor.clone().multiplyScalar(brightness));
  for(let blade=0;blade<6;blade++){
   const angle=blade/6*Math.PI*2+.3,dx=Math.cos(angle),dy=Math.sin(angle),sideX=-dy*.009,sideY=dx*.009,height=.105+(blade%3)*.017,lean=.028+(blade%2)*.015,color=palette[blade%palette.length];
   const left=[-sideX*.25,-sideY*.25,0],right=[sideX*.25,sideY*.25,0],tip=[dx*lean,dy*lean,height],midLeft=[dx*lean*.5+sideX,dy*lean*.5+sideY,height*.56],midRight=[dx*lean*.5-sideX,dy*lean*.5-sideY,height*.56];
