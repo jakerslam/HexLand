@@ -25,6 +25,7 @@ async function main(){
    await ui.getByRole('button',{name:'Load',exact:true}).click();
    await ui.getByRole('button',{name:'Build',exact:true}).click();
    await ui.getByRole('button',{name:'Trade development'}).waitFor();
+   await ui.getByRole('button',{name:'Trade development'}).scrollIntoViewIfNeeded();
    await page.screenshot({path:out+'/ck-build-'+name+'.png'});
    await ui.getByRole('button',{name:'Trade development'}).click();
    await ui.getByRole('dialog',{name:'Trade development'}).waitFor();
@@ -33,6 +34,12 @@ async function main(){
    const size=await (mobile?page.frames()[1]!:page).evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);assert.equal(size[0],size[1]);
    await page.screenshot({path:out+'/ck-upgrade-'+name+'.png'});
    await ui.getByRole('button',{name:'Upgrade to Market'}).click();
+   await ui.getByRole('button',{name:'Build',exact:true}).click();
+   const trade=ui.getByRole('button',{name:'Trade development'});
+   await trade.waitFor();
+   assert.match(await trade.innerText(),/Market[\s\S]*Lv 1[\s\S]*Trading House/);
+   await trade.click();
+   await ui.getByRole('button',{name:'Upgrade to Trading House'}).waitFor();
    assert.deepEqual(errors,[]);
    await page.close();
   }

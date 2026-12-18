@@ -41,6 +41,10 @@
 .ck-build-tool-name small{font-size:10px;color:#dfd1b3}
 .ck-build-cost{display:flex;align-items:center;gap:3px}
 .ck-build-cost.missing{color:#ff9989}
+.build-drawer-items .build-tool.ck-build-tool>.ck-build-art{grid-area:icon;box-sizing:border-box;width:60px;height:60px;max-width:100%;object-fit:contain;place-self:center;border-radius:7px;background:#d6c49c}
+.build-drawer-items .ck-build-tool>.ck-build-info>.ck-build-subtitle{grid-column:1;grid-row:2;align-self:start;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f2dfbc;font-size:11px;line-height:1.2}
+.build-drawer-items .ck-build-tool .build-tool-cost .ck-icon{width:26px;height:26px}
+@media(max-width:700px){.build-drawer-items .build-tool.ck-build-tool>.ck-build-art{width:58px;height:58px}.build-drawer-items .ck-build-tool .build-tool-cost .ck-icon{width:22px;height:22px}}
 .ck-upgrade-detail{padding:12px;border:1px solid #b49b72;border-radius:10px;background:#fff2d4;display:grid;gap:10px}
 .ck-upgrade-flow{display:flex;align-items:center;justify-content:center;gap:12px;text-align:center}
 .ck-upgrade-flow>div{display:grid;justify-items:center;flex:1;min-width:0}

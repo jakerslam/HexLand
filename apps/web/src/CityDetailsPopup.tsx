@@ -1,5 +1,5 @@
 import {DEVELOPMENT_TRACKS,TRACK_INFO} from '@hexlands/content';
-import {commandRejectionReason,type GameCommand,type GameState} from '@hexlands/engine';
+import {commandRejectionReason,currentPlayer,type GameCommand,type GameState} from '@hexlands/engine';
 import {BuildingUpgradePopup} from './BuildingUpgradePopup';
 import {BuildingModelPreview} from './BuildingModelPreview';
 import {DevelopmentBuildCards} from './CityDevelopmentCards';
@@ -20,7 +20,7 @@ export function CityDetailsPopup({game,nodeId,onClose,onTrack,onCommand}:{
    <p><b>{owner.name}’s {metro?'metropolis':'city'}</b> · {wall?'Wall built':'No city wall'}</p>
    {!wall&&reason&&<p role="status">{reason}</p>}
    <h3>Player developments</h3><p>These levels apply to all of {owner.name}’s cities.</p>
-   <DevelopmentBuildCards game={game} playerId={owner.id} enabled={true} onOpen={onTrack}/>
+   <DevelopmentBuildCards game={game} playerId={owner.id} enabled={true} showInventory={owner.id===currentPlayer(game).id} onOpen={onTrack}/>
    {metro&&<p>Metropolis · two additional victory points and protection from pillaging.</p>}
   </div>
  </BuildingUpgradePopup>;

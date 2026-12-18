@@ -15,18 +15,17 @@ export function developmentCardInfo(game:GameState,playerId:string,track:Develop
   commodity:TRACK_COMMODITY[track],owned:ck.commodities[playerId]![TRACK_COMMODITY[track]]};
 }
 
-export function DevelopmentBuildCards({game,playerId,enabled,onOpen}:{game:GameState;playerId:string;enabled:boolean;onOpen:(track:DevelopmentTrack)=>void}){
+export function DevelopmentBuildCards({game,playerId,enabled,onOpen,showInventory=true}:{game:GameState;playerId:string;enabled:boolean;onOpen:(track:DevelopmentTrack)=>void;showInventory?:boolean}){
  return <>{DEVELOPMENT_TRACKS.map(track=>{
   const info=developmentCardInfo(game,playerId,track);
   const restriction=!info.cost?'Complete':!info.options.length?'City required':info.owned<info.cost.amount?'Insufficient '+info.commodity:
    !info.available.length?info.options[0]?.reason:undefined;
   return <button key={track} className="build-tool ck-build-tool" disabled={!enabled} onClick={()=>onOpen(track)} aria-label={TRACK_INFO[track].label+' development'}>
-   <img src={cityImprovementArt(track,Math.max(1,info.level))} alt=""/>
-   <span className="ck-build-tool-name"><b>{info.currentName??info.nextName??TRACK_INFO[track].label}</b>
-    <small>{info.level?<LevelBadge level={info.level}/>:'Unbuilt'} · {info.nextName&&info.level?'Next: '+info.nextName:TRACK_INFO[track].label}</small>
-    {restriction&&restriction!=='Complete'&&<small>{restriction}</small>}
+   <img className="ck-build-art" src={cityImprovementArt(track,Math.max(1,info.level))} alt=""/>
+   <span className="build-tool-info ck-build-info"><span className="build-tool-label">{info.currentName??info.nextName??TRACK_INFO[track].label}</span>
+    <small className="ck-build-subtitle">{info.level?<LevelBadge level={info.level}/>:'Unbuilt'} · {showInventory&&restriction&&restriction!=='Complete'?restriction:info.nextName&&info.level?'Next: '+info.nextName:TRACK_INFO[track].label}</small>
+    {info.cost&&<span className="build-tool-costs" aria-hidden="true"><span className={'build-tool-cost '+(!showInventory||info.owned>=info.cost.amount?'ready':'missing')}><b>{info.cost.amount}</b><CommodityIcon good={info.commodity} size={24}/></span></span>}
    </span>
-   {info.cost&&<span className={'ck-build-cost '+(info.owned>=info.cost.amount?'ready':'missing')}><b>{info.cost.amount}</b><CommodityIcon good={info.commodity} size={21}/></span>}
   </button>;
  })}</>;
 }
@@ -64,22 +63,22 @@ export function DevelopmentUpgrade({game,playerId,track,onCommand}:{game:GameSta
  </section>;
 }
 
-export function DevelopmentPopup({game,playerId,track,onCommand,onClose}:{game:GameState;playerId:string;track:DevelopmentTrack;onCommand:(c:GameCommand)=>void;onClose:()=>void}){
+export function DevelopmentPopup({game,playerId,track,onCommand,onClose,readOnly=false}:{game:GameState;playerId:string;track:DevelopmentTrack;onCommand:(c:GameCommand)=>void;onClose:()=>void;readOnly?:boolean}){
  const info=developmentCardInfo(game,playerId,track);
  const [city,setCity]=useState('');
  const selected=info.available.find(o=>o.command.nodeId===city)??info.available[0];
  const model=(level:number,name:string)=> <>{level?<img className="upgrade-art" src={cityImprovementArt(track,level)} alt=""/>:<span className="upgrade-empty-art" aria-hidden="true">—</span>}<b>{name}</b><small>{level?<LevelBadge level={level}/>:'Available to build'}</small></>;
  return <BuildingUpgradePopup title={TRACK_INFO[track].label+' development'} onClose={onClose}
-  footer={info.cost&&<button className="primary upgrade-confirm" disabled={!selected} onClick={()=>{if(selected){onCommand(selected.command);onClose();}}}>Upgrade to {info.nextName}</button>}>
+  footer={!readOnly&&info.cost&&<button className="primary upgrade-confirm" disabled={!selected} onClick={()=>{if(selected){onCommand(selected.command);onClose();}}}>Upgrade to {info.nextName}</button>}>
   <UpgradeComparison current={model(info.level,info.currentName??'No improvements')} next={info.cost?model(info.level+1,info.nextName!):undefined}/>
   <div className="ck-popup-details">
    <div className="ck-benefit-comparison">
     <section><b>Current benefits</b><DevelopmentBenefits track={track} level={info.level}/></section>
     {info.cost&&<section><b>After upgrade</b><DevelopmentBenefits track={track} level={info.level+1}/></section>}
    </div>
-   {info.cost?<><p><CommodityIcon good={info.commodity}/><b>{info.cost.amount} required</b> · {info.owned} in hand</p>
-    {info.available.length>1&&<label>City <select value={selected?.command.nodeId??''} onChange={e=>setCity(e.target.value)}>{info.available.map((o,i)=><option key={o.command.nodeId} value={o.command.nodeId}>City {i+1}</option>)}</select></label>}
-    {!selected&&<p role="status">{info.options[0]?.reason??'You need a city to improve.'}</p>}</>:<p>Maximum level reached.</p>}
+   {info.cost?<><p><CommodityIcon good={info.commodity}/><b>{info.cost.amount} required</b>{!readOnly&&` · ${info.owned} in hand`}</p>
+    {!readOnly&&info.available.length>1&&<label>City <select value={selected?.command.nodeId??''} onChange={e=>setCity(e.target.value)}>{info.available.map((o,i)=><option key={o.command.nodeId} value={o.command.nodeId}>City {i+1}</option>)}</select></label>}
+    {readOnly?<p>Viewing another player’s development.</p>:!selected&&<p role="status">{info.options[0]?.reason??'You need a city to improve.'}</p>}</>:<p>Maximum level reached.</p>}
   </div>
  </BuildingUpgradePopup>;
 }
