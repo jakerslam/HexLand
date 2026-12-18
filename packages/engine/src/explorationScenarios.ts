@@ -143,9 +143,12 @@ export interface ExpeditionReplay {
  seed:number;
  players:string[];
  commands:import('./explorationTransport').ExpeditionCommand[];
+ /** Older saves can start a recording from their restored position. */
+ initialState?:ExpeditionState;
+ partial?:boolean;
 }
 export function replayExpedition(replay:ExpeditionReplay):ExpeditionState{
- let state=createExplorationScenario(replay.scenario,replay.seed,replay.players);
+ let state=replay.initialState?structuredClone(replay.initialState):createExplorationScenario(replay.scenario,replay.seed,replay.players);
  for(const [index,command] of replay.commands.entries()){
   const result=dispatchExpedition(state,command);
   if(!result.ok)throw Error(`Replay command ${index} was rejected: ${result.reason}`);

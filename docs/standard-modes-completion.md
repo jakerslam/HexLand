@@ -125,3 +125,7 @@ from **Settings → Open replay** on the main menu. Both formats support playbac
 stepping and seeking. The expedition viewer uses the player-facing world
 projection. [Desktop/mobile replay check](../scripts/expedition-replay-browser-check.ts)
 covers importing and stepping a recorded setup action.
+
+Older expedition saves without a replay can resume recording from their saved
+state. These exports are labeled as resumed recordings and include the saved
+authoritative state. [Regression fixture](../packages/engine/test/expeditionReplayResume.test.ts).

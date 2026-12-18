@@ -226,7 +226,7 @@ function App(){
  const loadSlot=(slot:GameSave)=>{
   if(slot.expedition){
    if(slot.expedition.phase==='finished')return;
-   setExpeditionSession({state:slot.expedition,profiles:slot.expeditionProfiles,replay:slot.expeditionReplay,slot:{id:slot.id,name:slot.name}});
+   setExpeditionSession({state:slot.expedition,profiles:slot.expeditionProfiles,replay:slot.expeditionReplay??{scenario:slot.expedition.scenario,seed:slot.expedition.randomSeed,players:slot.expedition.players,commands:[],initialState:slot.expedition,partial:true},slot:{id:slot.id,name:slot.name}});
    setScreen('expedition-game');setRenamingId(null);return;
   }
   if(!canLoadGame(slot.game))return;
