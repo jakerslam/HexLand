@@ -77,3 +77,24 @@ The development table includes a presentation-only stress test for 1, 5, 10, 25 
 | Missions | Scenario-specific Seafarers goals | Three progress tracks | Reuse progress concepts with explicit scenario scoring. |
 | Gold | Seafarers fields | Gold coins, compensation and exchanges | Different economy and spending limits. |
 | Victory | Mode-specific | 8/12/15/15/17 VP | Keep scenario configuration authoritative. |
+
+### Sailing and pirate regression
+
+The [December 18 regression](benchmarks/exploration-pirate-regression-2026-12-18.jsonl)
+ran 100 three-player games per scenario on revision
+[2396d56](https://github.com/jakerslam/HexLand/commit/2396d56).
+All 500 games completed with zero accounting violations. Mean turns were
+26.61, 53.61, 64.78, 66.86 and 77.87 in scenario order.
+
+Moving ships may pass through an edge occupied by two ships, provided
+they end on an edge with room. The command validates the whole path and
+movement budget atomically. Discovering territory ends movement, so a
+path cannot pass through a discovery. The [2025 mission guide, page 6](https://www.catan.com/sites/default/files/2025-04/CN3085%20CATAN%20%E2%80%93%20E%26P%20Missions.pdf)
+describes this distinction. Human and AI destination selection use the
+same public-topology path helper.
+
+The [crowded-edge revision](https://github.com/jakerslam/HexLand/commit/a13dab2)
+also completed 20 games per scenario with zero accounting violations.
+Desktop and landscape-emulated mobile browser checks passed setup, first
+production, saving and reload. The browser check does not cover physical
+touch devices or a complete human match.
