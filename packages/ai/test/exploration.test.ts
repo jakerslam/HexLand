@@ -20,3 +20,23 @@ test('computer completes setup and takes legal turns in every scenario',()=>{
   assert.ok(s.turnNumber>=3,scenario);
  }
 });
+
+test('expedition policy buys movement when useful and respects permanent sailing bonuses',()=>{
+ let state=createExplorationScenario('explorersPirates',1,['a','b','c']);
+ for(let i=0;i<150&&state.phase!=='movement';i++)state=stepExpeditionAI(state).state;
+ assert.equal(state.phase,'movement');
+ const view=explorationView(state,state.activePlayerId);
+ assert.ok(view.ownWallet);
+ view.ownWallet.resources.wool=1;
+ for(const ship of Object.values(view.ships))if(ship.ownerId===state.activePlayerId)ship.moved=4;
+ const boost=rankExpeditionActions(view).find(c=>c.type==='boost');
+ assert.ok(boost&&boost.type==='boost');
+ const ship=view.ships[boost.shipId]!;
+ ship.boosted=true;
+ const actions=rankExpeditionActions(view);
+ assert.ok(actions.some(c=>c.type==='move'&&c.shipId===ship.id));
+ assert.ok(!actions.some(c=>c.type==='boost'&&c.shipId===ship.id));
+ ship.boosted=false;
+ view.sites['test-spice']={kind:'spice',advantage:'swiftVoyage',remaining:1,friendId:state.activePlayerId};
+ assert.ok(rankExpeditionActions(view).some(c=>c.type==='move'&&c.shipId===ship.id));
+});

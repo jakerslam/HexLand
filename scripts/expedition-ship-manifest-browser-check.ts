@@ -1,5 +1,6 @@
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
 import {createExplorationScenario} from '@hexlands/engine';
 import {stepExpeditionAI} from '@hexlands/ai';
 
@@ -49,6 +50,10 @@ try{
   await ui.getByRole('heading',{name:'Ship manifest'}).waitFor();
   assert.match(await ui.locator('.ck-popup-details').innerText(),/settler/);
   assert.match(await ui.locator('.ck-popup-details').innerText(),/2 \/ 2 spaces/);
+  if(process.env.HEX_CAPTURE_EVIDENCE==='1'){
+   const dir='docs/evidence/expedition-ship-manifest';mkdirSync(dir,{recursive:true});
+   await page.screenshot({path:dir+'/'+(mobile?'mobile':'desktop')+'.png'});
+  }
   await ui.getByRole('button',{name:'Select ship',exact:true}).click();
   assert.deepEqual(errors,[]);
   await page.close();

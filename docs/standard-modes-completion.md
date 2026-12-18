@@ -75,7 +75,7 @@ Deserter now preserves the readiness of a transferred active knight. Espionage c
 
 ### Expedition ship inspection and Taxation
 
-The expedition HUD can highlight owned ships and open their cargo manifests by selecting the ship on the map or from the accessible list. Movement and capacity use the engine's shared calculations. The [desktop and mobile browser check](../scripts/expedition-ship-manifest-browser-check.ts) verifies desktop map selection, mobile list selection and manifest contents.
+The expedition HUD can highlight owned ships and open their cargo manifests by selecting the ship on the map or from the accessible list. Movement and capacity use the engine's shared calculations. The [desktop and mobile browser check](../scripts/expedition-ship-manifest-browser-check.ts) verifies desktop map selection, mobile list selection and manifest contents. [Desktop](evidence/expedition-ship-manifest/desktop.png) · [Mobile](evidence/expedition-ship-manifest/mobile.png). The AI shares the engine’s capacity and sailing budget calculations and can purchase additional movement when a useful destination remains.
 
 Taxation now rejects sea hexes and requires the first invasion. The [regression fixture](../packages/engine/test/taxation.test.ts) verifies rejection leaves state unchanged. This follows the [2025 Cities & Knights rulebook](https://www.catan.com/sites/default/files/2025-03/CN3087%20CATAN%E2%80%93Cities%26Knights_%20Rulebook.pdf#page=16).
 

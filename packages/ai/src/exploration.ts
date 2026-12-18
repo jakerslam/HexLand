@@ -1,4 +1,4 @@
-import {type ExpeditionCommand,type ExpeditionResource,type ExpeditionState,explorationView,expeditionSetupTargets,dispatchExpedition} from '@hexlands/engine';
+import {type ExpeditionCommand,type ExpeditionResource,type ExpeditionState,explorationView,expeditionSetupTargets,dispatchExpedition,EXPEDITION_SHIP_CAPACITY,expeditionCargoSize,expeditionSailingBudget} from '@hexlands/engine';
 
 type View=ReturnType<typeof explorationView>;
 type WithoutPlayer<T>=T extends unknown?Omit<T,'playerId'>:never;
@@ -25,7 +25,7 @@ export function rankExpeditionActions(view:View,setupTargets:string[]=[],playerI
  const harbors=Object.values(view.harbors).filter(h=>h.ownerId===id);
  const cargo=Object.values(view.cargo).filter(c=>c.ownerId===id);
  const at=(shipId:string,kind?:string)=>cargo.filter(c=>c.location.kind==='ship'&&c.location.id===shipId&&(!kind||c.kind===kind));
- const room=(shipId:string)=>2-at(shipId).reduce((n,c)=>n+(c.kind==='settler'||c.kind==='fish'?2:1),0);
+ const room=(shipId:string)=>EXPEDITION_SHIP_CAPACITY-at(shipId).reduce((n,c)=>n+expeditionCargoSize(c.kind),0);
  const touches=(routeId:string,nodeId:string)=>board.routes[routeId]?.ends.includes(nodeId);
  const siteScore=(node:string)=> (board.corners[node]?.tiles??[]).reduce((n,t)=>n+pip(board.known[t]?.numberToken),0);
  const occupied=new Set([...Object.keys(view.settlements),...Object.values(view.harbors).map(h=>h.nodeId)]);
@@ -107,7 +107,7 @@ export function rankExpeditionActions(view:View,setupTargets:string[]=[],playerI
    }
    for(const h of harbors)if(touches(ship.routeId,h.nodeId)){
     for(const c of cargo)if(c.location.kind==='harbor'&&c.location.id===h.id&&
-     room(ship.id)>=(c.kind==='settler'||c.kind==='fish'?2:1))
+     room(ship.id)>=expeditionCargoSize(c.kind))
       add({type:'transfer',cargoId:c.id,to:{kind:'ship',id:ship.id}},110);
    }
    for(const [tileId,site] of Object.entries(view.sites))if(routeTouchesSite(ship.routeId,tileId)){
@@ -115,13 +115,13 @@ export function rankExpeditionActions(view:View,setupTargets:string[]=[],playerI
      add({type:'placeCrew',cargoId:crew.id,tileId},180);
     if(site.kind==='fish'&&site.haul&&room(ship.id)>=2)add({type:'catchFish',shipId:ship.id,tileId},180);
    }
-   if(!ship.stopped&&ship.moved<4){
+   if(!ship.stopped){
     const destinationCargo=aboard.some(c=>c.kind==='fish'||c.kind==='spice');
     const missionSites=Object.entries(view.sites).filter(([,s])=>
      s.kind==='lair'&&s.capturedTurn===undefined||s.kind==='spice'&&!s.friendId);
     const fishSites=Object.entries(view.sites).filter(([,s])=>s.kind==='fish'&&s.haul);
     const pickup=harbors.filter(h=>cargo.some(c=>c.location.kind==='harbor'&&c.location.id===h.id&&
-     room(ship.id)>=(c.kind==='settler'||c.kind==='fish'?2:1)));
+     room(ship.id)>=expeditionCargoSize(c.kind)));
     const purpose=seaRoutes.filter(r=>{
      if(settler&&r.ends.some(openNode))return true;
      if(destinationCargo&&r.ends.some(n=>view.councilDockNodeIds.includes(n)))return true;
@@ -136,6 +136,12 @@ export function rankExpeditionActions(view:View,setupTargets:string[]=[],playerI
      distance.set(n,distance.get(queue[i]!)!+1);queue.push(n);
     }
     const current=distance.get(ship.routeId)??Infinity;
+    const swiftVoyage=Object.values(view.sites).filter(s=>s.kind==='spice'&&s.friendId===id&&s.advantage==='swiftVoyage').length;
+    if(ship.moved>=expeditionSailingBudget(ship.boosted,swiftVoyage)){
+     if(!ship.boosted&&wallet?.resources.wool&&Number.isFinite(current)&&current>0)
+      add({type:'boost',shipId:ship.id},58);
+     continue;
+    }
     for(const routeId of adjacency.get(ship.routeId)??[]){
      const d=distance.get(routeId)??Infinity;
      if(d<current&&Object.values(view.ships).filter(s=>s.routeId===routeId).length<2)

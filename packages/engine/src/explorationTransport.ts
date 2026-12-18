@@ -255,8 +255,9 @@ function pointsAtSite(s:ExpeditionState,ship:ExpeditionShip,tileId:string){
   const route=s.board.routes[ship.routeId];
   return !!s.board.known[tileId]&&!!route&&(route.tiles.includes(tileId)||route.ends.some(n=>s.board.corners[n]?.tiles.includes(tileId)));
 }
+export function expeditionSailingBudget(boosted:boolean,swiftVoyage:number){return 4+swiftVoyage+(boosted?2:0);}
 export function expeditionMovementAllowance(s:ExpeditionState,ship:ExpeditionShip){
-  return 4+spiceAdvantages(s.sites,ship.ownerId).swiftVoyage+(ship.boosted?2:0);
+  return expeditionSailingBudget(ship.boosted,spiceAdvantages(s.sites,ship.ownerId).swiftVoyage);
 }
 function crewsUsed(s:ExpeditionState,id:string){
   return Object.values(s.cargo).filter(c=>c.ownerId===id&&c.kind==='crew').length+
