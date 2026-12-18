@@ -343,8 +343,8 @@ function chooseCitiesDecision(state:GameState,playerId:string):GameCommand|undef
    const type=ck.hands[decision.targetPlayerId]!.find(c=>c.id===id)?.type;
    return type&&['crane','engineering','medicine','roadBuilding','resourceMonopoly','tradeMonopoly'].includes(type)?2:1;
   };
-  return actions.filter((a):a is Extract<GameCommand,{type:'chooseEspionage'}>=>a.type==='chooseEspionage')
-   .sort((a,b)=>value(b.cardId)-value(a.cardId)||a.cardId.localeCompare(b.cardId))[0];
+  return actions.filter((a):a is Extract<GameCommand,{type:'chooseEspionage'}>=>a.type==='chooseEspionage'&&a.cardId!==undefined)
+   .sort((a,b)=>value(b.cardId!)-value(a.cardId!)||a.cardId!.localeCompare(b.cardId!))[0];
  }
  if(decision.kind==='giveGoods'){
   const count=(g:GoodId)=>isCommodity(g)?ck.commodities[playerId]![g]:player.resources[g];

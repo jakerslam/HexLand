@@ -87,7 +87,7 @@ export type TradeBundle = Partial<Record<ResourceId, number>>;
 export interface PlayerTradeOffer {from:string;to:string;give:TradeBundle;receive:TradeBundle;giveGold?:number;receiveGold?:number}
 export type GameCommand =
   | {type:'chooseGuildDues';playerId:string;goods:GoodsBundle}
-  | {type:'chooseEspionage';playerId:string;cardId:string}
+  | {type:'chooseEspionage';playerId:string;cardId?:string}
   | {type:'chooseClothRobber';playerId:string;tileId:string}
   | {type:'playAttackCard';playerId:string;tileId?:string;edgeId?:string;sourceIds?:string[];targetIds?:string[]}
   | {type:'moveAttackKnight';playerId:string;knightId:string;edgeId:string;fast?:boolean}
@@ -752,7 +752,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
   if(decision) {
    if(command.playerId!==decision.playerId)return 'Resolve the pending expansion decision first.';
    if(decision.kind==='guildDues'&&command.type==='chooseGuildDues'&&validGoodsBundle(command.goods)&&canPayGoods(state,decision.targetPlayerId,command.goods)&&countCards(command.goods)===decision.amount)return;
-   if(decision.kind==='espionage'&&command.type==='chooseEspionage'&&state.citiesKnights!.hands[decision.targetPlayerId]?.some(c=>c.id===command.cardId))return;
+   if(decision.kind==='espionage'&&command.type==='chooseEspionage'&&(command.cardId===undefined||state.citiesKnights!.hands[decision.targetPlayerId]?.some(c=>c.id===command.cardId)))return;
    if(decision.kind==='giveGoods'&&command.type==='giveGoods'&&
       (decision.amount===0&&!Object.keys(command.goods??{}).length||canPayGoods(state,command.playerId,command.goods)&&countCards(command.goods)===decision.amount))return;
    if(decision.kind==='harbor'&&command.type==='harborGoods'&&isCommodity(command.commodity)&&goodCount(state,command.playerId,command.commodity)>0&&goodCount(state,decision.recipientId,decision.offered)>0)return;
@@ -1656,7 +1656,7 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
    if(command.type==='chooseGuildDues'&&decision.kind==='guildDues'){
     for(const [g,n] of Object.entries(command.goods)){changeGood(next,decision.targetPlayerId,g as GoodId,-n!);changeGood(next,decision.playerId,g as GoodId,n!);}
    }
-   if(command.type==='chooseEspionage'&&decision.kind==='espionage'){
+   if(command.type==='chooseEspionage'&&decision.kind==='espionage'&&command.cardId!==undefined){
     const target=ck.hands[decision.targetPlayerId]!,index=target.findIndex(c=>c.id===command.cardId);
     ck.hands[command.playerId]!.push(target.splice(index,1)[0]!);
    }
@@ -2110,7 +2110,7 @@ export function citiesDecisionActions(state:GameState,playerId:string):GameComma
    for(const g of GOODS_IDS){const n=Math.min(remaining,goodCount(state,d.targetPlayerId,g));if(n)goods[g]=n;remaining-=n;}
    commands=[{type:'chooseGuildDues',playerId,goods}];break;
   }
-  case 'espionage':commands=ck.hands[d.targetPlayerId]!.map(c=>({type:'chooseEspionage',playerId,cardId:c.id}));break;
+  case 'espionage':commands=[...ck.hands[d.targetPlayerId]!.map(c=>({type:'chooseEspionage' as const,playerId,cardId:c.id})),{type:'chooseEspionage',playerId}];break;
   case 'progressDiscard':commands=ck.hands[playerId]!.map(c=>({type:'discardProgress',playerId,cardId:c.id}));break;
   case 'harbor':commands=COMMODITY_IDS.map(commodity=>({type:'harborGoods',playerId,commodity}));break;
   case 'treason':commands=Object.values(ck.knights).filter(k=>k.ownerId===playerId).map(k=>({type:'treasonRemove',playerId,knightId:k.id}));break;

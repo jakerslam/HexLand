@@ -64,7 +64,7 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  <header><div><small>HEXLAND · CIVILIZATION</small><h2>{isDecision||discard||aqueduct?'Required decision':isTrade?'Goods trade':'Cities & Knights'}</h2></div>{!isDecision&&!isTrade&&!discard&&!aqueduct&&<button onClick={onClose} aria-label="Close">×</button>}</header>
  {discard?<div className="ck-body"><p>Return {game.pendingDiscards[playerId]} goods to the supply.</p>{GOODS_IDS.map(g=><label className="ck-good" key={g}><GoodIcon good={g}/>{g}<input type="number" min={0} max={count(g)} value={goods[g]??0} onChange={e=>setGoods({...goods,[g]:Math.max(0,Math.min(count(g),Number(e.target.value)))})}/></label>)}<button disabled={Object.values(goods).reduce((n,v)=>n+(v??0),0)!==game.pendingDiscards[playerId]} onClick={()=>run({type:'discardGoods',playerId,goods})}>Discard</button></div>:
  aqueduct?<div className="ck-body"><p>Choose a resource from the supply.</p>{(['wood','brick','ore','wheat','wool'] as const).map(resource=><button key={resource} disabled={!game.bank[resource]} onClick={()=>run({type:'chooseGold',playerId,resource})}><ResourceIcon resource={resource}/>{resource}</button>)}</div>:
- isDecision?<div className="ck-body"><p>{decision!.kind==='espionage'?'Choose one progress card to take.':title(decision!.kind)} · {player.name}</p>
+ isDecision?<div className="ck-body"><p>{decision!.kind==='espionage'?'Inspect the progress cards and choose one to take, or take none.':title(decision!.kind)} · {player.name}</p>
  {decision!.kind==='guildDues'?<>
   <p>Choose {decision!.amount} goods to take.</p>
   {GOODS_IDS.map(g=>{const target=decision!.kind==='guildDues'?decision!.targetPlayerId:playerId;
@@ -75,7 +75,7 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  </>:decision!.kind==='giveGoods'?<><p>Choose {decision!.amount} cards.</p>{GOODS_IDS.map(g=><label className="ck-good" key={g}><GoodIcon good={g}/>{g}<input type="number" min={0} max={count(g)} value={goods[g]??0} onChange={e=>setGoods({...goods,[g]:Math.max(0,Math.min(count(g),Number(e.target.value)))})}/></label>)}
  <button disabled={Object.values(goods).reduce((n,v)=>n+(v??0),0)!==decision!.amount} onClick={()=>run({type:'giveGoods',playerId,goods})}>Confirm</button></>:
  <div className="ck-list">{decisionActions.map((c,i)=><button key={i} onClick={()=>run(c)}>{c.type==='chooseEspionage'
-  ?title(ck.hands[decision!.kind==='espionage'?decision!.targetPlayerId:playerId]!.find(card=>card.id===c.cardId)?.type??'Progress card')
+  ?c.cardId===undefined?'Take no card':title(ck.hands[decision!.kind==='espionage'?decision!.targetPlayerId:playerId]!.find(card=>card.id===c.cardId)?.type??'Progress card')
   :label(c)}</button>)}</div>}</div>:
  isTrade?<div className="ck-body"><p>{game.players.find(p=>p.id===pendingTrade!.from)?.name} offers</p><p>Give {Object.entries(pendingTrade!.give).map(([g,n])=>g+' ×'+n).join(', ')}</p><p>Receive {Object.entries(pendingTrade!.receive).map(([g,n])=>g+' ×'+n).join(', ')}</p><button onClick={()=>run({type:'respondGoodsTrade',playerId:pendingTrade!.to,response:'accept'})}>Accept</button> <button onClick={()=>run({type:'respondGoodsTrade',playerId:pendingTrade!.to,response:'reject'})}>Reject</button></div>:
  <><nav>{(['development','knights','cards','trade'] as const).map(t=><button className={tab===t?'active':''} key={t} onClick={()=>{setTab(t);setChoice('');setUpgradeTrack(null);}}>{title(t)}</button>)}</nav>
