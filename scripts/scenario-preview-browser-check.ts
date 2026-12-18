@@ -13,6 +13,7 @@ async function main(){
    await page.goto(process.env.HEX_URL??'http://127.0.0.1:4173/');
    const ui=mobile?page.frameLocator('#hexland-landscape-viewport'):page;
    await ui.getByRole('button',{name:'New Game'}).click();
+   await ui.getByText('3–4 players · Introductory').waitFor();
    const select=async(label:string,option:RegExp)=>{
     await ui.getByRole('combobox',{name:label}).click();
     try{await ui.getByRole('option',{name:option}).click({timeout:5000});}
@@ -24,6 +25,7 @@ async function main(){
     ['Explorers & Pirates','Explorers & Pirates scenario',['Land Ho!','Pirate Lairs','Fish for Catan','Spices for Catan','Explorers & Pirates']]
    ] as const){
     await select('Game mode',new RegExp('^'+mode.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
+    await ui.getByRole('img',{name:'Current mode board preview'}).waitFor();
     const choices=mobile?options.slice(0,1):options;
     for(const option of choices){
      await select(label,new RegExp('^'+option.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$'));

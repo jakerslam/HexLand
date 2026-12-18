@@ -2,10 +2,10 @@ import {useMemo} from 'react';
 import {createGame,createExplorationScenario,explorationView,type ExplorationScenario} from '@hexlands/engine';
 import {axialToWorld,type TerrainId} from '@hexlands/world';
 import {type SeafarersModules,type SeafarersPreset} from '@hexlands/content';
-import {TerrainMark} from './GameModePicker';
+import {TerrainMark} from './TerrainMark';
 
 type TradersScenario='rivers'|'merchantTrains'|'fishing'|'barbarianAttack'|'tradersTrade';
-type ScenarioChoice=
+export type ScenarioChoice=
  | {mode:'seafarers';scenario:SeafarersPreset;modules:SeafarersModules}
  | {mode:'tradersBarbarians';scenario:TradersScenario}
  | {mode:'explorersPirates';scenario:ExplorationScenario};
@@ -43,7 +43,7 @@ const expeditions:Record<ExplorationScenario,Brief>={
 const colors:Record<TerrainId,string>={forest:'#548348',farmland:'#dbb653',mountain:'#84919a',clay:'#bd7955',pasture:'#9bb660',desert:'#d4ae70',lake:'#397fa4'};
 type PreviewTile={id:string;q:number;r:number;terrainId:TerrainId;numberToken?:number;hidden?:boolean};
 type PreviewBoard={tiles:PreviewTile[];riverCourses?:string[][]};
-function preview(choice:ScenarioChoice):PreviewBoard{
+function generatePreview(choice:ScenarioChoice):PreviewBoard{
  if(choice.mode==='explorersPirates'){
   const view=explorationView(createExplorationScenario(choice.scenario,42851,['p1','p2','p3']),'p1');
   return {tiles:[...Object.values(view.board.known),...view.board.unknownTileIds.map(id=>{
@@ -56,12 +56,20 @@ function preview(choice:ScenarioChoice):PreviewBoard{
  const fog=game.expansion?.fogTiles??{};
  return {tiles:Object.values(game.world.tiles).map(t=>fog[t.id]?{id:t.id,q:t.q,r:t.r,terrainId:'lake',hidden:true}:t),riverCourses:game.rivers?.courses};
 }
-function BoardPreview({board:{tiles,riverCourses}}:{board:PreviewBoard}){
+const previewCache=new Map<string,PreviewBoard>();
+function preview(choice:ScenarioChoice):PreviewBoard{
+ const key=JSON.stringify(choice),cached=previewCache.get(key);
+ if(cached)return cached;
+ const board=generatePreview(choice);
+ if(previewCache.size>=32)previewCache.delete(previewCache.keys().next().value!);
+ previewCache.set(key,board);return board;
+}
+export function BoardPreview({board:{tiles,riverCourses},label='Seeded scenario board preview'}:{board:PreviewBoard;label?:string}){
  const points=tiles.map(t=>({...t,p:axialToWorld(t.q,t.r)}));
  const minX=Math.min(...points.map(t=>t.p.x))-1,maxX=Math.max(...points.map(t=>t.p.x))+1;
  const minY=Math.min(...points.map(t=>-t.p.y))-1,maxY=Math.max(...points.map(t=>-t.p.y))+1;
  const hex=Array.from({length:6},(_,i)=>`${Math.cos(i*Math.PI/3)},${Math.sin(i*Math.PI/3)}`).join(' ');
- return <svg viewBox={`${minX} ${minY} ${maxX-minX} ${maxY-minY}`} role="img" aria-label="Seeded scenario board preview">
+ return <svg viewBox={`${minX} ${minY} ${maxX-minX} ${maxY-minY}`} role="img" aria-label={label}>
   {points.map(t=><g key={t.id} transform={`translate(${t.p.x} ${-t.p.y})`}>
    <polygon points={hex} fill={t.hidden?'#829ca4':colors[t.terrainId]} stroke="#a5bbad" strokeWidth=".04"/>
    {t.hidden?<path d="M-.55 0q.1-.25.32-.18q.15-.32.4-.1q.3-.1.39.19q.17.2-.13.3H-.4q-.23 0-.15-.21Z" fill="#c5d3d0"/>:<TerrainMark terrain={t.terrainId}/>}
@@ -69,6 +77,11 @@ function BoardPreview({board:{tiles,riverCourses}}:{board:PreviewBoard}){
   </g>)}
   {riverCourses?.map((course,i)=><polyline key={i} points={course.map(id=>{const t=points.find(p=>p.id===id);return t?`${t.p.x},${-t.p.y}`:'';}).join(' ')} fill="none" stroke="#245e82" strokeWidth=".24" strokeLinejoin="round" strokeLinecap="round"/>)}
  </svg>;
+}
+export function ScenarioMapPreview(props:ScenarioChoice){
+ const modules=props.mode==='seafarers'?JSON.stringify(props.modules):'';
+ const board=useMemo(()=>preview(props),[props.mode,props.scenario,modules]);
+ return <BoardPreview board={board} label="Current mode board preview"/>;
 }
 export function ScenarioBrief(props:ScenarioChoice){
  const {mode,scenario}=props;
