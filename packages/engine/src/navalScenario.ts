@@ -1,4 +1,5 @@
 import type {GameState,DevelopmentCard} from './index';
+import {PIRATE_SITES,PIRATE_FLEET_PATH,pirateDiagramNode} from './pirateIslands';
 import {analyzeMaritimeGeography, type ResourceId} from '@hexlands/world';
 
 export interface NavalFortress {nodeId:string;ownerId:string;remaining:number;beachheadNodeId?:string}
@@ -8,6 +9,13 @@ const adjacent=(s:GameState,a:string,b:string)=>{
  return !!x&&!!y&&Math.max(Math.abs(x.q-y.q),Math.abs(x.r-y.r),Math.abs(x.q+x.r-y.q-y.r))===1;
 };
 export function createNavalScenario(s:GameState):NavalScenarioState{
+ if(s.expansion?.preset==='pirate'){
+  const sites=s.players.length===3?[PIRATE_SITES[0],PIRATE_SITES[2],PIRATE_SITES[3]]:PIRATE_SITES;
+  const fortresses:Record<string,NavalFortress>={};
+  s.players.forEach((p,i)=>{const site=sites[i]!;fortresses[p.id]={ownerId:p.id,remaining:3,
+   nodeId:pirateDiagramNode(s.world,site.fort[0],site.fort[1]),beachheadNodeId:pirateDiagramNode(s.world,site.beach[0],site.beach[1])};});
+  return {fleetPath:[...PIRATE_FLEET_PATH],fleetIndex:7,fortresses};
+ }
  const island=new Set(s.expansion?.pirateIslandTileIds??[]);
  const geo=analyzeMaritimeGeography(s.world),home=geo.islandByTile[s.expansion?.homeTileId??''];
  const reachable=new Map<string,number>(),queue:string[]=[];
@@ -269,6 +277,21 @@ export function navalReachesNode(s:GameState,owner:string,target:string){
 export function placeNavalStartingHarbors(s:GameState){
  if(!s.naval||!s.expansion)return;
  const geo=analyzeMaritimeGeography(s.world);
+ if(s.expansion.preset==='pirate'){
+  const sites=s.players.length===3?[PIRATE_SITES[0],PIRATE_SITES[2],PIRATE_SITES[3]]:PIRATE_SITES;
+  s.players.forEach((p,i)=>{
+   const site=sites[i]!,node=pirateDiagramNode(s.world,site.start[0],site.start[1]),target=pirateDiagramNode(s.world,site.beach[0],site.beach[1]);
+   const dest=s.world.nodes[target]!;
+   const edges=Object.values(s.world.connections).filter(e=>e.kind==='perimeter'&&geo.connectionTypes[e.id]==='coast'&&[e.fromNodeId,e.toNodeId].includes(node));
+   const distance=(id:string)=>{const e=s.world.connections[id]!,n=s.world.nodes[e.fromNodeId===node?e.toNodeId:e.fromNodeId]!;return Math.hypot(n.x-dest.x,n.y-dest.y);};
+   edges.sort((a,b)=>distance(a.id)-distance(b.id)||a.id.localeCompare(b.id));
+   if(!edges[0])throw Error('Missing printed Pirate Islands starting harbor.');
+   s.structures[node]={id:'s:'+node,nodeId:node,ownerId:p.id,level:1};
+   s.expansion!.ships[edges[0].id]={connectionId:edges[0].id,ownerId:p.id,builtTurn:-1};
+   p.victoryPoints=1;
+  });
+  s.robberTileId='';return;
+ }
  const coast=Object.values(s.world.nodes).filter(n=>n.type==='vertex'&&navalHomeNode(s,n.id))
   .flatMap(n=>Object.values(s.world.connections).filter(e=>[e.fromNodeId,e.toNodeId].includes(n.id)&&
    geo.connectionTypes[e.id]==='coast'&&navalHomeNode(s,e.fromNodeId)&&navalHomeNode(s,e.toNodeId)).map(e=>({node:n.id,edge:e.id})));

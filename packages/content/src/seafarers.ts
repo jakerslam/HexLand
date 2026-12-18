@@ -122,7 +122,7 @@ export const SEAFARERS_PRESETS={
  officialWonders:{label:'The Wonders of Catan',modules:{...DEFAULT_SEAFARERS_MODULES,pirate:false,gold:true,exploration:false,wonders:true}},
  wonders:{label:'Wonders · HexLand variant',modules:{...DEFAULT_SEAFARERS_MODULES,wonders:true,exploration:false}},
  cloth:{label:'Cloth trade',modules:{...DEFAULT_SEAFARERS_MODULES,cloth:true,neutralVillages:true,wonders:false}},
- pirate:{label:'Pirate islands · HexLand variant',modules:{...DEFAULT_SEAFARERS_MODULES,pirate:false,exploration:false,gold:false,wonders:false,overseasRewards:false}},
+ pirate:{label:'The Pirate Islands',modules:{...DEFAULT_SEAFARERS_MODULES,pirate:false,exploration:false,gold:false,wonders:false,overseasRewards:false}},
 } as const;
 export type SeafarersPreset=keyof typeof SEAFARERS_PRESETS|'custom';
 export function validateSeafarersModules(m:SeafarersModules):string[]{

@@ -15,6 +15,7 @@ import {createNewShoresWorld,newShoresPorts,NEW_SHORES_HOME,NEW_SHORES_ROBBER,NE
 import {createFourIslandsWorld,fourIslandsPorts,FOUR_ISLANDS_HOME,FOUR_ISLANDS_PIRATE} from './fourIslands';
 import {createDesertWorld,desertPorts,DESERT_HOME,DESERT_ROBBER,DESERT_PIRATE,DESERT_REGIONS,DESERT_MAIN} from './throughDesert';
 import {createWondersWorld,wondersPorts,WONDER_SITES} from './wondersOfCatan';
+import {createPirateIslandsWorld,PIRATE_HOME,PIRATE_MAIN,PIRATE_WEST,pirateIslandsPorts} from './pirateIslands';
 export {WONDER_SITES} from './wondersOfCatan';
 import {createNewWorld,newWorldPorts} from './newWorld';
 import {createForgottenWorld,createForgottenRewards,collectForgottenReward,forgottenPortOptions,FORGOTTEN_MAIN,type ForgottenRewards} from './forgottenTribe';
@@ -262,6 +263,7 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   const trade=options.ruleset==='tradersBarbarians'&&options.tradersScenario==='tradersTrade';
   const attack=options.ruleset==='tradersBarbarians'&&options.tradersScenario==='barbarianAttack';
   const traders=options.ruleset==='tradersBarbarians',trains=traders&&options.tradersScenario==='merchantTrains',fishing=traders&&options.tradersScenario==='fishing',rivers=traders&&!trains&&!fishing&&!attack&&!trade;
+  const fixedPirate=seafarers&&options.seafarersPreset==='pirate';
   const officialWonders=seafarers&&options.seafarersPreset==='officialWonders';
   const newWorld=seafarers&&options.seafarersPreset==='newWorld';
   const newShores=seafarers&&options.seafarersPreset==='newShores';
@@ -272,12 +274,12 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   const fogIslands=seafarers&&options.seafarersPreset==='fogIslands';
   const generatedLayout=seafarers?createSeafarersWorldGeneration(seed):undefined;
   const smallIslands=new Set(['1,-2','2,-2','3,-1','4,-1','3,0','3,1','2,3','1,4']);
-  const islandLayout=fogIslands&&generatedLayout?{...generatedLayout,homeTileIds:[FOG_HOME],pirateIslandTileIds:[],fogLandTileIds:[]}:throughDesert&&generatedLayout?{...generatedLayout,homeTileIds:[DESERT_HOME],pirateIslandTileIds:[],fogLandTileIds:[]}:fourIslands&&generatedLayout?{...generatedLayout,homeTileIds:[FOUR_ISLANDS_HOME],pirateIslandTileIds:[],fogLandTileIds:[]}:newShores&&generatedLayout?{...generatedLayout,homeTileIds:NEW_SHORES_LAND_IDS.filter(id=>!smallIslands.has(id)),pirateIslandTileIds:[],fogLandTileIds:[]}:generatedLayout;
+  const islandLayout=fixedPirate&&generatedLayout?{...generatedLayout,homeTileIds:[PIRATE_HOME,...PIRATE_MAIN.filter(id=>id!==PIRATE_HOME)],pirateIslandTileIds:PIRATE_WEST,fogLandTileIds:[]}:fogIslands&&generatedLayout?{...generatedLayout,homeTileIds:[FOG_HOME],pirateIslandTileIds:[],fogLandTileIds:[]}:throughDesert&&generatedLayout?{...generatedLayout,homeTileIds:[DESERT_HOME],pirateIslandTileIds:[],fogLandTileIds:[]}:fourIslands&&generatedLayout?{...generatedLayout,homeTileIds:[FOUR_ISLANDS_HOME],pirateIslandTileIds:[],fogLandTileIds:[]}:newShores&&generatedLayout?{...generatedLayout,homeTileIds:NEW_SHORES_LAND_IDS.filter(id=>!smallIslands.has(id)),pirateIslandTileIds:[],fogLandTileIds:[]}:generatedLayout;
   const generation = islandLayout?islandLayout.generation:options.preview ? { terrainCounts: { forest: 4, farmland: 4, mountain: 3, clay: 3, pasture: 4, lake: 1, desert: 1 }, productivityWeights: RULESET.generation.productivityWeights } : RULESET.generation;
   const modules=options.seafarersPreset?seafarersPresetModules(options.seafarersPreset,options.seafarersModules):resolveSeafarersModules(options.seafarersModules);
-  const world = officialWonders?createWondersWorld(seed):newWorld?createNewWorld(seed):officialCloth?createClothWorld(seed):forgotten?createForgottenWorld(seed):fogIslands?createFogIslandsWorld(seed):throughDesert?createDesertWorld(seed):fourIslands?createFourIslandsWorld(seed):newShores?createNewShoresWorld(seed):trade?createTradersTradeWorld(seed):attack?createAttackWorld(seed):fishing?createFishingWorld(seed):trains?createMerchantTrainsWorld(seed):rivers?createRiversWorld(seed):generateWorld(seed, seafarers?ISLAND_CROSSING.radius:options.radius ?? RULESET.world.defaultRadius, generation);
+  const world = fixedPirate?createPirateIslandsWorld(seed):officialWonders?createWondersWorld(seed):newWorld?createNewWorld(seed):officialCloth?createClothWorld(seed):forgotten?createForgottenWorld(seed):fogIslands?createFogIslandsWorld(seed):throughDesert?createDesertWorld(seed):fourIslands?createFourIslandsWorld(seed):newShores?createNewShoresWorld(seed):trade?createTradersTradeWorld(seed):attack?createAttackWorld(seed):fishing?createFishingWorld(seed):trains?createMerchantTrainsWorld(seed):rivers?createRiversWorld(seed):generateWorld(seed, seafarers?ISLAND_CROSSING.radius:options.radius ?? RULESET.world.defaultRadius, generation);
   if(seafarers)world.oceanTiles=true;
-  if(islandLayout&&!newWorld&&!officialWonders&&modules.gold&&!officialCloth&&!forgotten&&!newShores&&!fourIslands&&!throughDesert&&!fogIslands){
+  if(islandLayout&&!fixedPirate&&!newWorld&&!officialWonders&&modules.gold&&!officialCloth&&!forgotten&&!newShores&&!fourIslands&&!throughDesert&&!fogIslands){
     for(const id of [islandLayout.pirateIslandTileIds[0],islandLayout.fogLandTileIds[0]]){
       if(!id||modules.cloth&&islandLayout.fogLandTileIds.includes(id))continue;const tile=world.tiles[id];if(tile&&tile.numberToken!==undefined){tile.goldField=true;tile.terrainId='pasture';tile.deposits=[];}
     }
@@ -290,7 +292,7 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
       world.tiles[id]={id,q:tile.q,r:tile.r,terrainId:'lake',deposits:[]};
     }
     refreshFogWorld(world);
-  }else if(islandLayout){
+  }else if(islandLayout&&!fixedPirate){
     const pirateLand=new Set(islandLayout.pirateIslandTileIds),fogLand=new Set(islandLayout.fogLandTileIds),home=new Set(islandLayout.homeTileIds);
     const adjacent=(a:HexTile,b:HexTile)=>Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r),Math.abs(a.q+a.r-b.q-b.r))<=1;
     const tiles=Object.values(world.tiles);
@@ -328,7 +330,7 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
     ...(rivers?{rivers:createRiversState(world,players.map(p=>p.id))}:{}),
     ...(citiesKnights?{citiesKnights:createCitiesKnightsState(players.map(p=>p.id),seed)}:{}),
     ...(seafarers?{expansion:{id:SEAFARERS_WORLD.id,modules,...(options.seafarersPreset?{preset:options.seafarersPreset}:{}),fogTiles,pirateIslandTileIds:islandLayout!.pirateIslandTileIds,pirateFortressNodeId:modules.pirate?pirateFortressNodeId:undefined,wonders:modules.wonders?{}:undefined,homeTileId:officialWonders?'-1,2':islandLayout!.homeTileIds[0]!,ships:{},pirateTileId:modules.pirate?(pirateTileId??Object.values(world.tiles).find(t=>t.terrainId==='lake')!.id):'',awardedIslands:{}}}:{}),
-    structures: {}, roads: {}, bank: fullBank(), ports: options.preview ? [] : officialWonders?wondersPorts(world,seed):newWorld?newWorldPorts(world,seed):officialCloth?clothPorts(world,seed):fogIslands?fogPorts(world):throughDesert?desertPorts(world):fourIslands?fourIslandsPorts(world,seed):newShores?newShoresPorts(world):createPorts(world, seed,seafarers,new Set(Object.keys(fogTiles))), robberTileId, developmentDeck: createDevelopmentDeck(seed),
+    structures: {}, roads: {}, bank: fullBank(), ports: options.preview ? [] : fixedPirate?pirateIslandsPorts(world,seed):officialWonders?wondersPorts(world,seed):newWorld?newWorldPorts(world,seed):officialCloth?clothPorts(world,seed):fogIslands?fogPorts(world):throughDesert?desertPorts(world):fourIslands?fourIslandsPorts(world,seed):newShores?newShoresPorts(world):createPorts(world, seed,seafarers,new Set(Object.keys(fogTiles))), robberTileId, developmentDeck: createDevelopmentDeck(seed),
     events: [], commandLog: [], actionCounts: Object.fromEntries(players.map(player => [player.id, 0])), round: 1, turnCount: 0,
     activePlayerIndex: startingPlayerIndex, startingPlayerIndex, phase: 'setup', turnStep: 'awaitRoll', pendingDiscards: {},
     robberResumeStep: 'awaitRoll', freeRoadsRemaining: 0, devCardBoughtThisTurn: false, devCardPlayedThisTurn: false, longestRoadLengths: {},
@@ -345,6 +347,11 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
    const rand=seededRandom(seed^0x43415244);
    for(let i=deck.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[deck[i],deck[j]]=[deck[j]!,deck[i]!];}
    initial.developmentDeck=deck;
+  }
+  if(fixedPirate){
+    // Three players remove victory cards; four players use them as ship conversions.
+    initial.developmentDeck=initial.developmentDeck.flatMap(card=>card==='victoryPoint'
+      ?definitions.length===4?['knight' as DevelopmentCardType]:[]:[card]);
   }
   if(options.seafarersPreset==='pirate'&&initial.expansion){
     // The patrol fleet replaces the ordinary stationary pirate in this scenario.

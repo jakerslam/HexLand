@@ -49,7 +49,7 @@ test('fortress encounter requires a connected route and resolves only once',()=>
 test('fleet advances with the seeded dice roll',()=>{
  const s=createGame({seed:72,ruleset:'seafarers',seafarersPreset:'pirate'});s.phase='playing';s.turnStep='awaitRoll';
  const result=dispatch(s,{type:'rollDice',playerId:'p1'});assert.ok(result.ok);
- assert.equal(result.state.naval!.fleetIndex,Math.min(...result.state.lastRoll!)%s.naval!.fleetPath.length);
+ assert.equal(result.state.naval!.fleetIndex,(s.naval!.fleetIndex+Math.min(...result.state.lastRoll!))%s.naval!.fleetPath.length);
  assert.ok(result.state.events.some(e=>e.type==='FleetMoved'));
 });
 
