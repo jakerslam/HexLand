@@ -20,6 +20,22 @@ async function main(){
    await option.click();
    assert.match(await target.innerText(),/Location 1/);
    await ui.getByRole('button',{name:/Place (settlement|harbor)/i}).click();
+   for(let i=0;i<8;i++){
+    console.log('setup',mobile,i);
+    const roll=ui.getByRole('button',{name:'Roll dice',exact:true});
+    if(await roll.isVisible())break;
+    await ui.locator('.expedition-hud').getByText(/Your turn ·/).waitFor({timeout:60000});
+    const place=ui.getByRole('button',{name:/^Place (settlement|harbor|ship|road|settler|crew)$/i});
+    if(!(await place.isVisible())){await roll.waitFor();break;}
+    await ui.getByRole('combobox',{name:'Target'}).click();
+    await ui.getByRole('option').nth(1).click();
+    await place.click();console.log('placed',mobile,i);
+    await page.waitForTimeout(350);
+   }
+   const roll=ui.getByRole('button',{name:'Roll dice',exact:true});
+   await roll.waitFor({timeout:60000});
+   await roll.click();
+   await roll.waitFor({state:'hidden',timeout:15000});
    assert.deepEqual(errors,[]);
    await page.close();
   }

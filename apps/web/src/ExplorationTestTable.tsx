@@ -195,6 +195,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const effectiveAction=state.phase==='tradeBuild'?(buildActions.includes(action)?action:'buildRoad'):
   (moveActions.includes(action)?action:'move');
  const targetKind=state.phase==='placePirate'?'tile':state.phase==='setup'?(setup?.kind==='road'||setup?.kind==='ship'?'route':'node'):
+  state.phase!=='tradeBuild'&&state.phase!=='movement'?'none':
   ['move','buildShip','buildRoad','deploySettler','chasePirate'].includes(effectiveAction)?(effectiveAction==='deploySettler'?'node':effectiveAction==='chasePirate'?'tile':'route'):
   ['buildHarbor','buildSettlement'].includes(effectiveAction)?'node':
   ['placeCrew','recoverCrew','catchFish'].includes(effectiveAction)?'tile':'none';
