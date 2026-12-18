@@ -22,3 +22,5 @@ The lossless menu and cloud PNG masters live under `assets/source/hexland-ui`. R
 The [desktop upgrade recording](visuals/cities-knights/build-interface/upgrade-interaction.webm) shows a seeded match opening the drawer, upgrading, and inspecting the resulting city. Reproduce with `HEX_RECORD_UPGRADE=1 pnpm exec tsx scripts/cities-development-browser-check.ts` against a running web server.
 
 City inspection also works for opposing cities and outside the active action phase. These views expose public development levels without displaying inventory or offering commands. The [city inspection browser check](../scripts/city-inspection-browser-check.ts) verifies an opposing city and its read-only development dialog.
+
+Compact city inspection cards are shown in the [desktop](evidence/city-inspection/city-desktop.png) and [landscape touch](evidence/city-inspection/city-mobile.png) captures.
