@@ -10,7 +10,7 @@
 | Traders & Barbarians | Experimental playable scenarios | Integrated experimental scenarios | [Scenario reports](traders-barbarians-readiness.md). Generated geometry and some voting details are adapted. |
 | Explorers & Pirates | Experimental | Integrated experimental scenarios | [Scenario and simulation report](explorers-pirates.md). Full manual parity and physical board geometry remain unverified. |
 | Interface | Mixed controls | Shared expedition dropdowns and upgrade comparisons | [Scenario previews](scenario-previews.md), [browser checks](../scripts/expedition-controls-browser-check.ts). Desktop and emulated mobile checks passed. |
-| Deployment | Local artifact workflow | Protected deployment still pending | GitHub deployment variables are absent. Vercel alpha remains protected. Existing hosted revisions predate these changes. |
+| Deployment | Local artifact workflow | Protected development deployment operational | [Development workflow](https://github.com/jakerslam/HexLand/actions/runs/50389848213) succeeded for e64cabc. Private alpha promotion remains separately gated and protected. |
 
 ## Seeded simulations
 
@@ -53,7 +53,7 @@ City improvement displays represent each player's track once beside a determinis
 
 Type checking, alpha build and the automated test suite passed locally. Desktop and landscape-emulated mobile browser checks covered selected setup and Cities & Knights upgrades. The production browser check also selected a city improvement display on desktop. A fixed production build passed expedition setup, first production roll, save, refresh and reload on both viewports. A projection regression test checks equal top-down hex edge lengths across phone and desktop aspect ratios. This does not establish the cause of the photographed visual distortion. Complete human browser matches, physical-device performance, and independent rules verification remain open. See the rule index for per-rule status.
 
-Protected deployment requires the existing workflow's GitHub environment credentials and activation variables. No unprotected deployment was made. The connected Vercel projects were inspected and the alpha project still has protection on all deployments. The current hosted alpha is an older revision. The [alpha workflow](../.github/workflows/alpha-artifact.yml) retains the required isolation and configuration checks.
+Protected development deploys through the [validated workflow](../.github/workflows/deploy-development.yml). Private alpha promotion remains separately gated by the [alpha workflow](../.github/workflows/alpha-artifact.yml) and its environment configuration. No unprotected deployment was made. The hosted alpha may lag development.
 
 Variable Cloth for Catan now shuffles the mainland, preserves village locations and prompts for the starting robber. [100 games](benchmarks/seafarers-balance/cloth-variable-100.json) completed with zero invalid AI actions. [Desktop](evidence/cloth-variable/desktop.png) · [Mobile](evidence/cloth-variable/mobile.png).
 
