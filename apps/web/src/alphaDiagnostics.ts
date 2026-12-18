@@ -1,4 +1,4 @@
-import type {GameState} from '@hexlands/engine';
+import type {GameState,ExpeditionState} from '@hexlands/engine';
 import {BUILD_CHANNEL,BUILD_ID} from './buildInfo';
 
 export type FeedbackCategory='bug'|'gameplay'|'visual'|'performance'|'usability';
@@ -17,7 +17,7 @@ export function installIssueRecorder(){
  return ()=>{window.removeEventListener('error',onError);window.removeEventListener('unhandledrejection',onRejection);};
 }
 export function createFeedbackReport(input:{
- category:FeedbackCategory;description:string;game:GameState|null;graphics:Record<string,unknown>;
+ category:FeedbackCategory;description:string;game:GameState|null;expedition?:ExpeditionState;graphics:Record<string,unknown>;
  includeDiagnostics:boolean;includeSave:boolean;timings:Record<string,number>;screenshot?:string;
 }){
  const {game}=input;
@@ -25,14 +25,14 @@ export function createFeedbackReport(input:{
   format:'hexland-feedback-v1',createdAt:new Date().toISOString(),
   category:input.category,description:input.description.trim(),
   ...(input.includeDiagnostics?{diagnostics:{
-   buildId:BUILD_ID,channel:BUILD_CHANNEL,mode:game?.rulesetId??null,seed:game?.seed??null,
+   buildId:BUILD_ID,channel:BUILD_CHANNEL,mode:input.expedition?'explorersPirates':game?.rulesetId??null,seed:input.expedition?.randomSeed??game?.seed??null,
    rulesetVersion:game?.rulesetVersion??null,expansion:game?.expansion?.modules??null,
-   scenario:game?.expansion?.preset??null,round:game?.round??null,turn:game?.turnCount??null,
-   phase:game?.phase??null,step:game?.turnStep??null,graphics:input.graphics,
+   scenario:input.expedition?.scenario??game?.expansion?.preset??null,round:input.expedition?.turnNumber??game?.round??null,turn:input.expedition?.turnNumber??game?.turnCount??null,
+   phase:input.expedition?.phase??game?.phase??null,step:game?.turnStep??null,graphics:input.graphics,
    timings:input.timings,browser:navigator.userAgent.slice(0,250),viewport:{width:window.innerWidth,height:window.innerHeight,pixelRatio:window.devicePixelRatio},
    errors:[...issues]
   }}:{}),
-  ...(input.includeSave&&game?{save:game}:{}),
+  ...(input.includeSave&&(input.expedition||game)?{save:input.expedition??game}:{}),
   ...(input.screenshot?{screenshot:input.screenshot}:{})
  };
 }

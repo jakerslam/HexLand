@@ -1,15 +1,15 @@
 import {useState} from 'react';
-import type {GameState} from '@hexlands/engine';
+import type {GameState,ExpeditionState} from '@hexlands/engine';
 import {createFeedbackReport,downloadFeedback,type FeedbackCategory} from './alphaDiagnostics';
 
-export function FeedbackDialog({game,graphics,timings,capture,onClose}:{game:GameState|null;graphics:Record<string,unknown>;timings:Record<string,number>;capture?:()=>string;onClose:()=>void}){
+export function FeedbackDialog({game,expedition,graphics,timings,capture,onClose}:{game:GameState|null;expedition?:ExpeditionState;graphics:Record<string,unknown>;timings:Record<string,number>;capture?:()=>string;onClose:()=>void}){
  const [category,setCategory]=useState<FeedbackCategory>('bug'),[description,setDescription]=useState('');
  const [diagnostics,setDiagnostics]=useState(true),[save,setSave]=useState(false),[image,setImage]=useState(false),[error,setError]=useState('');
  const submit=()=>{
   try{
    const screenshot=image?capture?.():undefined;
    if(image&&!screenshot){setError('The board screenshot is unavailable. Uncheck it and try again.');return;}
-   downloadFeedback(createFeedbackReport({category,description,game,graphics,timings,includeDiagnostics:diagnostics,includeSave:save,screenshot}));
+   downloadFeedback(createFeedbackReport({category,description,game,expedition,graphics,timings,includeDiagnostics:diagnostics,includeSave:save,screenshot}));
    onClose();
   }catch{setError('The report could not be exported. Please try again.');}
  };
@@ -22,7 +22,7 @@ export function FeedbackDialog({game,graphics,timings,capture,onClose}:{game:Gam
    </select></label>
    <label>What happened?<textarea maxLength={4000} value={description} onChange={event=>setDescription(event.target.value)} placeholder="Steps to reproduce and what you expected"/></label>
    <label><input type="checkbox" checked={diagnostics} onChange={event=>setDiagnostics(event.target.checked)}/> Include build, settings, seed and recent browser errors</label>
-   {game&&<><label><input type="checkbox" checked={save} onChange={event=>setSave(event.target.checked)}/> Include full save (contains all players’ hidden cards)</label>
+   {(game||expedition)&&<><label><input type="checkbox" checked={save} onChange={event=>setSave(event.target.checked)}/> Include full save (contains all players’ hidden cards)</label>
    {capture&&<label><input type="checkbox" checked={image} onChange={event=>setImage(event.target.checked)}/> Include board screenshot</label>}</>}
    {error&&<p role="alert">{error}</p>}
   </div>

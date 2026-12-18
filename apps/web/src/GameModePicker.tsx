@@ -1,5 +1,4 @@
 import {createRiversWorld,createExplorationScenario,explorationView} from '@hexlands/engine';
-import {DEV_TOOLS} from './buildInfo';
 import {StyledDropdown} from './StyledDropdown';
 import {generateWorld,axialToWorld,type TerrainId} from '@hexlands/world';
 import {ISLAND_CROSSING,RULESET,createSeafarersWorldGeneration} from '@hexlands/content';
@@ -10,8 +9,8 @@ const modes:{id:ModeId;title:string;description:string;disabled?:boolean}[]=[
  {id:'classic',title:'Classic',description:'Build and trade on one island.'},
  {id:'seafarers',title:'Seafarers',description:'Explore fog-covered islands, pirate shores and wonders.'},
  {id:'citiesKnights',title:'Cities & Knights',description:'Develop cities, trade commodities and defend the island.'},
- {id:'tradersBarbarians',title:'Traders & Barbarians',description:DEV_TOOLS?'Experimental · five scenarios':'In development',disabled:!DEV_TOOLS},
- {id:'explorersPirates',title:'Explorers & Pirates',description:DEV_TOOLS?'Experimental · five scenarios':'In development',disabled:!DEV_TOOLS}
+ {id:'tradersBarbarians',title:'Traders & Barbarians',description:'Experimental · five scenarios'},
+ {id:'explorersPirates',title:'Explorers & Pirates',description:'Experimental · five scenarios'}
 ];
 const islandWorld=generateWorld(42851,RULESET.world.defaultRadius,RULESET.generation);
 const maritimeWorld=generateWorld(42851,ISLAND_CROSSING.radius,createSeafarersWorldGeneration(42851).generation);

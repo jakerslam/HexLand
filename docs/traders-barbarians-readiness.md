@@ -1,6 +1,6 @@
 # Traders & Barbarians status
 
-All five scenarios have experimental development-build gameplay. Private alpha remains gated. The scenario implementations have automated tests and seeded AI simulations, with remaining parity and presentation limitations described in their individual reports.
+All five scenarios have experimental gameplay in development and alpha builds. The scenario implementations have automated tests and seeded AI simulations, with remaining parity and presentation limitations described in their individual reports.
 
 | Scenario | Implementation and evidence |
 | --- | --- |

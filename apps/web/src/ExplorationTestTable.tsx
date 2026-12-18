@@ -5,9 +5,11 @@ import {createWorldFromTiles,type HexTile} from '@hexlands/world';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
 import {stepExpeditionAI} from '@hexlands/ai';
 import './exploration-test-table.css';
+import {playGameSound} from './audio';
 import {BuildingUpgradePopup} from './BuildingUpgradePopup';
 import {ExpeditionManual} from './ExpeditionManual';
 import type {ExpeditionProfile} from './gameSaves';
+import type {UserSettings} from './App';
 
 const resources:ExpeditionResource[]=['wood','brick','ore','wheat','wool'];
 const players=['p1','p2','p3','p4'];
@@ -63,12 +65,13 @@ function usePreviewWorld(state:ExpeditionState,viewerId:string,profiles?:Expedit
  return {view,renderState,harborRotations};
 }
 
-export function ExplorationTestTable({onBack,initialState,onSave,profiles,initialReplay}:{
- onBack:()=>void;profiles?:ExpeditionProfile[];initialReplay?:ExpeditionReplay;initialState?:ExpeditionState;onSave?:(state:ExpeditionState,replay?:ExpeditionReplay)=>Promise<void>;
+export function ExplorationTestTable({onBack,onSettings,onStateChange,settings,initialState,onSave,profiles,initialReplay}:{
+ onBack:()=>void;onSettings?:()=>void;onStateChange?:(state:ExpeditionState)=>void;settings?:UserSettings;profiles?:ExpeditionProfile[];initialReplay?:ExpeditionReplay;initialState?:ExpeditionState;onSave?:(state:ExpeditionState,replay?:ExpeditionReplay)=>Promise<void>;
 }){
  const playing=!!initialState;
  const [scenario,setScenario]=useState<ExplorationScenario>(initialState?.scenario??'landHo'),[seed,setSeed]=useState(42);
  const [state,setState]=useState(()=>initialState??createExplorationScenario('landHo',42,players));
+ useEffect(()=>{onStateChange?.(state);},[state,onStateChange]);
  const replayRef=useRef<ExpeditionReplay|undefined>(initialReplay?structuredClone(initialReplay):undefined);
  const record=(command:ExpeditionCommand)=>{replayRef.current?.commands.push(structuredClone(command));};
  const saveHandler=useRef(onSave);
@@ -145,6 +148,10 @@ export function ExplorationTestTable({onBack,initialState,onSave,profiles,initia
  const submit=(command:ExpeditionCommand)=>{
   const result=dispatchExpedition(state,command);
   if(!result.ok){setMessage(result.reason);return;}
+  if(result.state.winnerId)playGameSound(result.state.winnerId==='p1'?'victory':'defeat');
+  else if(command.type==='rollProduction'||command.type==='rollFish')playGameSound('dice');
+  else if(command.type.startsWith('build')||command.type==='deploySettler')playGameSound('build');
+  else if(command.type==='tradeResource'||command.type==='deliverCargo')playGameSound('trade');
   record(command);setState(result.state);setTarget('');setMessage(result.state.winnerId?`${result.state.winnerId} wins.`:'Action completed.');
  };
  const runComputer=(wholeTurn:boolean)=>{
@@ -232,14 +239,17 @@ export function ExplorationTestTable({onBack,initialState,onSave,profiles,initia
  const actions=state.phase==='tradeBuild'?buildActions:moveActions;
  const needsLocation=isTurnPhase&&['buildSettler','buildCrew','transfer','swap'].includes(effectiveAction);
  return <main className={`exploration-test-table ${playing?'expedition-play':''}`}>
-  <section className="exploration-map"><WorldView state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onRenderStats={stressCount?setStressStats:undefined} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
-   site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} mode={state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:playing?0:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={false} showPortIndicators={false}
+  <section className="exploration-map"><WorldView state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} expeditionHarbors={harborRotations} expeditionShips={renderedShips} adaptiveResolution={settings?.adaptiveResolution} graphicsQuality={settings?.graphicsQuality}
+    worldLighting={settings?.worldLighting} environmentOptions={settings?.environment}
+    oceanOptions={{quality:settings?.waterQuality??'high'}} onRenderStats={stressCount?setStressStats:undefined} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
+   site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} mode={state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:playing?0:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={settings?.showCompass??false} showPortIndicators={false}
    onPick={(kind,id)=>{if(kind==='node'||kind==='connection'||kind==='tile'){
     if(playing&&!filteredTargets.includes(id)){setMessage('Choose a highlighted location for this action.');return;}
     setTarget(id);setMessage('Location selected.');if(playing)setControlsOpen(true);
    }}}/></section>
   {playing&&<div className="expedition-hud">
-   <strong>{names[state.scenario]}</strong><span>{pid==='p1'?'Your turn':'Opponent’s turn'} · {phaseLabels[state.phase]}</span>
+   <strong>{names[state.scenario]}</strong>
+   {onSettings&&<button onClick={onSettings} aria-label="Settings">⚙</button>}<span>{pid==='p1'?'Your turn':'Opponent’s turn'} · {phaseLabels[state.phase]}</span>
    {state.phase==='finished'&&<button onClick={()=>setResultsDismissed(false)}>Results</button>}
    <button onClick={()=>setControlsOpen(open=>!open)} aria-expanded={controlsOpen}>{controlsOpen?'Hide actions':'Show actions'}</button>
   </div>}

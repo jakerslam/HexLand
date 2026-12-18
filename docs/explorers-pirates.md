@@ -1,6 +1,6 @@
 # Explorers & Pirates development
 
-The five scenarios are available as experimental games in the development build. The player interface includes legal-location highlighting, a manual, computer opponents and local saves. Private alpha remains gated pending broader browser and visual validation. Do not interpret the scenario definitions as verified rules parity.
+The five scenarios are available as experimental games in development and alpha builds. The player interface includes legal-location highlighting, a manual, computer opponents, local saves, replay export, settings and a results dialog. Full browser playthroughs and visual validation remain outstanding. Do not interpret the scenario definitions as verified rules parity.
 
 ## Rules and sources
 
@@ -29,13 +29,13 @@ Run the new tests with `node --import tsx --test packages/engine/test/exploratio
 
 ## Development gameplay and test table
 
-Open **New Game → Explorers & Pirates · Development prototype**, or **Studio & tools → Exploration Test Table**, in the development build. The game uses the expedition reducer with a read-only Three.js view, computer opponents, local saves and consent-based player trades. The separate test table provides scenario resets, snapshots and vessel stress controls. The original Blender harbor is oriented toward adjacent water. Vessels interpolate between authoritative positions using the existing sailboat model. Harbor and ship presentation remain prototype quality. This entry is excluded from the alpha build. Desktop browser validation covered scenario selection and setup placements with the harbor model.
+Open **New Game → Explorers & Pirates** to play. **Studio & tools → Exploration Test Table** is available in development only. The game uses the expedition reducer with a read-only Three.js view, computer opponents, local saves and consent-based player trades. The separate test table provides scenario resets, snapshots and vessel stress controls. The original Blender harbor is oriented toward adjacent water. Vessels interpolate between authoritative positions using the existing sailboat model. Harbor and ship presentation remain prototype quality. The test-table entry is excluded from alpha navigation. Desktop browser validation covered scenario selection and setup placements with the harbor model.
 
 ![Land Ho! setup with harbor models in the development test table](images/exploration-test-table.png)
 
 ![Discovered lair, fish shoal and spice market](images/exploration-missions.png)
 
-A [desktop browser recording](visuals/exploration/recordings/setup-and-turn.webm) shows setup and a computer turn. This is a prototype recording with software rendering. Mobile and full-match browser validation remain outstanding.
+A [desktop browser recording](visuals/exploration/recordings/setup-and-turn.webm) shows setup and a computer turn. This is a prototype recording with software rendering. Desktop and emulated mobile landscape smoke checks cover opening the game, settings and manual. Full-match browser validation remains outstanding.
 
 ## Simulation evidence
 
@@ -54,10 +54,10 @@ The development table includes a presentation-only stress test for 1, 5, 10, 25 
 ## Remaining work
 
 1. Verify frame geometry, terrain and token bags, Council docks and printed Land Ho! setup. Implement the two-player neutral pieces if supporting two players.
-2. Complete full-match desktop and mobile browser validation. Expedition saves use the shared save store; expedition replay integration remains outstanding.
+2. Complete full-match desktop and mobile browser validation. Expedition saves use the shared save store and new games support deterministic replay export. Older saves without command history cannot export a replay.
 3. Improve the visibility-limited heuristic AI with multi-turn planning and additional scenario-specific strategy.
 4. Refine ship and mission animation, fog and sound. The player manual and test table are available; dedicated studios remain outstanding.
-5. Profile actual gameplay and validate the development deployment. Keep the private alpha mode gated until the release checks pass.
+5. Profile actual gameplay and validate the development deployment. Verify the protected hosted alpha before inviting testers.
 
 ## Cross-expansion compatibility
 
