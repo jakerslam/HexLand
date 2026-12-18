@@ -9,6 +9,8 @@ async function main(){
  game.phase='playing';game.turnStep='actions';game.activePlayerIndex=0;
  const node=Object.values(game.world.nodes).find(n=>n.type==='vertex'&&n.buildable)!;
  game.structures[node.id]={id:'s:'+node.id,nodeId:node.id,ownerId:'p1',level:2};
+ const other=Object.values(game.world.nodes).find(n=>n.type==='vertex'&&n.buildable&&Math.hypot(n.x-node.x,n.y-node.y)>2)!;
+ game.structures[other.id]={id:'s:'+other.id,nodeId:other.id,ownerId:'p1',level:2};
  const ck=game.citiesKnights!;
  ck.improvements.p1!.trade=2;ck.commodities.p1!.cloth=12;ck.commodityBank.cloth=0;
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
@@ -26,8 +28,19 @@ async function main(){
   await page.getByRole('button',{name:'Trade development'}).click();
   await page.getByRole('button',{name:'Upgrade to Merchant Guild'}).click();
   await page.getByRole('status').getByText(/Merchant Guild completed.*Exchange two identical commodities/).waitFor();
+  const location=page.getByRole('combobox',{name:'Metropolis location'});
+  await location.click();
+  const choices=page.getByRole('option');
+  assert.equal(await choices.count(),2);
+  const chosen=await choices.nth(1).innerText();
+  await choices.nth(1).click();
+  assert.equal(await location.innerText(),chosen);
   await page.getByRole('button',{name:'Upgrade to Bank'}).click();
   await page.getByRole('status').getByText(/Bank completed.*Your metropolis is established/).waitFor();
+  await page.waitForFunction(id=>{
+   const saved=JSON.parse(localStorage.getItem('hexlands-save')??'null');
+   return saved?.citiesKnights?.metropolises?.trade?.nodeId===id;
+  },other.id);
   await page.getByRole('button',{name:'Upgrade to Commercial Center'}).click();
   await page.getByRole('status').getByText(/Commercial Center completed · Level 5/).waitFor();
   await page.getByText('Maximum level reached.').waitFor();

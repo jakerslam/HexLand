@@ -4,6 +4,7 @@ import {improvementCost,commandRejectionReason,type GameState,type GameCommand} 
 import {CommodityIcon} from './CitiesKnightsIcons';
 import {BuildingUpgradePopup,UpgradeComparison} from './BuildingUpgradePopup';
 import {StyledDropdown} from './StyledDropdown';
+import {cityLocationLabel} from './cityLocation';
 
 export function developmentCardInfo(game:GameState,playerId:string,track:DevelopmentTrack){
  const ck=game.citiesKnights!,level=ck.improvements[playerId]![track],cost=improvementCost(track,level);
@@ -80,6 +81,10 @@ export function DevelopmentPopup({game,playerId,track,onCommand,onClose,readOnly
   setAnnouncement(`${info.currentName} completed · Level ${info.level}.${unlocked}${metropolis}`);
  },[info.level,info.currentName,metropolisOwner,playerId,track]);
  const selected=info.available.find(o=>o.command.nodeId===city)??info.available[0];
+ const owner=game.citiesKnights!.metropolises[track];
+ const nextLevel=info.level+1;
+ const claimsMetropolis=nextLevel>=4&&(!owner||owner.ownerId!==playerId&&nextLevel===5&&game.citiesKnights!.improvements[owner.ownerId]![track]<5);
+ const cityIds=info.options.map(o=>o.command.nodeId);
  const model=(level:number,name:string)=> <>{level?<img className="upgrade-art" src={cityImprovementArt(track,level)} alt=""/>:<span className="upgrade-empty-art" aria-hidden="true">—</span>}<b>{name}</b><small>{level?<LevelBadge level={level}/>:'Available to build'}</small>{level>0&&CITY_IMPROVEMENT_RULEBOOK_NAMES[track][level-1]!==name&&<small>Rulebook: {CITY_IMPROVEMENT_RULEBOOK_NAMES[track][level-1]}</small>}</>;
  return <BuildingUpgradePopup title={TRACK_INFO[track].label+' development'} onClose={onClose}
   footer={!readOnly&&info.cost&&<button className="primary upgrade-confirm" disabled={!selected} onClick={()=>{if(selected){pendingLevel.current={level:info.level,metropolisOwner};setAnnouncement('');onCommand(selected.command);}}}>Upgrade to {info.nextName}</button>}>
@@ -91,7 +96,9 @@ export function DevelopmentPopup({game,playerId,track,onCommand,onClose,readOnly
     {info.cost&&<section><b>After upgrade</b><DevelopmentBenefits track={track} level={info.level+1}/></section>}
    </div>
    {info.cost?<><p><CommodityIcon good={info.commodity}/><b>{info.cost.amount} required</b>{!readOnly&&` · ${info.owned} in hand`}</p>
-    {!readOnly&&info.available.length>1&&<label>City <StyledDropdown label="City" value={selected?.command.nodeId??''} onChange={setCity} options={info.available.map((o,i)=>({value:o.command.nodeId,label:'City '+(i+1)}))}/></label>}
+    {!readOnly&&claimsMetropolis&&selected&&<label>Metropolis location {info.available.length>1?
+     <StyledDropdown label="Metropolis location" value={selected.command.nodeId} onChange={setCity} options={info.available.map(o=>({value:o.command.nodeId,label:cityLocationLabel(game,o.command.nodeId,cityIds)}))}/>:
+     <span>{cityLocationLabel(game,selected.command.nodeId,cityIds)}</span>}</label>}
     {readOnly?<p>Viewing another player’s development.</p>:!selected&&<p role="status">{info.options[0]?.reason??'You need a city to improve.'}</p>}</>:<p>Maximum level reached.</p>}
   </div>
  </BuildingUpgradePopup>;
