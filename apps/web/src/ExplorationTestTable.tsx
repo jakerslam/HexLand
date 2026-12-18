@@ -1,3 +1,5 @@
+import {ExpeditionMatchSummary} from './MatchSummary';
+import {createSerialSaveQueue} from './serialSaveQueue';
 import {GameHudHeader} from './GameHudHeader';
 import {resolveWorldAction,type WorldActionDescriptor,type WorldTargetKind} from './worldInteraction';
 import {GameBuildDrawer} from './GameBuildDrawer';
@@ -71,6 +73,12 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const record=(command:ExpeditionCommand)=>{replayRef.current?.commands.push(structuredClone(command));};
  const saveHandler=useRef(onSave);
  saveHandler.current=onSave;
+ const saveQueue=useRef(createSerialSaveQueue());
+ const saveSnapshot=(snapshot:ExpeditionState,replay:ExpeditionReplay|undefined)=>{
+  const handler=saveHandler.current;
+  return saveQueue.current(async()=>{await handler?.(snapshot,replay);});
+ };
+ const currentReplay=()=>replayRef.current?structuredClone(replayRef.current):undefined;
  const [saveStatus,setSaveStatus]=useState('');
  const [manualOpen,setManualOpen]=useState(false);
  const [resultsDismissed,setResultsDismissed]=useState(false);
@@ -82,10 +90,10 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
  const rematch=async()=>{
-  try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);onRematch?.();}
+  try{await saveSnapshot(state,currentReplay());onRematch?.();}
   catch{setMessage('Unable to save game.');}
  };
- const leave=async()=>{if(playing){try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);}catch{setMessage('Unable to save game.');return;}}onBack();};
+ const leave=async()=>{if(playing){try{await saveSnapshot(state,currentReplay());}catch{setMessage('Unable to save game.');return;}}onBack();};
  const [controlsOpen,setControlsOpen]=useState(()=>!initialState&&window.innerWidth>760);
  const [playersOpen,setPlayersOpen]=useState(false);
  const [diceNudge,setDiceNudge]=useState(0),[diceRolling,setDiceRolling]=useState(false);
@@ -104,13 +112,19 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  },[playing,state.phase,state.pendingTrade]);
  useEffect(()=>{
   if(!playing)return;
-  let cancelled=false;
-  const timer=window.setTimeout(()=>{
-   void saveHandler.current?.(state,replayRef.current?structuredClone(replayRef.current):undefined).then(()=>{if(!cancelled)setSaveStatus('Saved');}).catch(()=>{
+  let cancelled=false,submitted=false;
+  // Capture the replay alongside this immutable state, before another command can append.
+  const replay=currentReplay();
+  const persist=()=>{
+   if(submitted)return;
+   submitted=true;
+   void saveSnapshot(state,replay).then(()=>{if(!cancelled)setSaveStatus('Saved');}).catch(()=>{
     if(!cancelled)setSaveStatus('Save failed');
    });
-  },350);
-  return()=>{cancelled=true;window.clearTimeout(timer);};
+  };
+  const timer=window.setTimeout(persist,350);
+  window.addEventListener('pagehide',persist);
+  return()=>{window.clearTimeout(timer);persist();cancelled=true;window.removeEventListener('pagehide',persist);};
  },[playing,state]);
  const [selectingShip,setSelectingShip]=useState(false),[inspectedShipId,setInspectedShipId]=useState<string|null>(null);
  const [action,setAction]=useState<Action>('move'),[target,setTarget]=useState(''),[ship,setShip]=useState(''),[cargo,setCargo]=useState('');
@@ -358,7 +372,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
   <GameBuildDrawer standalone={!playing} open={controlsOpen||!playing} title={playing?'Actions':'Exploration test table'} label={playing?'Expedition actions':'Exploration test table'} closeLabel="Close actions panel" onClose={()=>playing?setControlsOpen(false):void leave()} className="exploration-controls" bodyClassName="expedition-controls-body">
    {playing&&<button onClick={leave}>Save &amp; main menu</button>}
    {(!playing||humanTurn)?<>{playing?<div className="exploration-ai-controls"><button onClick={async()=>{
-    try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);setMessage('Game saved.');}catch{setMessage('Unable to save game.');}
+    try{await saveSnapshot(state,currentReplay());setMessage('Game saved.');}catch{setMessage('Unable to save game.');}
    }}>Save game</button><button disabled={!replayRef.current} onClick={exportReplay}>Export replay</button><button onClick={()=>setManualOpen(true)}>Manual</button><small role="status">{saveStatus}</small></div>:<>
 
    <p>Development prototype. Select a scenario and place pieces on the map.</p>
@@ -471,10 +485,11 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
   {playing&&state.phase==='finished'&&!resultsDismissed&&<BuildingUpgradePopup title="Game results" onClose={()=>setResultsDismissed(true)}
    footer={<><button onClick={()=>setResultsDismissed(true)}>View board</button><button disabled={!replayRef.current} onClick={exportReplay}>Export replay</button>{onRematch&&<button onClick={rematch}>Rematch</button>}<button onClick={leave}>Main menu</button></>}>
    <h3>{profiles?.[state.players.indexOf(state.winnerId??'')]?.name??state.winnerId??'Player'} wins!</h3>
-   <p>{names[state.scenario]} · Round {state.turnNumber}</p>
+   <p>{names[state.scenario]} · Turn {state.turnNumber}</p>
    <ol>{[...state.players].sort((a,b)=>expeditionVictoryPoints(state,b)-expeditionVictoryPoints(state,a)).map(p=><li key={p}>
     {profiles?.[state.players.indexOf(p)]?.name??p} · {expeditionVictoryPoints(state,p)} VP
    </li>)}</ol>
+   <ExpeditionMatchSummary game={state}/>
   </BuildingUpgradePopup>}
   {manualOpen&&<ExpeditionManual scenario={state.scenario} onClose={()=>setManualOpen(false)}/>}
  </main>;

@@ -1,3 +1,4 @@
+import {matchLength} from './matchLength';
 import {TerrainMark} from './TerrainMark';
 import {ScenarioMapPreview,type ScenarioChoice} from './ScenarioBrief';
 import {generateWorld,axialToWorld,type TerrainId} from '@hexlands/world';
@@ -55,6 +56,8 @@ function ModeTileArt({mode}:{mode:GameMode}){
 export function GameModePicker({value,onChange,previewChoice}:{value:GameMode;onChange:(mode:GameMode)=>void;previewChoice?:ScenarioChoice}){
  const current=modes.find(mode=>mode.id===value)!;
  const details=modeDetails[value];
+ const scenario=previewChoice?.mode===value?previewChoice.scenario:undefined;
+ const duration=matchLength(value,scenario??(value==='seafarers'?'default':undefined));
  return <fieldset className="game-mode-picker"><legend>Game mode</legend>
   <div className="game-mode-tiles" role="group" aria-label="Game modes">
    {modes.map(mode=><button key={mode.id} type="button" className={'game-mode-tile'+(value===mode.id?' selected':'')}
@@ -69,6 +72,10 @@ export function GameModePicker({value,onChange,previewChoice}:{value:GameMode;on
     <b>{current.title}{(value==='tradersBarbarians'||value==='explorersPirates')&&<em className="mode-experimental"> · Experimental</em>}</b>
     <small>{current.description}</small>
     <small className="game-mode-details">{details.players} · {details.complexity}</small>
+    {duration&&<small className="game-mode-duration" title={duration.explanation}>
+     {duration.label} estimated · {Math.round(duration.rounds)} rounds in AI tests
+     <span>{duration.explanation}</span>
+    </small>}
     <small>{details.features}</small>
    </div>
   </div>

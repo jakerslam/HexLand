@@ -409,6 +409,13 @@ function resolveLairs(s:ExpeditionState){
     const tile=s.board.known[tileId];if(tile)tile.numberToken=site.number;
   }
 }
+/** Public score components, shared by victory checks and the match summary. */
+export function expeditionVictoryBreakdown(s:ExpeditionState,playerId:string){
+  const settlements=Object.values(s.settlements).filter(x=>x.ownerId===playerId).length;
+  const harbors=2*Object.values(s.harbors).filter(x=>x.ownerId===playerId).length;
+  const missions=Object.fromEntries(Object.entries(s.tracks).map(([id,track])=>[id,missionPoints(track,playerId)])) as Partial<Record<Mission,number>>;
+  return {settlements,harbors,missions,total:expeditionVictoryPoints(s,playerId)};
+}
 export function expeditionVictoryPoints(s:ExpeditionState,playerId:string){
   return Object.values(s.settlements).filter(x=>x.ownerId===playerId).length+
     2*Object.values(s.harbors).filter(x=>x.ownerId===playerId).length+

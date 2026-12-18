@@ -196,3 +196,33 @@ Run `pnpm exec tsx scripts/standard-developed-performance.ts` against a
 production preview. Set `HEX_URL` and `CHROMIUM_PATH` as needed. The script
 loads each fixture through the save UI and samples browser rendering. The
 transfer total covers resource timing entries, excluding the document request.
+
+### Match length in New Game
+
+The mode picker displays a planning estimate from the recorded AI match
+lengths when a matching scenario benchmark exists. Human time assumes
+3–5 minutes per full-table round and is not a measured human duration.
+Expedition turn counts are divided by the three benchmark players to
+estimate full-table rounds. Custom or unmeasured scenarios omit the estimate.
+
+Regenerate the small UI data file with
+`node scripts/generate-match-lengths.mjs`, or verify it with
+`node scripts/generate-match-lengths.mjs --check`.
+[Desktop](evidence/match-length/desktop.png) ·
+[Emulated mobile](evidence/match-length/mobile.png).
+
+### Save continuity and manual references
+
+Expedition autosaves flush on page exit and serialize with manual saves. The
+[desktop and mobile check](../scripts/expedition-autosave-browser-check.ts)
+restores a recently placed piece after a page lifecycle event. Browser
+shutdown can still interrupt asynchronous storage writes.
+
+The Cities & Knights manual now includes all fifteen development buildings,
+their commodity costs and the progress card effects by track. The manual
+keeps its close control visible while scrolling. [Desktop](evidence/cities-manual/desktop.png)
+· [Mobile](evidence/cities-manual/mobile.png) · [Browser check](../scripts/cities-manual-browser-check.ts).
+
+Expedition results include a public score breakdown for settlements, harbors
+and missions. The [score fixture](../packages/engine/test/expeditionScore.test.ts)
+checks agreement with the victory calculation.
