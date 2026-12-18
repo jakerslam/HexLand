@@ -319,16 +319,36 @@ def metropolis(track):
             box('Cargo pallet',(x,-.27,.15),(.14,.11,.08),wood)
     elif track=='politics':
         hall(0,.07,.08,.43,.34,.48,accent,1)
-        for x in [-.27,.27]:tower(x,.05,.08,.12,.68,accent)
-        for i in range(3):
-            box('Council stair',(0,-.25-i*.045,.105-i*.02),(.40,.10,.045),light)
-        for x in [-.14,0,.14]:
-            cone('Ceremonial pillar',(x,-.16,.35),.026,.022,.38,light,10)
-        box('Council balcony',(0,-.16,.55),(.39,.18,.05),brass)
+        for x in [-.27,.27]:
+            tower(x,.05,.08,.12,.68,accent)
+            for i in range(8):
+                a=math.tau*i/8
+                cone('Tower crown stone',(x+.09*math.cos(a),.05+.09*math.sin(a),.78),.027,.022,.08,light,6)
+        for i in range(5):
+            box('Council ceremonial stair',(0,-.21-i*.033,.16-i*.021),(.42+i*.035,.12,.045),light,.008)
+        for x in [-.17,-.06,.06,.17]:
+            cone('Portico column base',(x,-.21,.20),.035,.03,.055,stone,10)
+            cone('Ceremonial pillar',(x,-.21,.39),.024,.020,.34,light,10)
+            cone('Portico capital',(x,-.21,.56),.032,.034,.05,brass,10)
+        box('Council balcony',(0,-.20,.60),(.46,.19,.06),stone)
+        poly('Civic pediment',[(-.24,-.30,.63),(.24,-.30,.63),(0,-.30,.78),
+            (-.24,-.23,.63),(.24,-.23,.63),(0,-.23,.78)],[(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)],light)
+        cone('Council seal',(0,-.308,.68),.036,.036,.018,blue,12).rotation_euler.x=math.pi/2
+        for x in [-.32,.32]:banner(x,-.18,.62,blue)
     else:
         hall(-.10,.05,.08,.38,.42,.37,accent,1)
         dome(-.10,.05,.57,.21,accent)
         tower(.27,.12,.08,.09,.54,accent)
+        # The reading court incorporates a small water channel and planted beds.
+        box('Canal stone bed',(.02,-.29,.15),(.55,.085,.05),stone)
+        box('Canal water',(.02,-.29,.181),(.50,.045,.018),window,.004)
+        for x in [-.27,.26]:
+            box('Botanical bed',(x,-.18,.17),(.14,.11,.07),light)
+            for dx in [-.04,.03]:cone('Garden planting',(x+dx,-.18,.23),.043,.025,.07,green,9)
+        # A sighting telescope projects above the reading tower.
+        rod('Telescope support',(.27,.12,.66),(.27,.12,.80),.018,brass)
+        rod('Telescope barrel',(.19,.12,.77),(.37,.12,.86),.028,brass)
+        cone('Telescope eyepiece',(.37,.12,.86),.036,.036,.028,shadow,10).rotation_euler.y=math.pi/2
         # An open armillary ring gives the observatory a distinct skyline.
         for a in [0,math.pi/3]:
             pts=[(-.10+.13*math.cos(t*math.tau/24),.05+math.sin(a)*.13*math.sin(t*math.tau/24),1.03+math.cos(a)*.13*math.sin(t*math.tau/24)) for t in range(25)]
