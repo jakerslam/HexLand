@@ -1161,6 +1161,11 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
   const previewRobberAt=(point:ScreenPoint)=>{const worldPoint=boardPointAt(point),tileId=tileAt(point);if(!worldPoint||!tileId||tileId===runtimeState.robberTileId){robberDestination=null;return null;}const tile=runtimeState.world.tiles[tileId];if(!tile||(runtimeState.expansion&&tile.terrainId==='lake')){robberDestination=null;return null;}robberDestination=tileId;const z=terrainSurfaceHeight(runtimeState.world,worldPoint.x,worldPoint.y,[tileId],runtimeState.structures,placementOptions)+.04;robberGroup?.position.set(worldPoint.x,worldPoint.y,z);return robberDestination;};
   let lastHoverTile:string|null=null;
   const reportTileHover=(id:string|null)=>{if(id!==lastHoverTile){lastHoverTile=id;tileHoverCallbackRef.current?.(id);}};
+  const pointerWake=createWakeRenderer({...CLASSIC_SAILBOAT,maxSpeed:1,hullWidth:.12,wakeWidth:.055},oceanSettings.waves,64);
+  const pointerWakePoints:WakePoint[]=[];
+  scene.add(pointerWake.mesh);
+  geometries.push(pointerWake.geometry);materials.push(pointerWake.material);
+  let pointerWakeTravel:{x:number;y:number;heading:number}|undefined;
   const interactionRay=new THREE.Raycaster(),interactionNdc=new THREE.Vector2(),interactionPlane=new THREE.Plane(new THREE.Vector3(0,0,1),0),interactionFrom=new THREE.Vector3(),interactionTo=new THREE.Vector3();
   let interactionPointer:{id:number;x:number;y:number}|null=null,interactionPress:{id:number;x:number;y:number;moved:boolean}|null=null,lastTileInteraction=-Infinity;
   const interactionDown=(event:PointerEvent)=>{if(event.isPrimary&&event.button===0){
@@ -1182,6 +1187,17 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
    if(project(previous.x,previous.y,interactionFrom)&&project(event.clientX,event.clientY,interactionTo)){
     const dx=interactionTo.x-interactionFrom.x,dy=interactionTo.y-interactionFrom.y;
     if(!animationPausedRef.current&&!motionPreference.matches&&!environmentRef.current.config.reducedMotion)terrainInteraction.move(interactionTo.x,interactionTo.y,dx,dy,performance.now()/1000);
+    if(!animationPausedRef.current&&!motionPreference.matches&&!environmentRef.current.config.reducedMotion&&Math.hypot(dx,dy)>.0005&&isNavigablePoint(navigableWater,{x:interactionTo.x,y:interactionTo.y},.02)){
+     const time=performance.now()/1000,heading=Math.atan2(dy,dx),last=pointerWakePoints[pointerWakePoints.length-1];
+     if(!last||time-last.time>.35||Math.hypot(interactionFrom.x-last.x,interactionFrom.y-last.y)>.6){
+      pointerWakePoints.length=0;
+      appendWakePoint(pointerWakePoints,{x:interactionFrom.x,y:interactionFrom.y,time,speed:1,heading},64,2,.008);
+     }
+     appendWakePoint(pointerWakePoints,{x:interactionTo.x,y:interactionTo.y,time,speed:1,heading},64,2,.008);
+     pointerWakeTravel={x:interactionTo.x,y:interactionTo.y,heading};
+    }else if(!isNavigablePoint(navigableWater,{x:interactionTo.x,y:interactionTo.y},.02)){
+     pointerWakePoints.length=0;pointerWakeTravel=undefined;
+    }
     if(tileInteractionRef.current&&Math.hypot(dx,dy)>.002&&performance.now()-lastTileInteraction>150){
      lastTileInteraction=performance.now();
      const id=tileAt({x:event.clientX-rect.left,y:event.clientY-rect.top});
@@ -1447,7 +1463,13 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
   const motionEnabled=!animationPausedRef.current&&!motionPreference.matches&&!environmentRef.current.config.reducedMotion;
   terrainInteraction.update(now/1000,motionEnabled);
   pastureLayer.updateGrass(environmentClock.time,windTravelDirection,motionEnabled?windIntensity:0,terrainInteraction.vegetation.value);
-  oceanSurface?.setPointerWakes(terrainInteraction.water.value,terrainInteraction.ripples.value);
+  oceanSurface?.setPointerWakes([],terrainInteraction.ripples.value);
+  const wakeTime=now/1000;
+  pruneWakePoints(pointerWakePoints,wakeTime,2);
+  pointerWake.mesh.visible=motionEnabled&&pointerWakePoints.length>1;
+  if(pointerWake.mesh.visible&&pointerWakeTravel){
+   pointerWake.update(pointerWakePoints,wakeTime,2,1.5,(x,y)=>isNavigablePoint(navigableWater,{x,y},.01),pointerWakeTravel,(x,y)=>oceanSurface?.sampleHeight(x,y,oceanTime)??0);
+  }
   desertDust.update(environmentClock.time,windTravelDirection,motionEnabled?windIntensity:0);
   driftingClouds?.update(delta,windTravelDirection,windIntensity,camera,pointerPositionRef.current,root.clientWidth,root.clientHeight,animationPausedRef.current||motionPreference.matches,lightingMode==='dayNight'?THREE.MathUtils.clamp(1-env.sunIntensity/1.65,0,1):0,sun.position,weatherVisual.cover,weatherVisual.darkness,sampleWeather);
   rainPresentation?.update(environmentClock.time,weatherField?(weatherField.hasPrecipitation?1:0):weatherVisual.rain,windTravelDirection,weatherWind);

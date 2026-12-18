@@ -162,13 +162,13 @@ void main(){
   vec4 tap=uPointerRipples[i];
   if(tap.z>0.001){
    vec2 d=vWorld.xy-tap.xy;
-   float radius=length(d),front=radius-tap.w*.8;
+   float radius=length(d),front=radius-tap.w*.32;
    float outer=(1.0-smoothstep(.045,.17,abs(front)))*tap.z;
    float inner=(1.0-smoothstep(.035,.13,abs(front+.20)))*tap.z*.75;
    float third=(1.0-smoothstep(.03,.10,abs(front+.37)))*tap.z*.45;
    float ring=outer+inner+third;
-   pointerRipple+=d/max(radius,.001)*cos(front*32.0)*ring*.55;
-   pointerFoam+=ring*.55;
+   pointerRipple+=d/max(radius,.001)*cos(front*32.0)*ring*.12;
+   pointerFoam+=ring*.12;
   }
  }
  vec3 N=normalize(vec3(-wave.yz*atten-ripple-pointerRipple,1.0));
