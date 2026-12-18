@@ -1,7 +1,8 @@
 import {useState} from 'react';
 import {tradeWagonMoves,tradeBarbarianEdges,WAGON_UPGRADE_COSTS,WAGON_MOVEMENT,commandRejectionReason,type GameCommand,type GameState} from '@hexlands/engine';
 import {RESOURCE_IDS,RESOURCE_INFO} from '@hexlands/content';
-import {BuildingUpgradePopup} from './BuildingUpgradePopup';
+import {BuildingUpgradePopup,UpgradeComparison} from './BuildingUpgradePopup';
+import {BuildingModelPreview} from './BuildingModelPreview';
 import {ResourceIcon} from './ResourceIcon';
 
 export function TradersTradePanel({game,onCommand,onClose}:{game:GameState;onCommand:(c:GameCommand)=>void;onClose:()=>void}){
@@ -32,7 +33,9 @@ export function TradersTradePanel({game,onCommand,onClose}:{game:GameState;onCom
     {p.developmentCards.filter(c=>c.type==='swiftJourney'&&!c.played).map(c=><button key={c.id} disabled={!!commandRejectionReason(game,{type:'tradeSwiftJourney',playerId,cardId:c.id})} onClick={()=>onCommand({type:'tradeSwiftJourney',playerId,cardId:c.id})}>Play Swift Journey</button>)}
    </>}
    {!required&&<><div className="dialog-footer"><button onClick={()=>setView('wagon')}>Wagon</button><button onClick={()=>setView('gold')}>Gold</button></div>
-    {view==='wagon'?<><p>Level {w.level+1} · {WAGON_MOVEMENT[w.level]} movement · {w.delivered} deliveries · {w.cargo??'Empty'}</p>
+    {view==='wagon'?<><UpgradeComparison current={<><BuildingModelPreview kind="city" color={p.color} modelUrl="/assets/cities-knights/models/cargo-wagon.glb" size={110} height={78}/><b>Wagon</b><small>Level {w.level+1}</small></>}
+     next={WAGON_UPGRADE_COSTS[w.level]?<><BuildingModelPreview kind="city" color={p.color} modelUrl="/assets/cities-knights/models/cargo-wagon.glb" size={110} height={78}/><b>Wagon upgrade</b><small>Level {w.level+2}</small></>:undefined}/>
+     <p>Level {w.level+1} · {WAGON_MOVEMENT[w.level]} movement · {w.delivered} deliveries · {w.cargo??'Empty'}</p>
      {WAGON_UPGRADE_COSTS[w.level]&&<p>Upgrade cost {RESOURCE_IDS.filter(r=>(WAGON_UPGRADE_COSTS[w.level] as Partial<Record<typeof r,number>>)[r]).map(r=><span key={r}> {(WAGON_UPGRADE_COSTS[w.level] as Partial<Record<typeof r,number>>)[r]} <ResourceIcon resource={r} size={18}/></span>)}</p>}
      <button disabled={!!commandRejectionReason(game,upgrade)} onClick={()=>onCommand(upgrade)}>Upgrade wagon</button></>:
      <><p>{t.gold[playerId]} gold · {t.goldPurchases[playerId]}/2 purchases</p>
