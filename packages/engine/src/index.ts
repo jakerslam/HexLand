@@ -558,6 +558,7 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
    if(!ownCity(c.nodeId)||ck.walls.includes(c.nodeId!)||ck.walls.filter(n=>state.structures[n]?.ownerId===id).length>=3)return 'Choose a city eligible for a wall.';
    return;
   case 'medicine':
+   if(Object.values(state.structures).some(s=>s.ownerId===id&&s.cityRuins))return 'Restore your pillaged city before upgrading another settlement.';
    if(!c.nodeId||state.structures[c.nodeId]?.ownerId!==id||state.structures[c.nodeId]?.level!==1||structuresAndPieces(state,id,2)>=RULESET.pieces.cities)return 'Choose an eligible settlement.';
    if(!canPay(player,{wheat:1,ore:2}))return 'You need one wheat and two ore.';
    return;
@@ -1032,7 +1033,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
   if(command.type==='improveCity') {
    const ck=state.citiesKnights!,level=ck.improvements[player.id]?.[command.track],cost=improvementCost(command.track,level??-1);
    if(!cost)return 'That improvement is unavailable.';
-   if(!structuresAndPieces(state,player.id,2))return 'You need a city to improve.';
+   if(!Object.values(state.structures).some(s=>s.ownerId===player.id&&s.level===2))return 'You need a city to improve.';
    const owner=ck.metropolises[command.track],nextLevel=level!+1;
    if(nextLevel>=4&&owner?.ownerId!==player.id&&!Object.values(state.structures).some(s=>s.ownerId===player.id&&s.level===2&&!metropolisAt(state,s.nodeId)))return 'You need a city without a metropolis.';
    const claim=nextLevel>=4&&(!owner||owner.ownerId!==player.id&&nextLevel===5&&ck.improvements[owner.ownerId]![command.track]<5);
@@ -1418,7 +1419,7 @@ function recomputeAwards(state: GameState) {
   for (const player of state.players) {
     const sites = state.barbarianAttack
       ?Object.values(state.structures).filter(s=>s.ownerId===player.id&&!attackBuildingConquered(state.world,state.barbarianAttack!,s.nodeId)).reduce((n,s)=>n+s.level,0)
-      :structuresAndPieces(state, player.id, 1) + structuresAndPieces(state, player.id, 2) * 2;
+      :Object.values(state.structures).filter(s=>s.ownerId===player.id).reduce((total,s)=>total+s.level,0);
     const revealedCards = state.citiesKnights||RULESET.mechanics.victoryCardsAreHidden ? 0 : player.developmentCards.filter(card => card.type === 'victoryPoint' && !card.played).length;
     let islandPoints=0;
     if(state.expansion){

@@ -254,3 +254,42 @@ test('a metropolis transfers at level five and cannot share a city',()=>{
  assert.equal(state.players[0]!.victoryPoints,3);
  assert.equal(state.players[1]!.victoryPoints,5);
 });
+
+test('a pillaged city using its city piece scores and produces as a settlement until restored',()=>{
+ const initial=setup(),id=initial.players[0]!.id,ck=initial.citiesKnights!;
+ const city=Object.values(initial.structures).find(s=>s.ownerId===id&&s.level===2)!;
+ const free=Object.keys(initial.world.nodes).filter(n=>!initial.structures[n]);
+ for(const nodeId of free.slice(0,4))initial.structures[nodeId]={id:'s:'+nodeId,nodeId,ownerId:id,level:1};
+ ck.barbarianPosition=6;
+ let state:GameState|undefined;
+ for(let seed=0;seed<100&&!state;seed++){
+  const candidate=structuredClone(initial);candidate.randomState=seed;
+  const result=dispatch(candidate,{type:'rollDice',playerId:id});
+  if(result.ok&&result.state.citiesKnights!.firstInvasion)state=result.state;
+ }
+ assert.ok(state);
+ assert.equal(state.structures[city.nodeId]!.cityRuins,true);
+ assert.equal(state.players[0]!.victoryPoints,6);
+ const tile=state.world.nodes[city.nodeId]!.adjacentTileIds.map(t=>state!.world.tiles[t]!).find(t=>t.numberToken&&t.numberToken!==7&&t.id!==state!.robberTileId)!;
+ assert.ok(tile?.numberToken);
+ const roll=tile.numberToken!;
+ const production=structuredClone(state);production.turnStep='awaitRoll';
+ production.citiesKnights!.forcedDice=[Math.max(1,roll-6),Math.min(6,roll-1)];
+ const rolled=run(production,{type:'rollDice',playerId:id});
+ const claims=rolled.events.filter(e=>e.targetId===city.nodeId&&e.sourceTileId===tile.id);
+ assert.ok(claims.some(e=>e.type==='ResourcesProduced'&&Object.values(e.resources??{}).reduce((a,b)=>a+(b??0),0)===1));
+ assert.ok(!claims.some(e=>e.type==='CommodityProduced'));
+ state.turnStep='actions';
+ assert.match(commandRejectionReason(state,{type:'improveCity',playerId:id,track:'science'})!,/city/);
+ const other=Object.values(state.structures).find(s=>s.ownerId===id&&s.nodeId!==city.nodeId)!;
+ assert.match(commandRejectionReason(state,{type:'upgrade',playerId:id,nodeId:other.nodeId})!,/pillaged city/);
+ const deck=state.citiesKnights!.decks.science,index=deck.findIndex(c=>c.type==='medicine'),card=deck.splice(index,1)[0]!;
+ state.citiesKnights!.hands[id]!.push(card);
+ assert.match(commandRejectionReason(state,{type:'playProgress',playerId:id,cardId:card.id,choices:{nodeId:other.nodeId}})!,/pillaged city/);
+ const resources={...state.players[0]!.resources};
+ state=run(state,{type:'upgrade',playerId:id,nodeId:city.nodeId});
+ assert.equal(state.structures[city.nodeId]!.cityRuins,undefined);
+ assert.equal(state.structures[city.nodeId]!.level,2);
+ assert.deepEqual(state.players[0]!.resources,resources);
+ assert.equal(state.players[0]!.victoryPoints,7);
+});
