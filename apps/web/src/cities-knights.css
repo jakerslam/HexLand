@@ -99,3 +99,12 @@
 .ck-panel>.popup-topbar{flex-shrink:0}
 .ck-new-benefits{border:1px solid #a8b781;border-radius:8px;background:#e6ebd2;padding:9px 12px;margin:8px 0;color:#39472b}
 .ck-new-benefits ul{margin:4px 0 0;padding-left:20px}
+
+/* City inspection uses the same cards in a compact, vertically stacked list. */
+.ck-city-development-list{display:grid;gap:8px}
+.ck-city-development-list .build-tool{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:10px;min-width:0;width:100%;padding:7px;text-align:left;background:#594a37;color:#fff1d4;border:1px solid #9e865f;border-radius:8px}
+.ck-city-development-list .development-build-art{width:52px;height:52px;object-fit:contain;background:#d6c49c;border-radius:6px}
+.ck-city-development-list .build-tool-info{display:grid;gap:3px;min-width:0}
+.ck-city-development-list .build-tool-label{font-weight:800}
+.ck-city-development-list .build-tool-costs{display:none}
+.ck-city-development-list .build-tool-detail{color:#f2dfbc;font-size:12px;overflow-wrap:anywhere}
