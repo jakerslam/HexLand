@@ -180,6 +180,13 @@ Pirates respectively. Results include frame-time percentiles, resource transfer
 sizes, heap estimates, AI time and save serialization time. They do not measure
 GPU time, physical phones or long-session memory growth.
 
+Ambient farmers now share instanced geometry and contact shadows while keeping
+their individual movement anchors. In the matched [after sample](benchmarks/standard-developed-browser/after-farmer-instancing.json),
+draw calls per RAF frame changed from 621 to 529 in Classic, 769 to 757 in
+Seafarers, 907 to 817 in Cities & Knights, 696 to 571 in Traders & Barbarians,
+and 393 to 352 in Explorers & Pirates. Both runs remained near the 60 Hz
+display ceiling, so they do not establish a frame-rate gain.
+
 Run `pnpm exec tsx scripts/standard-developed-performance.ts` against a
 production preview. Set `HEX_URL` and `CHROMIUM_PATH` as needed. The script
 loads each fixture through the save UI and samples browser rendering. The
