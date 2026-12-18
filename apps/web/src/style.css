@@ -779,3 +779,19 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
  .game-shell>.topbar>.resources>.inventory-meter{width:117px;height:27px}
  .game-shell>.topbar>.resources>.resource{min-width:38px;font-size:13px}
 }
+
+/* Anchor desktop HUD controls to the viewport at every window width. */
+@media(min-width:901px) and (min-height:601px){
+ .game-shell{--hud-inset:max(16px,env(safe-area-inset-right))}
+ .game-shell>.topbar{
+  left:var(--hud-inset);right:var(--hud-inset);top:max(14px,env(safe-area-inset-top));
+  width:auto;max-width:none;transform:none
+ }
+ .game-shell>.players-panel{left:var(--hud-inset)}
+ .game-shell>.actionbar{
+  left:var(--hud-inset);right:var(--hud-inset);bottom:max(14px,env(safe-area-inset-bottom));
+  width:auto;max-width:none;transform:none
+ }
+ .game-shell>.build-drawer-toggle,.game-shell>.build-drawer{right:var(--hud-inset)}
+ .game-shell>.turn-action-prompt{left:var(--hud-inset)}
+}
