@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react';
-import {COMMODITY_IDS,CITY_IMPROVEMENT_NAMES,cityImprovementArt,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,PROGRESS_INFO,type CommodityId,type DevelopmentTrack} from '@hexlands/content';
+import {COMMODITY_IDS,RESOURCE_IDS,CITY_IMPROVEMENT_NAMES,cityImprovementArt,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,PROGRESS_INFO,type CommodityId,type DevelopmentTrack} from '@hexlands/content';
 import {GOODS_IDS,isCommodity,legalActions,progressOptions,commandRejectionReason,type GameState,type GameCommand,type GoodId,type GoodsBundle} from '@hexlands/engine';
 import {ResourceIcon} from './ResourceIcon';
 import {CommodityIcon,EventDieIcon} from './CitiesKnightsIcons';
@@ -32,7 +32,7 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  const [upgradeTrack,setUpgradeTrack]=useState<DevelopmentTrack|null>(initialTrack??null);
  const [artLevels,setArtLevels]=useState<Record<string,number>>({});
  const [cardId,setCardId]=useState(''),[choice,setChoice]=useState(''),[extra,setExtra]=useState(''),[goods,setGoods]=useState<GoodsBundle>({});
- const [harborExtras,setHarborExtras]=useState<Record<string,GoodId>>({});
+ const [harborTarget,setHarborTarget]=useState(''),[harborResource,setHarborResource]=useState<(typeof RESOURCE_IDS)[number]>('wood');
  const [give,setGive]=useState<GoodId>('wood'),[receive,setReceive]=useState<GoodId>('paper'),[target,setTarget]=useState('');
  const actions=useMemo(()=>legalActions(game,playerId),[game,playerId]);
  const player=game.players.find(p=>p.id===playerId)!;
@@ -48,9 +48,6 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
    return !commandRejectionReason(game,{...chosen,choices});
   });
  },[extended,chosen,selected,ck.knights,game]);
- const harborCommand=chosen?.type==='playProgress'&&selected?.type==='commercialHarbor'
-  ?{...chosen,choices:{...chosen.choices,harborOffers:{...chosen.choices.harborOffers,...harborExtras}}}:undefined;
- const harborInvalid=!!harborCommand&&!!commandRejectionReason(game,harborCommand);
  const isDecision=decision?.playerId===playerId&&player.controller==='human';
  const discard=game.turnStep==='discard'&&!!game.pendingDiscards[playerId]&&player.controller==='human';
  const aqueduct=game.turnStep==='chooseGold'&&!!game.pendingGold?.[playerId]&&player.controller==='human';
@@ -89,13 +86,21 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  <p>{TRACK_INFO[track].ability}</p><p><CommodityIcon good={TRACK_COMMODITY[track]}/> Next cost {level<5?level+1:'—'}</p>
  <button onClick={()=>setUpgradeTrack(track)}>View upgrade</button></article>})}</div>}
  {tab==='knights'&&<><p>Recruit on a connected intersection. Activate before moving on a later turn.</p><div className="ck-list">{group.map((c,i)=><button key={i} onClick={()=>run(c)}>{label(c)}</button>)}</div></>}
- {tab==='cards'&&<><div className="ck-cards">{ck.hands[playerId]!.map(c=><button key={c.id} className={cardId===c.id?'active':''} onClick={()=>{setCardId(c.id);setChoice('');setExtra('');setHarborExtras({});}}><CardArt track={c.track}/><small>{title(c.track)}</small><b>{title(c.type)}</b></button>)}</div>
- {selected&&<><p>{PROGRESS_INFO[selected.type]}</p><p>{selected.type==='espionage'||selected.type==='guildDues'?'Choose a player. Their cards appear after you play this card.':'Choose a valid effect target.'}</p><select value={choice} onChange={e=>{setChoice(e.target.value);setExtra('');setHarborExtras({});}}><option value="">Select an effect</option>{options.map((c,i)=><option key={i} value={String(i)}>{c.type==='playProgress'&&c.choices.targetPlayerId?game.players.find(p=>p.id===c.choices.targetPlayerId)?.name??label(c):label(c)}</option>)}</select>
+ {tab==='cards'&&<><div className="ck-cards">{ck.hands[playerId]!.map(c=><button key={c.id} className={cardId===c.id?'active':''} onClick={()=>{setCardId(c.id);setChoice('');setExtra('');}}><CardArt track={c.track}/><small>{title(c.track)}</small><b>{title(c.type)}</b></button>)}</div>
+ {selected&&<><p>{PROGRESS_INFO[selected.type]}</p><p>{selected.type==='espionage'||selected.type==='guildDues'?'Choose a player. Their cards appear after you play this card.':'Choose a valid effect target.'}</p><select value={choice} onChange={e=>{setChoice(e.target.value);setExtra('');}}><option value="">Select an effect</option>{options.map((c,i)=><option key={i} value={String(i)}>{selected.type==='commercialHarbor'?'Activate for this turn':c.type==='playProgress'&&c.choices.targetPlayerId?game.players.find(p=>p.id===c.choices.targetPlayerId)?.name??label(c):label(c)}</option>)}</select>
  {extended&&extraOptions.length>0&&<select aria-label="Optional second selection" value={extra} onChange={e=>setExtra(e.target.value)}><option value="">No second selection</option>{extraOptions.map(id=><option key={id} value={id}>{id}</option>)}</select>}
- {harborCommand&&<div>{game.players.filter(p=>p.id!==playerId&&chosen?.type==='playProgress'&&!chosen.choices.harborOffers?.[p.id]).map(p=><label key={p.id}>{p.name}<select value={harborExtras[p.id]??''} onChange={e=>{const next={...harborExtras};if(e.target.value)next[p.id]=e.target.value as GoodId;else delete next[p.id];setHarborExtras(next);}}><option value="">No offer</option>{GOODS_IDS.filter(g=>!isCommodity(g)).map(g=><option key={g}>{g}</option>)}</select></label>)}</div>}
- <button disabled={!chosen||harborInvalid} onClick={()=>{if(!chosen)return;let command=harborCommand??chosen;if(extra&&extended&&chosen.type==='playProgress'){command={...chosen,choices:selected.type==='smithing'?{...chosen.choices,knightIds:[...chosen.choices.knightIds!,extra]}:{...chosen.choices,connectionIds:[...chosen.choices.connectionIds!,extra]}};}run(command);setCardId('');setExtra('');}}>Play card</button>
+
+ <button disabled={!chosen} onClick={()=>{if(!chosen)return;let command=chosen;if(extra&&extended&&chosen.type==='playProgress'){command={...chosen,choices:selected.type==='smithing'?{...chosen.choices,knightIds:[...chosen.choices.knightIds!,extra]}:{...chosen.choices,connectionIds:[...chosen.choices.connectionIds!,extra]}};}run(command);if(selected.type==='commercialHarbor')setTab('trade');setCardId('');setExtra('');}}>Play card</button>
  <button disabled={!actions.some(c=>c.type==='discardProgress'&&c.cardId===selected.id)} onClick={()=>{run({type:'discardProgress',playerId,cardId:selected.id});setCardId('');}}>Return excess card</button></>}</>}
- {tab==='trade'&&<><div className="ck-trade"><label>Give<select value={give} onChange={e=>setGive(e.target.value as GoodId)}>{GOODS_IDS.map(g=><option key={g}>{g}</option>)}</select></label><label>Receive<select value={receive} onChange={e=>setReceive(e.target.value as GoodId)}>{GOODS_IDS.map(g=><option key={g}>{g}</option>)}</select></label></div>
+ {tab==='trade'&&<>{ck.commercialHarbor?.playerId===playerId&&ck.commercialHarbor.turn===game.turnCount&&<section>
+ <h3>Commercial Harbor</h3><p>Offer one resource to each opponent, once per opponent this turn.</p>
+ <label>Player <select value={harborTarget} onChange={e=>setHarborTarget(e.target.value)}><option value="">Choose player</option>
+ {game.players.filter(p=>p.id!==playerId&&!ck.commercialHarbor!.offeredTo.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+ <label>Resource <select value={harborResource} onChange={e=>setHarborResource(e.target.value as (typeof RESOURCE_IDS)[number])}>
+ {RESOURCE_IDS.map(r=><option key={r} value={r}>{r}</option>)}</select></label>
+ <button disabled={!actions.some(c=>c.type==='harborOffer'&&c.targetPlayerId===harborTarget&&c.resource===harborResource)}
+ onClick={()=>{run({type:'harborOffer',playerId,targetPlayerId:harborTarget,resource:harborResource});setHarborTarget('');}}>Offer resource</button>
+ </section>}<div className="ck-trade"><label>Give<select value={give} onChange={e=>setGive(e.target.value as GoodId)}>{GOODS_IDS.map(g=><option key={g}>{g}</option>)}</select></label><label>Receive<select value={receive} onChange={e=>setReceive(e.target.value as GoodId)}>{GOODS_IDS.map(g=><option key={g}>{g}</option>)}</select></label></div>
  <button disabled={!actions.some(c=>c.type==='bankTradeGoods'&&c.give===give&&c.receive===receive)} onClick={()=>run({type:'bankTradeGoods',playerId,give,receive})}>Trade with supply</button>
  <hr/><label>Player<select value={target} onChange={e=>setTarget(e.target.value)}><option value="">Choose player</option>{game.players.filter(p=>p.id!==playerId).map(p=><option value={p.id} key={p.id}>{p.name}</option>)}</select></label>
  {GOODS_IDS.map(g=><label className="ck-good" key={g}><GoodIcon good={g}/>{g}<input aria-label={'Give '+g} type="number" min={0} max={count(g)} value={goods[g]??0} onChange={e=>setGoods({...goods,[g]:Math.max(0,Math.min(count(g),Number(e.target.value)))})}/><input aria-label={'Receive '+g} type="number" min={0} max={19} value={(goods as Record<string,number>)['want_'+g]??0} onChange={e=>setGoods({...goods,['want_'+g]:Math.max(0,Math.min(19,Number(e.target.value)))})}/></label>)}

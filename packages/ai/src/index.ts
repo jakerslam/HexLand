@@ -383,6 +383,8 @@ function citiesAction(state:GameState):GameCommand {
  }
  if(state.turnStep==='moveRobber')return bestRobberMove(state,id,player.strategy==='strong');
  const actions=legalActions(state,id),find=(type:GameCommand['type'])=>actions.find(a=>a.type===type);
+ const harborOffers=actions.filter((a):a is Extract<GameCommand,{type:'harborOffer'}>=>a.type==='harborOffer');
+ if(harborOffers.length)return harborOffers.sort((a,b)=>needWeight(state,id,a.resource)-needWeight(state,id,b.resource)||a.targetPlayerId.localeCompare(b.targetPlayerId)||a.resource.localeCompare(b.resource))[0]!;
  const progress=find('playProgress');
  if(progress?.type==='playProgress'){
   const card=ck.hands[id]?.find(c=>c.id===progress.cardId);

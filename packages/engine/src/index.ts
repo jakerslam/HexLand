@@ -108,6 +108,7 @@ export type GameCommand =
   | {type:'chaseRobber';playerId:string;knightId:string}
   | {type:'giveGoods';playerId:string;goods:GoodsBundle}
   | {type:'harborGoods';playerId:string;commodity:CommodityId}
+  | {type:'harborOffer';playerId:string;targetPlayerId:string;resource:ResourceId}
   | {type:'treasonRemove';playerId:string;knightId:string}
   | {type:'treasonPlace';playerId:string;nodeId?:string;strength?:1|2|3}
   | {type:'retreatKnight';playerId:string;nodeId:string}
@@ -635,7 +636,7 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
    return;
   case 'commercialHarbor': {
    const offers=Object.entries(c.harborOffers??{});
-   if(!offers.length||offers.some(([p,g])=>p===id||!state.players.some(x=>x.id===p)||isCommodity(g)||!GOODS_IDS.includes(g)))return 'Choose a resource offer for each selected opponent.';
+   if(offers.some(([p,g])=>p===id||!state.players.some(x=>x.id===p)||isCommodity(g)||!GOODS_IDS.includes(g)))return 'Choose a resource offer for each selected opponent.';
    for(const g of GOODS_IDS)if(offers.filter(([,v])=>v===g).length>goodCount(state,id,g))return 'You cannot pay all offers.';
    return;
   }
@@ -941,6 +942,13 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
       if(river.goldPurchases[player.id]!>=2)return 'You may buy two resources with gold per turn.';
     }else if(player.resources[command.resource]<portTradeRatio(state,player.id,command.resource)||!river.supply)return 'Not enough resources or gold in supply.';
     return;
+  }
+  if(command.type==='harborOffer'){
+   const harbor=state.citiesKnights?.commercialHarbor;
+   if(!harbor||harbor.playerId!==player.id||harbor.turn!==state.turnCount||state.turnStep!=='actions')return 'Activate Commercial Harbor this turn first.';
+   if(command.targetPlayerId===player.id||!state.players.some(p=>p.id===command.targetPlayerId)||harbor.offeredTo.includes(command.targetPlayerId))return 'Choose a player who has not received an offer.';
+   if(!isResource(command.resource)||!player.resources[command.resource])return 'Choose a resource you hold.';
+   return;
   }
   if(command.type==='claimWonder'){
    if(state.expansion?.preset!=='officialWonders')return 'Wonder claiming is unavailable.';
@@ -1262,7 +1270,8 @@ function applyProgress(state:GameState,id:string,cardId:string,c:ProgressChoices
     if(amount)ck.decisions.push({kind:'giveGoods',playerId:p.id,recipientId:id,amount,toBank:card.type==='sabotage'});
    }break;
   case 'commercialHarbor':
-   for(const [p,g] of Object.entries(c.harborOffers!))if(COMMODITY_IDS.some(x=>goodCount(state,p,x)>0))ck.decisions.push({kind:'harbor',playerId:p,recipientId:id,offered:g});
+   ck.commercialHarbor={playerId:id,turn:state.turnCount,offeredTo:Object.keys(c.harborOffers??{})};
+   for(const [p,g] of Object.entries(c.harborOffers??{}))if(COMMODITY_IDS.some(x=>goodCount(state,p,x)>0))ck.decisions.push({kind:'harbor',playerId:p,recipientId:id,offered:g});
    break;
   case 'guildDues':{
    if(c.goods){
@@ -1652,6 +1661,10 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
    emitGameEvent(next,{type:'FishSpent',playerId:player.id,action:command.action});
   }else if(command.type==='passBoot'){
    next.fishing!.bootOwnerId=command.toPlayerId;emitGameEvent(next,{type:'BootPassed',playerId:player.id,otherPlayerId:command.toPlayerId});
+  }else if(command.type==='harborOffer'){
+   const harbor=next.citiesKnights!.commercialHarbor!;harbor.offeredTo.push(command.targetPlayerId);
+   if(COMMODITY_IDS.some(g=>goodCount(next,command.targetPlayerId,g)>0))
+    next.citiesKnights!.decisions.push({kind:'harbor',playerId:command.targetPlayerId,recipientId:player.id,offered:command.resource as GoodId});
   }else if(command.type==='playProgress'){applyProgress(next,player.id,command.cardId,command.choices);}
   else if(command.type==='discardProgress'&&!decision){
    const ck=next.citiesKnights!,hand=ck.hands[player.id]!,i=hand.findIndex(c=>c.id===command.cardId),card=hand.splice(i,1)[0]!;ck.decks[card.track].push(card);
@@ -2148,9 +2161,7 @@ export function progressOptions(state:GameState,playerId:string,card:ProgressCar
   case 'guildDues':
    for(const p of state.players.filter(p=>p.id!==playerId))choices.push({targetPlayerId:p.id});
    break;
-  case 'commercialHarbor':
-   for(const p of state.players.filter(p=>p.id!==playerId))for(const good of GOODS_IDS.filter(g=>!isCommodity(g)))choices.push({harborOffers:{[p.id]:good}});
-   break;
+  case 'commercialHarbor':choices.push({});break;
   default:choices.push({});
  }
  return choices.map(c=>({type:'playProgress' as const,playerId,cardId:card.id,choices:c})).filter(c=>!legal(state,c));
@@ -2203,6 +2214,7 @@ export function legalActions(state: GameState, playerId = currentPlayer(state).i
      ]),
      ...Object.values(state.structures).filter(s=>s.ownerId===playerId&&s.level===2).map(s=>({type:'buildWall' as const,playerId,nodeId:s.nodeId})),
      ...state.citiesKnights.hands[playerId]!.filter(card=>card.type!=='espionage'&&card.type!=='guildDues').flatMap(card=>progressOptions(state,playerId,card)),
+     ...(state.citiesKnights.commercialHarbor?.turn===state.turnCount?state.players.filter(p=>p.id!==playerId).flatMap(p=>RESOURCE_IDS.map(resource=>({type:'harborOffer' as const,playerId,targetPlayerId:p.id,resource}))):[]),
      ...GOODS_IDS.flatMap(give=>GOODS_IDS.filter(receive=>receive!==give).map(receive=>({type:'bankTradeGoods' as const,playerId,give,receive}))),
      ...state.citiesKnights.hands[playerId]!.map(c=>({type:'discardProgress' as const,playerId,cardId:c.id}))
     ]:[]),
