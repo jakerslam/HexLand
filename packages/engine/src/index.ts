@@ -1129,7 +1129,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
     }
     if (state.turnStep !== 'actions') return 'Roll the dice before playing this card.';
     if (card.type === 'yearOfPlenty') {
-      if (!command.resources || command.resources.some(resource => !isResource(resource))) return 'Choose two valid resources.';
+      if (!Array.isArray(command.resources) || command.resources.length !== 2 || !isResource(command.resources[0]) || !isResource(command.resources[1])) return 'Choose two valid resources.';
       const requested = command.resources.reduce((totals, resource) => { totals[resource] = (totals[resource] ?? 0) + 1; return totals; }, {} as TradeBundle);
       if (Object.entries(requested).some(([resource, amount]) => state.bank[resource as ResourceId] < (amount ?? 0))) return 'The bank does not have those resources.';
     }
