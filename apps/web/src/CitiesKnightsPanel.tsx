@@ -1,9 +1,10 @@
 import {useMemo,useState} from 'react';
-import {COMMODITY_IDS,CITY_IMPROVEMENT_NAMES,cityImprovementArt,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,PROGRESS_INFO,type CommodityId} from '@hexlands/content';
+import {COMMODITY_IDS,CITY_IMPROVEMENT_NAMES,cityImprovementArt,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,PROGRESS_INFO,type CommodityId,type DevelopmentTrack} from '@hexlands/content';
 import {GOODS_IDS,isCommodity,legalActions,progressOptions,commandRejectionReason,type GameState,type GameCommand,type GoodId,type GoodsBundle} from '@hexlands/engine';
 import {ResourceIcon} from './ResourceIcon';
 import {CommodityIcon,EventDieIcon} from './CitiesKnightsIcons';
 import './cities-knights.css';
+import {DevelopmentUpgrade} from './CityDevelopmentCards';
 
 function CardArt({track}:{track:'trade'|'politics'|'science'}){
  return <svg className="ck-card-art" viewBox="0 0 80 44" aria-hidden="true">
@@ -25,9 +26,10 @@ function label(c:GameCommand):string {
  if(c.type==='discardProgress')return c.cardId.split(':')[2]??c.cardId;
  return title(c.type);
 }
-export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand}:{game:GameState;playerId:string;open:boolean;onClose:()=>void;onCommand:(c:GameCommand)=>void}){
+export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initialTrack}:{game:GameState;playerId:string;open:boolean;onClose:()=>void;onCommand:(c:GameCommand)=>void;initialTrack?:DevelopmentTrack|null}){
  const ck=game.citiesKnights!,decision=ck.decisions[0],pendingTrade=game.pendingGoodsTrade;
  const [tab,setTab]=useState<'development'|'knights'|'cards'|'trade'>('development');
+ const [upgradeTrack,setUpgradeTrack]=useState<DevelopmentTrack|null>(initialTrack??null);
  const [artLevels,setArtLevels]=useState<Record<string,number>>({});
  const [cardId,setCardId]=useState(''),[choice,setChoice]=useState(''),[extra,setExtra]=useState(''),[goods,setGoods]=useState<GoodsBundle>({});
  const [harborExtras,setHarborExtras]=useState<Record<string,GoodId>>({});
@@ -83,16 +85,16 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand}:{game:
  <button disabled={Object.values(goods).reduce((n,v)=>n+(v??0),0)!==decision!.amount} onClick={()=>run({type:'giveGoods',playerId,goods})}>Confirm</button></>:
  <div className="ck-list">{decisionActions.map((c,i)=><button key={i} onClick={()=>run(c)}>{label(c)}</button>)}</div>}</div>:
  isTrade?<div className="ck-body"><p>{game.players.find(p=>p.id===pendingTrade!.from)?.name} offers</p><p>Give {Object.entries(pendingTrade!.give).map(([g,n])=>g+' ×'+n).join(', ')}</p><p>Receive {Object.entries(pendingTrade!.receive).map(([g,n])=>g+' ×'+n).join(', ')}</p><button onClick={()=>run({type:'respondGoodsTrade',playerId:pendingTrade!.to,response:'accept'})}>Accept</button> <button onClick={()=>run({type:'respondGoodsTrade',playerId:pendingTrade!.to,response:'reject'})}>Reject</button></div>:
- <><nav>{(['development','knights','cards','trade'] as const).map(t=><button className={tab===t?'active':''} key={t} onClick={()=>{setTab(t);setChoice('');}}>{title(t)}</button>)}</nav>
+ <><nav>{(['development','knights','cards','trade'] as const).map(t=><button className={tab===t?'active':''} key={t} onClick={()=>{setTab(t);setChoice('');setUpgradeTrack(null);}}>{title(t)}</button>)}</nav>
  <div className="ck-body"><div className="ck-inventory">{COMMODITY_IDS.map(g=><span key={g}><CommodityIcon good={g}/>{title(g)} <b>{count(g)}</b></span>)}</div>
  <p>Barbarian track {ck.barbarianPosition}/7 · {ck.firstInvasion?'Robber active':'Robber inactive'}</p>
- {tab==='development'&&<div className="ck-tracks">{DEVELOPMENT_TRACKS.map(track=>{
- const level=ck.improvements[playerId]![track],available=actions.filter(c=>c.type==='improveCity'&&c.track===track);
+ {tab==='development'&&upgradeTrack&&<><button onClick={()=>setUpgradeTrack(null)}>All developments</button><DevelopmentUpgrade key={upgradeTrack} game={game} playerId={playerId} track={upgradeTrack} onCommand={c=>{run(c);setUpgradeTrack(null);}}/></>}
+ {tab==='development'&&!upgradeTrack&&<div className="ck-tracks">{DEVELOPMENT_TRACKS.map(track=>{
+ const level=ck.improvements[playerId]![track];
  const artLevel=artLevels[track]??Math.min(5,level+1);
  return <article key={track} className={'ck-track '+track}><h3>{TRACK_INFO[track].label}</h3><div className="ck-improvement-feature"><img src={cityImprovementArt(track,artLevel)} alt=""/><b>{CITY_IMPROVEMENT_NAMES[track][artLevel-1]}</b></div><div className="ck-levels">{Array.from({length:5},(_,i)=><button type="button" title={CITY_IMPROVEMENT_NAMES[track][i]} aria-label={CITY_IMPROVEMENT_NAMES[track][i]} aria-pressed={artLevel===i+1} className={i<level?'filled':''} key={i} onClick={()=>setArtLevels({...artLevels,[track]:i+1})}><img src={cityImprovementArt(track,i+1)} alt=""/>{i+1}</button>)}</div>
  <p>{TRACK_INFO[track].ability}</p><p><CommodityIcon good={TRACK_COMMODITY[track]}/> Next cost {level<5?level+1:'—'}</p>
- {available.length>1&&<select aria-label="Choose metropolis city" value={choice} onChange={e=>setChoice(e.target.value)}><option value="">Choose city automatically</option>{available.map((c,i)=><option key={i} value={String(i)}>{'nodeId' in c?c.nodeId:i}</option>)}</select>}
- <button disabled={!available.length} onClick={()=>run(available[Number(choice)||0]!)}>Improve</button></article>})}</div>}
+ <button onClick={()=>setUpgradeTrack(track)}>View upgrade</button></article>})}</div>}
  {tab==='knights'&&<><p>Recruit on a connected intersection. Activate before moving on a later turn.</p><div className="ck-list">{group.map((c,i)=><button key={i} onClick={()=>run(c)}>{label(c)}</button>)}</div></>}
  {tab==='cards'&&<><div className="ck-cards">{ck.hands[playerId]!.map(c=><button key={c.id} className={cardId===c.id?'active':''} onClick={()=>{setCardId(c.id);setChoice('');setExtra('');setHarborExtras({});}}><CardArt track={c.track}/><small>{title(c.track)}</small><b>{title(c.type)}</b></button>)}</div>
  {selected&&<><p>{PROGRESS_INFO[selected.type]}</p><p>Choose a valid effect target.</p><select value={choice} onChange={e=>{setChoice(e.target.value);setExtra('');setHarborExtras({});}}><option value="">Select an effect</option>{options.map((c,i)=><option key={i} value={String(i)}>{label(c)}</option>)}</select>

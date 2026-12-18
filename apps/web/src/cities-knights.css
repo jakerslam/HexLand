@@ -36,3 +36,13 @@
 .character-lineup-labels span.selected{background:#765321}
 .character-studio .ck-studio-world canvas{display:block}
 .character-lineup-labels{z-index:2}
+.build-drawer-items .ck-build-tool>img{width:46px;height:46px;object-fit:contain;background:#dfcca5;border-radius:7px}
+.ck-build-tool-name{display:grid;gap:3px;min-width:0}
+.ck-build-tool-name small{font-size:10px;color:#dfd1b3}
+.ck-build-cost{display:flex;align-items:center;gap:3px}
+.ck-build-cost.missing{color:#ff9989}
+.ck-upgrade-detail{padding:12px;border:1px solid #b49b72;border-radius:10px;background:#fff2d4;display:grid;gap:10px}
+.ck-upgrade-flow{display:flex;align-items:center;justify-content:center;gap:12px;text-align:center}
+.ck-upgrade-flow>div{display:grid;justify-items:center;flex:1;min-width:0}
+.ck-upgrade-flow img{width:min(100%,150px);aspect-ratio:1;object-fit:contain}
+.ck-upgrade-detail p{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
