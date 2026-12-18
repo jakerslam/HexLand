@@ -43,3 +43,7 @@
 .menu-footer-details .menu-feedback-link{min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:inherit;font:inherit;letter-spacing:.05em;text-transform:none;cursor:pointer}
 .menu-footer-details .menu-feedback-link:hover,.menu-footer-details .menu-feedback-link:focus-visible{text-decoration:underline;transform:none}
 .menu-footer-details form{margin:0}
+
+/* Keep the world canvas and its fallback hidden until the first complete frame. */
+.menu-showcase:has(+ .menu-loading-screen){visibility:hidden}
+.menu-showcase-shell:has(.menu-loading-screen){background:#000}

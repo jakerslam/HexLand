@@ -71,7 +71,7 @@ function MenuShowcaseScene({staticScene}:{staticScene:boolean}){
   {staticScene||fallback?<img className="menu-still" src="/menu-coast.png" alt="" onLoad={()=>setReady(true)} onError={()=>setReady(true)}/>:
    <WorldView state={game} mode="inspect" onPick={()=>{}} showIndicators={false} showRoadOutlines={false} showRoadPlayerColors={false} showCompass={false} showPortIndicators={false} showPlacementOptions={false}
     onFirstFrame={()=>setReady(true)}
-    forestOptions={{cameraTilt:50,cameraRotation:18,showBoundaries:false,showProductivity:false}}
+    forestOptions={{cameraTilt:50,cameraRotation:18,backgroundColor:'#487f97',showBoundaries:false,showProductivity:false}}
     oceanOptions={{quality:'medium'}} environmentOptions={{dynamicSun:true,dynamicWind:true,speed:.35}}
     cinematicCamera/>}
  </div>{!ready&&<div className="menu-loading-screen">
