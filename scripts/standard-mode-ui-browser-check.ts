@@ -21,7 +21,8 @@ async function main(){
    await ui.getByRole('button',{name:/Start Game/}).click();
    await ui.getByRole('button',{name:'Actions',exact:true}).waitFor({timeout:60000});
    await ui.locator('.topbar .resource').first().waitFor();
-   assert.equal(await ui.locator('.topbar .resource').count(),5);
+   for(const resource of ['wood','brick','ore','wheat','wool'])
+     assert.equal(await ui.locator('.topbar [data-resource-hud="'+resource+'"]').count(),1);
    await ui.getByRole('button',{name:'Settings',exact:true}).waitFor();
    await page.screenshot({path:`${out}/hud-${name}.png`});
    await ui.getByRole('button',{name:'Actions',exact:true}).click();

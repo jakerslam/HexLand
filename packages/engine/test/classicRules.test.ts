@@ -82,3 +82,40 @@ test('Year of Plenty requires exactly two available resource cards',()=>{
  assert.equal(next.bank.wood,0);
  assert.equal(next.players[0]!.resources.wood,player.resources.wood+2);
 });
+
+test('Classic Monopoly transfers only the named resource without changing the bank',()=>{
+ let state=createGame({seed:22});
+ state.phase='playing';state.turnStep='actions';
+ const [owner,...opponents]=state.players;
+ owner!.developmentCards=[{id:'mono',type:'monopoly',boughtTurn:state.turnCount-1,played:false}];
+ const before=structuredClone(state),expected=owner!.resources.ore+opponents.reduce((n,p)=>n+p.resources.ore,0);
+ state=apply(state,{type:'playDevelopmentCard',playerId:owner!.id,cardId:'mono',resource:'ore'});
+ assert.equal(state.players[0]!.resources.ore,expected);
+ for(const opponent of state.players.slice(1)){
+  assert.equal(opponent.resources.ore,0);
+  for(const r of ['wood','brick','wheat','wool'] as const)assert.equal(opponent.resources[r],before.players.find(p=>p.id===opponent.id)!.resources[r]);
+ }
+ assert.deepEqual(state.bank,before.bank);
+});
+
+test('Classic Road Building validates sequential connections and charges no resources',()=>{
+ let state=createGame({seed:23});
+ state.phase='playing';state.turnStep='actions';
+ const player=state.players[0]!;
+ const edges=Object.values(state.world.connections).filter(e=>e.kind==='perimeter'&&e.buildable);
+ const first=edges.find(e=>edges.some(next=>next.id!==e.id&&
+  [next.fromNodeId,next.toNodeId].includes(e.toNodeId)&&![next.fromNodeId,next.toNodeId].includes(e.fromNodeId)))!;
+ const second=edges.find(e=>e.id!==first.id&&[e.fromNodeId,e.toNodeId].includes(first.toNodeId)&&
+  ![e.fromNodeId,e.toNodeId].includes(first.fromNodeId))!;
+ state.structures[first.fromNodeId]={id:'start',nodeId:first.fromNodeId,ownerId:player.id,level:1};
+ player.developmentCards=[{id:'roads',type:'roadBuilding',boughtTurn:state.turnCount-1,played:false}];
+ const command={type:'playDevelopmentCard' as const,playerId:player.id,cardId:'roads'};
+ const before=structuredClone(state);
+ assert.equal(dispatch(state,{...command,roadConnectionIds:[first.id,first.id]}).ok,false);
+ assert.deepEqual(state,before);
+ state=apply(state,{...command,roadConnectionIds:[first.id,second.id]});
+ assert.equal(state.roads[first.id]?.ownerId,player.id);
+ assert.equal(state.roads[second.id]?.ownerId,player.id);
+ assert.deepEqual(state.bank,before.bank);
+ assert.deepEqual(state.players[0]!.resources,before.players[0]!.resources);
+});

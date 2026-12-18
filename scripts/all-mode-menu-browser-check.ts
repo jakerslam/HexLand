@@ -19,7 +19,8 @@ async function main(){
     await tile.click();assert.equal(await tile.getAttribute('aria-pressed'),'true');
     await ui.getByRole('button',{name:/Start Game/}).click();
     await ui.locator('.topbar .resource').first().waitFor({timeout:60000});
-    assert.equal(await ui.locator('.topbar .resource').count(),5);
+    for(const resource of ['wood','brick','ore','wheat','wool'])
+     assert.equal(await ui.locator('.topbar [data-resource-hud="'+resource+'"]').count(),1);
     await ui.getByRole('button',{name:'Settings',exact:true}).waitFor();
    }
    assert.deepEqual(errors,[]);await page.close();
