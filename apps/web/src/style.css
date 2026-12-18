@@ -804,3 +804,5 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
 /* Game interface text stays in place during taps and drags. Editable fields retain selection. */
 html,body,#root{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+
+.settings-about{padding:10px 0;color:#66543b;font-size:13px}.settings-about summary{cursor:pointer;font-weight:700}.settings-about p{margin:5px 0;overflow-wrap:anywhere}

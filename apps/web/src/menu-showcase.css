@@ -47,3 +47,5 @@
 /* Keep the world canvas and its fallback hidden until the first complete frame. */
 .menu-showcase:has(+ .menu-loading-screen){visibility:hidden}
 .menu-showcase-shell:has(.menu-loading-screen){background:#000}
+
+.menu-footer-details .menu-version{font-size:10px;font-weight:600;opacity:.76;letter-spacing:.04em}
