@@ -891,3 +891,6 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 .game-mode-tile small{display:block;font-size:10px;font-weight:600;color:#756344;margin-top:3px}
 .mode-tile-art{width:46px;height:36px;flex:none}
 @media(max-width:480px){.game-mode-tile{gap:4px;padding:4px}.mode-tile-art{width:34px;height:30px}}
+/* The board is a fixed viewport. Prevent focused dialogs and touch navigation
+   from scrolling its overflow container and displacing the anchored HUD. */
+.game-shell{overflow:clip}

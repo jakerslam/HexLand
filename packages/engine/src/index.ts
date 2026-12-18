@@ -3,7 +3,7 @@ export * from './tradersTrade';
 import {createAttackWorld,createAttackState,attackConquered,attackBuildingConquered,attackAfterBuilding,attackResolve,attackKnightReach,attackGold,attackCardChoices,sameAttackChoice,applyAttackCard,attackMoveOptions,type BarbarianAttackState,type AttackCard} from './barbarianAttack';
 export * from './barbarianAttack';
 import {createRiversWorld,createRiversState,riverWealth,awardRiverGold,isRiverNumber,RIVER_BRIDGE_COST,RIVER_BRIDGES_PER_PLAYER,type RiversState} from './rivers';
-import {createMerchantTrainsWorld,createMerchantTrainsState,wagonDestinations,resolveWagonVotes,wagonBuildingBonus,type MerchantTrainsState} from './merchantTrains';
+import {createMerchantTrainsWorld,createMerchantTrainsState,wagonDestinations,resolveWagonVotes,beginWagonAllocation,unassignedWagonVoter,wagonBuildingBonus,type MerchantTrainsState} from './merchantTrains';
 import {createFishingWorld,createFishingState,drawFish,FISH_COSTS,type FishingState,type FishAction} from './fishing';
 export * from './rivers';
 export * from './merchantTrains';
@@ -143,6 +143,7 @@ export type GameCommand =
   | {type:'riverBuyResource'|'riverSellResource';playerId:string;resource:ResourceId}
   | {type:'voteWagon';playerId:string;wheat:number;wool:number;edgeId?:string}
   | {type:'placeWagon';playerId:string;edgeId:string}
+  | {type:'assignWagonVote';playerId:string;edgeId:string}
   | {type:'spendFish';playerId:string;indices:number[];action:FishAction;resource?:ResourceId;targetPlayerId?:string;connectionId?:string}
   | {type:'passBoot';playerId:string;toPlayerId:string}
   | { type: 'buildRoad'; playerId: string; connectionId: string }
@@ -259,7 +260,7 @@ function violatesSettlementSpacing(state: GameState, nodeId: string) {
   return false;
 }
 
-export function createGame(options: { seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers'|'citiesKnights'|'tradersBarbarians';tradersScenario?:'rivers'|'merchantTrains'|'fishing'|'barbarianAttack'|'tradersTrade';seafarersModules?:Partial<SeafarersModules>;seafarersPreset?:SeafarersPreset;clothSetup?:'fixed'|'variable';newWorldPortSetup?:'players'|'automatic';wonderBalance?:Partial<WonderBalance>; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
+export function createGame(options: { seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers'|'citiesKnights'|'tradersBarbarians';tradersScenario?:'rivers'|'merchantTrains'|'caravans'|'fishing'|'barbarianAttack'|'tradersTrade';seafarersModules?:Partial<SeafarersModules>;seafarersPreset?:SeafarersPreset;clothSetup?:'fixed'|'variable';newWorldPortSetup?:'players'|'automatic';wonderBalance?:Partial<WonderBalance>; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
   const seed = options.seed ?? 1;
   const definitions = options.players ?? [{ name: 'You', controller: 'human' as const }, { name: 'Rowan', controller: 'ai' as const }, { name: 'Ash', controller: 'ai' as const }, { name: 'Oak', controller: 'ai' as const }];
   if (!options.preview && (definitions.length < 3 || definitions.length > 4)) throw new Error('Classic Catan requires three or four players.');
@@ -267,7 +268,7 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   const citiesKnights=options.ruleset==='citiesKnights';
   const trade=options.ruleset==='tradersBarbarians'&&options.tradersScenario==='tradersTrade';
   const attack=options.ruleset==='tradersBarbarians'&&options.tradersScenario==='barbarianAttack';
-  const traders=options.ruleset==='tradersBarbarians',trains=traders&&options.tradersScenario==='merchantTrains',fishing=traders&&options.tradersScenario==='fishing',rivers=traders&&!trains&&!fishing&&!attack&&!trade;
+  const traders=options.ruleset==='tradersBarbarians',caravans=traders&&options.tradersScenario==='caravans',trains=caravans||traders&&options.tradersScenario==='merchantTrains',fishing=traders&&options.tradersScenario==='fishing',rivers=traders&&!trains&&!fishing&&!attack&&!trade;
   const fixedPirate=seafarers&&options.seafarersPreset==='pirate';
   const officialWonders=seafarers&&options.seafarersPreset==='officialWonders';
   const newWorld=seafarers&&options.seafarersPreset==='newWorld';
@@ -327,10 +328,10 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   const clockwise = players.map((_, index) => (startingPlayerIndex + index) % players.length);
   const setupOrder = officialCloth?[...clockwise,...[...clockwise].reverse(),...clockwise]:Array.from({ length: RULESET.mechanics.setupSettlementsPerPlayer }, (_, round) => round % 2 ? [...clockwise].reverse() : clockwise).flat();
   const initial:GameState={
-    formatVersion: GAME_STATE_FORMAT_VERSION, ...(seafarers?{wonderBalance:resolveWonderBalance(options.wonderBalance??(['wonders','officialWonders'].includes(options.seafarersPreset??'')?{}:INTEGRATED_WONDER_BALANCE))}:{}), seed, rulesetId: trade?'hexland-traders-trade':attack?'hexland-barbarian-attack':fishing?'hexland-fishing':trains?'hexland-merchant-trains':rivers?'hexland-rivers':citiesKnights?CITIES_KNIGHTS.id:seafarers?'hexland-seafarers':RULESET.id, rulesetVersion: traders?'1.0.0':citiesKnights?CITIES_KNIGHTS.version:seafarers?SEAFARERS_WORLD.id:RULESET.version, world, players,worldClock:createWorldClock(options.worldClock),
+    formatVersion: GAME_STATE_FORMAT_VERSION, ...(seafarers?{wonderBalance:resolveWonderBalance(options.wonderBalance??(['wonders','officialWonders'].includes(options.seafarersPreset??'')?{}:INTEGRATED_WONDER_BALANCE))}:{}), seed, rulesetId: trade?'hexland-traders-trade':attack?'hexland-barbarian-attack':fishing?'hexland-fishing':caravans?'hexland-caravans':trains?'hexland-merchant-trains':rivers?'hexland-rivers':citiesKnights?CITIES_KNIGHTS.id:seafarers?'hexland-seafarers':RULESET.id, rulesetVersion: traders?'1.0.0':citiesKnights?CITIES_KNIGHTS.version:seafarers?SEAFARERS_WORLD.id:RULESET.version, world, players,worldClock:createWorldClock(options.worldClock),
     ...(trade?{tradersTrade:createTradersTradeState(world,seed,players.map(p=>p.id))}:{}),
     ...(attack?{barbarianAttack:createAttackState(world,players.map(p=>p.id))}:{}),
-    ...(trains?{merchantTrains:createMerchantTrainsState()}:{}),
+    ...(trains?{merchantTrains:createMerchantTrainsState(caravans?'caravans':undefined)}:{}),
     ...(fishing?{fishing:createFishingState(world,seed,players.map(p=>p.id))}:{}),
     ...(rivers?{rivers:createRiversState(world,players.map(p=>p.id))}:{}),
     ...(citiesKnights?{citiesKnights:createCitiesKnightsState(players.map(p=>p.id),seed)}:{}),
@@ -669,15 +670,17 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
    const destinations=wagonDestinations(state.world,state.merchantTrains!);
    if(ballot.chooserId){
     if(command.type==='placeWagon'&&command.playerId===ballot.chooserId&&destinations.some(d=>d.edgeId===command.edgeId))return;
+   }else if(ballot.allocating){
+    if(command.type==='assignWagonVote'&&command.playerId===unassignedWagonVoter(ballot)&&destinations.some(d=>d.edgeId===command.edgeId))return;
    }else if(command.type==='voteWagon'&&command.playerId===state.players[(activeIndex+ballot.votes.length)%state.players.length]?.id){
     const p=state.players.find(p=>p.id===command.playerId)!;
     if(!Number.isSafeInteger(command.wheat)||!Number.isSafeInteger(command.wool)||command.wheat<0||command.wool<0||command.wheat>p.resources.wheat||command.wool>p.resources.wool)return 'Bid only wheat and wool you hold.';
-    if(command.wheat+command.wool>0&&!destinations.some(d=>d.edgeId===command.edgeId))return 'Choose a legal wagon location for your bid.';
+    if(command.edgeId!==undefined&&(command.wheat+command.wool===0||!destinations.some(d=>d.edgeId===command.edgeId)))return 'Choose a legal wagon location for your bid.';
     return;
    }
    return 'Resolve the wagon vote first.';
   }
-  if(command.type==='voteWagon'||command.type==='placeWagon')return 'No wagon vote is pending.';
+  if(command.type==='voteWagon'||command.type==='placeWagon'||command.type==='assignWagonVote')return 'No wagon vote is pending.';
   if(command.type==='spendFish'||command.type==='passBoot'){
    const fishing=state.fishing,player=activePlayer(state);
    if(!fishing||state.phase!=='playing'||state.turnStep!=='actions'||command.playerId!==player.id)return 'Fish actions are available during your action phase.';
@@ -896,7 +899,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
   if (command.type === 'rollDice') return state.turnStep === 'awaitRoll' ? undefined : 'You cannot roll now.';
   if (command.type === 'moveRobber') {
     if(state.expansion?.cloth?.official===true&&CLOTH_SMALL.includes(command.tileId))return 'The robber cannot visit the cloth islands.';
-    if(state.forgotten&&state.world.tiles[command.tileId]?.numberToken===undefined)return 'Move the robber to a numbered hex.';
+    if((state.forgotten||state.merchantTrains?.variant==='caravans')&&state.world.tiles[command.tileId]?.numberToken===undefined)return 'Move the robber to a numbered hex.';
     if (state.turnStep !== 'moveRobber') return 'Move the robber only when required.';
     if (!state.world.tiles[command.tileId] || command.tileId === state.robberTileId) return 'Move the robber to a different hex.';
     if(state.expansion&&state.world.tiles[command.tileId]?.terrainId==='lake')return 'Move the robber to land or choose the pirate.';
@@ -1426,7 +1429,7 @@ function finishIfWon(state: GameState, playerId: string) {
   if(state.expansion?.preset==='officialWonders'&&!wonderWin)return;
   if(state.naval){
    if(state.naval.fortresses[playerId]?.remaining!==0||player.victoryPoints+hiddenPoints<10)return;
-  }else if (!wonderWin&&player.victoryPoints + hiddenPoints < (state.merchantTrains?12:state.tradersTrade?13:state.barbarianAttack?12:state.fishing?.bootOwnerId===playerId?11:state.citiesKnights?CITIES_KNIGHTS.requiredPoints:state.expansion?seafarersVictoryTarget(state):RULESET.victory.requiredPoints)) return;
+  }else if (!wonderWin&&player.victoryPoints + hiddenPoints < (state.merchantTrains?.variant==='caravans'?RULESET.victory.requiredPoints:state.merchantTrains?12:state.tradersTrade?13:state.barbarianAttack?12:state.fishing?.bootOwnerId===playerId?11:state.citiesKnights?CITIES_KNIGHTS.requiredPoints:state.expansion?seafarersVictoryTarget(state):RULESET.victory.requiredPoints)) return;
   player.victoryPoints += hiddenPoints;
   for (const card of player.developmentCards) if (card.type === 'victoryPoint') card.played = true;
   state.phase = 'finished'; state.winnerId = playerId;
@@ -1586,6 +1589,18 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
    const ballot=next.merchantTrains!.ballot!;
    ballot.votes.push({playerId:command.playerId,wheat:command.wheat,wool:command.wool,edgeId:command.edgeId});
    if(ballot.votes.length===next.players.length){
+    const resolution=beginWagonAllocation(ballot);
+    if(resolution.edgeId)placeTrainWagon(next,resolution.edgeId);
+    else if(resolution.chooserId)ballot.chooserId=resolution.chooserId;
+    else ballot.allocating=true;
+   }
+   return {ok:true,state:next};
+  }
+  if(command.type==='assignWagonVote'){
+   const ballot=next.merchantTrains!.ballot!;
+   ballot.votes.find(v=>v.playerId===command.playerId)!.edgeId=command.edgeId;
+   if(!unassignedWagonVoter(ballot)){
+    delete ballot.allocating;
     const resolution=resolveWagonVotes(ballot.votes,ballot.activeId);
     if(resolution.edgeId)placeTrainWagon(next,resolution.edgeId);
     else ballot.chooserId=resolution.chooserId;
@@ -2087,8 +2102,7 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
    emitGameEvent(next,{type:'BarbariansPlaced',playerId:player.id});recomputeAwards(next);
   }
   if(next.merchantTrains&&state.phase==='playing'&&
-   (command.type==='buildRoad'||command.type==='buildSettlement'||command.type==='upgrade'||
-    command.type==='playDevelopmentCard'&&next.events.slice(state.events.length).some(e=>e.type==='RoadConstructed')))
+   (command.type==='buildSettlement'||command.type==='upgrade'))
    next.merchantTrains.builtThisTurn=true;
   if(next.expansion?.cloth&&next.expansion.modules?.cloth!==false&&next.phase==='playing'){
     const roll=command.type==='rollDice'&&next.lastRoll?next.lastRoll[0]+next.lastRoll[1]:undefined;
@@ -2134,6 +2148,7 @@ export function currentPlayer(state: GameState) { return activePlayer(state); }
 export function wagonDecisionPlayer(state:GameState){
  const ballot=state.merchantTrains?.ballot;if(!ballot)return;
  if(ballot.chooserId)return state.players.find(p=>p.id===ballot.chooserId);
+ if(ballot.allocating)return state.players.find(p=>p.id===unassignedWagonVoter(ballot));
  const start=state.players.findIndex(p=>p.id===ballot.activeId);
  return state.players[(start+ballot.votes.length)%state.players.length];
 }
