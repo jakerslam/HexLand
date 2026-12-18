@@ -8,11 +8,11 @@ export interface PlayerController { chooseAction(state: GameState): GameCommand 
 export function evaluateTradeResponse(state:GameState):GameCommand|undefined{
  const offer=state.pendingTrade,player=offer&&state.players.find(p=>p.id===offer.to);
  if(!offer||!player||player.controller!=='ai')return;
- const affordable=RESOURCE_IDS.every(id=>player.resources[id]>=(offer.receive[id]??0));
+ const affordable=RESOURCE_IDS.every(id=>player.resources[id]>=(offer.receive[id]??0))&&(state.rivers?.gold[player.id]??0)>=(offer.receiveGold??0);
  const value=(bundle:TradeBundle)=>RESOURCE_IDS.reduce((sum,id)=>sum+(bundle[id]??0)*needWeight(state,player.id,id),0);
- const incoming=value(offer.give),outgoing=value(offer.receive);
+ const incoming=value(offer.give)+(offer.giveGold??0)*1.15,outgoing=value(offer.receive)+(offer.receiveGold??0)*1.15;
  if(affordable&&incoming>outgoing*1.15)return {type:'respondTrade',playerId:player.id,response:'accept'};
- if(player.strategy==='strong'&&incoming>outgoing*.65){
+ if(!offer.giveGold&&!offer.receiveGold&&player.strategy==='strong'&&incoming>outgoing*.65){
   const give={...offer.receive};
   const expensive=RESOURCE_IDS.filter(id=>(give[id]??0)>0).sort((a,b)=>needWeight(state,player.id,b)-needWeight(state,player.id,a))[0];
   if(expensive){give[expensive]=(give[expensive]??0)-1;

@@ -47,3 +47,25 @@ test('gold purchases are limited and wealth follows current balances',()=>{
  assert.equal(riverWealth(state.rivers!).wealthiest,id);
  assert.equal(state.rivers!.supply+Object.values(state.rivers!.gold).reduce((a,b)=>a+b,0),100);
 });
+test('player trades transfer river gold atomically and update wealth',()=>{
+ let state=setup();state.turnStep='actions';
+ const from=state.players[state.activePlayerIndex]!,to=state.players.find(p=>p.id!==from.id)!;
+ state.rivers!.gold=Object.fromEntries(state.players.map(p=>[p.id,p.id===from.id?5:0]));
+ state.rivers!.supply=95;to.resources.wood=2;
+ state=run(state,{type:'offerTrade',playerId:from.id,toPlayerId:to.id,give:{},giveGold:3,receive:{wood:2}});
+ state=run(state,{type:'respondTrade',playerId:to.id,response:'accept'});
+ assert.equal(state.rivers!.gold[from.id],2);assert.equal(state.rivers!.gold[to.id],3);
+ assert.equal(riverWealth(state.rivers!).wealthiest,to.id);
+ assert.equal(state.players.find(p=>p.id===from.id)!.resources.wood,from.resources.wood+2);
+ assert.equal(state.rivers!.supply+Object.values(state.rivers!.gold).reduce((a,b)=>a+b,0),100);
+ const before=structuredClone(state);
+ assert.equal(dispatch(state,{type:'offerTrade',playerId:from.id,toPlayerId:to.id,give:{},giveGold:3,receive:{wood:1}}).ok,false);
+ assert.deepEqual(state,before);
+});
+test('gold cannot enter Classic trades or flow in both directions',()=>{
+ const classic=createGame({seed:1});classic.phase='playing';classic.turnStep='actions';
+ const p=classic.players[classic.activePlayerIndex]!,other=classic.players.find(x=>x.id!==p.id)!;
+ assert.equal(dispatch(classic,{type:'offerTrade',playerId:p.id,toPlayerId:other.id,give:{},giveGold:1,receive:{wood:1}}).ok,false);
+ const river=setup();river.turnStep='actions';const a=river.players[river.activePlayerIndex]!,b=river.players.find(x=>x.id!==a.id)!;
+ assert.equal(dispatch(river,{type:'offerTrade',playerId:a.id,toPlayerId:b.id,give:{},giveGold:1,receive:{},receiveGold:1}).ok,false);
+});

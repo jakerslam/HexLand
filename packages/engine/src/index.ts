@@ -60,7 +60,7 @@ export interface ProgressChoices {
  connectionIds?:string[];knightIds?:string[];good?:GoodId;targetPlayerId?:string;targetCardId?:string;
 }
 export type TradeBundle = Partial<Record<ResourceId, number>>;
-export interface PlayerTradeOffer {from:string;to:string;give:TradeBundle;receive:TradeBundle}
+export interface PlayerTradeOffer {from:string;to:string;give:TradeBundle;receive:TradeBundle;giveGold?:number;receiveGold?:number}
 export type GameCommand =
   | {type:'playProgress';playerId:string;cardId:string;choices:ProgressChoices}
   | {type:'recruitKnight';playerId:string;nodeId:string}
@@ -92,9 +92,9 @@ export type GameCommand =
   | {type:'buildShip';playerId:string;connectionId:string}
   | {type:'moveShip';playerId:string;fromConnectionId:string;connectionId:string}
   | {type:'movePirate';playerId:string;tileId:string;stealFromPlayerId?:string}
-  | {type:'offerTrade';playerId:string;toPlayerId:string;give:TradeBundle;receive:TradeBundle}
+  | {type:'offerTrade';playerId:string;toPlayerId:string;give:TradeBundle;receive:TradeBundle;giveGold?:number;receiveGold?:number}
   | {type:'respondTrade';playerId:string;response:'accept'|'reject'}
-  | {type:'counterTrade';playerId:string;give:TradeBundle;receive:TradeBundle}
+  | {type:'counterTrade';playerId:string;give:TradeBundle;receive:TradeBundle;giveGold?:number;receiveGold?:number}
   | {type:'cancelTrade';playerId:string}
   | {type:'buildBridge';playerId:string;connectionId:string}
   | {type:'riverBuyResource'|'riverSellResource';playerId:string;resource:ResourceId}
@@ -356,9 +356,14 @@ export function robberVictimsForTile(state: GameState, playerId: string, tileId:
   return state.players.filter(player => ownerIds.has(player.id) && (RESOURCE_IDS.some(resource => player.resources[resource] > 0)||!!state.citiesKnights&&Object.values(state.citiesKnights.commodities[player.id]!).some(n=>n>0)));
 }
 function countCards(cards: TradeBundle) { return Object.values(cards).reduce((total, value) => total + (value ?? 0), 0); }
-function validTradeBundles(give:TradeBundle,receive:TradeBundle){
- const valid=(bundle:TradeBundle)=>!!bundle&&Object.entries(bundle).every(([id,n])=>isResource(id)&&Number.isSafeInteger(n)&&n!>=0&&n!<=RULESET.economy.resourceCardsPerType)&&countCards(bundle)>0;
- return valid(give)&&valid(receive)&&!RESOURCE_IDS.some(id=>(give[id]??0)>0&&(receive[id]??0)>0);
+function validTradeBundles(state:GameState,give:TradeBundle,receive:TradeBundle,giveGold=0,receiveGold=0){
+ const valid=(bundle:TradeBundle)=>!!bundle&&Object.entries(bundle).every(([id,n])=>isResource(id)&&Number.isSafeInteger(n)&&n!>=0&&n!<=RULESET.economy.resourceCardsPerType);
+ const goldValid=(n:number)=>Number.isSafeInteger(n)&&n>=0&&n<=(state.rivers?.supply??0)+(state.rivers?Object.values(state.rivers.gold).reduce((a,b)=>a+b,0):0);
+ return valid(give)&&valid(receive)&&goldValid(giveGold)&&goldValid(receiveGold)&&!(giveGold&&receiveGold)&&
+  countCards(give)+giveGold>0&&countCards(receive)+receiveGold>0&&!RESOURCE_IDS.some(id=>(give[id]??0)>0&&(receive[id]??0)>0);
+}
+function canPayTrade(state:GameState,player:Player,bundle:TradeBundle,gold=0){
+ return canPay(player,bundle)&&(!gold||!!state.rivers&&state.rivers.gold[player.id]!>=gold);
 }
 function goodCount(state:GameState,id:string,good:GoodId):number {
  return isCommodity(good)?state.citiesKnights?.commodities[id]?.[good]??0:state.players.find(p=>p.id===id)?.resources[good]??0;
@@ -550,12 +555,12 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
     if(command.response==='reject')return;
     if(command.response!=='accept')return 'Invalid trade response.';
     const from=state.players.find(p=>p.id===offer.from),to=state.players.find(p=>p.id===offer.to);
-    if(!from||!to||!canPay(from,offer.give)||!canPay(to,offer.receive))return 'A player no longer has the offered resources.';
+    if(!from||!to||!canPayTrade(state,from,offer.give,offer.giveGold)||!canPayTrade(state,to,offer.receive,offer.receiveGold))return 'A player no longer has the offered goods.';
     return;
    }
    if(command.type==='counterTrade'){
     const from=state.players.find(p=>p.id===offer.to),to=state.players.find(p=>p.id===offer.from);
-    if(!validTradeBundles(command.give,command.receive)||!from||!to||!canPay(from,command.give))return 'Invalid counteroffer or insufficient resources.';
+    if(!validTradeBundles(state,command.give,command.receive,command.giveGold,command.receiveGold)||!from||!to||!canPayTrade(state,from,command.give,command.giveGold))return 'Invalid counteroffer or insufficient goods.';
     return;
    }
    return 'Respond to the pending trade first.';
@@ -657,7 +662,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
   if (state.turnStep !== 'actions' && !knightBeforeRoll && !progressBeforeRoll && !preRollActionsAllowed) return state.turnStep === 'discard' ? 'Discard the required cards first.' : state.turnStep === 'moveRobber' ? 'Move the robber first.' : 'Roll the dice before building.';
   if(command.type==='offerTrade'){
    if(state.turnStep!=='actions'||command.toPlayerId===player.id||!state.players.some(p=>p.id===command.toPlayerId))return 'Choose another player during your action phase.';
-   if(!validTradeBundles(command.give,command.receive)||!canPay(player,command.give))return 'Invalid offer or insufficient resources.';
+   if(!validTradeBundles(state,command.give,command.receive,command.giveGold,command.receiveGold)||!canPayTrade(state,player,command.give,command.giveGold))return 'Invalid offer or insufficient goods.';
    return;
   }
   if(command.type==='convertShip'){
@@ -1275,12 +1280,12 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
     if(!GOLD_RESOURCES.some(r=>next.bank[r]>0))next.pendingGold={};
     if(!Object.keys(next.pendingGold??{}).length){next.turnStep=next.goldResumeStep??'actions';delete next.goldResumeStep;delete next.goldSources;}
   }else if(command.type==='offerTrade'){
-    next.pendingTrade={from:player.id,to:command.toPlayerId,give:{...command.give},receive:{...command.receive}};
+    next.pendingTrade={from:player.id,to:command.toPlayerId,give:{...command.give},receive:{...command.receive},giveGold:command.giveGold,receiveGold:command.receiveGold};
   } else if(command.type==='cancelTrade'){
     delete next.pendingTrade;
   } else if(command.type==='counterTrade'){
     const previous=next.pendingTrade!;
-    next.pendingTrade={from:previous.to,to:previous.from,give:{...command.give},receive:{...command.receive}};
+    next.pendingTrade={from:previous.to,to:previous.from,give:{...command.give},receive:{...command.receive},giveGold:command.giveGold,receiveGold:command.receiveGold};
   } else if(command.type==='respondTrade'){
     const offer=next.pendingTrade!;
     if(command.response==='accept'){
@@ -1288,6 +1293,11 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
       for(const id of RESOURCE_IDS){
         const give=offer.give[id]??0,receive=offer.receive[id]??0;
         from.resources[id]+=receive-give;to.resources[id]+=give-receive;
+      }
+      if(next.rivers){
+       const delta=(offer.receiveGold??0)-(offer.giveGold??0);
+       next.rivers.gold[from.id]!+=delta;next.rivers.gold[to.id]!-=delta;
+       recomputeAwards(next);
       }
       emitGameEvent(next,{type:'PlayerTradeCompleted',playerId:from.id,otherPlayerId:to.id,resources:offer.give,tradeReceived:offer.receive});
     }
