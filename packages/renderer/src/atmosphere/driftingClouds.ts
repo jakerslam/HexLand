@@ -53,6 +53,26 @@ export function cloudTexture(seed:number){
  texture.generateMipmaps=true;texture.needsUpdate=true;return texture;
 }
 type Cloud={x:number;y:number;z:number;opacity:number;shadow:THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>;shadowX:number;shadowY:number;shadowAge:number;parts:{sprite:THREE.Sprite;dx:number;dy:number;dz:number;alpha:number}[]};
+/** A tapered, branching discharge in the board plane, visible inside a cloud. */
+function lightningGeometry(random:()=>number){
+ const vertices:number[]=[];
+ const ribbon=(points:{x:number;y:number}[],width:number)=>{
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1]!,b=points[i]!,length=Math.hypot(b.x-a.x,b.y-a.y)||1;
+   const nx=-(b.y-a.y)/length,ny=(b.x-a.x)/length;
+   const wa=width*(1-(i-1)/points.length*.8),wb=width*(1-i/points.length*.8);
+   vertices.push(a.x+nx*wa,a.y+ny*wa,0,a.x-nx*wa,a.y-ny*wa,0,b.x+nx*wb,b.y+ny*wb,0,
+    b.x+nx*wb,b.y+ny*wb,0,a.x-nx*wa,a.y-ny*wa,0,b.x-nx*wb,b.y-ny*wb,0);
+  }
+ };
+ const points=Array.from({length:7},(_,i)=>({x:(random()-.5)*.32+i*.045,y:.52-i*.17}));
+ ribbon(points,.028);
+ const fork=points[3]!;
+ ribbon([fork,{x:fork.x-.22,y:fork.y-.18},{x:fork.x-.19,y:fork.y-.30},{x:fork.x-.39,y:fork.y-.48}],.015);
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+ return geometry;
+}
 /** Cosmetic, world-space clouds. Sprites never participate in board raycasts. */
 export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude:{mean:number;variation:number}=CLOUD_ALTITUDE){
  const group=new THREE.Group();group.name='DriftingClouds';scene.add(group);
@@ -82,6 +102,11 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
   return cloud;
  });
  const projected=new THREE.Vector3();
+ const lightning=new THREE.Mesh(lightningGeometry(random),new THREE.MeshBasicMaterial({
+  color:'#dedfff',transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending
+ }));
+ lightning.name='CloudLightning';lightning.renderOrder=21;lightning.raycast=()=>{};lightning.visible=false;group.add(lightning);
+ let flashCloud:Cloud|undefined,flashAge=0,nextFlash=3+random()*5;
  const daylight=new THREE.Color('#ffffff'),nightlight=new THREE.Color('#7189b4'),stormlight=new THREE.Color('#596575'),cloudTint=new THREE.Color();
  return {
   update(dt:number,wind:number,strength:number,camera:THREE.Camera,pointer:{x:number;y:number}|null,viewportWidth:number,viewportHeight:number,paused:boolean,night=0,sun:{x:number;y:number;z:number}={x:0,y:0,z:1},cover=1,stormDarkness=0,sample?:(x:number,y:number)=>AtmosphericState){
@@ -89,6 +114,25 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
    const darkness=THREE.MathUtils.clamp(night,0,1);
    cloudTint.copy(daylight).lerp(stormlight,stormDarkness).lerp(nightlight,darkness*.65);
    const px=pointer?pointer.x/Math.max(1,viewportWidth)*2-1:Infinity,py=pointer?1-pointer.y/Math.max(1,viewportHeight)*2:Infinity;
+   // Lightning is cosmetic and uses its own random stream. Keep it off in reduced motion.
+   if(paused){lightning.visible=false;flashCloud=undefined;}
+   else{
+    nextFlash-=Math.min(.1,dt);
+    if(nextFlash<=0){
+     const candidates=clouds.filter(c=>(sample?.(c.x,c.y).cloudDarkness??stormDarkness)>.72&&c.opacity>.3);
+     flashCloud=candidates.length?candidates[Math.floor(random()*candidates.length)]:undefined;
+     flashAge=0;nextFlash=flashCloud?7+random()*13:2;
+     if(flashCloud){lightning.geometry.dispose();lightning.geometry=lightningGeometry(random);}
+    }
+    if(flashCloud){
+     flashAge+=Math.min(.1,dt);
+     const strength=THREE.MathUtils.clamp((sample?.(flashCloud.x,flashCloud.y).cloudDarkness??stormDarkness)*2-1,0,1);
+     lightning.visible=flashAge<.5&&strength>0;
+     lightning.position.set(flashCloud.x,flashCloud.y,flashCloud.z+.2);
+     lightning.material.opacity=strength*smooth(flashAge/.09)*(1-smooth((flashAge-.12)/.38));
+     if(flashAge>=.5)flashCloud=undefined;
+    }else lightning.visible=false;
+   }
    for(const [cloudIndex,cloud] of clouds.entries()){
     const local=sample?.(cloud.x,cloud.y),localCover=local?.cloudCoverage??cover;
     const cloudDarkness=THREE.MathUtils.clamp(local?.cloudDarkness??stormDarkness,0,1);
@@ -135,6 +179,6 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
     }
    }
   },
-  dispose(){group.removeFromParent();for(const cloud of clouds){for(const part of cloud.parts)part.sprite.material.dispose();cloud.shadow.geometry.dispose();cloud.shadow.material.dispose();}textures.forEach(t=>t.dispose());group.clear();}
+  dispose(){group.removeFromParent();lightning.geometry.dispose();lightning.material.dispose();for(const cloud of clouds){for(const part of cloud.parts)part.sprite.material.dispose();cloud.shadow.geometry.dispose();cloud.shadow.material.dispose();}textures.forEach(t=>t.dispose());group.clear();}
  };
 }

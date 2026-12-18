@@ -7,11 +7,14 @@ let layers:{wind:GainNode;coast:GainNode;woodland:GainNode;settlement:GainNode}|
 let birdsTimer:number|undefined,bird:HTMLAudioElement|undefined,suspendTimer:number|undefined;
 let rainTrack:HTMLAudioElement|undefined,rainFade:number|undefined,rainTarget=0;
 let gullTimer:number|undefined,gull:HTMLAudioElement|undefined,seafaring=false;
+let thunderTimer:number|undefined,thunder:HTMLAudioElement|undefined,storm=0;
 type HoverAmbience='forest'|'gold';
 const hoverTracks:Record<HoverAmbience,string>={forest:'/audio/cicadas.ogg',gold:'/audio/gold-waterfall.ogg'};
 type HoverChannel={track?:HTMLAudioElement;fade?:number;target:number};
 const hoverChannels:Record<HoverAmbience,HoverChannel>={forest:{target:0},gold:{target:0}};
 function pauseRecordings(){
+ if(thunderTimer!==undefined){window.clearTimeout(thunderTimer);thunderTimer=undefined;}
+ if(thunder){thunder.pause();thunder=undefined;}
  if(rainFade!==undefined){window.clearInterval(rainFade);rainFade=undefined;}rainTrack?.pause();
  if(bird){bird.pause();bird=undefined;}
  if(treeSwish){treeSwish.pause();treeSwish.currentTime=0;}
@@ -20,6 +23,19 @@ function pauseRecordings(){
   if(channel.fade!==undefined){window.clearInterval(channel.fade);channel.fade=undefined;}
   channel.track?.pause();
  }
+}
+function scheduleThunder(){
+ if(thunderTimer!==undefined)window.clearTimeout(thunderTimer);
+ thunderTimer=undefined;
+ if(!enabled||!sceneActive||document.hidden||storm<.65)return;
+ thunderTimer=window.setTimeout(()=>{
+  if(!document.hidden&&(!thunder||thunder.paused)){
+   thunder=new Audio('/audio/distant-thunder.mp3');
+   thunder.volume=Math.min(1,volume*storm*(.35+Math.random()*.2));
+   void thunder.play().catch(()=>{});
+  }
+  scheduleThunder();
+ },thunder?14000+Math.random()*16000:3000+Math.random()*5000);
 }
 function updateRain(){
  const target=enabled&&sceneActive&&!document.hidden?volume*rainTarget*.42:0;
@@ -135,9 +151,10 @@ function scheduleBirds(){
   void bird.play().catch(()=>{});
  },18000);
 }
-export function setEnvironmentAudio(options:{enabled:boolean;volume:number;active:boolean;seafaring?:boolean;rain?:number;mix:EnvironmentMix}){
+export function setEnvironmentAudio(options:{enabled:boolean;volume:number;active:boolean;seafaring?:boolean;rain?:number;storm?:number;mix:EnvironmentMix}){
  const changed=enabled!==options.enabled||sceneActive!==options.active;
  const gullsChanged=changed||seafaring!==!!options.seafaring;
+ const nextStorm=Math.max(0,Math.min(1,options.storm??0)),stormChanged=changed||(storm>=.65)!==(nextStorm>=.65);storm=nextStorm;
  seafaring=!!options.seafaring;
  const nextRain=Math.max(0,Math.min(1,options.rain??0)),rainChanged=nextRain!==rainTarget||changed||volume!==options.volume;rainTarget=nextRain;
  enabled=options.enabled;volume=Math.max(0,Math.min(1,options.volume));sceneActive=options.active;mix=options.mix;
@@ -154,6 +171,8 @@ export function setEnvironmentAudio(options:{enabled:boolean;volume:number;activ
   },1500);
  }
  if(!enabled||!sceneActive||!seafaring){if(gull){gull.pause();gull=undefined;}}
+ if(storm<.65&&thunder){thunder.pause();thunder=undefined;}
+ if(stormChanged)scheduleThunder();
  apply();if(rainChanged)updateRain();if(changed)scheduleBirds();if(gullsChanged)scheduleGulls();
 }
 
@@ -166,7 +185,7 @@ if(typeof window!=='undefined'&&typeof document!=='undefined'){
   birdsTimer=undefined;gullTimer=undefined;
   if(context)void context.suspend().catch(()=>{});
  };
- const resume=()=>{if(document.hidden)return;initialize();resumeHover();scheduleBirds();scheduleGulls();};
+ const resume=()=>{if(document.hidden)return;initialize();resumeHover();scheduleBirds();scheduleGulls();scheduleThunder();};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else resume();});
  window.addEventListener('pagehide',suspend);
  window.addEventListener('pageshow',resume);

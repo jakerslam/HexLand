@@ -37,6 +37,7 @@ Lossless source PNGs for the cloud sprite and menu coast are retained in `assets
 | `wood-saw.mp3` | [Sawing Wood — Mateusz Chenc](https://freesound.org/people/Mateusz_Chenc/sounds/519661/) | CC0 1.0. Freesound high-quality preview. |
 
 | `rainstorm.mp3` | [Indoor raining loop — Rvgerxini](https://freesound.org/people/Rvgerxini/sounds/527658/) | CC0 1.0. Freesound high-quality preview. |
+| `distant-thunder.mp3` | [Distant Thunder 3 — Fission9](https://freesound.org/people/Fission9/sounds/581124/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Freesound high-quality preview, played intermittently during storms. |
 | `horse-gallop.mp3` | [Horse gallop with breaths POV processed — mondofred](https://freesound.org/people/mondofred/sounds/336701/) | CC0 1.0. Freesound high-quality preview. |
 
 | `tree-swish.m4a` | [Rustling leaves — Kinoton](https://freesound.org/people/Kinoton/sounds/347557/) | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trimmed and faded from the high-quality preview, encoded as AAC. |

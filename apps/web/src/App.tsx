@@ -315,7 +315,7 @@ function App(){
   const night=game?.worldClock&&settings.worldLighting==='dayNight'?1-worldSolarLighting(worldClockReading(game.worldClock).phase,'dayNight').sunIntensity/1.65:0;
   const reading=game?.worldClock?worldClockReading(game.worldClock):{day:1,phase:0};
   const weather=sampleAtmosphere(game?.seed??0,{x:0,y:0},reading.day-1+reading.phase,settings.environment.weatherMode);
-  setEnvironmentAudio({enabled:settings.ambienceEnabled,volume:settings.ambienceVolume/100,active:screen==='game'&&cloudPhase!=='closing',seafaring:!!game?.expansion,rain:weather.precipitation==='rain'?weather.precipitationIntensity:0,mix:{woodland,coast,settlement,night}});
+  setEnvironmentAudio({enabled:settings.ambienceEnabled,volume:settings.ambienceVolume/100,active:screen==='game'&&cloudPhase!=='closing',seafaring:!!game?.expansion,rain:weather.precipitation==='rain'?weather.precipitationIntensity:0,storm:weather.stormIntensity,mix:{woodland,coast,settlement,night}});
  },[game,screen,cloudPhase,settings.ambienceEnabled,settings.ambienceVolume,settings.worldLighting,settings.environment.weatherMode]);
  useEffect(()=>{setTerrainHover(screen==='game'&&settings.ambienceEnabled?hoveredAmbience:null,settings.ambienceVolume/100);return()=>setTerrainHover(null,0);},[screen,hoveredAmbience,settings.ambienceEnabled,settings.ambienceVolume]);
  useEffect(()=>()=>{setEnvironmentAudio({enabled:false,volume:0,active:false,mix:{woodland:0,coast:0,settlement:0,night:0}});},[]);
