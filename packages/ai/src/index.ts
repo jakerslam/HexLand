@@ -322,7 +322,26 @@ function citiesAction(state:GameState):GameCommand {
  if(state.turnStep==='awaitRoll')return {type:'rollDice',playerId:id};
  if(state.turnStep==='moveRobber')return bestRobberMove(state,id,player.strategy==='strong');
  const actions=legalActions(state,id),find=(type:GameCommand['type'])=>actions.find(a=>a.type===type);
- const progress=find('playProgress');if(progress)return progress;
+ const progress=find('playProgress');
+ if(progress?.type==='playProgress'){
+  const card=ck.hands[id]?.find(c=>c.id===progress.cardId);
+  if(card?.type==='merchant'){
+   const income:TradeBundle={};
+   for(const structure of Object.values(state.structures).filter(s=>s.ownerId===id)){
+    const production=expectedProductionPerRound(state,structure.nodeId,structure.level);
+    for(const resource of RESOURCE_IDS)income[resource]=(income[resource]??0)+(production[resource]??0);
+   }
+   const score=(command:Extract<GameCommand,{type:'playProgress'}>)=>{
+    const resource=state.world.tiles[command.choices.tileIds?.[0]??'']?.deposits[0]?.resourceId;
+    if(!resource||resource==='water')return 0;
+    const ratio=bankTradeRatioForPlayer(state,id,resource);
+    return (ratio-2)*((income[resource]??0)+player.resources[resource]*.1+.1);
+   };
+   return actions.filter((a):a is Extract<GameCommand,{type:'playProgress'}>=>a.type==='playProgress'&&a.cardId===card.id)
+    .sort((a,b)=>score(b)-score(a)||String(a.choices.tileIds?.[0]).localeCompare(String(b.choices.tileIds?.[0])))[0]??progress;
+  }
+  return progress;
+ }
  if(ck.hands[id]!.length>4){const discard=find('discardProgress');if(discard)return discard;}
  const city=find('upgrade');if(city)return city;
  const sites=actions.filter((a):a is Extract<GameCommand,{type:'buildSettlement'}>=>a.type==='buildSettlement');

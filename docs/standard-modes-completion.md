@@ -27,6 +27,8 @@ The previous Seafarers run completed 97/100. Seeds 62015, 62025 and 62059 timed 
 
 Additional scenario runs are recorded in the [benchmark directory](benchmarks/). The five Explorers & Pirates scenarios each completed 100 attempts in the earlier three-player run, and 20 each in the two-player run.
 
+After the merchant placement and AI changes, the [Cities & Knights regression run](benchmarks/standard-completion/citiesKnights-merchant-regression.json) completed 100/100 games with zero resource accounting violations and a mean of 34.72 rounds.
+
 ## Delivery and verification
 
 - [Victory timing fix](https://github.com/jakerslam/HexLand/commit/2221fd6)

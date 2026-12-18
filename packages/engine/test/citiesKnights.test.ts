@@ -130,6 +130,33 @@ test('progress cards apply effects and return to their matching deck',()=>{
  assert.equal(state.players[1]!.resources.wood,1);
  assert.equal(state.citiesKnights!.decks.trade.at(-1)!.id,card.id);
 });
+test('merchant may stand on a desert beside a building but never on water',async()=>{
+ const {progressOptions}=await import('../src/index');
+ let state=setup();state.turnStep='actions';
+ const id=state.players[0]!.id,ck=state.citiesKnights!,building=Object.values(state.structures).find(s=>s.ownerId===id)!;
+ const tile=state.world.tiles[state.world.nodes[building.nodeId]!.adjacentTileIds[0]!]!;
+ tile.terrainId='desert';tile.deposits=[];delete tile.numberToken;
+ const water=state.world.tiles[state.world.nodes[building.nodeId]!.adjacentTileIds[1]!]!;
+ water.terrainId='lake';water.deposits=[];delete water.numberToken;
+ const index=ck.decks.trade.findIndex(c=>c.type==='merchant'),card=ck.decks.trade.splice(index,1)[0]!;
+ ck.hands[id]!.push(card);
+ const command:GameCommand={type:'playProgress',playerId:id,cardId:card.id,choices:{tileIds:[tile.id]}};
+ assert.ok(progressOptions(state,id,card).some(c=>c.type==='playProgress'&&c.choices.tileIds?.[0]===tile.id));
+ assert.equal(dispatch(state,{...command,choices:{tileIds:[water.id]}}).ok,false);
+ state=run(state,command);
+ assert.deepEqual(state.citiesKnights!.merchant,{ownerId:id,tileId:tile.id});
+});
+test('a crane that establishes a metropolis emits the same placement event as a normal upgrade',()=>{
+ let state=setup();state.turnStep='actions';
+ const id=state.players[0]!.id,ck=state.citiesKnights!,city=Object.values(state.structures).find(s=>s.ownerId===id&&s.level===2)!;
+ ck.improvements[id]!.science=3;ck.commodities[id]!.paper=3;ck.commodityBank.paper=9;
+ const index=ck.decks.science.findIndex(c=>c.type==='crane'),card=ck.decks.science.splice(index,1)[0]!;
+ ck.hands[id]!.push(card);
+ state=run(state,{type:'playProgress',playerId:id,cardId:card.id,choices:{track:'science',nodeId:city.nodeId}});
+ assert.deepEqual(state.citiesKnights!.metropolises.science,{ownerId:id,nodeId:city.nodeId});
+ assert.ok(state.events.some(e=>e.type==='MetropolisPlaced'&&e.targetId===city.nodeId&&e.track==='science'));
+ assert.equal(state.citiesKnights!.commodities[id]!.paper,0);
+});
 test('all playable progress effects resolve through validated commands',async t=>{
  const {progressOptions,citiesDecisionActions}=await import('../src/index');
  for(const [track,definitions] of Object.entries(PROGRESS_DECKS))for(const type of Object.keys(definitions)){

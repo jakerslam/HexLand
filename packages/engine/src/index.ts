@@ -591,7 +591,7 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
    return;
   }
   case 'merchant':
-   if(!c.tileIds||c.tileIds.length!==1||!state.world.tiles[c.tileIds[0]!]?.deposits[0]||!Object.values(state.structures).some(s=>s.ownerId===id&&state.world.nodes[s.nodeId]!.adjacentTileIds.includes(c.tileIds![0]!)))return 'Choose a producing land hex beside your building.';
+   if(!c.tileIds||c.tileIds.length!==1||!state.world.tiles[c.tileIds[0]!]||state.world.tiles[c.tileIds[0]!]!.terrainId==='lake'||!Object.values(state.structures).some(s=>s.ownerId===id&&state.world.nodes[s.nodeId]!.adjacentTileIds.includes(c.tileIds![0]!)))return 'Choose a land hex beside your building.';
    return;
   case 'merchantFleet':case 'resourceMonopoly':case 'tradeMonopoly':
    if(!c.good||!GOODS_IDS.includes(c.good)||card.type==='resourceMonopoly'&&isCommodity(c.good)||card.type==='tradeMonopoly'&&!isCommodity(c.good))return 'Choose an eligible good.';
@@ -1197,7 +1197,10 @@ function applyProgress(state:GameState,id:string,cardId:string,c:ProgressChoices
    const track=c.track!,level=ck.improvements[id]![track],cost=improvementCost(track,level)!;
    ck.commodities[id]![cost.commodity]-=cost.amount-1;ck.commodityBank[cost.commodity]+=cost.amount-1;ck.improvements[id]![track]++;
    const owner=ck.metropolises[track];
-   if(level+1>=4&&(!owner||owner.ownerId!==id&&level+1===5&&ck.improvements[owner.ownerId]![track]<5))ck.metropolises[track]={ownerId:id,nodeId:c.nodeId!};
+   if(level+1>=4&&(!owner||owner.ownerId!==id&&level+1===5&&ck.improvements[owner.ownerId]![track]<5)){
+    ck.metropolises[track]={ownerId:id,nodeId:c.nodeId!};
+    emitGameEvent(state,{type:'MetropolisPlaced',playerId:id,targetId:c.nodeId,track});
+   }
    emitGameEvent(state,{type:'CityImproved',playerId:id,track,roll:level+1});break;
   }
   case 'engineering':ck.walls.push(c.nodeId!);emitGameEvent(state,{type:'CityWallBuilt',playerId:id,targetId:c.nodeId});break;
