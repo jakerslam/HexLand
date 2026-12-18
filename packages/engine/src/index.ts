@@ -531,7 +531,7 @@ function goodsRatio(state:GameState,id:string,good:GoodId) {
 }
 function openRoad(state:GameState,id:string):boolean {
  const road=state.roads[id],edge=state.world.connections[id];if(!road||!edge)return false;
- return [edge.fromNodeId,edge.toNodeId].some(node=>state.structures[node]?.ownerId!==road.ownerId&&knightAt(state,node)?.ownerId!==road.ownerId&&
+ return [edge.fromNodeId,edge.toNodeId].some(node=>!state.structures[node]&&!knightAt(state,node)&&
   !Object.values(state.roads).some(r=>r.connectionId!==id&&r.ownerId===road.ownerId&&[state.world.connections[r.connectionId]?.fromNodeId,state.world.connections[r.connectionId]?.toNodeId].includes(node)));
 }
 function queueRetreat(state:GameState,knight:Knight) {
