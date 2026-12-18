@@ -2,7 +2,7 @@ import {generateElevation} from '@hexlands/world';
 import {useEffect,useMemo,useState} from 'react';
 import {createGame,type GameState} from '@hexlands/engine';
 import {axialToWorld,type TerrainId} from '@hexlands/world';
-import {WorldView} from '@hexlands/renderer';
+import {LazyWorldView as WorldView} from './LazyPresentation';
 import {setPreviewTerrain} from './galleryWorld';
 
 const TERRAIN_COLORS:Record<TerrainId,string>={forest:'#477b46',farmland:'#d6ae49',mountain:'#86929b',clay:'#b57350',pasture:'#83a65c',lake:'#438da9',desert:'#d9bd80'};

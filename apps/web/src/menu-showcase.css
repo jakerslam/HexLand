@@ -53,3 +53,6 @@
 /* Main menu actions remain text-only, including touch and keyboard states. */
 .menu-nav-actions button,.menu-nav-actions button:hover,.menu-nav-actions button:focus-visible,.menu-nav-actions button:active{background:transparent;border-color:transparent;box-shadow:none}
 .menu-nav-actions button:focus-visible{outline:2px solid #e4d29c;outline-offset:2px}
+
+.world-load-error{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;background:#14272a;color:#f8e8c7;z-index:2}
+.world-load-error button{cursor:pointer;color:inherit;background:#34494b;border:1px solid #b69a64;border-radius:8px;padding:8px 14px}

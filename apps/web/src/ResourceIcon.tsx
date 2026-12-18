@@ -1,6 +1,6 @@
 import type {CSSProperties} from 'react';
 import {RESOURCE_INFO} from '@hexlands/content';
-import {RESOURCE_ICON_ARTWORK,RESOURCE_ICON_VIEWBOX} from '@hexlands/renderer';
+import {RESOURCE_ICON_ARTWORK,RESOURCE_ICON_VIEWBOX} from '@hexlands/renderer/resource-artwork';
 import type {ResourceId} from '@hexlands/world';
 
 /** Static original SVG artwork shared with the board's dock markers. */
