@@ -67,3 +67,6 @@
  .building-upgrade-popup:has(.ck-popup-details) .upgrade-confirm{margin:0;min-height:38px}
 }
 .upgrade-empty-art{display:grid;place-items:center;width:clamp(76px,24vw,132px);height:clamp(70px,20vw,105px);color:#9b896c;font-size:26px}
+.wagon-vote-map{display:block;width:100%;height:min(190px,27dvh);border:1px solid #c7b38d;border-radius:8px;background:#e7d8b7}
+.wagon-vote-map [role="button"]{cursor:pointer;outline:none}
+.wagon-vote-map [role="button"]:focus line:last-child{stroke:#8b4c1d}

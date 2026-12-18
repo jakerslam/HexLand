@@ -1,4 +1,4 @@
-import {homeIslandId,planNavalRoute,navalDistanceToFortress,navalWarshipCount,navalCardEligible} from '@hexlands/engine';
+import {homeIslandId,planNavalRoute,navalDistanceToFortress,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations} from '@hexlands/engine';
 import { citiesDecisionActions,invasionStrength,GOODS_IDS,isCommodity,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 import { seededRandom, analyzeMaritimeGeography,type ResourceId } from '@hexlands/world';
@@ -506,8 +506,30 @@ export function resolveAiDiscards(state: GameState) {
   }
   return next;
 }
+export function resolveAiWagonVotes(state:GameState){
+ let next=state;
+ while(next.merchantTrains?.ballot){
+  const voter=wagonDecisionPlayer(next);if(!voter||voter.controller!=='ai')break;
+  const destinations=wagonDestinations(next.world,next.merchantTrains);
+  const score=(d:typeof destinations[number])=>{
+   const node=next.world.nodes[d.head];
+   return (next.structures[d.head]?.ownerId===voter.id?5:0)+(next.structures[d.tail]?.ownerId===voter.id?3:0)+
+    (next.roads[d.edgeId]?.ownerId===voter.id?2:0)+(node?.adjacentTileIds.length??0)*.01;
+  };
+  destinations.sort((a,b)=>score(b)-score(a)||a.edgeId.localeCompare(b.edgeId));
+  const best=destinations[0];if(!best)break;
+  const ballot=next.merchantTrains.ballot;
+  const bid=score(best)>=3;
+  const wheat=bid&&voter.resources.wheat>1?1:0,wool=bid&&!wheat&&voter.resources.wool>1?1:0;
+  const command:GameCommand=ballot.chooserId?{type:'placeWagon',playerId:voter.id,edgeId:best.edgeId}:
+   {type:'voteWagon',playerId:voter.id,wheat,wool,...(wheat+wool?{edgeId:best.edgeId}:{})};
+  const result=dispatch(next,command);if(!result.ok)break;next=result.state;
+ }
+ return next;
+}
 export function playAiTurn(state: GameState, limit = 8, onDiagnostic?: (event: AiDiagnostic) => void): GameState {
-  let next = resolveAiCitiesDecisions(resolveAiDiscards(state)); const actor = currentPlayer(next).id, agent = new HeuristicController(), budget = Math.max(1, Math.min(20, limit));
+  let next = resolveAiWagonVotes(resolveAiCitiesDecisions(resolveAiDiscards(state))); const actor = currentPlayer(next).id, agent = new HeuristicController(), budget = Math.max(1, Math.min(20, limit));
+  if(next.merchantTrains?.ballot)return next;
   if(next.citiesKnights?.decisions.length)return next;
   if (next.turnStep === 'chooseGold'||next.turnStep==='chooseFleetResource'||next.turnStep === 'discard' && Object.keys(next.pendingDiscards).length) return next;
   if (next.phase === 'setup') {
@@ -517,7 +539,8 @@ export function playAiTurn(state: GameState, limit = 8, onDiagnostic?: (event: A
   for (let index = 0; index < budget && next.phase !== 'finished' && currentPlayer(next).id === actor; index++) {
     const objective = planExpansion(next, actor), command = agent.chooseAction(next), result = dispatch(next, command);
     if (!result.ok) { onDiagnostic?.('invalidAction'); break; }
-    next = resolveAiCitiesDecisions(result.state);
+    next = resolveAiWagonVotes(resolveAiCitiesDecisions(result.state));
+    if(next.merchantTrains?.ballot)return next;
     if(next.citiesKnights?.decisions.length)return next;
     if (command.type === 'buildRoad' && objective?.connectionIds[0] === command.connectionId) onDiagnostic?.('expansionRoad');
     if (command.type === 'buildSettlement' && objective?.targetNodeId === command.nodeId) onDiagnostic?.('objectiveCompleted');
