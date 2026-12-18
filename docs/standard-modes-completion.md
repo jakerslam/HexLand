@@ -239,3 +239,8 @@ If an earlier defender takes the last available card, remaining empty choices
 are removed and play resumes. The [regression fixture](../packages/engine/test/defenderRewards.test.ts)
 covers the shared last-card case. This is an automated edge-case check, and
 physical tabletop verification remains outstanding.
+
+The [defender-reward regression](benchmarks/standard-completion/citiesKnights-defender-rewards-regression.json)
+completed 100/100 seeded Cities & Knights matches, seeds 67200–67299,
+with no stalls. The script records outcomes and mechanic counts, and does not
+independently measure resource conservation.
