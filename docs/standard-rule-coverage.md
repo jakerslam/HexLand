@@ -40,7 +40,7 @@ CL-15 · Base | Resolve roads, monopoly, year of plenty, knights and victory car
 CL-16 · Base | Award longest route at five, respecting interruption and ties | [index.ts](../packages/engine/src/index.ts) | [awardTies.test.ts](../packages/engine/test/awardTies.test.ts) | — | Verified
 CL-17 · Base | Award largest army at three played knights and retain ties | [index.ts](../packages/engine/src/index.ts) | [awardTies.test.ts](../packages/engine/test/awardTies.test.ts) | — | Verified
 CL-18 · Base | Declare victory on the active player’s turn at the target | [index.ts](../packages/engine/src/index.ts) | [classicTurnVictory.test.ts](../packages/engine/test/classicTurnVictory.test.ts) | — | Verified · Off-turn trade responses and next-turn checks covered
-CL-19 · Base | Advance turns only after required decisions | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified
+CL-19 · Base | Advance turns only after required decisions | [index.ts](../packages/engine/src/index.ts) | [classicTurnSteps.test.ts](../packages/engine/test/classicTurnSteps.test.ts), [classicRobber.test.ts](../packages/engine/test/classicRobber.test.ts) | — | Verified · Rolling, discarding and robber decisions block turn advancement.
 CL-20 · Base | Restore saved commands without changing seeded outcomes | [replay.ts](../packages/engine/src/replay.ts), [index.ts](../packages/engine/src/index.ts) | [citiesKnights.test.ts](../packages/engine/test/citiesKnights.test.ts) | — | Implemented, unverified · Replay fixture exercises shared engine through Cities & Knights.
 ## Seafarers
 
