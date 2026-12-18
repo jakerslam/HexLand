@@ -1,0 +1,60 @@
+import * as THREE from 'three';
+import {axialToWorld,type WorldGraph} from '@hexlands/world';
+
+/** A surface ribbon follows each authored river course. Terrain sampling keeps
+ * the water visible over the same elevation used by the rest of the board. */
+export function createRiverPresentation(world:WorldGraph,courses:readonly (readonly string[])[],
+ height:(x:number,y:number,tileId:string)=>number){
+ const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];
+ group.name='Rivers of Catan';
+ const bank=new THREE.MeshStandardMaterial({color:'#87b9ae',roughness:.84,side:THREE.DoubleSide});
+ const water=new THREE.MeshStandardMaterial({color:'#398eaa',roughness:.29,metalness:.08,side:THREE.DoubleSide});
+ materials.push(bank,water);
+ for(const course of courses){
+  const points=course.map(id=>{const t=world.tiles[id]!;const p=axialToWorld(t.q,t.r);return new THREE.Vector3(p.x,p.y,0);});
+  const last=points.at(-1)!,previous=points.at(-2)!,out=last.clone().sub(previous).normalize();
+  const meander:THREE.Vector3[]=[points[0]!];
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1]!,b=points[i]!,direction=b.clone().sub(a).normalize();
+   const middle=a.clone().lerp(b,.5),bend=(i%2?1:-1)*.23;
+   middle.x-=direction.y*bend;middle.y+=direction.x*bend;meander.push(middle,b);
+  }
+  meander.push(last.clone().addScaledVector(out,.9));
+  const curve=new THREE.CatmullRomCurve3(meander);
+  const samples=course.length*18;
+  for(const [width,offset,material] of [[.24,.032,bank],[.17,.047,water]] as const){
+   const vertices:number[]=[],indices:number[]=[];
+   for(let i=0;i<=samples;i++){
+    const t=i/samples,p=curve.getPoint(t),d=curve.getTangent(t);
+    const tileId=course.reduce((best,id)=>{
+     const a=world.tiles[best]!,b=world.tiles[id]!,pa=axialToWorld(a.q,a.r),pb=axialToWorld(b.q,b.r);
+     return Math.hypot(pb.x-p.x,pb.y-p.y)<Math.hypot(pa.x-p.x,pa.y-p.y)?id:best;
+    },course[0]!);
+    const w=width*(.88+.12*Math.sin(t*17))*Math.min(1,.06+t*10)*Math.min(1,.18+(1-t)*18);
+    for(const sign of [-1,1]){
+     const x=p.x-sign*d.y*w,y=p.y+sign*d.x*w;
+     vertices.push(x,y,height(x,y,tileId)+offset);
+    }
+    if(i<samples){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+   }
+   const geometry=new THREE.BufferGeometry();geometry.setIndex(indices);geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
+   geometries.push(geometry);const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;group.add(mesh);
+  }
+ }
+ return {group,geometries,materials};
+}
+
+export function createBridgePresentation(world:WorldGraph,connectionId:string,
+ height:(t:number)=>number,color:string){
+ const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];
+ const edge=world.connections[connectionId]!,a=world.nodes[edge.fromNodeId]!,b=world.nodes[edge.toNodeId]!;
+ const stone=new THREE.MeshStandardMaterial({color:'#9e927b',roughness:.88}),trim=new THREE.MeshStandardMaterial({color,roughness:.78});
+ materials.push(stone,trim);
+ const length=Math.hypot(b.x-a.x,b.y-a.y),angle=Math.atan2(b.y-a.y,b.x-a.x);
+ for(let i=0;i<9;i++){
+  const t=(i+.5)/9,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=height(t)+.04+Math.sin(t*Math.PI)*.16;
+  const geometry=new THREE.BoxGeometry(length/9*.98,.22,.09);geometries.push(geometry);
+  const mesh=new THREE.Mesh(geometry,i===4?trim:stone);mesh.position.set(x,y,z);mesh.rotation.z=angle;mesh.castShadow=true;group.add(mesh);
+ }
+ return {group,geometries,materials};
+}

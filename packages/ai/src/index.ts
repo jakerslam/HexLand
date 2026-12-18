@@ -403,6 +403,19 @@ export class HeuristicController implements PlayerController {
       }
     }
     const objective = planExpansion(state, playerId);
+    if(state.rivers){
+      // Use gold to fill a concrete construction shortage before considering
+      // ordinary bank trades. Every candidate has already passed dispatch rules.
+      const target=objective?.connectionIds.length?COSTS.road:COSTS.settlement;
+      const buy=actions.filter((a):a is Extract<GameCommand,{type:'riverBuyResource'|'riverSellResource'}>=>a.type==='riverBuyResource')
+       .filter(a=>player.resources[a.resource]<(target[a.resource as keyof typeof target]??0))
+       .sort((a,b)=>needWeight(state,playerId,b.resource)-needWeight(state,playerId,a.resource))[0];
+      if(buy)return buy;
+      const crossing=objective?.connectionIds[0];
+      const bridge=actions.find(a=>a.type==='buildBridge'&&a.connectionId===crossing);
+      if(bridge)return bridge;
+    }
+
     const city = actions.filter((action): action is Extract<GameCommand, { type: 'upgrade' }> => action.type === 'upgrade').sort((a, b) => {
       const score = (nodeId: string) => Object.values(expectedProductionPerRound(state, nodeId, 1)).reduce((sum, amount) => sum + amount, 0) + .5;
       return score(b.nodeId) - score(a.nodeId);

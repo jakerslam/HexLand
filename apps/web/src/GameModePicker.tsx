@@ -1,21 +1,21 @@
-import {createExplorationScenario,explorationView} from '@hexlands/engine';
+import {createRiversWorld,createExplorationScenario,explorationView} from '@hexlands/engine';
 import {DEV_TOOLS} from './buildInfo';
 import {StyledDropdown} from './StyledDropdown';
 import {generateWorld,axialToWorld,type TerrainId} from '@hexlands/world';
 import {ISLAND_CROSSING,RULESET,createSeafarersWorldGeneration} from '@hexlands/content';
 
-export type GameMode='classic'|'seafarers'|'citiesKnights'|'explorersPirates';
+export type GameMode='classic'|'seafarers'|'citiesKnights'|'tradersBarbarians'|'explorersPirates';
 type ModeId=GameMode|'tradersBarbarians';
 const modes:{id:ModeId;title:string;description:string;disabled?:boolean}[]=[
  {id:'classic',title:'Classic',description:'Build and trade on one island.'},
  {id:'seafarers',title:'Seafarers',description:'Explore fog-covered islands, pirate shores and wonders.'},
  {id:'citiesKnights',title:'Cities & Knights',description:'Develop cities, trade commodities and defend the island.'},
- {id:'tradersBarbarians',title:'Traders & Barbarians',description:'Planned · unavailable',disabled:true},
+ {id:'tradersBarbarians',title:'Traders & Barbarians',description:DEV_TOOLS?'Experimental · Rivers of Catan':'In development',disabled:!DEV_TOOLS},
  {id:'explorersPirates',title:'Explorers & Pirates',description:DEV_TOOLS?'Experimental · five scenarios':'In development',disabled:!DEV_TOOLS}
 ];
 const islandWorld=generateWorld(42851,RULESET.world.defaultRadius,RULESET.generation);
 const maritimeWorld=generateWorld(42851,ISLAND_CROSSING.radius,createSeafarersWorldGeneration(42851).generation);
-const worlds={classic:islandWorld,citiesKnights:islandWorld,seafarers:maritimeWorld};
+const worlds={classic:islandWorld,citiesKnights:islandWorld,tradersBarbarians:createRiversWorld(42851),seafarers:maritimeWorld};
 
 // Preview only the information visible at the start of Land Ho!
 const expeditionPreview=explorationView(createExplorationScenario('landHo',42851,['p1','p2','p3']),'p1');
@@ -78,7 +78,7 @@ export function GameModePicker({value,onChange}:{value:GameMode;onChange:(mode:G
  return <fieldset className="game-mode-picker"><legend>Game mode</legend>
   <StyledDropdown<ModeId> label="Game mode" value={value}
    options={modes.map(mode=>({value:mode.id,label:mode.title,description:mode.description,disabled:mode.disabled}))}
-   onChange={id=>{if(id!=='tradersBarbarians')onChange(id);}}/>
+   onChange={onChange}/>
   <div className="game-mode-preview">
    <span className="game-mode-map"><ModeMap mode={value}/></span>
    <b>{current.title}{value!=='classic'&&<em className="mode-experimental"> · Experimental</em>}</b>

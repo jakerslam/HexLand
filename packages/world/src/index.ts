@@ -3,7 +3,7 @@ export type ResourceId = 'wood' | 'brick' | 'ore' | 'wheat' | 'wool' | 'water';
 export type TerrainId = 'forest' | 'clay' | 'mountain' | 'farmland' | 'pasture' | 'lake' | 'desert';
 export type NodeType = 'center' | 'vertex';
 export interface Deposit { id: string; resourceId: ResourceId; productivity: number }
-export interface HexTile { id: string; q: number; r: number; terrainId: TerrainId; numberToken?:number; goldField?:true; deposits: Deposit[] }
+export interface HexTile { id: string; q: number; r: number; terrainId: TerrainId; numberToken?:number; additionalNumbers?:number[]; goldField?:true; deposits: Deposit[] }
 export interface WorldNode { id: string; type: NodeType; x: number; y: number; adjacentTileIds: string[]; buildable: boolean }
 export interface WorldConnection { id: string; fromNodeId: string; toNodeId: string; adjacentTileIds: string[]; kind: 'perimeter'|'interior'; buildable: boolean }
 export interface WorldGraph { oceanTiles?: boolean; seed: number; radius: number; tiles: Record<string,HexTile>; nodes: Record<string,WorldNode>; connections: Record<string,WorldConnection>; elevation?:WorldElevation }

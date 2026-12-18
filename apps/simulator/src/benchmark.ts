@@ -3,9 +3,9 @@ import {playAiTurn,type AiDiagnostic} from '@hexlands/ai';
 import {RESOURCE_IDS,DEFAULT_WONDER_BALANCE,RULESET} from '@hexlands/content';
 import type {WonderBalance,SeafarersPreset} from '@hexlands/content';
 
-type Mode='classic'|'seafarers'|'citiesKnights';
+type Mode='classic'|'seafarers'|'citiesKnights'|'tradersBarbarians';
 const mode=(process.argv[2]??'seafarers') as Mode;
-if(!['classic','seafarers','citiesKnights'].includes(mode))throw new Error('Mode must be classic, seafarers, or citiesKnights.');
+if(!['classic','seafarers','citiesKnights','tradersBarbarians'].includes(mode))throw new Error('Mode must be classic, seafarers, citiesKnights, or tradersBarbarians.');
 const games=Number(process.argv[3]??20),firstSeed=Number(process.argv[4]??42851),turnLimit=Number(process.argv[5]??500);
 const strategy=process.argv[6]??'balanced';
 const preset=(process.env.HEX_SEAFARERS_PRESET??'integrated') as SeafarersPreset;
