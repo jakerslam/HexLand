@@ -4,8 +4,8 @@ import {RESOURCE_IDS,RESOURCE_INFO,RULESET} from '@hexlands/content';
 import type {ResourceId} from '@hexlands/world';
 import {ResourceIcon} from './ResourceIcon';
 
-const cardName:Record<DevelopmentCardType,string>={knight:'Knight',victoryPoint:'Victory point',roadBuilding:'Road Building',yearOfPlenty:'Year of Plenty',monopoly:'Monopoly'};
-const cardDescription:Record<DevelopmentCardType,string>={knight:'Move the robber and steal one card from an adjacent opponent.',victoryPoint:'A hidden victory point. It counts when you reach the winning score.',roadBuilding:'Place up to two free roads or, in Seafarers, ships.',yearOfPlenty:'Take any two resource cards from the bank.',monopoly:'Take all cards of one resource from every opponent.'};
+const cardName:Record<DevelopmentCardType,string>={capture:'Capture',knighthood:'Knighthood',swiftKnight:'Swift Knight',treason:'Treason',knight:'Knight',victoryPoint:'Victory point',roadBuilding:'Road Building',yearOfPlenty:'Year of Plenty',monopoly:'Monopoly'};
+const cardDescription:Record<DevelopmentCardType,string>={capture:'Capture a barbarian from a coastal hex.',knighthood:'Place a knight on a castle edge.',swiftKnight:'Place a knight on any empty edge.',treason:'Take two gold and move two barbarians.',knight:'Move the robber and steal one card from an adjacent opponent.',victoryPoint:'A hidden victory point. It counts when you reach the winning score.',roadBuilding:'Place up to two free roads or, in Seafarers, ships.',yearOfPlenty:'Take any two resource cards from the bank.',monopoly:'Take all cards of one resource from every opponent.'};
 export function DevelopmentDialog({game,onCommand,onClose}:{game:GameState;onCommand:(command:GameCommand)=>void;onClose:()=>void}){
  const player=currentPlayer(game),[selectedCard,setSelectedCard]=useState<string|null>(null),[first,setFirst]=useState<ResourceId>('wood'),[second,setSecond]=useState<ResourceId>('brick'),[monopoly,setMonopoly]=useState<ResourceId>('wood'),[roadOne,setRoadOne]=useState(''),[roadTwo,setRoadTwo]=useState('');
  type Route={kind:'road'|'ship';connectionId:string};

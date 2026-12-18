@@ -1,4 +1,4 @@
-import {homeIslandId,planNavalRoute,navalDistanceToFortress,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection} from '@hexlands/engine';
+import {homeIslandId,planNavalRoute,navalDistanceToFortress,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection,attackCardChoices,attackMoveOptions} from '@hexlands/engine';
 import { citiesDecisionActions,invasionStrength,GOODS_IDS,isCommodity,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 import { seededRandom, analyzeMaritimeGeography,type ResourceId } from '@hexlands/world';
@@ -8,7 +8,7 @@ export interface PlayerController { chooseAction(state: GameState): GameCommand 
 export function evaluateTradeResponse(state:GameState):GameCommand|undefined{
  const offer=state.pendingTrade,player=offer&&state.players.find(p=>p.id===offer.to);
  if(!offer||!player||player.controller!=='ai')return;
- const affordable=RESOURCE_IDS.every(id=>player.resources[id]>=(offer.receive[id]??0))&&(state.rivers?.gold[player.id]??0)>=(offer.receiveGold??0);
+ const affordable=RESOURCE_IDS.every(id=>player.resources[id]>=(offer.receive[id]??0))&&(state.rivers?.gold[player.id]??state.barbarianAttack?.gold[player.id]??0)>=(offer.receiveGold??0);
  const value=(bundle:TradeBundle)=>RESOURCE_IDS.reduce((sum,id)=>sum+(bundle[id]??0)*needWeight(state,player.id,id),0);
  const incoming=value(offer.give)+(offer.giveGold??0)*1.15,outgoing=value(offer.receive)+(offer.receiveGold??0)*1.15;
  if(affordable&&incoming>outgoing*1.15)return {type:'respondTrade',playerId:player.id,response:'accept'};
@@ -323,6 +323,29 @@ function discardCities(state:GameState,playerId:string):GameCommand {
 }
 export class HeuristicController implements PlayerController {
   chooseAction(state: GameState): GameCommand {
+    if(state.barbarianAttack&&state.phase==='playing'){
+     const a=state.barbarianAttack,p=currentPlayer(state),playerId=p.id;
+     if(state.turnStep==='attackCard')return {type:'playAttackCard',playerId,...attackCardChoices(state.world,a,playerId)[0]};
+     if(state.turnStep==='attackSteal'){
+      const target=state.players.filter(o=>o.id!==playerId&&RESOURCE_IDS.some(r=>o.resources[r]>0)).sort((x,y)=>y.victoryPoints-x.victoryPoints)[0];
+      return {type:'attackSteal',playerId,targetPlayerId:target?.id};
+     }
+     if(state.turnStep==='attackMove'){
+      const options=attackMoveOptions(state.world,a,playerId,p.resources.wheat);
+      const value=(edgeId:string)=>state.world.connections[edgeId]!.adjacentTileIds.reduce((n,id)=>n+(a.barbarians[id]??0),0);
+      const best=options.filter(o=>!o.fast||p.resources.wheat>2).sort((x,y)=>value(y.edgeId)-value(x.edgeId)||Number(!!x.fast)-Number(!!y.fast))[0];
+      if(best&&value(best.edgeId)>value(a.knights[best.knightId]!.edgeId))return {type:'moveAttackKnight',playerId,...best};
+      const finish:GameCommand={type:'finishAttack',playerId};
+      if(!commandRejectionReason(state,finish))return finish;
+      if(best)return {type:'moveAttackKnight',playerId,...best};
+     }
+     if(state.turnStep==='actions'){
+      for(const resource of RESOURCE_IDS){
+       const buy:GameCommand={type:'attackGold',playerId,resource,buy:true};
+       if(!commandRejectionReason(state,buy)&&needWeight(state,playerId,resource)>1.5)return buy;
+      }
+     }
+    }
     if(state.fishing&&state.turnStep==='actions'&&state.phase==='playing'){
       const p=currentPlayer(state),f=state.fishing,hand=f.hands[p.id]!;
       if(f.bootOwnerId===p.id){

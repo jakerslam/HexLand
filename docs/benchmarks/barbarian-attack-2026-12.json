@@ -1,0 +1,13 @@
+{
+  "scenario": "Barbarian Attack",
+  "seeds": [
+    63000,
+    63099
+  ],
+  "matches": 100,
+  "completed": 100,
+  "invalidActions": 0,
+  "violations": 0,
+  "averageRound": 31.26,
+  "unresolved": []
+}
