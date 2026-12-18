@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {createGame,createExplorationScenario,dispatchExpedition,explorationView,expeditionVictoryPoints,expeditionSetupTargets,EXPLORATION_SCENARIOS,
+import {createGame,createExplorationScenario,dispatchExpedition,explorationView,expeditionVictoryPoints,expeditionSetupTargets,EXPLORATION_SCENARIOS,EXPEDITION_SHIP_CAPACITY,expeditionCargoSize,expeditionMovementAllowance,
  type ExpeditionState,type ExpeditionReplay,type ExpeditionCommand,type ExplorationScenario,type ExpeditionResource,type CargoLocation,type GameState} from '@hexlands/engine';
 import {createWorldFromTiles,type HexTile} from '@hexlands/world';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
@@ -118,6 +118,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
   },350);
   return()=>{cancelled=true;window.clearTimeout(timer);};
  },[playing,state]);
+ const [selectingShip,setSelectingShip]=useState(false),[inspectedShipId,setInspectedShipId]=useState<string|null>(null);
  const [action,setAction]=useState<Action>('move'),[target,setTarget]=useState(''),[ship,setShip]=useState(''),[cargo,setCargo]=useState('');
  const [location,setLocation]=useState<'ship'|'harbor'>('ship'),[locationId,setLocationId]=useState('');
  const [give,setGive]=useState<ExpeditionResource>('wood'),[receive,setReceive]=useState<ExpeditionResource|'gold'>('gold');
@@ -133,6 +134,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const isHuman=(id:string)=>profiles?.[state.players.indexOf(id)]?.controller
   ?profiles[state.players.indexOf(id)]!.controller==='human':id==='p1';
  const humanTurn=isHuman(pid);
+ useEffect(()=>{setSelectingShip(false);setInspectedShipId(null);},[pid,state.phase]);
  const viewer=humanTurn?pid:state.players.find(isHuman)??'spectator';
  const {view,renderState,harborRotations}=usePreviewWorld(state,viewer,profiles);
  const stressPaths=useMemo(()=>{
@@ -240,8 +242,12 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  // The command depends on the selected action, cargo, ship, and victim.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[state,playing,targetKind,effectiveAction,selectedShip,selectedCargo,victim]);
- const hints=(state.phase==='setup'||playing&&humanTurn)?filteredTargets.map(id=>({id,anchor:
-  targetKind==='route'?{type:'connection' as const,connectionId:id}:targetKind==='node'?{type:'node' as const,nodeId:id}:{type:'tile' as const,tileId:id},
+ const inspectedShip=inspectedShipId?view.ships[inspectedShipId]:undefined;
+ const shipCargo=inspectedShip?Object.values(view.cargo).filter(c=>c.location.kind==='ship'&&c.location.id===inspectedShip.id):[];
+ const shipRoutes=ownedShips.map(s=>s.routeId);
+ const hintTargets=selectingShip?shipRoutes:filteredTargets;
+ const hints=(state.phase==='setup'||playing&&humanTurn)?hintTargets.map(id=>({id,anchor:
+  selectingShip||targetKind==='route'?{type:'connection' as const,connectionId:id}:targetKind==='node'?{type:'node' as const,nodeId:id}:{type:'tile' as const,tileId:id},
   radius:.22,color:'#ffe36c',pulse:false})): [];
  const run=()=>{
   if(state.phase==='setup'||state.phase==='placePirate'||targetKind!=='none'){const command=targetCommand(target);if(command)submit(command);else setMessage('Choose a target first.');return;}
@@ -271,11 +277,16 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const actions=state.phase==='tradeBuild'?buildActions:moveActions;
  const needsLocation=isTurnPhase&&['buildSettler','buildCrew','transfer','swap'].includes(effectiveAction);
  return <main className={`exploration-test-table ${playing?'expedition-play':''}`}>
-  <section className="exploration-map"><WorldView state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} expeditionHarbors={harborRotations} expeditionShips={renderedShips} adaptiveResolution={settings?.adaptiveResolution} graphicsQuality={settings?.graphicsQuality}
+  <section className="exploration-map"><WorldView state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onExpeditionShipPick={selectingShip?id=>{const found=ownedShips.find(s=>s.id===id);if(found){setShip(id);setInspectedShipId(id);setSelectingShip(false);}}:undefined} adaptiveResolution={settings?.adaptiveResolution} graphicsQuality={settings?.graphicsQuality}
     worldLighting={settings?.worldLighting} environmentOptions={settings?.environment}
     oceanOptions={{quality:settings?.waterQuality??'high'}} onRenderStats={stressCount?setStressStats:undefined} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
-   site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} mode={state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:playing?0:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={settings?.showCompass??false} showPortIndicators={false}
+   site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} mode={selectingShip?'selectRoute':state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:playing?0:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={settings?.showCompass??false} showPortIndicators={false}
    onPick={(kind,id)=>{if(kind==='node'||kind==='connection'||kind==='tile'){
+    if(selectingShip){
+     const found=ownedShips.find(s=>s.routeId===id);
+     if(!found){setMessage('Choose one of your highlighted ships.');return;}
+     setShip(found.id);setInspectedShipId(found.id);setSelectingShip(false);return;
+    }
     if(playing&&!filteredTargets.includes(id)){setMessage('Choose a highlighted location for this action.');return;}
     setTarget(id);setMessage('Location selected.');if(playing)setControlsOpen(true);
    }}}/></section>
@@ -283,8 +294,16 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    <strong>{names[state.scenario]}</strong>
    {onSettings&&<button onClick={onSettings} aria-label="Settings">⚙</button>}<span>{humanTurn?'Your turn':'Computer’s turn'} · {phaseLabels[state.phase]}</span>
    {state.phase==='finished'&&<button onClick={()=>setResultsDismissed(false)}>Results</button>}
+   {humanTurn&&(state.phase==='tradeBuild'||state.phase==='movement')&&ownedShips.length>0&&
+    <button onClick={()=>{setSelectingShip(v=>!v);setControlsOpen(false);}}>{selectingShip?'Cancel selection':'Inspect ships'}</button>}
    <button onClick={()=>setControlsOpen(open=>!open)} aria-expanded={controlsOpen}>{controlsOpen?'Hide actions':'Show actions'}</button>
   </div>}
+  {playing&&selectingShip&&<aside className="expedition-ship-picker" aria-label="Choose a ship">
+   <b>Choose a highlighted ship</b>
+   {ownedShips.map(s=><button key={s.id} onClick={()=>{setShip(s.id);setInspectedShipId(s.id);setSelectingShip(false);}}>
+    {s.id} · {s.moved} / {expeditionMovementAllowance(state,s)} movement
+   </button>)}
+  </aside>}
   <aside className="exploration-controls" hidden={playing&&!controlsOpen}>
    <header><button onClick={leave}>{playing?'Main menu':'Back'}</button><h2>{playing?names[state.scenario]:'Exploration test table'}</h2></header>
    {(!playing||humanTurn)?<>{playing?<div className="exploration-ai-controls"><button onClick={async()=>{
@@ -341,6 +360,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    {state.phase==='tradeBuild'&&!state.pendingTrade&&<button onClick={()=>submit({type:'beginMovement',playerId:pid})}>Begin movement</button>}
    {state.phase==='discard'&&<><p>Discard for {Object.keys(state.pendingDiscards)[0]}</p>
     {resources.map(r=><label key={r}>{r}<input type="number" min="0" value={discard[r]} onChange={e=>setDiscard({...discard,[r]:Number(e.target.value)})}/></label>)}</>}
+   {isTurnPhase&&ownedShips.length>0&&<button onClick={()=>setInspectedShipId(selectedShip)}>View ship manifest</button>}
    {(isTurnPhase||state.phase==='placePirate')&&<ExpeditionSelect label="Ship" value={selectedShip} onChange={setShip}
     options={[{value:'',label:'Choose',disabled:true},...ownedShips.map(s=>({value:s.id,label:s.id+' · '+s.moved+' moved'}))]}/>}
    {isTurnPhase&&['transfer','placeCrew','deliverCargo'].includes(effectiveAction)&&<ExpeditionSelect label="Cargo" value={selectedCargo} onChange={setCargo}
@@ -359,6 +379,18 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     state.phase!=='finished'&&<button disabled={playing&&(state.phase==='setup'||state.phase==='placePirate'||isTurnPhase&&targetKind!=='none')&&!filteredTargets.includes(target)} onClick={run}>{state.phase==='awaitRoll'?'Roll dice':state.phase==='setup'?'Place '+setup?.kind:state.phase==='placePirate'?'Place pirate':actionLabels[effectiveAction]}</button>}
    <p role="status">{message}</p></>:<p role="status">Computer is playing…</p>}
   </aside>
+  {playing&&inspectedShip&&<BuildingUpgradePopup title="Ship manifest" onClose={()=>setInspectedShipId(null)}
+   footer={<button className="primary" onClick={()=>{setShip(inspectedShip.id);setAction('move');setTarget('');setInspectedShipId(null);setControlsOpen(true);}}>
+    {state.phase==='movement'?'Select ship to sail':'Select ship'}
+   </button>}>
+   <div className="ck-popup-details">
+    <h3>{inspectedShip.id}</h3>
+    <p>Movement · {inspectedShip.moved} / {expeditionMovementAllowance(state,inspectedShip)} used</p>
+    <p>{inspectedShip.stopped?'Sailing complete':inspectedShip.boosted?'Speed increased':'Ready to sail'}</p>
+    <p>Cargo · {shipCargo.reduce((n,c)=>n+expeditionCargoSize(c.kind),0)} / {EXPEDITION_SHIP_CAPACITY} spaces</p>
+    {shipCargo.length?<ul>{shipCargo.map(c=><li key={c.id}>{c.kind} · {expeditionCargoSize(c.kind)} {expeditionCargoSize(c.kind)===1?'space':'spaces'}</li>)}</ul>:<p>Empty hold</p>}
+   </div>
+  </BuildingUpgradePopup>}
   {playing&&state.phase==='finished'&&!resultsDismissed&&<BuildingUpgradePopup title="Game results" onClose={()=>setResultsDismissed(true)}
    footer={<><button onClick={()=>setResultsDismissed(true)}>View board</button><button disabled={!replayRef.current} onClick={exportReplay}>Export replay</button>{onRematch&&<button onClick={rematch}>Rematch</button>}<button onClick={leave}>Main menu</button></>}>
    <h3>{profiles?.[state.players.indexOf(state.winnerId??'')]?.name??state.winnerId??'Player'} wins!</h3>

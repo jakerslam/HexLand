@@ -93,10 +93,11 @@ const insist=(condition:unknown,reason:string):void=>{if(!condition)fail(reason)
 const adjacent=(b:ExplorationBoard,route:string,node:string)=>b.routes[route]?.ends.includes(node)??false;
 const routesTouch=(b:ExplorationBoard,a:string,c:string)=>a!==c&&!!b.routes[a]?.ends.some(n=>b.routes[c]?.ends.includes(n));
 const sameLocation=(a:CargoLocation,b:CargoLocation)=>a.kind===b.kind&&a.id===b.id;
-const cargoSize=(kind:CargoKind)=>kind==='settler'||kind==='fish'?2:1;
+export const EXPEDITION_SHIP_CAPACITY=2;
+export const expeditionCargoSize=(kind:CargoKind)=>kind==='settler'||kind==='fish'?2:1;
 const contents=(s:ExpeditionState,at:CargoLocation)=>Object.values(s.cargo).filter(c=>sameLocation(c.location,at));
 function room(s:ExpeditionState,at:CargoLocation,kind:CargoKind,ignore?:string){
-  return contents(s,at).filter(c=>c.id!==ignore).reduce((n,c)=>n+cargoSize(c.kind),0)+cargoSize(kind)<=2;
+  return contents(s,at).filter(c=>c.id!==ignore).reduce((n,c)=>n+expeditionCargoSize(c.kind),0)+expeditionCargoSize(kind)<=EXPEDITION_SHIP_CAPACITY;
 }
 function locationOwner(s:ExpeditionState,at:CargoLocation){
   return at.kind==='ship'?s.ships[at.id]?.ownerId:s.harbors[at.id]?.ownerId;
@@ -254,7 +255,7 @@ function pointsAtSite(s:ExpeditionState,ship:ExpeditionShip,tileId:string){
   const route=s.board.routes[ship.routeId];
   return !!s.board.known[tileId]&&!!route&&(route.tiles.includes(tileId)||route.ends.some(n=>s.board.corners[n]?.tiles.includes(tileId)));
 }
-function movementAllowance(s:ExpeditionState,ship:ExpeditionShip){
+export function expeditionMovementAllowance(s:ExpeditionState,ship:ExpeditionShip){
   return 4+spiceAdvantages(s.sites,ship.ownerId).swiftVoyage+(ship.boosted?2:0);
 }
 function crewsUsed(s:ExpeditionState,id:string){
@@ -493,7 +494,7 @@ export function dispatchExpedition(state:ExpeditionState,command:ExpeditionComma
       case 'move':{
         move();const ship=shipFor(command.shipId);
         insist(!s.activeShipId||s.activeShipId===ship.id,'Finish the current ship first.');
-        insist(!ship.stopped&&ship.moved<movementAllowance(s,ship),'This ship has no movement remaining.');
+        insist(!ship.stopped&&ship.moved<expeditionMovementAllowance(s,ship),'This ship has no movement remaining.');
         insist(routesTouch(s.board,ship.routeId,command.routeId)&&seaRoute(s.board,command.routeId),'Choose an adjacent sea route.');
         insist(Object.values(s.ships).filter(x=>x.routeId===command.routeId).length<2,'This route already contains two ships.');
         if(s.pirateTileId&&s.pirateOwnerId!==id&&!ship.tributePaid&&
