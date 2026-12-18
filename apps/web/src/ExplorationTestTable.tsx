@@ -281,7 +281,11 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     worldLighting={settings?.worldLighting} environmentOptions={settings?.environment}
     oceanOptions={{quality:settings?.waterQuality??'high'}} onRenderStats={stressCount?setStressStats:undefined} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
    site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} mode={selectingShip?'selectRoute':state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:playing?0:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={settings?.showCompass??false} showPortIndicators={false}
-   onPick={(kind,id)=>{if(kind==='node'||kind==='connection'||kind==='tile'){
+    overlays={<>
+     {state.councilDockNodeIds.map(id=><span key={id} className="expedition-council-anchor" data-node-id={id} role="img" aria-label="Council delivery anchor" title="Council delivery anchor">⚓</span>)}
+     {state.councilDockNodeIds.length>0&&<span className="expedition-council-label" data-tile-id="0,3">Council</span>}
+    </>}
+    onPick={(kind,id)=>{if(kind==='node'||kind==='connection'||kind==='tile'){
     if(selectingShip){
      const found=ownedShips.find(s=>s.routeId===id);
      if(!found){setMessage('Choose one of your highlighted ships.');return;}

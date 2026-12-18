@@ -83,12 +83,15 @@ export function createExplorationScenario(scenario:ExplorationScenario,seed:numb
   !Object.values(world.nodes).some(n=>n.type==='vertex'&&n.adjacentTileIds.includes(t.id)&&n.adjacentTileIds.some(id=>startSet.has(id)))
  ).map(t=>t.id);
  const councilDockNodeIds:string[]=[];
- // The Council occupies the sea hex immediately east of the starting island.
+ // The Council sits off the starting coast. Its two anchors are the
+ // opposite vertices along the coast, as marked on the mission hex.
  const council=world.tiles['0,3'];
  if(scenario==='fish'||scenario==='spices'||scenario==='explorersPirates'){
-  if(council)for(const node of Object.values(world.nodes))if(node.type==='vertex'&&node.adjacentTileIds.includes(council.id)&&
-    Object.values(world.connections).some(e=>e.kind==='perimeter'&&e.fromNodeId===node.id||e.kind==='perimeter'&&e.toNodeId===node.id)&&
-    node.adjacentTileIds.every(id=>!startSet.has(id)))councilDockNodeIds.push(node.id);
+  if(council){
+   const center=world.nodes[`c:${council.id}`]!;
+   for(const node of Object.values(world.nodes))if(node.type==='vertex'&&node.adjacentTileIds.includes(council.id)&&
+    Math.abs(Math.abs(node.x-center.x)-1)<1e-6&&node.adjacentTileIds.every(id=>!startSet.has(id)))councilDockNodeIds.push(node.id);
+  }
  }
  const state=createExpeditionState({scenario,board,players,wallets,goldSupply:168-2*players.length,sites,pirateSeaTileIds,councilDockNodeIds,randomSeed:seed});
  const ready=beginExpeditionSetup(state,explorationHarborCandidates(state),start);

@@ -1,5 +1,7 @@
 .exploration-test-table{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);background:#142c37;color:#f4e6c9;z-index:5}
 .exploration-map{position:relative;min-width:0;min-height:0;overflow:hidden}
+.expedition-council-anchor,.expedition-council-label{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;pointer-events:none;color:#f8e6b5;background:#26363ce8;border:1px solid #bda36d;box-shadow:0 2px 5px #16262a80;border-radius:50%;padding:2px 5px;font-weight:800;font-size:14px}
+.expedition-council-label{border-radius:7px;font-size:11px;letter-spacing:.04em;transform:translate(-50%,12px)}
 .exploration-controls{overflow-y:auto;padding:16px;background:#25343a;border-left:1px solid #806e50;display:flex;flex-direction:column;gap:9px}
 .exploration-controls header{display:flex;align-items:center;gap:10px}
 .exploration-controls h2{font-size:1.15rem;margin:0}

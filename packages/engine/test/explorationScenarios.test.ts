@@ -2,6 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createExplorationScenario,dispatchExpedition,expeditionSetupTargets,explorationView,EXPLORATION_SCENARIOS,type ExplorationScenario} from '../src/index';
 
+test('Council deliveries use only the two marked opposite coastal anchors',()=>{
+ for(const scenario of ['fish','spices','explorersPirates'] as const){
+  const state=createExplorationScenario(scenario,42,['a','b']);
+  assert.deepEqual([...state.councilDockNodeIds].sort(),['v:-2,6','v:2,6']);
+  for(const id of state.councilDockNodeIds)assert.ok(state.board.corners[id]);
+ }
+ for(const scenario of ['landHo','pirateLairs'] as const)
+  assert.deepEqual(createExplorationScenario(scenario,42,['a','b']).councilDockNodeIds,[]);
+});
+
 test('scenario layouts have the expected missions, hidden slots and deterministic setup',()=>{
  const expected:Record<ExplorationScenario,[number,number,number,number]>={
   landHo:[16,0,0,0],pirateLairs:[22,6,0,0],fish:[22,5,5,0],spices:[26,0,6,6],explorersPirates:[32,6,6,6]
