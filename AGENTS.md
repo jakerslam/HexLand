@@ -9,3 +9,7 @@
 - Dependencies flow toward the engine: web/simulator may consume all packages; AI consumes engine/world; engine consumes world/content; world and content stay independent.
 - Keep the current playable loop small. Record future ideas in `docs/roadmap.md` rather than presenting unfinished mechanics as working controls.
 - Authoritative randomness is seeded. All mutations go through `dispatch` and invalid actions leave state unchanged.
+- Before adding gameplay UI, inspect the [shared capability registry](docs/shared-gameplay.md) and extend the canonical components where possible. Keep rules in the engine.
+- Use progressive disclosure. Show immediate decisions and prerequisites, retain access to temporarily unavailable actions, and put advanced controls in optional views.
+- Prefer world selection and contextual actions alongside HUD access. All entry points must use the same command mapping and engine validation.
+- Document independent implementations with their necessary rule differences, why shared primitives are insufficient, maintenance costs, and compatibility implications. Validate changes across modes and desktop/mobile.

@@ -1,4 +1,5 @@
 import {GameHudHeader} from './GameHudHeader';
+import {resolveWorldAction,type WorldActionDescriptor,type WorldTargetKind} from './worldInteraction';
 import {GameBuildDrawer} from './GameBuildDrawer';
 import {ConstructionTool} from './ConstructionTool';
 import {LazyBuildingModelPreview,LazyRoadModelPreview} from './LazyPresentation';
@@ -226,6 +227,13 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    case 'chasePirate':return {type:'chasePirate',playerId,shipId:selectedShip,tileId:id,victimId:victim||undefined};
   }
  };
+ const placement:WorldActionDescriptor<ExpeditionCommand>|undefined=playing&&(
+  state.phase==='setup'||state.phase==='tradeBuild'&&['buildRoad','buildSettlement','buildHarbor','buildShip'].includes(effectiveAction)
+ )&&(targetKind==='node'||targetKind==='route')?{
+  id:state.phase==='setup'?'setupPlace':effectiveAction,
+  targetKind:targetKind==='route'?'connection':'node',
+  confirmation:'immediate',commandForTarget:targetCommand
+ }:undefined;
  const filteredTargets=useMemo(()=>{
   if(state.phase==='setup')return expeditionSetupTargets(state);
   if(!['tradeBuild','movement','placePirate'].includes(state.phase))return [];
@@ -294,8 +302,8 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
      setShip(found.id);setInspectedShipId(found.id);setSelectingShip(false);return;
     }
     if(playing&&!filteredTargets.includes(id)){setMessage('Choose a highlighted location for this action.');return;}
-    if(playing&&(state.phase==='setup'||state.phase==='tradeBuild'&&['buildRoad','buildSettlement','buildHarbor','buildShip'].includes(effectiveAction))){
-     const command=targetCommand(id);
+    if(placement){
+     const command=resolveWorldAction(placement,kind as WorldTargetKind,id);
      if(command&&submit(command))setControlsOpen(false);
      return;
     }
@@ -431,8 +439,8 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    {isTurnPhase&&['buyResource','tradeResource','fastGold'].includes(effectiveAction)&&<ExpeditionSelect label="Resource" value={give} options={selectOptions(resources)} onChange={setGive}/>}
    {effectiveAction==='tradeResource'&&state.phase==='tradeBuild'&&<ExpeditionSelect label="Receive" value={receive} options={selectOptions([...resources,'gold'] as const)} onChange={setReceive}/>}
    {(targetKind!=='none'&&isTurnPhase||state.phase==='setup'||state.phase==='placePirate')&&<ExpeditionSelect label="Target" value={target} onChange={id=>{
-    if(playing&&(state.phase==='setup'||state.phase==='tradeBuild'&&['buildRoad','buildSettlement','buildHarbor','buildShip'].includes(effectiveAction))){
-     const command=targetCommand(id);if(command&&submit(command))setControlsOpen(false);
+    if(placement){
+     const command=resolveWorldAction(placement,targetKind==='route'?'connection':'node',id);if(command&&submit(command))setControlsOpen(false);
     }else setTarget(id);
    }}
     options={[{value:'',label:filteredTargets.length?'Choose a highlighted location':'No legal locations',disabled:true},...filteredTargets.map((id,index)=>({value:id,label:playing?'Location '+(index+1):id}))]}/>}
