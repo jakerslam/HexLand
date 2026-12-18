@@ -1,14 +1,15 @@
+import {WEATHER_IDS,type WeatherMode} from './weather';
 import {bearingVector,normalizeBearing,oppositeBearing,signedBearingDifference,type Point2} from './orientation';
 
 export type EnvironmentPreset='living'|'calm'|'breezy'|'golden'|'inspection';
 export interface EnvironmentConfig {
- preset:EnvironmentPreset; dynamicSun:boolean; dynamicWind:boolean; reducedMotion:boolean;
+ weatherMode:WeatherMode; preset:EnvironmentPreset; dynamicSun:boolean; dynamicWind:boolean; reducedMotion:boolean;
  sunPower:number; ambientPower:number; warmth:number; shadowStrength:number; shadowHz:number; shadowResolution:number;
  speed:number; cycleSeconds:number; solarStart:number; solarElevation:number; minElevation:number; maxElevation:number; rotation:1|-1;
  windOrigin:number; prevailingWind:number; minWind:number; maxWind:number; variation:number; changeSeconds:number; intensitySeconds:number; maxTurnRate:number;
  gustSeconds:number; gustInterval:number; gustStrength:number; calmProbability:number; calmSeconds:number; seed:number;
 }
-export const ENVIRONMENT_DEFAULTS:EnvironmentConfig={preset:'living',dynamicSun:true,dynamicWind:true,reducedMotion:false,sunPower:1,ambientPower:1,warmth:1,shadowStrength:.32,shadowHz:10,shadowResolution:2048,speed:1,cycleSeconds:900,solarStart:135,solarElevation:50,minElevation:28,maxElevation:72,rotation:1,windOrigin:242,prevailingWind:242,minWind:.35,maxWind:1,variation:55,changeSeconds:75,intensitySeconds:50,maxTurnRate:2,gustSeconds:9,gustInterval:48,gustStrength:.22,calmProbability:.14,calmSeconds:20,seed:42851};
+export const ENVIRONMENT_DEFAULTS:EnvironmentConfig={weatherMode:'daily',preset:'living',dynamicSun:true,dynamicWind:true,reducedMotion:false,sunPower:1,ambientPower:1,warmth:1,shadowStrength:.32,shadowHz:10,shadowResolution:2048,speed:1,cycleSeconds:900,solarStart:135,solarElevation:50,minElevation:28,maxElevation:72,rotation:1,windOrigin:242,prevailingWind:242,minWind:.35,maxWind:1,variation:55,changeSeconds:75,intensitySeconds:50,maxTurnRate:2,gustSeconds:9,gustInterval:48,gustStrength:.22,calmProbability:.14,calmSeconds:20,seed:42851};
 export const ENVIRONMENT_PRESETS:Record<EnvironmentPreset,Partial<EnvironmentConfig>>={
  living:{},calm:{dynamicSun:false,dynamicWind:false,solarStart:315,solarElevation:55,minWind:.2,maxWind:.2,windOrigin:62},
  breezy:{windOrigin:135,prevailingWind:135,minWind:.7,maxWind:1,gustStrength:.3},
@@ -19,7 +20,7 @@ export function environmentPreset(preset:EnvironmentPreset):EnvironmentConfig{re
 export function normalizeEnvironment(raw:Partial<EnvironmentConfig>={}):EnvironmentConfig{
  const d=ENVIRONMENT_DEFAULTS,c={...d,...raw},num=(v:number,f:number,min:number,max:number)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):f;
  const minElevation=num(c.minElevation,d.minElevation,5,85),minWind=num(c.minWind,d.minWind,0,2);
- return {...c,preset:c.preset in ENVIRONMENT_PRESETS?c.preset:'living',dynamicSun:!!c.dynamicSun,dynamicWind:!!c.dynamicWind,reducedMotion:!!c.reducedMotion,
+ return {...c,weatherMode:c.weatherMode==='daily'||WEATHER_IDS.includes(c.weatherMode as never)?c.weatherMode:'daily',preset:c.preset in ENVIRONMENT_PRESETS?c.preset:'living',dynamicSun:!!c.dynamicSun,dynamicWind:!!c.dynamicWind,reducedMotion:!!c.reducedMotion,
  sunPower:num(c.sunPower,1,0,3),ambientPower:num(c.ambientPower,1,0,3),warmth:num(c.warmth,1,0,2),shadowStrength:num(c.shadowStrength,.32,0,1),shadowHz:num(c.shadowHz,10,1,30),shadowResolution:[1024,2048,3072].includes(c.shadowResolution)?c.shadowResolution:2048,
  speed:num(c.speed,1,0,20),cycleSeconds:num(c.cycleSeconds,900,30,86400),solarStart:normalizeBearing(num(c.solarStart,315,-36000,36000)),solarElevation:num(c.solarElevation,48,5,85),minElevation,maxElevation:num(c.maxElevation,72,minElevation,85),rotation:c.rotation===-1?-1:1,
  windOrigin:normalizeBearing(num(c.windOrigin,62,-36000,36000)),prevailingWind:normalizeBearing(num(c.prevailingWind,62,-36000,36000)),minWind,maxWind:num(c.maxWind,1,minWind,2),variation:num(c.variation,55,0,180),changeSeconds:num(c.changeSeconds,75,10,3600),intensitySeconds:num(c.intensitySeconds,50,5,3600),maxTurnRate:num(c.maxTurnRate,2,.01,30),gustSeconds:num(c.gustSeconds,9,1,300),gustInterval:num(c.gustInterval,48,5,3600),gustStrength:num(c.gustStrength,.22,0,1),calmProbability:num(c.calmProbability,.14,0,1),calmSeconds:num(c.calmSeconds,20,1,300),seed:num(c.seed,42851,0,4294967295)>>>0};

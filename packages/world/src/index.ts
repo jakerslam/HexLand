@@ -82,3 +82,5 @@ export * from './surfaceMaterialWeights';
 export * from './islandLayout';
 
 export * from './explicitWorld';
+
+export * from './weather';

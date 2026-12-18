@@ -907,3 +907,5 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 .home-button svg,.actionbar-left-controls [aria-label="Match history"] svg{display:block}
 @media(max-width:700px){.actionbar-left-controls>.home-button{width:34px;min-width:34px;height:36px;min-height:36px;padding:0}}
 @media(prefers-reduced-motion:reduce){.dice-pair.dice-nudge{animation-duration:.01ms}}
+
+.weather-readout{font-size:10px;line-height:1.1;color:#f3e5c5;opacity:.9;white-space:nowrap}

@@ -124,6 +124,7 @@ const liveEffects=new Set<HTMLAudioElement>();
 const scheduledEffects=new Set<number>();
 function scheduleEffect(play:()=>void,delay:number){const timer=window.setTimeout(()=>{scheduledEffects.delete(timer);play();},delay);scheduledEffects.add(timer);}
 function stopEffects(){
+ gallop?.pause();
  for(const timer of scheduledEffects)window.clearTimeout(timer);scheduledEffects.clear();
  for(const sound of liveEffects)sound.pause();
  liveEffects.clear();
@@ -225,4 +226,20 @@ export function playNavalSound(kind:NavalSound,x=0,y=0){
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopEffects();});
  window.addEventListener('pagehide',stopEffects);
+}
+
+let gallop:HTMLAudioElement|undefined,gallopActive=false;
+/** Loop hoofbeats only while a mounted presentation is moving. */
+export function setKnightGallop(active:boolean){
+ if(typeof window==='undefined')return;
+ gallopActive=active;
+ if(!active||!effectsEnabled||document.hidden){gallop?.pause();return;}
+ if(!gallop){gallop=new Audio('/audio/horse-gallop.mp3');gallop.loop=true;gallop.preload='auto';}
+ gallop.volume=.32*soundMaster;
+ if(gallop.paused)void gallop.play().catch(()=>{});
+}
+if(typeof window!=='undefined'){
+ const resumeGallop=()=>{if(gallopActive)setKnightGallop(true);};
+ window.addEventListener('pointerdown',resumeGallop,true);
+ window.addEventListener('keydown',resumeGallop,true);
 }

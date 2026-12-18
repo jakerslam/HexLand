@@ -35,3 +35,6 @@ They contain no third-party recordings.
 Lossless source PNGs for the cloud sprite and menu coast are retained in `assets/source/hexland-ui`. Runtime WebP copies use quality 90 and lossless alpha.
 
 | `wood-saw.mp3` | [Sawing Wood — Mateusz Chenc](https://freesound.org/people/Mateusz_Chenc/sounds/519661/) | CC0 1.0. Freesound high-quality preview. |
+
+| `rainstorm.mp3` | [Indoor raining loop — Rvgerxini](https://freesound.org/people/Rvgerxini/sounds/527658/) | CC0 1.0. Freesound high-quality preview. |
+| `horse-gallop.mp3` | [Horse gallop with breaths POV processed — mondofred](https://freesound.org/people/mondofred/sounds/336701/) | CC0 1.0. Freesound high-quality preview. |

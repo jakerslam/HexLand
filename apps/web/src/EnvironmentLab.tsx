@@ -1,6 +1,6 @@
 import {generateElevation} from '@hexlands/world';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {ENVIRONMENT_DEFAULTS,environmentPreset,normalizeEnvironment,sampleEnvironment,type EnvironmentConfig,type EnvironmentPreset,type EnvironmentalSample,type GraphicsPreset} from '@hexlands/world';
+import {WEATHER_IDS,WEATHER_CONFIGS,type WeatherMode,ENVIRONMENT_DEFAULTS,environmentPreset,normalizeEnvironment,sampleEnvironment,type EnvironmentConfig,type EnvironmentPreset,type EnvironmentalSample,type GraphicsPreset} from '@hexlands/world';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
 import {createOceanScene} from './OceanLab';
 import {createFlagshipScene} from './flagshipScene';
@@ -93,6 +93,7 @@ export function EnvironmentLab({onBack}:{onBack:()=>void}){
  <aside><h2>Environment</h2><label>Scene<select value={scene} onChange={e=>setScene(e.target.value as typeof scene)}>{SCENES.map(s=><option key={s}>{s}</option>)}</select></label>
  <label>Graphics quality<select value={labQuality} onChange={e=>setLabQuality(e.target.value as typeof labQuality)}>{(['custom','low','medium','high','ultra'] as const).map(q=><option key={q}>{q}</option>)}</select></label>
  <label>Preset<select value={config.preset} onChange={e=>setConfig(environmentPreset(e.target.value as EnvironmentPreset))}>{PRESETS.map(p=><option key={p}>{p}</option>)}</select></label>
+ <label>Weather<select value={config.weatherMode} onChange={e=>update({weatherMode:e.target.value as WeatherMode})}><option value="daily">Daily weather</option>{WEATHER_IDS.map(id=><option key={id} value={id}>{WEATHER_CONFIGS[id].label}</option>)}</select></label>
  <label>Camera rotation<input type="range" min="0" max="360" value={rotation} onChange={e=>setRotation(+e.target.value)}/></label>
  <label>Camera tilt<input type="range" min="0" max="75" value={tilt} onChange={e=>setTilt(+e.target.value)}/></label>
  <label>Zoom<input type="range" min=".5" max="5" step=".05" value={zoom} onChange={e=>setZoom(+e.target.value)}/></label>

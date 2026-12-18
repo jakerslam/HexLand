@@ -106,12 +106,13 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
   if(eviction){eviction.elapsed+=delta;if(paused||eviction.elapsed>=1.8)eviction=undefined;}
   for(const p of pieces.values()){
    const travelling=eviction&&p.userData.knightId===eviction.id?eviction:undefined;
-   const playerMixers=mixers.get(p),horseMixer=playerMixers?.[0],horseClip=clips[0]?.find(c=>c.name===(travelling?'Horse_Walk':'Horse_Idle'));
+   const destination=p.userData.target as THREE.Vector3|undefined,moving=!!destination&&p.position.distanceTo(destination)>.035;
+   const playerMixers=mixers.get(p),horseMixer=playerMixers?.[0],horseClip=clips[0]?.find(c=>c.name===(travelling||moving?'Horse_Gallop':'Horse_Idle'));
    if(horseMixer&&horseClip){
     const next=horseMixer.clipAction(horseClip),old=p.userData.horseAction as THREE.AnimationAction|undefined;
     if(next!==old){next.reset().play();if(old)next.crossFadeFrom(old,.2,false);p.userData.horseAction=next;}
    }
-   const riderMixer=playerMixers?.[1],clip=clips[p.userData.strength]?.find(c=>c.name===(travelling?'Rider_Walk':p.userData.active?'Rider_Idle':'Rider_Dismounted'));
+   const riderMixer=playerMixers?.[1],clip=clips[p.userData.strength]?.find(c=>c.name===(travelling||moving?'Rider_Gallop':p.userData.active?'Rider_Idle':'Rider_Dismounted'));
    if(riderMixer&&clip){
     const next=riderMixer.clipAction(clip),old=p.userData.riderAction as THREE.AnimationAction|undefined;
     if(next!==old){next.reset().play();if(old)next.crossFadeFrom(old,.2,false);p.userData.riderAction=next;}
@@ -135,7 +136,12 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
      p.rotation.z+=difference*(1-Math.exp(-delta*12));
     }else p.position.lerp(target,paused?1:1-Math.exp(-delta*7));
    }
-   if(!travelling){if(paused)p.rotation.z=0;else p.rotation.z=THREE.MathUtils.damp(p.rotation.z,0,10,delta);}
+   if(!travelling){
+    if(moving&&destination&&!paused){
+     const angle=Math.atan2(destination.y-p.position.y,destination.x-p.position.x)+Math.PI/2;
+     p.rotation.z+=Math.atan2(Math.sin(angle-p.rotation.z),Math.cos(angle-p.rotation.z))*(1-Math.exp(-delta*12));
+    }else if(paused)p.rotation.z=0;else p.rotation.z=THREE.MathUtils.damp(p.rotation.z,0,10,delta);
+   }
    if(!paused)for(const mixer of mixers.get(p)??[])mixer.update(delta);
   }
  },dispose(){disposed=true;detail.dispose();architecture.dispose();clear();scene.remove(group);assets.forEach(disposeAsset);geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());}};

@@ -1751,7 +1751,7 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
      }
      if(command.type==='chaseRobber'){k.active=false;next.turnStep='moveRobber';next.robberResumeStep='actions';}
     }
-    emitGameEvent(next,{type:'KnightChanged',playerId:player.id,action:command.type});recomputeAwards(next);
+    emitGameEvent(next,{type:'KnightChanged',playerId:player.id,action:command.type,...(command.type==='chaseRobber'?{targetId:ck.knights[command.knightId]?.nodeId}:{})});recomputeAwards(next);
   } else if(command.type==='discardGoods') {
     for(const [g,n] of Object.entries(command.goods)){changeGood(next,player.id,g as GoodId,-n!);changeGoodBank(next,g as GoodId,n!);}
     delete next.pendingDiscards[player.id];emitGameEvent(next,{type:'GoodsTraded',playerId:player.id,goods:command.goods});

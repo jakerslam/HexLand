@@ -5,12 +5,14 @@ let enabled=false,volume=.5,sceneActive=false;
 let mix:EnvironmentMix={woodland:0,coast:0,settlement:0,night:0};
 let layers:{wind:GainNode;coast:GainNode;woodland:GainNode;settlement:GainNode}|undefined;
 let birdsTimer:number|undefined,bird:HTMLAudioElement|undefined,suspendTimer:number|undefined;
+let rainTrack:HTMLAudioElement|undefined,rainFade:number|undefined,rainTarget=0;
 let gullTimer:number|undefined,gull:HTMLAudioElement|undefined,seafaring=false;
 type HoverAmbience='forest'|'gold';
 const hoverTracks:Record<HoverAmbience,string>={forest:'/audio/cicadas.ogg',gold:'/audio/gold-waterfall.ogg'};
 type HoverChannel={track?:HTMLAudioElement;fade?:number;target:number};
 const hoverChannels:Record<HoverAmbience,HoverChannel>={forest:{target:0},gold:{target:0}};
 function pauseRecordings(){
+ if(rainFade!==undefined){window.clearInterval(rainFade);rainFade=undefined;}rainTrack?.pause();
  if(bird){bird.pause();bird=undefined;}
  if(gull){gull.pause();gull=undefined;}
  for(const channel of Object.values(hoverChannels)){
@@ -18,7 +20,20 @@ function pauseRecordings(){
   channel.track?.pause();
  }
 }
+function updateRain(){
+ const target=enabled&&sceneActive&&!document.hidden?volume*rainTarget*.42:0;
+ if(target>0&&!rainTrack){rainTrack=new Audio('/audio/rainstorm.mp3');rainTrack.loop=true;rainTrack.volume=0;}
+ if(!rainTrack)return;
+ if(rainFade!==undefined)window.clearInterval(rainFade);
+ const track=rainTrack,from=track.volume,start=performance.now();
+ if(target>0&&track.paused)void track.play().catch(()=>{});
+ rainFade=window.setInterval(()=>{
+  const t=Math.min(1,(performance.now()-start)/900);track.volume=from+(target-from)*t;
+  if(t>=1){window.clearInterval(rainFade);rainFade=undefined;if(!target)track.pause();}
+ },30);
+}
 function resumeHover(){
+ if(enabled&&sceneActive&&!document.hidden&&rainTarget>0)updateRain();
  if(!enabled||!sceneActive||document.hidden)return;
  for(const channel of Object.values(hoverChannels))if(channel.target&&channel.track?.paused){
   channel.track.volume=channel.target;void channel.track.play().catch(()=>{});
@@ -105,10 +120,11 @@ function scheduleBirds(){
   void bird.play().catch(()=>{});
  },18000);
 }
-export function setEnvironmentAudio(options:{enabled:boolean;volume:number;active:boolean;seafaring?:boolean;mix:EnvironmentMix}){
+export function setEnvironmentAudio(options:{enabled:boolean;volume:number;active:boolean;seafaring?:boolean;rain?:number;mix:EnvironmentMix}){
  const changed=enabled!==options.enabled||sceneActive!==options.active;
  const gullsChanged=changed||seafaring!==!!options.seafaring;
  seafaring=!!options.seafaring;
+ const nextRain=Math.max(0,Math.min(1,options.rain??0)),rainChanged=nextRain!==rainTarget||changed||volume!==options.volume;rainTarget=nextRain;
  enabled=options.enabled;volume=Math.max(0,Math.min(1,options.volume));sceneActive=options.active;mix=options.mix;
  if(typeof window==='undefined')return;
  if(document.hidden){pauseRecordings();if(context)void context.suspend().catch(()=>{});scheduleBirds();scheduleGulls();return;}
@@ -123,7 +139,7 @@ export function setEnvironmentAudio(options:{enabled:boolean;volume:number;activ
   },1500);
  }
  if(!enabled||!sceneActive||!seafaring){if(gull){gull.pause();gull=undefined;}}
- apply();if(changed)scheduleBirds();if(gullsChanged)scheduleGulls();
+ apply();if(rainChanged)updateRain();if(changed)scheduleBirds();if(gullsChanged)scheduleGulls();
 }
 
 // Background tabs and mobile app switching must stop all ambience immediately.

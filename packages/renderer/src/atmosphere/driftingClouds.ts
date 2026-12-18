@@ -82,14 +82,14 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
   return cloud;
  });
  const projected=new THREE.Vector3();
- const daylight=new THREE.Color('#ffffff'),nightlight=new THREE.Color('#7189b4'),cloudTint=new THREE.Color();
+ const daylight=new THREE.Color('#ffffff'),nightlight=new THREE.Color('#7189b4'),stormlight=new THREE.Color('#596575'),cloudTint=new THREE.Color();
  return {
-  update(dt:number,wind:number,strength:number,camera:THREE.Camera,pointer:{x:number;y:number}|null,viewportWidth:number,viewportHeight:number,paused:boolean,night=0,sun:{x:number;y:number;z:number}={x:0,y:0,z:1}){
+  update(dt:number,wind:number,strength:number,camera:THREE.Camera,pointer:{x:number;y:number}|null,viewportWidth:number,viewportHeight:number,paused:boolean,night=0,sun:{x:number;y:number;z:number}={x:0,y:0,z:1},cover=1,stormDarkness=0){
    camera.updateMatrixWorld();
    const darkness=THREE.MathUtils.clamp(night,0,1);
-   cloudTint.copy(daylight).lerp(nightlight,darkness);
+   cloudTint.copy(daylight).lerp(stormlight,stormDarkness).lerp(nightlight,darkness*.65);
    const px=pointer?pointer.x/Math.max(1,viewportWidth)*2-1:Infinity,py=pointer?1-pointer.y/Math.max(1,viewportHeight)*2:Infinity;
-   for(const cloud of clouds){
+   for(const [cloudIndex,cloud] of clouds.entries()){
     if(!paused){
      const speed=Math.max(0,strength)*.27;
      cloud.x+=Math.cos(wind)*speed*dt;cloud.y+=Math.sin(wind)*speed*dt;
@@ -108,7 +108,8 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
       hover=Math.max(hover,cloudHoverStrength(px,py,projected.x,projected.y,rx,ry));
      }
     }
-    const target=1-.88*hover;
+    const visibility=cover<=0?0:THREE.MathUtils.smoothstep(cover,(cloudIndex/clouds.length)*.82,Math.min(1,(cloudIndex/clouds.length)*.82+.18));
+    const target=visibility*(1-.88*hover);
     cloud.opacity=THREE.MathUtils.damp(cloud.opacity,target,14,Math.min(.1,dt));
     const offset=cloudShadowOffset(cloud.z,sun),sx=cloud.x+offset.x,sy=cloud.y+offset.y;
     cloud.shadow.position.set(sx,sy,0);

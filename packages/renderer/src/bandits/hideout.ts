@@ -200,13 +200,14 @@ export function createKnightArrival(scene:THREE.Scene){
     if(!asset)continue;
     if(dead){disposeModel(asset.scene);continue;}
     const model=asset.scene;models.push(model);axis.add(model);
-    const mixer=new THREE.AnimationMixer(model),clip=asset.animations.find(c=>c.name===(i?'Rider_Walk':'Horse_Walk'));
+    const mixer=new THREE.AnimationMixer(model),clip=asset.animations.find(c=>c.name===(i?'Rider_Gallop':'Horse_Gallop'));
     if(clip)mixer.clipAction(clip).play();mixers.push(mixer);
    }
    ready=!dead&&models.length===2;
   });
   return loading;
  };
+ void ensure();
  function disposeModel(model:THREE.Object3D){
   const gs=new Set<THREE.BufferGeometry>(),ms=new Set<THREE.Material>();
   model.traverse(o=>{if(o instanceof THREE.Mesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);}});
@@ -216,19 +217,19 @@ export function createKnightArrival(scene:THREE.Scene){
   start(target:THREE.Vector3,now:number,origin?:THREE.Vector3){trip={target:target.clone(),start:now,origin:origin?.clone()};void ensure();},
   update(now:number,delta:number,paused:boolean){
    if(!trip||paused){group.visible=false;if(paused)trip=null;return;}
-   const t=(now-trip.start)/2000;
+   const t=Math.max(0,(now-trip.start)/2400);
    if(t>=1){group.visible=false;trip=null;return;}
    group.visible=ready;
    if(!ready)return;
    for(const m of mixers)m.update(delta);
-   const a=THREE.MathUtils.smoothstep(t,0,.55),b=THREE.MathUtils.smoothstep(t,.55,1);
+   const a=THREE.MathUtils.smoothstep(t,0,.5),b=THREE.MathUtils.smoothstep(t,.5,1);
    let dx:number,dy:number;
    if(trip.origin){
     group.position.lerpVectors(trip.origin,trip.target,a*(1-b));
-    dx=(trip.target.x-trip.origin.x)*(t<.55?1:-1);dy=(trip.target.y-trip.origin.y)*(t<.55?1:-1);
+    dx=(trip.target.x-trip.origin.x)*(t<.5?1:-1);dy=(trip.target.y-trip.origin.y)*(t<.5?1:-1);
    }else{
     group.position.copy(trip.target);group.position.x+=-.95*(1-a)-.95*b;group.position.y+=.25*(1-a)-.25*b;
-    dx=t<.55?1:-1;dy=-.25;
+    dx=t<.5?1:-1;dy=-.25;
    }
    group.rotation.z=Math.atan2(dy,dx)+Math.PI/2;
   },
