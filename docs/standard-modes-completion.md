@@ -29,6 +29,8 @@ Additional scenario runs are recorded in the [benchmark directory](benchmarks/).
 
 After the merchant placement and AI changes, the [Cities & Knights regression run](benchmarks/standard-completion/citiesKnights-merchant-regression.json) completed 100/100 games with zero resource accounting violations and a mean of 34.72 rounds.
 
+The [Alchemy regression run](benchmarks/standard-completion/citiesKnights-alchemy-regression.json) completed 100/100 games with zero accounting violations and a mean of 34.25 rounds. The AI now selects Alchemy dice before rolling and can resolve Espionage and Guild Dues through the existing command validation.
+
 ## Delivery and verification
 
 - [Victory timing fix](https://github.com/jakerslam/HexLand/commit/2221fd6)

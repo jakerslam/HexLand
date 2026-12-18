@@ -1,6 +1,6 @@
 import {CLOTH_SMALL} from '@hexlands/engine';
 import {homeIslandId,desertRegionReward,navalHomeNode,planNavalRoute,navalDistanceToFortress,navalLiveDistance,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection,attackCardChoices,attackMoveOptions,tradeWagonMoves,tradeWagonPlan,tradeBarbarianEdges} from '@hexlands/engine';
-import { citiesDecisionActions,invasionStrength,GOODS_IDS,isCommodity,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, expectedGoldProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
+import { citiesDecisionActions,cityProduction,invasionStrength,GOODS_IDS,isCommodity,progressOptions,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, expectedGoldProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 import { seededRandom, analyzeMaritimeGeography,type ResourceId } from '@hexlands/world';
 
@@ -319,7 +319,28 @@ function planOverseasShip(state:GameState,owner:string,actions:GameCommand[]){
 function citiesAction(state:GameState):GameCommand {
  const player=currentPlayer(state),id=player.id,ck=state.citiesKnights!;
  if(ck.decisions.length)return citiesDecisionActions(state,ck.decisions[0]!.playerId)[0]??{type:'endTurn',playerId:id};
- if(state.turnStep==='awaitRoll')return {type:'rollDice',playerId:id};
+ if(state.turnStep==='awaitRoll'){
+  const card=ck.hands[id]!.find(c=>c.type==='alchemy');
+  if(card&&!ck.forcedDice){
+   const scores=Array<number>(13).fill(0);
+   for(const structure of Object.values(state.structures)){
+    for(const tileId of state.world.nodes[structure.nodeId]!.adjacentTileIds){
+     const tile=state.world.tiles[tileId]!;
+     if(!tile.numberToken||tile.id===state.robberTileId||tile.numberToken===7)continue;
+     const goods=cityProduction(tile,structure.level);
+     const value=structure.ownerId===id
+      ?Object.entries(goods).reduce((sum,[good,n])=>sum+(n??0)*(isCommodity(good as GoodId)?1.4:needWeight(state,id,good as ResourceId)),0)
+      :Object.values(goods).reduce((sum,n)=>sum+(n??0),0)*.25;
+     scores[tile.numberToken]!+=structure.ownerId===id?value:-value;
+    }
+   }
+   const roll=Array.from({length:11},(_,i)=>i+2).filter(n=>n!==7).sort((a,b)=>scores[b]!-scores[a]!||a-b)[0]!;
+   const dice:[number,number]=[Math.max(1,roll-6),Math.min(6,roll-1)];
+   const command:GameCommand={type:'playProgress',playerId:id,cardId:card.id,choices:{dice}};
+   if(!commandRejectionReason(state,command))return command;
+  }
+  return {type:'rollDice',playerId:id};
+ }
  if(state.turnStep==='moveRobber')return bestRobberMove(state,id,player.strategy==='strong');
  const actions=legalActions(state,id),find=(type:GameCommand['type'])=>actions.find(a=>a.type===type);
  const progress=find('playProgress');
@@ -341,6 +362,25 @@ function citiesAction(state:GameState):GameCommand {
     .sort((a,b)=>score(b)-score(a)||String(a.choices.tileIds?.[0]).localeCompare(String(b.choices.tileIds?.[0])))[0]??progress;
   }
   return progress;
+ }
+ // These effects require a target choice and are deliberately absent from the
+ // generic legal-action list. Choose the opponent by public score first.
+ for(const card of ck.hands[id]!.filter(c=>c.type==='espionage'||c.type==='guildDues')){
+  const options=progressOptions(state,id,card).filter((a):a is Extract<GameCommand,{type:'playProgress'}>=>a.type==='playProgress');
+  const targets=state.players.filter(p=>p.id!==id).sort((a,b)=>b.victoryPoints-a.victoryPoints||a.id.localeCompare(b.id));
+  for(const target of targets){
+   const choices=options.filter(a=>a.choices.targetPlayerId===target.id);
+   if(!choices.length)continue;
+   if(card.type==='espionage'){
+    // Espionage permits inspecting the chosen opponent's progress cards.
+    const priority=(type:string)=>['crane','engineering','medicine','roadBuilding','resourceMonopoly','tradeMonopoly'].includes(type)?2:1;
+    choices.sort((a,b)=>{
+     const value=(x:typeof a)=>priority(ck.hands[target.id]!.find(c=>c.id===x.choices.targetCardId)?.type??'');
+     return value(b)-value(a)||String(a.choices.targetCardId).localeCompare(String(b.choices.targetCardId));
+    });
+   }
+   return choices[0]!;
+  }
  }
  if(ck.hands[id]!.length>4){const discard=find('discardProgress');if(discard)return discard;}
  const city=find('upgrade');if(city)return city;
