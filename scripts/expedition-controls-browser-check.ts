@@ -9,7 +9,7 @@ async function main(){
    const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(()=>localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:true,soundEffects:false,music:false,graphicsQuality:'low'})));
    await page.goto(process.env.HEX_URL??'http://127.0.0.1:4173/');
-   const ui=mobile?page.frameLocator('#hexland-landscape-viewport'):page;
+   const ui=mobile&&await page.locator('#hexland-landscape-viewport').count()?page.frameLocator('#hexland-landscape-viewport'):page;
    await ui.getByRole('button',{name:'New Game'}).click();
       await ui.getByRole('button',{name:/^Explorers & Pirates/}).click();
    await ui.getByRole('button',{name:/Start Game/}).click();

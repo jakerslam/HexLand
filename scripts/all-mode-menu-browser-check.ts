@@ -10,7 +10,7 @@ async function main(){
    await page.addInitScript(()=>localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:true,soundEffects:false,music:false,graphicsQuality:'low'})));
    for(const title of ['Classic','Seafarers','Cities & Knights','Traders & Barbarians','Explorers & Pirates']){
     await page.goto(process.env.HEX_URL??'http://127.0.0.1:4298/');
-    const ui=mobile?page.frameLocator('#hexland-landscape-viewport'):page;
+    const ui=mobile&&await page.locator('#hexland-landscape-viewport').count()?page.frameLocator('#hexland-landscape-viewport'):page;
     await ui.getByRole('button',{name:'New Game'}).click();
     const group=ui.getByRole('group',{name:'Game modes'});
     assert.equal(await group.getByRole('button').count(),5);

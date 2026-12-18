@@ -30,7 +30,7 @@ async function main(){
     await new Promise<void>((resolve,reject)=>{const tx=db.transaction('saves','readwrite');tx.objectStore('saves').put({id:'ballot',name:'Ballot',updatedAt:Date.now(),game});tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);});db.close();
    },game);
    await page.reload();
-   const ui=mobile?page.frameLocator('#hexland-landscape-viewport'):page;
+   const ui=mobile&&await page.locator('#hexland-landscape-viewport').count()?page.frameLocator('#hexland-landscape-viewport'):page;
    await ui.getByRole('button',{name:'Load Game'}).click();
    await ui.getByRole('button',{name:'Load',exact:true}).click();
    for(let i=0;i<game.players.length;i++){

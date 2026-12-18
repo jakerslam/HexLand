@@ -26,7 +26,7 @@ async function main(){
     localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:true,graphicsQuality:'low',soundEffects:false,music:false,worldLighting:'fixed'}));
    },{game});
    await page.goto(process.env.HEX_URL??'http://127.0.0.1:4173/');
-   const ui=mobile?page.frameLocator('#hexland-landscape-viewport'):page;
+   const ui=mobile&&await page.locator('#hexland-landscape-viewport').count()?page.frameLocator('#hexland-landscape-viewport'):page;
    await ui.getByRole('button',{name:'Load Game'}).click();
    await ui.getByRole('button',{name:'Load',exact:true}).click();
    await ui.getByRole('button',{name:'Build',exact:true}).click();
@@ -45,7 +45,7 @@ async function main(){
    }
    assert.equal(await ui.getByText('Current benefits').count(),1);
    assert.equal(await ui.getByText('After upgrade').count(),1);
-   const size=await (mobile?page.frames()[1]!:page).evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);assert.equal(size[0],size[1]);
+   const size=await (mobile&&await page.locator('#hexland-landscape-viewport').count()?page.frames()[1]!:page).evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);assert.equal(size[0],size[1]);
    await page.screenshot({path:out+'/ck-upgrade-'+name+'.png'});
    if(record)await page.waitForTimeout(1000);
    await ui.getByRole('button',{name:'Upgrade to Market'}).click();
