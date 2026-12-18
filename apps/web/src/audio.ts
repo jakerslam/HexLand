@@ -1,4 +1,4 @@
-type SoundKind='dice'|'resource'|'build'|'trade'|'robber'|'victory'|'defeat'|'uiClick'|'sheep'|'banditTrail'|'banditGravel'|'banditGrass';
+type SoundKind='dice'|'resource'|'build'|'trade'|'robber'|'victory'|'defeat'|'uiClick'|'sheep'|'saw'|'banditTrail'|'banditGravel'|'banditGrass';
 type MusicScene='menu'|'game';
 
 const effects:Record<SoundKind,string>={
@@ -9,6 +9,7 @@ const effects:Record<SoundKind,string>={
  trade:'/audio/coin-drop.ogg',
  robber:'/audio/witch-cackle.ogg',
  sheep:'/audio/sheep-bleat.ogg',
+ saw:'/audio/wood-saw.mp3',
  victory:'/audio/victory-rise.m4a',
  defeat:'/audio/defeat-downer.m4a',
  uiClick:'/audio/menu-click.ogg',
@@ -34,7 +35,7 @@ const musicVolume=.24;
 let musicMaster=1;
 let soundMaster=1;
 let interfaceMaster=1;
-const soundVolumes:Record<SoundKind,number>={banditTrail:.28,banditGravel:.28,banditGrass:.28,dice:.52,resource:.22,build:.32,trade:.42,robber:.5,victory:.45,defeat:.38,uiClick:.3,sheep:.38};
+const soundVolumes:Record<SoundKind,number>={banditTrail:.28,banditGravel:.28,banditGrass:.28,dice:.52,resource:.22,build:.32,trade:.42,robber:.5,victory:.45,defeat:.38,uiClick:.3,sheep:.38,saw:.36};
 
 function currentTrack(){return musicTracks[scene];}
 
@@ -69,13 +70,14 @@ function beginMusic(){
  musicLevelTimer=undefined;
  const previous=activeMusic;
  const previousVolume=previous?.volume??0;
- const next=new Audio(url);next.loop=true;next.preload='auto';next.volume=0;liveMusicTracks.add(next);
+ const next=new Audio(url);next.loop=true;next.preload='auto';next.volume=previous?0:musicVolume*musicMaster*(musicDucked?.42:1);liveMusicTracks.add(next);
  activeMusic=next;
  void next.play().then(()=>{
   if(request!==musicRequest||!musicEnabled||document.visibilityState==='hidden'){
    if(next!==activeMusic)releaseTrack(next);else next.pause();
    return;
   }
+  if(!previous)return;
   const started=performance.now();
   musicFadeTimer=window.setInterval(()=>{
    const progress=Math.min(1,(performance.now()-started)/850);
@@ -90,6 +92,7 @@ function beginMusic(){
   },35);
  }).catch(()=>{
   // Browsers may block the initial soundtrack until the first user gesture.
+  if(activeMusic===next&&request===musicRequest&&!previous)return; // Keep the buffered track for the next gesture.
   if(activeMusic===next&&request===musicRequest)activeMusic=previous;
   releaseTrack(next);
  });
@@ -118,7 +121,10 @@ function installUnlockListener(){
 }
 
 const liveEffects=new Set<HTMLAudioElement>();
+const scheduledEffects=new Set<number>();
+function scheduleEffect(play:()=>void,delay:number){const timer=window.setTimeout(()=>{scheduledEffects.delete(timer);play();},delay);scheduledEffects.add(timer);}
 function stopEffects(){
+ for(const timer of scheduledEffects)window.clearTimeout(timer);scheduledEffects.clear();
  for(const sound of liveEffects)sound.pause();
  liveEffects.clear();
  for(const voice of navalVoices){try{voice.stop();}catch{}}
@@ -181,10 +187,13 @@ export function playGameSound(kind:SoundKind){
   sound.addEventListener('ended',release,{once:true});sound.addEventListener('error',release,{once:true});
   void sound.play().catch(release);
  };
+ if(kind==='build'){
+  play();for(let index=1;index<3;index++)scheduleEffect(play,index*110);return;
+ }
  if(kind==='sheep'){
   const now=performance.now();if(now-lastSheepSoundAt<700)return;lastSheepSoundAt=now;
   play();
-  for(let index=1;index<4;index++)window.setTimeout(play,index*100);
+  for(let index=1;index<4;index++)scheduleEffect(play,index*100);
   return;
  }
  play();

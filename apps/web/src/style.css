@@ -891,3 +891,19 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 .game-mode-tile small{display:block;font-size:10px;font-weight:600;color:#756344;margin-top:3px}
 .mode-tile-art{width:46px;height:36px;flex:none}
 @media(max-width:480px){.game-mode-tile{gap:4px;padding:4px}.mode-tile-art{width:34px;height:30px}}
+
+/* Input feedback and map recovery */
+.dice-pair.dice-roll-ready{scale:1.25}
+.dice-pair.dice-nudge{animation:dice-nudge-horizontal .66s ease-in-out}
+@keyframes dice-nudge-horizontal{
+ 0%,100%{transform:translateX(0)}
+ 8%,40%,72%{transform:translateX(-5px)}
+ 24%,56%,88%{transform:translateX(5px)}
+}
+.dice-result-bottom[aria-disabled="true"]{cursor:default}
+.turn-action-prompt button{min-width:44px;min-height:32px;padding:0 10px;flex-shrink:0}
+.build-drawer-toggle.hint-ready{outline:none!important;box-shadow:0 0 12px #ffd64f99!important}
+.world-context-recovery{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#243737;color:#fff1d4;text-align:center;padding:20px}
+.home-button svg,.actionbar-left-controls [aria-label="Match history"] svg{display:block}
+@media(max-width:700px){.actionbar-left-controls>.home-button{width:34px;min-width:34px;height:36px;min-height:36px;padding:0}}
+@media(prefers-reduced-motion:reduce){.dice-pair.dice-nudge{animation-duration:.01ms}}

@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import {generateWorld} from '@hexlands/world';
 import {createRoadGeometry,ROAD_ART,type RoadProfileId} from '@hexlands/renderer';
 import {BuildingArt} from './BuildingArt';
+import {useCompactPreview} from './useCompactPreview';
 
 const previewWorld=generateWorld(17,0,{terrainCounts:{pasture:1},productivityWeights:{5:1}});
 const previewConnection=Object.values(previewWorld.connections).find(edge=>edge.kind==='perimeter')!;
 
 /** Render the same cobblestone geometry used for placed roads. */
-export function RoadModelPreview({color,profile='cobblestone'}:{color:string;profile?:RoadProfileId}){
+function DesktopRoadModelPreview({color,profile='cobblestone'}:{color:string;profile?:RoadProfileId}){
  const host=useRef<HTMLDivElement>(null),[ready,setReady]=useState(false);
  useEffect(()=>{
   const element=host.current;if(!element)return;
@@ -34,4 +35,9 @@ export function RoadModelPreview({color,profile='cobblestone'}:{color:string;pro
   return()=>{geometry.dispose();material.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();};
  },[color,profile]);
  return <div ref={host} className="building-model-preview building-model-preview-road model-viewport" style={{width:64,height:60,flex:'none'}} aria-hidden="true">{!ready&&<span className="model-viewport-fallback"><BuildingArt kind="road" size={42}/></span>}</div>;
+}
+
+export function RoadModelPreview(props:Parameters<typeof DesktopRoadModelPreview>[0]){
+ const compact=useCompactPreview();
+ return compact?<div className="building-model-preview model-viewport" style={{width:64,height:60,flex:'none'}} aria-hidden="true"><BuildingArt kind="road" size={42}/></div>:<DesktopRoadModelPreview {...props}/>;
 }

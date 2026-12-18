@@ -1,0 +1,9 @@
+{
+  "steps": [
+    "settlement placed by touch",
+    "road placed by touch",
+    "context restored",
+    "home returned"
+  ],
+  "errors": []
+}

@@ -28,7 +28,7 @@ export function MobileDisplayControls(){
    }else{
     await doc.documentElement.requestFullscreen();
     const orientation=host.screen.orientation as ScreenOrientation&{lock?:(value:string)=>Promise<void>};
-    try{await orientation?.lock?.('landscape');}catch{/* The rotated view remains available. */}
+    try{await orientation?.lock?.('landscape');}catch{/* The game remains usable in the current orientation. */}
    }
   }catch{setNotice('Fullscreen is unavailable in this browser.');}
  };

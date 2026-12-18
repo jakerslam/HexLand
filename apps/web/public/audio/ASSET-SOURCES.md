@@ -33,3 +33,5 @@ They contain no third-party recordings.
 | `gold-waterfall.ogg` | [Mini waterfall — BigSoundBank](https://bigsoundbank.com/mini-cascade-s0996.html) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Original Ogg recording, looped quietly during gold-field hover. |
 
 Lossless source PNGs for the cloud sprite and menu coast are retained in `assets/source/hexland-ui`. Runtime WebP copies use quality 90 and lossless alpha.
+
+| `wood-saw.mp3` | [Sawing Wood — Mateusz Chenc](https://freesound.org/people/Mateusz_Chenc/sounds/519661/) | CC0 1.0. Freesound high-quality preview. |

@@ -2,9 +2,10 @@ import {useEffect,useRef,useState} from 'react';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {BuildingArt} from './BuildingArt';
+import {useCompactPreview} from './useCompactPreview';
 
 /** Small, static render of the same GLB used by the board renderer. */
-export function BuildingModelPreview({kind,color,size=148,height=126,pastureBackground=false,modelScale=1.35,modelUrl}:{kind:'village'|'city'|'ship';color:string;size?:number;height?:number;pastureBackground?:boolean;modelScale?:number;modelUrl?:string}){
+function DesktopBuildingModelPreview({kind,color,size=148,height=126,pastureBackground=false,modelScale=1.35,modelUrl}:{kind:'village'|'city'|'ship';color:string;size?:number;height?:number;pastureBackground?:boolean;modelScale?:number;modelUrl?:string}){
  const host=useRef<HTMLDivElement>(null);
  const[status,setStatus]=useState<'loading'|'ready'|'fallback'>('loading');
  useEffect(()=>{
@@ -23,4 +24,11 @@ export function BuildingModelPreview({kind,color,size=148,height=126,pastureBack
   return()=>{disposed=true;renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();if(model)model.traverse(object=>{if(object instanceof THREE.Mesh){object.geometry.dispose();for(const material of Array.isArray(object.material)?object.material:[object.material])material.dispose();}});};
  },[kind,color,size,height,modelScale,modelUrl]);
  return <div className={`building-model-preview building-model-preview-${kind} model-viewport ${pastureBackground?'model-viewport-pasture':''} ${status==='loading'?'model-viewport-loading':''}`} style={{width:size,height,flex:'none'} as React.CSSProperties} ref={host} aria-hidden="true">{status!=='ready'&&<span className="model-viewport-fallback">{kind==='ship'?<span className="ship-preview-fallback">⛵</span>:<BuildingArt kind={kind==='village'?'settlement':'city'} size={Math.round(Math.min(size,height)*.72)}/>}</span>}{status==='loading'&&<span className="model-viewport-spinner"/>}</div>;
+}
+
+export function BuildingModelPreview(props:Parameters<typeof DesktopBuildingModelPreview>[0]){
+ const compact=useCompactPreview();
+ if(!compact)return <DesktopBuildingModelPreview {...props}/>;
+ const {kind,size=148,height=126}=props;
+ return <div className="building-model-preview model-viewport" style={{width:size,height,flex:'none'}} aria-hidden="true"><BuildingArt kind={kind==='village'?'settlement':kind==='ship'?'road':'city'} size={Math.round(Math.min(size,height)*.72)}/></div>;
 }
