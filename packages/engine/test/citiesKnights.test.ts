@@ -185,3 +185,45 @@ test('merchant and merchant fleet apply to ordinary bank trades and expire appro
  state.turnCount++;
  assert.equal(dispatch(state,{type:'bankTrade',playerId:id,give:'wood',receive:'ore'}).ok,false);
 });
+
+test('all development levels charge the right commodities and survive save restoration',()=>{
+ for(const track of DEVELOPMENT_TRACKS){
+  let state=setup();state.turnStep='actions';
+  const id=state.players[0]!.id,commodity=({trade:'cloth',politics:'coin',science:'paper'} as const)[track];
+  const city=Object.values(state.structures).find(s=>s.ownerId===id&&s.level===2)!;
+  for(let level=0;level<5;level++){
+   const current=state.citiesKnights!;
+   current.commodities[id]![commodity]=level+1;
+   current.commodityBank[commodity]=12-level-1;
+   const command:GameCommand={type:'improveCity',playerId:id,track,...(level===3?{nodeId:city.nodeId}:{})};
+   const before=structuredClone(state);
+   state=run(state,command);
+   assert.equal(state.citiesKnights!.improvements[id]![track],level+1);
+   assert.equal(state.citiesKnights!.commodities[id]![commodity],0);
+   assert.equal(state.citiesKnights!.commodityBank[commodity],12);
+   assert.equal(before.citiesKnights!.improvements[id]![track],level);
+   assert.deepEqual(JSON.parse(JSON.stringify(state)).citiesKnights,state.citiesKnights);
+  }
+  assert.equal(state.citiesKnights!.metropolises[track]?.nodeId,city.nodeId);
+  assert.equal(dispatch(state,{type:'improveCity',playerId:id,track}).ok,false);
+ }
+});
+
+test('a metropolis transfers at level five and cannot share a city',()=>{
+ let state=setup();state.turnStep='actions';
+ const [a,b]=state.players,first=Object.values(state.structures).find(s=>s.ownerId===a!.id&&s.level===2)!;
+ const second=Object.values(state.structures).find(s=>s.ownerId===b!.id&&s.level===2)!;
+ state.citiesKnights!.improvements[a!.id]!.science=3;
+ state.citiesKnights!.commodities[a!.id]!.paper=4;
+ state=run(state,{type:'improveCity',playerId:a!.id,track:'science',nodeId:first.nodeId});
+ state.activePlayerIndex=1;
+ state.citiesKnights!.improvements[b!.id]!.science=3;
+ state.citiesKnights!.commodities[b!.id]!.paper=9;
+ state=run(state,{type:'improveCity',playerId:b!.id,track:'science'});
+ assert.equal(state.citiesKnights!.metropolises.science?.ownerId,a!.id);
+ assert.equal(dispatch(state,{type:'improveCity',playerId:b!.id,track:'science',nodeId:first.nodeId}).ok,false);
+ state=run(state,{type:'improveCity',playerId:b!.id,track:'science',nodeId:second.nodeId});
+ assert.deepEqual(state.citiesKnights!.metropolises.science,{ownerId:b!.id,nodeId:second.nodeId});
+ assert.equal(state.players[0]!.victoryPoints,3);
+ assert.equal(state.players[1]!.victoryPoints,5);
+});
