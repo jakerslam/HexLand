@@ -104,6 +104,7 @@ uniform vec3 uDeep,uShallow,uSun,uSky,uSunColor;
 uniform float uRippleDirection,uWindStrength;
 uniform vec4 uVessels[8],uWakeSamples[16],uWakeTravel[16];
 uniform float uVesselSpeed[8],uVesselCount,uWakeCount;
+uniform vec4 uPointerWakes[6];
 uniform float uReflectionOn,uReflectionIntensity,uRoughness,uSkyIntensity,uFresnel,uNormal,uShallowDistance,uFoam,uFoamWidth,uCaustics,uGlint,uAttenuation,uGrid,uDebug,uTransparency,uShoreSpeed;
 varying vec3 vWorld;
 varying vec4 vReflection;
@@ -131,7 +132,20 @@ void main(){
  // Vessel wakes are drawn by the historical, directional wake ribbons.
  // Avoid radial disturbances around individual samples, which form rings.
  float wakeMask=0.0;
- vec3 N=normalize(vec3(-wave.yz*atten-ripple,1.0));
+ float pointerFoam=0.0;
+ vec2 pointerRipple=vec2(0.0);
+ for(int i=0;i<6;i++){
+  vec4 wake=uPointerWakes[i];
+  if(wake.z>0.001){
+   vec2 d=vWorld.xy-wake.xy;
+   float radius=length(d);
+   float front=radius-wake.w*.65;
+   float envelope=(1.0-smoothstep(.12,.38,abs(front)))*(1.0-smoothstep(.65,1.15,radius))*wake.z;
+   pointerRipple+=d/max(radius,.001)*cos(front*34.0)*envelope*.20;
+   pointerFoam+=envelope*pow(max(0.0,cos(front*34.0)),10.0)*.13;
+  }
+ }
+ vec3 N=normalize(vec3(-wave.yz*atten-ripple-pointerRipple,1.0));
  vec3 V=normalize(vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]));
  float nv=clamp(dot(N,V),0.0,1.0);
  float fresnel=clamp((.12+.88*pow(1.0-nv,5.0))*uFresnel,0.0,.92);
@@ -179,7 +193,7 @@ void main(){
  float line=1.0-smoothstep(.02,uFoamWidth*(.55+.65*surge),abs(dist-(.06+.18*surge)));
  float foam=line*smoothstep(.35,.82,noise)*uFoam*(.35+.45*surge)*.55;
 
- color=mix(color,vec3(.72,.88,.82),clamp(foam,0.0,.85));
+ color=mix(color,vec3(.72,.88,.82),clamp(foam+pointerFoam,0.0,.85));
  // Optional logical hex grid, evaluated in world coordinates.
  if(uGrid>.5){
   float q=vWorld.x/1.5,r=vWorld.y/1.7320508-q*.5;
@@ -214,6 +228,7 @@ export function createOceanSurface(world:WorldGraph,input:OceanSettings=DEFAULT_
  const target=settings.reflection&&quality!=='low'?new THREE.WebGLRenderTarget(size,size,{type:THREE.UnsignedByteType,depthBuffer:true}):null;
  const waves=settings.waves;
  const uniforms={
+  uPointerWakes:{value:Array.from({length:6},()=>new THREE.Vector4())},
   uVessels:{value:Array.from({length:8},()=>new THREE.Vector4())},uWakeSamples:{value:Array.from({length:16},()=>new THREE.Vector4())},uWakeTravel:{value:Array.from({length:16},()=>new THREE.Vector4())},uVesselSpeed:{value:new Float32Array(8)},uVesselCount:{value:0},uWakeCount:{value:0},
   uRippleDirection:{value:waves.direction},uWindStrength:{value:1},uTime:{value:0},uAmplitude:{value:waves.amplitude},uLength:{value:waves.wavelength},uSpeed:{value:waves.speed},uSteepness:{value:waves.steepness},uDirection:{value:waves.direction},uWaveCount:{value:waves.count},
   uCoast:{value:coast.texture},uBounds:{value:coast.bounds},uAttenuation:{value:settings.coastalAttenuation},uGeometry:{value:1},
@@ -278,7 +293,7 @@ ${WAVE_GLSL.replace("uniform float uTime, uAmplitude, uLength, uSpeed, uSteepnes
   const t=THREE.MathUtils.smoothstep(distance,0,2),atten=THREE.MathUtils.lerp(1-settings.coastalAttenuation,1,t);
   return sampleOceanWave(x,y,time,settings.waves).height*atten;
  };
- return {mesh,seabed,settings,uniforms,sampleHeight,setVessels(vessels:readonly {x:number;y:number;heading:number;travelHeading?:number;speed:number;wake:readonly {x:number;y:number;time:number;speed:number}[]}[],time:number){
+ return {mesh,seabed,settings,uniforms,sampleHeight,setPointerWakes(wakes:readonly THREE.Vector4[]){for(let i=0;i<6;i++){if(wakes[i])uniforms.uPointerWakes.value[i]!.copy(wakes[i]!);else uniforms.uPointerWakes.value[i]!.set(0,0,0,0);}},setVessels(vessels:readonly {x:number;y:number;heading:number;travelHeading?:number;speed:number;wake:readonly {x:number;y:number;time:number;speed:number}[]}[],time:number){
   const count=Math.min(8,vessels.length);uniforms.uVesselCount.value=count;let sampleCount=0;
   for(let i=0;i<count;i++){
    const v=vessels[i]!;uniforms.uVessels.value[i]!.set(v.x,v.y,Math.cos(v.heading),Math.sin(v.heading));

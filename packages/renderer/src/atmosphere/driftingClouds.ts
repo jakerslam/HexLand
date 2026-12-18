@@ -29,7 +29,7 @@ export function cloudHoverStrength(x:number,y:number,cx:number,cy:number,rx:numb
  return 1-smooth((Math.hypot((x-cx)/rx,(y-cy)/ry)-.55)/.7);
 }
 /** Soft, overlapping painted lobes. Each variant shares one texture across the board. */
-function cloudTexture(seed:number){
+export function cloudTexture(seed:number){
  const random=seededRandom(seed),w=128,h=96,data=new Uint8Array(w*h*4);
  const lobes=Array.from({length:7},(_,i)=>({
   x:-.62+i/6*1.24,y:(random()-.5)*.48,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {cloudTexture} from '../atmosphere/driftingClouds';
 import {axialToWorld,generateElevation,sampleTerrainHeight,type WorldGraph,type HexTile} from '@hexlands/world';
 
 /** Presentation-only terrain keeps its shape under the drifting fog. The
@@ -16,7 +17,8 @@ export function fogPresentationWorld(world:WorldGraph,fog:Record<string,HexTile>
 /** Soft, overlapping smoke-texture puffs with no hex-shaped boundary. */
 export function createFogIslandsCover(world:WorldGraph,tiles:Record<string,HexTile>,texture:THREE.Texture){
  const geometry=new THREE.PlaneGeometry(1,1);
- const material=new THREE.MeshBasicMaterial({map:texture,color:'#f0f3ee',transparent:true,opacity:.93,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,forceSinglePass:true});
+ const textures=[texture,cloudTexture(47),cloudTexture(89)];
+ const materials=textures.map(map=>new THREE.MeshBasicMaterial({map,color:'#f0f3ee',transparent:true,opacity:.93,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,forceSinglePass:true}));
  const group=new THREE.Group();group.name='Drifting exploration fog';
  type Puff={x:number;y:number;z:number;phase:number;rotation:number;sx:number;sy:number};
  const layers=new Map<number,Puff[]>();
@@ -48,7 +50,7 @@ export function createFogIslandsCover(world:WorldGraph,tiles:Record<string,HexTi
   }
  }
  const batches=[...layers].sort(([a],[b])=>a-b).map(([order,puffs])=>{
-  const mesh=new THREE.InstancedMesh(geometry,material,puffs.length);
+  const mesh=new THREE.InstancedMesh(geometry,materials[order%materials.length]!,puffs.length);
   mesh.renderOrder=order;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   mesh.raycast=()=>{};group.add(mesh);return {mesh,puffs};
  });
@@ -66,7 +68,7 @@ export function createFogIslandsCover(world:WorldGraph,tiles:Record<string,HexTi
   }
  };
  update(0);
- return {group,update,setOpacity:(opacity:number)=>{material.opacity=.93*opacity;},dispose(){for(const {mesh} of batches)mesh.dispose();geometry.dispose();material.dispose();texture.dispose();}};
+ return {group,update,setOpacity:(opacity:number)=>{for(const material of materials)material.opacity=.93*opacity;},dispose(){for(const {mesh} of batches)mesh.dispose();geometry.dispose();for(const material of materials)material.dispose();for(const map of textures)map.dispose();}};
 }
 
 /** Animate only the newly exposed resource art, including merged terrain relief

@@ -19,7 +19,7 @@ import {distanceToSegment} from '../../roadGeometry';
 import type {MaterialId,MaterialRuntime} from '../../materials/materialRegistry';
 
 export interface ForestRenderOptions{detailFocus?:'log'|'rock'|'floor';treeCraft?:'refined'|'previous';plainMaterials?:boolean;woodland?:Partial<WoodlandSettings>;diagnostics?:boolean;diagnosticMode?:WoodlandDiagnostic;treeFocus?:TreeSpecies|'compare-species'|'compare-ages';treeFocusAge?:TreeAge;treeFocusSpecies?:TreeSpecies;density?:number;detailDensity?:number;variant?:ForestVariant|'auto';species?:'pine'|'broadleaf'|'mixed';variantByTile?:Record<string,ForestVariant>;treeModelStyle?:'procedural'|'kaykit';treeModelPreview?:string;showProductivity?:boolean;showBoundaries?:boolean;showInfrastructure?:boolean;/** Direction from which sunlight hits the board, measured in board-plane degrees. */sunDirection?:number;/** @deprecated Use sunDirection. */lightDirection?:number;lightIntensity?:number;ambientIntensity?:number;lightColor?:string;hemisphereSkyColor?:string;hemisphereGroundColor?:string;shadowIntensity?:number;shadows?:boolean;backgroundColor?:string;cameraTilt?:number;cameraRotation?:number;zoom?:number;gallery?:boolean;wireframe?:boolean}
-export interface ForestLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];treeCount:number;speciesCounts:Record<TreeSpecies,number>;detailCount:number;syncInfrastructure:(roads:Record<string,Road>,structures:Record<string,Structure>)=>void;updateWind:(seconds:number,windDirection:number,paused:boolean,strength?:number,zoom?:number)=>void}
+export interface ForestLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];treeCount:number;speciesCounts:Record<TreeSpecies,number>;detailCount:number;syncInfrastructure:(roads:Record<string,Road>,structures:Record<string,Structure>)=>void;updateWind:(seconds:number,windDirection:number,paused:boolean,strength?:number,zoom?:number,interaction?:{value:THREE.Vector4})=>void}
 export interface ForestRenderOptions{terrainTransitions?:TerrainTransitionSettings}
 type RoadSegment={a:WorldGraph['nodes'][string];b:WorldGraph['nodes'][string]};
 const worldPosition=(q:number,r:number)=>({x:1.5*q,y:Math.sqrt(3)*(r+q/2)});
@@ -114,15 +114,15 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
  }
  // Store the original matrices once. Infrastructure edits only change affected
  // instance matrices, leaving tree identities and geometry untouched.
- const windUniforms={time:{value:0},direction:{value:new THREE.Vector2(1,0)},strength:{value:1}};
+ const windUniforms={time:{value:0},direction:{value:new THREE.Vector2(1,0)},strength:{value:1},pointer:{value:new THREE.Vector4()}};
  const treeBatches:{mesh:THREE.InstancedMesh;items:TreePlacement[];matrices:THREE.Matrix4[];hidden:boolean[];full:THREE.BufferGeometry;distance?:THREE.BufferGeometry;species:TreeSpecies;age:TreeAge}[]=[];
  const treeMaterial=makeMaterial('vegetation.broadleaf-foliage','#ffffff',{vertexColors:true,roughness:1,side:THREE.DoubleSide,map:null});
  const applyWoodlandWind=(material:THREE.Material,amplitude:number,top:number)=>{
   const previous=material.onBeforeCompile;
   material.onBeforeCompile=(shader,renderer)=>{
    previous.call(material,shader,renderer);
-   shader.uniforms.woodlandTime=windUniforms.time;shader.uniforms.woodlandDirection=windUniforms.direction;shader.uniforms.woodlandStrength=windUniforms.strength;
-   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float woodlandTime; uniform vec2 woodlandDirection; uniform float woodlandStrength;')
+   shader.uniforms.woodlandPointer=windUniforms.pointer;shader.uniforms.woodlandTime=windUniforms.time;shader.uniforms.woodlandDirection=windUniforms.direction;shader.uniforms.woodlandStrength=windUniforms.strength;
+   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float woodlandTime; uniform vec2 woodlandDirection; uniform float woodlandStrength; uniform vec4 woodlandPointer;')
     .replace('#include <begin_vertex>',`#include <begin_vertex>
      #ifdef USE_INSTANCING
       vec2 origin = instanceMatrix[3].xy;
@@ -130,10 +130,12 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
       float bend = smoothstep(0.0, ${top.toFixed(3)}, position.z) * woodlandStrength;
       vec2 worldBend = woodlandDirection * (sin(phase) + 0.2 * sin(phase * 2.1 + origin.y * 2.0)) * ${amplitude.toFixed(3)} * bend;
       vec2 localBend = vec2(dot(normalize(instanceMatrix[0].xy), worldBend), dot(normalize(instanceMatrix[1].xy), worldBend));
-      transformed.xy += localBend;
+      vec2 push = woodlandPointer.zw * (1.0 - smoothstep(0.1, 0.95, distance(origin, woodlandPointer.xy)));
+      vec2 localPush = vec2(dot(normalize(instanceMatrix[0].xy), push), dot(normalize(instanceMatrix[1].xy), push));
+      transformed.xy += localBend + localPush * ${amplitude.toFixed(3)} * 2.0 * smoothstep(0.0, ${top.toFixed(3)}, position.z);
      #endif`);
   };
-  material.customProgramCacheKey=()=> `hexland-woodland-wind-v2-${amplitude}-${top}`;
+  material.customProgramCacheKey=()=> `hexland-woodland-wind-v3-${amplitude}-${top}`;
  };
  applyWoodlandWind(treeMaterial,.015,1.5);
  if(options.treeCraft!=='previous'&&!options.plainMaterials)applyWoodlandSurfaces(treeMaterial,woodland);
@@ -231,8 +233,8 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   if(positions.length){clearingGeometry=new THREE.BufferGeometry();clearingGeometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));clearingGeometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));clearingGeometry.computeVertexNormals();geometries.push(clearingGeometry);clearingGroup.add(new THREE.Mesh(clearingGeometry,clearingMaterial));if(clearingDebugMaterial)clearingGroup.add(new THREE.Mesh(clearingGeometry,clearingDebugMaterial));}
  }
  let distanceDetail=false;
- const updateWind=(seconds:number,windDirection:number,paused:boolean,strength=1,zoom=1)=>{
-  windUniforms.time.value=seconds;
+ const updateWind=(seconds:number,windDirection:number,paused:boolean,strength=1,zoom=1,interaction?:{value:THREE.Vector4})=>{
+  windUniforms.time.value=seconds;if(interaction&&!paused)windUniforms.pointer.value.copy(interaction.value);else windUniforms.pointer.value.set(0,0,0,0);
   const direction=options.woodland?.windDirection!==undefined?woodland.windDirection*Math.PI/180:windDirection;
   windUniforms.direction.value.set(Math.cos(direction),Math.sin(direction));windUniforms.strength.value=paused?0:woodland.windStrength*strength/.72;
   if(options.treeCraft==='previous')return;
