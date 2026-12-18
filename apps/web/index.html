@@ -15,6 +15,10 @@
     .menu-loading-screen{position:fixed;inset:0;z-index:2000;display:grid;place-content:center;justify-items:center;gap:22px;background:#000;color:#f8e8c7;text-align:center;font-family:'DM Sans',system-ui,sans-serif}
     .menu-loading-screen .menu-wordmark{text-align:center;margin:0;color:#f8e8c7}
     .menu-loading-screen .menu-wordmark h1{font-family:Rye,Georgia,serif;font-weight:900;text-transform:uppercase;font-size:clamp(45px,6.5vw,116px);line-height:.97;letter-spacing:.025em;margin:0;text-shadow:0 3px 0 #66502f}
+    @keyframes startup-text-fade{from{opacity:0}to{opacity:1}}
+    .menu-loading-screen .menu-wordmark,.menu-loading-screen .menu-loading-label{animation:startup-text-fade .8s ease-out both}
+    .menu-loading-screen .menu-loading-label{animation-delay:.12s}
+    @media(prefers-reduced-motion:reduce){.menu-loading-screen .menu-wordmark,.menu-loading-screen .menu-loading-label{animation:none}}
     .menu-loading-screen .menu-wordmark p{font-size:clamp(9px,1.25vw,20px);font-weight:650;letter-spacing:.22em;text-transform:uppercase;margin:14px 0 0;color:#f1dfb7}
     .menu-loading-screen .menu-loading-label{font-size:clamp(17px,2.05vw,34px);font-weight:550;color:#f9e9ca}
   </style>
