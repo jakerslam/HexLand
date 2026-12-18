@@ -17,7 +17,7 @@ import {createWoodlandDiagnostics,type WoodlandDiagnostic} from './woodlandDiagn
 import {FOREST_PALETTE} from './forestPalette';
 import {createBushGeometry,createFernGeometry,createMushroomGeometry,createFlowerGeometry,createGrassGeometry,createLogGeometry,createRockGeometry,createStumpGeometry} from './forestModels';
 import {distanceToSegment} from '../../roadGeometry';
-import type {MaterialId,MaterialRuntime} from '../../materials/materialRegistry';
+import {MATERIAL_DEFINITIONS,type MaterialId,type MaterialRuntime} from '../../materials/materialRegistry';
 
 export interface ForestRenderOptions{detailFocus?:'log'|'rock'|'floor';treeCraft?:'refined'|'previous';plainMaterials?:boolean;woodland?:Partial<WoodlandSettings>;diagnostics?:boolean;diagnosticMode?:WoodlandDiagnostic;treeFocus?:TreeSpecies|'compare-species'|'compare-ages';treeFocusAge?:TreeAge;treeFocusSpecies?:TreeSpecies;density?:number;detailDensity?:number;variant?:ForestVariant|'auto';species?:'pine'|'broadleaf'|'mixed';variantByTile?:Record<string,ForestVariant>;treeModelStyle?:'procedural'|'kaykit';treeModelPreview?:string;showProductivity?:boolean;showBoundaries?:boolean;showInfrastructure?:boolean;/** Direction from which sunlight hits the board, measured in board-plane degrees. */sunDirection?:number;/** @deprecated Use sunDirection. */lightDirection?:number;lightIntensity?:number;ambientIntensity?:number;lightColor?:string;hemisphereSkyColor?:string;hemisphereGroundColor?:string;shadowIntensity?:number;shadows?:boolean;backgroundColor?:string;cameraTilt?:number;cameraRotation?:number;zoom?:number;gallery?:boolean;wireframe?:boolean}
 export interface ForestLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];treeCount:number;speciesCounts:Record<TreeSpecies,number>;detailCount:number;syncInfrastructure:(roads:Record<string,Road>,structures:Record<string,Structure>)=>void;updateWind:(seconds:number,windDirection:number,paused:boolean,strength?:number,zoom?:number,interaction?:{value:THREE.Vector4})=>void}
@@ -186,7 +186,8 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
    forestGrass.push({x:center.x+x,y:center.y+y,rotation:random()*Math.PI*2,scale:new THREE.Vector3(scale,scale,scale),faded:false});
   }
  }
- addDetails(createGrassTuftGeometry('#527c3d'),'vegetation.grass-blades','#527c3d',forestGrass,false,{vertexColors:true,side:THREE.DoubleSide,map:null});
+ const forestFloorColor=MATERIAL_DEFINITIONS['terrain.forest-soil'].baseColor;
+ addDetails(createGrassTuftGeometry(forestFloorColor),'vegetation.grass-blades',forestFloorColor,forestGrass,false,{vertexColors:true,side:THREE.DoubleSide,map:null});
  addDetails(createGrassGeometry(),'vegetation.grass-blades',FOREST_PALETTE.fern,makeItems('grass',FOREST_PALETTE.fern),false,{vertexColors:true,side:THREE.DoubleSide});
  addDetails(createMushroomGeometry(),'vegetation.broadleaf-foliage','#ffffff',makeItems('mushroom'),false,{vertexColors:true,map:null});
  addDetails(createFernGeometry(),'vegetation.grass-blades',FOREST_PALETTE.fern,makeItems('fern',FOREST_PALETTE.fern),false,{vertexColors:true,side:THREE.DoubleSide});

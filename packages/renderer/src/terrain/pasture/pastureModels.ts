@@ -26,7 +26,7 @@ export function createSheepGeometries(){
 
 export function createGrassTuftGeometry(baseColor?:string){
  const positions:number[]=[],colors:number[]=[];
- const groundColor=new THREE.Color(baseColor??MATERIAL_DEFINITIONS['terrain.grass'].baseColor).multiplyScalar(baseColor?1:1.12);
+ const groundColor=new THREE.Color(baseColor??MATERIAL_DEFINITIONS['terrain.grass'].baseColor).multiplyScalar(baseColor?1:1.28);
  const palette=[.95,1.04,1,.92].map(brightness=>groundColor.clone().multiplyScalar(brightness));
  for(let blade=0;blade<6;blade++){
   const angle=blade/6*Math.PI*2+.3,dx=Math.cos(angle),dy=Math.sin(angle),sideX=-dy*.009,sideY=dx*.009,height=.105+(blade%3)*.017,lean=.028+(blade%2)*.015,color=palette[blade%palette.length];
