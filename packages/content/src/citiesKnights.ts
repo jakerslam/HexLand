@@ -55,6 +55,12 @@ export const PROGRESS_INFO:Record<ProgressCardId,string>={
 
 /** Names printed on the improvement cards in the 2025 Cities & Knights rulebook. */
 export const CITY_IMPROVEMENT_NAMES:Record<DevelopmentTrack,readonly string[]> = {
+ trade:['Market','Trading House','Merchant Guild','Bank','Commercial Center'],
+ politics:['Town Hall','Church','Fortress','Cathedral','Council of Catan'],
+ science:['Abbey','Library','Aqueduct','Theater','University'],
+};
+/** Names printed on the 2025 English improvement boards. */
+export const CITY_IMPROVEMENT_RULEBOOK_NAMES:Record<DevelopmentTrack,readonly string[]> = {
  trade:['Market','Trading House','Merchant Guild','Bank','Great Exchange'],
  politics:['Town Hall','Embassy','Fortress','Courthouse','High Assembly'],
  science:['School','Library','Aqueduct','Theater','University'],

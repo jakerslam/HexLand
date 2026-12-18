@@ -54,4 +54,4 @@ The [performance sample](assets/cities-knights-validation/performance.json) cove
 
 ## City improvement names
 
-The interface uses the names printed on the [2025 English improvement boards](https://www.catan.com/sites/default/files/2025-03/CN3087%20%20CATAN%E2%80%93Cities%26Knights_%20Rulebook.pdf#page=3). Several names in the requested thematic list differ from that edition. The displayed sequences are Market, Trading House, Merchant Guild, Bank, Great Exchange; Town Hall, Embassy, Fortress, Courthouse, High Assembly; School, Library, Aqueduct, Theater, University. Names do not alter costs or benefits.
+HexLand displays the requested thematic names. Where they differ, the upgrade popup also shows the name printed on the [2025 English improvement boards](https://www.catan.com/sites/default/files/2025-03/CN3087%20%20CATAN%E2%80%93Cities%26Knights_%20Rulebook.pdf#page=3). The official names are Great Exchange, Embassy, Courthouse, High Assembly and School for the corresponding levels. Names do not alter costs or benefits.

@@ -6,9 +6,9 @@ root = Path(__file__).resolve().parents[1]
 source = root / 'apps/web/public/assets/cities-knights/thumbnails'
 output = root / 'docs/visuals/cities-knights/improvement-contact-sheet.png'
 labels = [
-    ('trade', ['Market', 'Trading House', 'Merchant Guild', 'Bank', 'Great Exchange']),
-    ('politics', ['Town Hall', 'Embassy', 'Fortress', 'Courthouse', 'High Assembly']),
-    ('science', ['School', 'Library', 'Aqueduct', 'Theater', 'University']),
+    ('trade', ['Market', 'Trading House', 'Merchant Guild', 'Bank', 'Commercial Center']),
+    ('politics', ['Town Hall', 'Church', 'Fortress', 'Cathedral', 'Council of Catan']),
+    ('science', ['Abbey', 'Library', 'Aqueduct', 'Theater', 'University']),
 ]
 font = ImageFont.load_default(size=20)
 cell_w, cell_h = 220, 248

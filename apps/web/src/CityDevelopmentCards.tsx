@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {CITY_IMPROVEMENT_NAMES,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,cityImprovementArt,type DevelopmentTrack} from '@hexlands/content';
+import {CITY_IMPROVEMENT_NAMES,CITY_IMPROVEMENT_RULEBOOK_NAMES,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,cityImprovementArt,type DevelopmentTrack} from '@hexlands/content';
 import {improvementCost,commandRejectionReason,type GameState,type GameCommand} from '@hexlands/engine';
 import {CommodityIcon} from './CitiesKnightsIcons';
 import {BuildingUpgradePopup,UpgradeComparison} from './BuildingUpgradePopup';
@@ -80,7 +80,7 @@ export function DevelopmentPopup({game,playerId,track,onCommand,onClose,readOnly
   setAnnouncement(`${info.currentName} completed · Level ${info.level}.${unlocked}${metropolis}`);
  },[info.level,info.currentName,metropolisOwner,playerId,track]);
  const selected=info.available.find(o=>o.command.nodeId===city)??info.available[0];
- const model=(level:number,name:string)=> <>{level?<img className="upgrade-art" src={cityImprovementArt(track,level)} alt=""/>:<span className="upgrade-empty-art" aria-hidden="true">—</span>}<b>{name}</b><small>{level?<LevelBadge level={level}/>:'Available to build'}</small></>;
+ const model=(level:number,name:string)=> <>{level?<img className="upgrade-art" src={cityImprovementArt(track,level)} alt=""/>:<span className="upgrade-empty-art" aria-hidden="true">—</span>}<b>{name}</b><small>{level?<LevelBadge level={level}/>:'Available to build'}</small>{level>0&&CITY_IMPROVEMENT_RULEBOOK_NAMES[track][level-1]!==name&&<small>Rulebook: {CITY_IMPROVEMENT_RULEBOOK_NAMES[track][level-1]}</small>}</>;
  return <BuildingUpgradePopup title={TRACK_INFO[track].label+' development'} onClose={onClose}
   footer={!readOnly&&info.cost&&<button className="primary upgrade-confirm" disabled={!selected} onClick={()=>{if(selected){pendingLevel.current={level:info.level,metropolisOwner};setAnnouncement('');onCommand(selected.command);}}}>Upgrade to {info.nextName}</button>}>
   <UpgradeComparison current={model(info.level,info.currentName??'No improvements')} next={info.cost?model(info.level+1,info.nextName!):undefined}/>

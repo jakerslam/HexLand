@@ -28,8 +28,8 @@ async function main(){
   await page.getByRole('status').getByText(/Merchant Guild completed.*Exchange two identical commodities/).waitFor();
   await page.getByRole('button',{name:'Upgrade to Bank'}).click();
   await page.getByRole('status').getByText(/Bank completed.*Your metropolis is established/).waitFor();
-  await page.getByRole('button',{name:'Upgrade to Great Exchange'}).click();
-  await page.getByRole('status').getByText(/Great Exchange completed · Level 5/).waitFor();
+  await page.getByRole('button',{name:'Upgrade to Commercial Center'}).click();
+  await page.getByRole('status').getByText(/Commercial Center completed · Level 5/).waitFor();
   await page.getByText('Maximum level reached.').waitFor();
   assert.equal(await page.getByRole('button',{name:/Upgrade to/}).count(),0);
   assert.deepEqual(errors,[]);
