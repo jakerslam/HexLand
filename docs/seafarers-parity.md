@@ -23,8 +23,8 @@ The [official rulebook](https://www.catan.com/sites/default/files/2025-03/CN3083
 | --- | --- |
 | Heading for New Shores | Fixed land layout, number tokens, ports and starting markers from the 2025 diagram. Surrounding frame water is represented as sea cells. Overseas scoring is implemented. |
 | The Four Islands | Official island outlines with seeded terrain, number discs and port placement. Overseas rewards are implemented; the surrounding frame is represented as sea cells. |
-| The Fog Islands | Exploration preset; exact setup and rewards differ. |
-| Through the Desert | Exact map and land bonus rules pending. |
+| The Fog Islands | Fixed visible islands, ports and starting markers; seeded concealed terrain and number discs, with discovery rewards. Local saves contain hidden tiles. |
+| Through the Desert | Fixed land, ports and starting markers; first settlement in each marked region awards two points per player. |
 | The Forgotten Tribe | Neutral village infrastructure; official gifts and setup pending. |
 | Cloth for Catan | Optional cloth preset; official setup and restrictions pending. |
 | The Pirate Islands | Playable experimental variant with coastal starting settlements and ships, a shortest nonbranching offshore route, and beachheads where generated geography permits. The official fixed map remains pending. Fleet resource choice is supported. |

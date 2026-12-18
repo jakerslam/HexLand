@@ -1,5 +1,5 @@
 import {ISLAND_CROSSING,WONDERS_SCENARIO,resolveWonderBalance,resolveSeafarersModules} from '@hexlands/content';
-import {convertibleShipIds,navalCardEligible,navalAttackReason,navalWarshipCount,type GameState,type GameCommand} from '@hexlands/engine';
+import {convertibleShipIds,navalCardEligible,navalAttackReason,navalWarshipCount,seafarersVictoryTarget,type GameState,type GameCommand} from '@hexlands/engine';
 import {useState} from 'react';
 export function ScenarioObjectives({game,playerId,onClose,canAct,onCommand}:{game:GameState;playerId:string;onClose:()=>void;canAct:boolean;onCommand:(command:GameCommand)=>void}){
  const [chosenShip,setChosenShip]=useState('');
@@ -11,7 +11,7 @@ export function ScenarioObjectives({game,playerId,onClose,canAct,onCommand}:{gam
  return <div className="overlay" onClick={onClose}><section className="wonder-panel" role="dialog" aria-modal="true" aria-label="Scenario objectives" onClick={e=>e.stopPropagation()}>
   <header className="popup-topbar"><b>Scenario objectives</b><button aria-label="Close objectives" onClick={onClose}>×</button></header>
   <div className="dialog-scroll-body manual-body">
-   <h3>Victory</h3><p>{player.name} · {player.victoryPoints} / {game.naval?10:ISLAND_CROSSING.requiredPoints} points</p>
+   <h3>Victory</h3><p>{player.name} · {player.victoryPoints} / {seafarersVictoryTarget(game)} points</p>
    {game.naval&&<><h3>Naval warfare</h3>
     <p>Fortress defenses · {game.naval.fortresses[playerId]?.remaining??0} · Warships · {navalWarshipCount(game,playerId)}</p>
     <p>Build one shortest, nonbranching shipping line from a coastal building to your marked beachhead and fortress. You may settle your beachhead after reaching it. Convert the nearest eligible ship with a knight card, or a victory card in four-player games.</p>
@@ -25,6 +25,7 @@ export function ScenarioObjectives({game,playerId,onClose,canAct,onCommand}:{gam
    </>}
    {modules.overseasRewards&&<><h3>Overseas settlement</h3><p>{expansion.awardedIslands[playerId]?.length??0} islands credited · {ISLAND_CROSSING.overseasFirstSettlementPoints} points per qualifying island.</p></>}
    {modules.exploration&&<><h3>Exploration</h3><p>Extend a route to reveal nearby terrain and collect its discovery reward.</p></>}
+   {expansion.preset==='throughDesert'&&<><h3>Unexplored regions</h3><p>Your first settlement in each marked region earns 2 additional points.</p></>}
    {modules.wonders&&<><h3>Wonders</h3><p>{wonder?`${WONDERS_SCENARIO.wonders.find(w=>w.id===wonder[0])?.name} · level ${wonder[1].level}/${WONDERS_SCENARIO.levels}`:'No wonder claimed.'}</p>
     <p>Complete a wonder{balance.completedVictoryPoints?` with at least ${balance.completedVictoryPoints} points`:''}.{balance.allowLeadVictory&&` Or lead all other wonders with at least ${balance.leadVictoryPoints} points.`}</p></>}
    {modules.cloth&&<><h3>Cloth</h3><p>{cloth} cloth · {Math.floor(cloth/2)} points. Connect ships to a revealed village to establish trade.</p>

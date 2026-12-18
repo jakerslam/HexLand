@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {ISLAND_CROSSING,RESOURCE_IDS,RESOURCE_INFO,RULESET,WONDERS_SCENARIO,resolveWonderBalance} from '@hexlands/content';
-import type {GameState} from '@hexlands/engine';
+import {seafarersVictoryTarget,type GameState} from '@hexlands/engine';
 import {TradersManual} from './TradersManual';
 import {CitiesKnightsManual} from './CitiesKnightsManual';
 import {BuildingArt} from './BuildingArt';
@@ -21,7 +21,7 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
  const sea=!!game.expansion;
  const balance=resolveWonderBalance(game.wonderBalance);
  const [section,setSection]=useState<Section>('start');
- const target=game.naval?10:sea?ISLAND_CROSSING.requiredPoints:RULESET.victory.requiredPoints;
+ const target=sea?seafarersVictoryTarget(game):RULESET.victory.requiredPoints;
  const available=sections.filter(item=>sea||item.id!=='sea');
  return <div className="overlay building-reference-overlay" onClick={onClose}>
   <section className="building-reference game-manual" role="dialog" aria-modal="true" aria-label="Game manual" onClick={event=>event.stopPropagation()}>
@@ -34,6 +34,8 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
      <h3>Opening placement</h3>
      <ol><li>Place a free settlement and a connected {sea?'road or ship':'road'}.</li><li>Players place in turn order, then reverse order for the second placement.</li><li>Your second settlement collects one resource from each adjacent productive tile, subject to bank supply.</li></ol>
      <p>Leave at least one empty intersection between settlements. This distance rule applies to everyone, including during setup.</p>
+     {game.expansion?.preset==='fogIslands'&&<p>You may start on either visible island. Place a road or ship beside a fogged space to reveal it. Land discoveries grant one matching resource when available.</p>}
+     {game.expansion?.preset==='throughDesert'&&<p>Start on the main island. Your first settlement in each outlined unexplored region earns two extra victory points.</p>}
     </>}
     {section==='turns'&&<>
      <h2>Turns & robber</h2><h3>Roll and collect</h3>

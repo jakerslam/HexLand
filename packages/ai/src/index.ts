@@ -1,4 +1,4 @@
-import {homeIslandId,navalHomeNode,planNavalRoute,navalDistanceToFortress,navalLiveDistance,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection,attackCardChoices,attackMoveOptions,tradeWagonMoves,tradeWagonPlan,tradeBarbarianEdges} from '@hexlands/engine';
+import {homeIslandId,desertRegionReward,navalHomeNode,planNavalRoute,navalDistanceToFortress,navalLiveDistance,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection,attackCardChoices,attackMoveOptions,tradeWagonMoves,tradeWagonPlan,tradeBarbarianEdges} from '@hexlands/engine';
 import { citiesDecisionActions,invasionStrength,GOODS_IDS,isCommodity,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 import { seededRandom, analyzeMaritimeGeography,type ResourceId } from '@hexlands/world';
@@ -63,10 +63,17 @@ function siteScore(state: GameState, nodeId: string, playerId: string) {
     return road.ownerId !== playerId && (connection.fromNodeId === nodeId || connection.toNodeId === nodeId);
   });
   if (contested) score += .35;
+  score+=desertRegionReward(state,playerId,nodeId)*.65;
   score += ((state.seed + nodeId.length * 31) % 13) * .0001;
   return score;
 }
-function roadOptions(state: GameState) { return Object.values(state.world.connections).filter(connection => connection.buildable && (connection.kind === 'interior' ? RULESET.world.allowInteriorRoads : RULESET.world.allowPerimeterRoads)); }
+function roadOptions(state: GameState) {
+  // Keep coastal edges free for the pirate scenario's required shipping line.
+  const geography=state.naval?analyzeMaritimeGeography(state.world):undefined;
+  return Object.values(state.world.connections).filter(connection => connection.buildable &&
+   (!geography||geography.connectionTypes[connection.id]==='land')&&
+   (connection.kind === 'interior' ? RULESET.world.allowInteriorRoads : RULESET.world.allowPerimeterRoads));
+}
 function ownedNetworkNodes(state: GameState, playerId: string) {
   const nodes = new Set<string>();
   for (const structure of Object.values(state.structures)) if (structure.ownerId === playerId) nodes.add(structure.nodeId);
@@ -543,7 +550,7 @@ export class HeuristicController implements PlayerController {
       if (roadsCard) {
         let projected = state, picked: string[] = [];
         for (let count = 0; count < 2; count++) {
-          const candidates = [...Object.values(projected.world.connections)].sort((a, b) => (objective?.connectionIds.indexOf(a.id) ?? 99) - (objective?.connectionIds.indexOf(b.id) ?? 99) || a.id.localeCompare(b.id));
+          const candidates = roadOptions(projected).sort((a, b) => (objective?.connectionIds.indexOf(a.id) ?? 99) - (objective?.connectionIds.indexOf(b.id) ?? 99) || a.id.localeCompare(b.id));
           const chosen = candidates.find(connection => constructionSiteReason(projected, { type: 'buildRoad', playerId, connectionId: connection.id }) === undefined);
           if (!chosen) break;
           picked.push(chosen.id); projected = { ...projected, roads: { ...projected.roads, [chosen.id]: { id: `preview:${chosen.id}`, connectionId: chosen.id, ownerId: playerId } } };
