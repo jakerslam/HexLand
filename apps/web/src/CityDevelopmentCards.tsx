@@ -18,9 +18,14 @@ export function developmentCardInfo(game:GameState,playerId:string,track:Develop
 export function DevelopmentBuildCards({game,playerId,enabled,onOpen}:{game:GameState;playerId:string;enabled:boolean;onOpen:(track:DevelopmentTrack)=>void}){
  return <>{DEVELOPMENT_TRACKS.map(track=>{
   const info=developmentCardInfo(game,playerId,track);
+  const restriction=!info.cost?'Complete':!info.options.length?'City required':info.owned<info.cost.amount?'Insufficient '+info.commodity:
+   !info.available.length?info.options[0]?.reason:undefined;
   return <button key={track} className="build-tool ck-build-tool" disabled={!enabled} onClick={()=>onOpen(track)} aria-label={TRACK_INFO[track].label+' development'}>
    <img src={cityImprovementArt(track,Math.max(1,info.level))} alt=""/>
-   <span className="ck-build-tool-name"><b>{info.currentName??TRACK_INFO[track].label}</b><small>{info.level?<LevelBadge level={info.level}/>:'Available to build'} · {info.nextName?'Next: '+info.nextName:'Complete'}</small></span>
+   <span className="ck-build-tool-name"><b>{info.currentName??info.nextName??TRACK_INFO[track].label}</b>
+    <small>{info.level?<LevelBadge level={info.level}/>:'Unbuilt'} · {info.nextName&&info.level?'Next: '+info.nextName:TRACK_INFO[track].label}</small>
+    {restriction&&restriction!=='Complete'&&<small>{restriction}</small>}
+   </span>
    {info.cost&&<span className={'ck-build-cost '+(info.owned>=info.cost.amount?'ready':'missing')}><b>{info.cost.amount}</b><CommodityIcon good={info.commodity} size={21}/></span>}
   </button>;
  })}</>;
@@ -28,6 +33,15 @@ export function DevelopmentBuildCards({game,playerId,enabled,onOpen}:{game:GameS
 
 export function LevelBadge({level}:{level:number}){
  return <span className="building-level-badge" aria-label={`Level ${level}`}>Lv {level}</span>;
+}
+
+function DevelopmentBenefits({track,level}:{track:DevelopmentTrack;level:number}){
+ return <ul className="ck-development-benefits">
+  <li>{level? `Progress cards on red die 1–${level+1} when the matching event is rolled.`:'No progress cards from this track yet.'}</li>
+  {level>=3&&<li>{TRACK_INFO[track].ability}</li>}
+  {level===4&&<li>Eligible to claim the track’s metropolis on an available city.</li>}
+  {level===5&&<li>May claim the track’s metropolis from a level 4 owner if a city is available.</li>}
+ </ul>;
 }
 
 export function DevelopmentUpgrade({game,playerId,track,onCommand}:{game:GameState;playerId:string;track:DevelopmentTrack;onCommand:(c:GameCommand)=>void}){
@@ -59,8 +73,10 @@ export function DevelopmentPopup({game,playerId,track,onCommand,onClose}:{game:G
   footer={info.cost&&<button className="primary upgrade-confirm" disabled={!selected} onClick={()=>{if(selected){onCommand(selected.command);onClose();}}}>Upgrade to {info.nextName}</button>}>
   <UpgradeComparison current={model(info.level,info.currentName??'No improvements')} next={info.cost?model(info.level+1,info.nextName!):undefined}/>
   <div className="ck-popup-details">
-   <p><b>{info.level>=3?'Current benefit':info.level===2?'New benefit at level 3':'Level 3 benefit'}</b> · {TRACK_INFO[track].ability}</p>
-   {info.level>=3&&<p>Metropolis eligibility begins at level 4.</p>}
+   <div className="ck-benefit-comparison">
+    <section><b>Current benefits</b><DevelopmentBenefits track={track} level={info.level}/></section>
+    {info.cost&&<section><b>After upgrade</b><DevelopmentBenefits track={track} level={info.level+1}/></section>}
+   </div>
    {info.cost?<><p><CommodityIcon good={info.commodity}/><b>{info.cost.amount} required</b> · {info.owned} in hand</p>
     {info.available.length>1&&<label>City <select value={selected?.command.nodeId??''} onChange={e=>setCity(e.target.value)}>{info.available.map((o,i)=><option key={o.command.nodeId} value={o.command.nodeId}>City {i+1}</option>)}</select></label>}
     {!selected&&<p role="status">{info.options[0]?.reason??'You need a city to improve.'}</p>}</>:<p>Maximum level reached.</p>}
