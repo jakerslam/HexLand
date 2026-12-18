@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,dispatch,replayCommands,legalActions,type GameState} from '@hexlands/engine';
-import {makeStandardReplay,parseStandardReplay} from '../apps/web/src/standardReplay';
+import {makeStandardReplay,parseStandardReplay} from '../src/standardReplay';
 
 test('standard replay survives serialization and continues from a resumed baseline',()=>{
  const initial=createGame({seed:811});

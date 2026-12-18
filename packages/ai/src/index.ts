@@ -759,7 +759,6 @@ export function playAiTurn(state: GameState, limit = 8, onDiagnostic?: (event: A
     if(next.citiesKnights?.decisions.length)return next;
     if (command.type === 'buildRoad' && objective?.connectionIds[0] === command.connectionId) onDiagnostic?.('expansionRoad');
     if (command.type === 'buildSettlement' && objective?.targetNodeId === command.nodeId) onDiagnostic?.('objectiveCompleted');
-    if (command.type !== 'endTurn') next.history.unshift(`${currentPlayer(state).name}: ${command.type === 'rollDice' ? 'rolled the dice' : command.type === 'buildSettlement' ? 'expanded the settlement network' : command.type === 'buildRoad' ? 'extended the road network' : command.type === 'buyDevelopmentCard' ? 'bought a development card' : 'took an action'}.`);
     if (command.type === 'endTurn') break;
     // A seven can move the game into a discard step in the middle of this
     // batch. Resolve AI discards now, then yield if any human still needs to

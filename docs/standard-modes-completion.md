@@ -116,7 +116,7 @@ share them only with trusted recipients. Older saves remain loadable and begin
 a partial recording at the restored position. Explorers & Pirates retains its
 separate expedition replay format.
 
-Validation uses `scripts/standard-replay.test.ts` and
+Validation uses `apps/web/test/standardReplay.test.ts` and
 `scripts/standard-replay-browser-check.ts` for serialization, rejection and
 desktop/mobile playback.
 
@@ -129,3 +129,7 @@ covers importing and stepping a recorded setup action.
 Older expedition saves without a replay can resume recording from their saved
 state. These exports are labeled as resumed recordings and include the saved
 authoritative state. [Regression fixture](../packages/engine/test/expeditionReplayResume.test.ts).
+
+[Full AI match replay fixtures](../packages/ai/test/standardReplay.test.ts)
+compare complete reconstructed states for Classic, Seafarers, Cities & Knights
+and Traders & Barbarians. AI no longer mutates history outside the dispatcher.
