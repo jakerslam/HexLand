@@ -149,6 +149,30 @@ def aqueduct():
     box('Water channel',(0,0,.84),(1.65,.35,.10),stone)
     box('Water',(0,0,.90),(1.57,.20,.025),window)
     for y in [-.16,.16]:box('Channel lip',(0,y,.93),(1.66,.05,.13),light)
+def pointed_window(x,y,z,w,h):
+    box('Lancet surround',(x,y,z+h*.40),(w+.035,.045,h*.80),light,.006)
+    box('Lancet glass',(x,y-.026,z+h*.39),(w,.018,h*.78),window,.003)
+    poly('Pointed glass',[(x-w/2,y-.038,z+h*.78),(x+w/2,y-.038,z+h*.78),(x,y-.038,z+h)],[(0,1,2)],window)
+    for side in [-1,1]:rod('Carved arch',(x+side*w/2,y-.04,z+h*.78),(x,y-.04,z+h),.012,light)
+def bell_tower(x,y,z,roofmat,height=.55):
+    box('Bell tower footing',(x,y,z+.035),(.23,.23,.07),stone)
+    box('Bell tower shaft',(x,y,z+height*.40),(.18,.18,height*.76),plaster)
+    box('Bell chamber cornice',(x,y,z+height*.78),(.23,.23,.05),light)
+    for dx in [-.075,.075]:
+        for dy in [-.075,.075]:box('Bell chamber post',(x+dx,y+dy,z+height*.91),(.035,.035,height*.25),stone)
+    cone('Steeple roof',(x,y,z+height*1.16),.16,.012,height*.34,roofmat,8)
+    cone('Steeple finial',(x,y,z+height*1.35),.018,.006,.07,brass,8)
+def theater_court(accent):
+    box('Stage foundation',(0,.25,.25),(.91,.43,.14),stone)
+    box('Stage boards',(0,.25,.33),(.85,.39,.035),wood)
+    for x in [-.36,.36]:cone('Stage column',(x,.40,.55),.028,.023,.40,light,10)
+    box('Stage canopy',(0,.33,.77),(.90,.42,.06),accent)
+    for row in range(3):
+        radius=.22+row*.13;z=.20+row*.055
+        for i in range(12):
+            a=math.pi+math.pi*i/12;b=math.pi+math.pi*(i+1)/12
+            poly('Theater seating arc',[(r*math.cos(t),.10+r*math.sin(t),z) for r,t in
+                [(radius,a),(radius+.075,a),(radius+.075,b),(radius,b)]],[(0,1,2,3)],light if row%2 else stone)
 def improvement(track,level):
     accent={'trade':tile,'politics':blue,'science':green}[track]
     floor()
@@ -165,24 +189,38 @@ def improvement(track,level):
         elif level==4:
             hall(0,.22,.18,1.05,.43,.45,accent,1)
             for x in [-.53,.53]:hall(x,-.18,.18,.24,.40,.28,accent)
-            stall(0,-.39,.18,ochre)
+            for x in [-.40,-.20,0,.20,.40]:
+                cone('Exchange colonnade',(x,-.16,.39),.025,.020,.39,light,10)
+            for x in [-.30,-.10,.10,.30]:arch(x,-.16,.54,.075,.025,.12,stone)
+            box('Exchange covered walk',(0,-.16,.64),(.94,.24,.07),ochre)
+            for x in [-.30,.30]:box('Exchange cargo desk',(x,-.43,.28),(.30,.14,.16),wood)
         else:
             hall(0,.18,.18,.89,.48,.54,accent,1)
             for x in [-.57,.57]:tower(x,.12,.18,.14,.52,accent)
-            dome(0,.18,.85,.21,ochre)
+            cone('Guild lantern base',(0,.18,.88),.15,.15,.06,stone,8)
+            for i in range(8):
+                a=math.tau*i/8
+                cone('Guild lantern column',(.11*math.cos(a),.18+.11*math.sin(a),.97),.016,.016,.15,brass,8)
+            cone('Guild lantern roof',(0,.18,1.09),.18,.045,.15,ochre,8)
+            for x in [-.42,.42]:stall(x,-.42,.18,ochre)
     elif track=='politics':
         if level==1:
             hall(0,.08,.18,.62,.48,.32,accent,1)
         elif level==2:
             hall(0,.17,.18,.57,.53,.37,accent,1)
-            for x in [-.54,.54]:hall(x,-.14,.18,.26,.38,.30,accent)
+            bell_tower(-.43,.15,.18,accent,.57)
+            for x in [-.15,.08,.30]:pointed_window(x,-.12,.32,.10,.23)
         elif level==3:
             hall(0,.14,.18,.60,.49,.38,accent,1)
             for x in [-.58,.58]:tower(x,.12,.18,.17,.46,accent)
             box('Fortress curtain',(0,-.33,.31),(1.1,.12,.26),stone)
         elif level==4:
-            hall(0,.17,.18,.89,.52,.50,accent,1)
-            for x in [-.54,.54]:hall(x,-.12,.18,.25,.40,.32,accent)
+            hall(0,.19,.18,.70,.54,.50,accent,1)
+            for x in [-.48,.48]:bell_tower(x,.01,.18,accent,.64)
+            cone('Cathedral rose window',(0,-.10,.56),.105,.105,.035,window,16).rotation_euler.x=math.pi/2
+            for i in range(8):
+                a=math.tau*i/8
+                rod('Rose window tracery',(0,-.126,.56),(.09*math.cos(a),-.126,.56+.09*math.sin(a)),.008,light)
         else:
             hall(0,.18,.18,.66,.51,.58,accent,1)
             for x in [-.57,.57]:tower(x,.10,.18,.18,.67,accent)
@@ -193,19 +231,23 @@ def improvement(track,level):
     else:
         if level==1:
             hall(-.10,.06,.18,.58,.46,.31,accent,1)
+            bell_tower(-.52,.08,.18,accent,.38)
+            box('Abbey cloister bench',(.36,-.30,.23),(.38,.10,.09),stone)
         elif level==2:
             hall(0,.15,.18,.90,.50,.42,accent,1)
         elif level==3:
             aqueduct()
         elif level==4:
-            hall(0,.26,.18,.74,.40,.46,accent,1)
-            for x in [-.53,.53]:hall(x,-.10,.18,.25,.48,.33,accent)
-            tower(.48,.28,.18,.12,.49,accent)
+            theater_court(accent)
+            hall(-.59,.22,.18,.22,.30,.28,accent)
         else:
             hall(-.13,.15,.18,.66,.54,.48,accent,1)
             hall(.45,-.13,.18,.31,.45,.34,accent)
             dome(-.13,.15,.77,.22,accent)
             tower(-.58,.17,.18,.12,.51,accent)
+            for angle in [0,math.pi/3]:
+                pts=[(-.13+.12*math.cos(i*math.tau/20),.15+.12*math.sin(angle)*math.sin(i*math.tau/20),1.04+.12*math.cos(angle)*math.sin(i*math.tau/20)) for i in range(21)]
+                for a,b in zip(pts,pts[1:]):rod('Academy armillary ring',a,b,.008,brass)
     if track=='trade':
         if level>=3:
             for x in [-.42,-.14,.14,.42]:

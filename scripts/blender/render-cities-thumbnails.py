@@ -13,6 +13,8 @@ for c in bpy.data.collections:
     c.hide_viewport=False;c.hide_render=False
 names=[f'{track}-{level}' for track in ('trade','politics','science') for level in range(1,6)]
 if inspection:names+=['city-walls','metropolis-trade','metropolis-politics','metropolis-science','wall-gate','wall-corner']
+selected={name for name in os.environ.get('HEX_CK_THUMBNAILS','').split(',') if name}
+if selected:names=[name for name in names if name in selected]
 # Link only the active collection into a clean scene for each illustration.
 studio=bpy.data.scenes.new('Illustration studio')
 bpy.context.window.scene=studio
