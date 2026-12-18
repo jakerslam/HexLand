@@ -24,6 +24,11 @@ export interface ExpeditionSetup {
   fixedTargets?:Record<string,Record<'harbor'|'settlement'|'road'|'ship',string>>;
 }
 export type ExpeditionResource = Exclude<ResourceId,'water'>;
+/** Shared construction prices for the expedition rules and player reference. */
+export const EXPEDITION_COSTS={
+  road:{wood:1,brick:1},settlement:{wood:1,brick:1,wheat:1,wool:1},
+  harbor:{wheat:2,ore:2},ship:{wood:1,wool:1},crew:{ore:1,wool:1}
+} as const satisfies Record<string,Partial<Record<ExpeditionResource,number>>>;
 export interface ExpeditionWallet { resources:Record<ExpeditionResource,number>; gold:number }
 export type ExpeditionTradeBundle=Partial<Record<ExpeditionResource|'gold',number>>;
 export interface ExpeditionTrade {from:string;to:string;give:ExpeditionTradeBundle;receive:ExpeditionTradeBundle}
@@ -545,21 +550,21 @@ export function dispatchExpedition(state:ExpeditionState,command:ExpeditionComma
           for(const c of contents(s,{kind:'ship',id:old.id}))delete s.cargo[c.id];
           delete s.ships[old.id];
         } else insist(Object.values(s.ships).filter(x=>x.ownerId===id).length<3,'All ships are in use.');
-        pay(s,id,{wood:1,wool:1});const shipId=nextId(s,'ship');
+        pay(s,id,EXPEDITION_COSTS.ship);const shipId=nextId(s,'ship');
         s.ships[shipId]={id:shipId,ownerId:id,routeId:route.id,moved:0,boosted:false,stopped:false};break;
       }
       case 'buildSettler':{
         build();insist(canLoadAtHarbor(s,command.at,id),'Place the settler in your harbor or an adjacent ship.');
         insist(room(s,command.at,'settler'),'The destination is full.');
         insist(Object.values(s.cargo).filter(c=>c.ownerId===id&&c.kind==='settler').length<2,'All settlers are in use.');
-        pay(s,id,{wood:1,brick:1,wheat:1,wool:1});const cargoId=nextId(s,'settler');
+        pay(s,id,EXPEDITION_COSTS.settlement);const cargoId=nextId(s,'settler');
         s.cargo[cargoId]={id:cargoId,kind:'settler',ownerId:id,location:structuredClone(command.at)};break;
       }
       case 'buildCrew':{
         build();insist(s.scenario!=='landHo','Crews are not available in this scenario.');
         insist(canLoadAtHarbor(s,command.at,id),'Place the crew in your harbor or an adjacent ship.');
         insist(room(s,command.at,'crew')&&crewsUsed(s,id)<9,'No crew space or supply available.');
-        pay(s,id,{ore:1,wool:1});const cargoId=nextId(s,'crew');
+        pay(s,id,EXPEDITION_COSTS.crew);const cargoId=nextId(s,'crew');
         s.cargo[cargoId]={id:cargoId,kind:'crew',ownerId:id,location:structuredClone(command.at)};break;
       }
       case 'placeCrew':{
@@ -624,7 +629,7 @@ export function dispatchExpedition(state:ExpeditionState,command:ExpeditionComma
         insist(settlement?.ownerId===id&&!!corner,'Choose your coastal settlement.');
         insist(corner!.tiles.some(t=>s.board.known[t]?.terrainId==='lake')||Object.values(s.board.routes).some(r=>r.ends.includes(node)&&r.tiles.length===1),'This settlement is not coastal.');
         insist(Object.values(s.harbors).filter(h=>h.ownerId===id).length<4,'All harbors are in use.');
-        pay(s,id,{wheat:2,ore:2});delete s.settlements[node];const harborId=nextId(s,'harbor');
+        pay(s,id,EXPEDITION_COSTS.harbor);delete s.settlements[node];const harborId=nextId(s,'harbor');
         s.harbors[harborId]={id:harborId,ownerId:id,nodeId:node};break;
       }
       case 'buildRoad':{
@@ -636,14 +641,14 @@ export function dispatchExpedition(state:ExpeditionState,command:ExpeditionComma
         });
         insist(connected,'Connect the road to your network.');
         insist(Object.values(s.roads).filter(p=>p===id).length<15,'All roads are in use.');
-        pay(s,id,{wood:1,brick:1});s.roads[command.routeId]=id;break;
+        pay(s,id,EXPEDITION_COSTS.road);s.roads[command.routeId]=id;break;
       }
       case 'buildSettlement':{
         build();const node=command.nodeId;
         insist(settlementSite(s,node),'Choose an open land intersection respecting distance.');
         insist(Object.entries(s.roads).some(([r,p])=>p===id&&s.board.routes[r]?.ends.includes(node)),'Connect to your road.');
         insist(Object.values(s.settlements).filter(x=>x.ownerId===id).length<5,'All settlements are in use.');
-        pay(s,id,{wood:1,brick:1,wheat:1,wool:1});s.settlements[node]={ownerId:id,nodeId:node};break;
+        pay(s,id,EXPEDITION_COSTS.settlement);s.settlements[node]={ownerId:id,nodeId:node};break;
       }
       case 'deploySettler':{
         move();const ship=shipFor(command.shipId),node=command.nodeId;
