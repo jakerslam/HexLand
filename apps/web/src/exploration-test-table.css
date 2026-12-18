@@ -52,3 +52,35 @@
  .expedition-ship-picker{top:53px;right:6px}
  .expedition-ship-picker button{min-height:40px}
 }
+
+/* Player HUD uses the same anchored elements as the standard game. */
+.expedition-play.game-shell{height:100dvh;width:100vw}
+.expedition-play>.exploration-map{z-index:0}
+.expedition-play>.topbar,.expedition-play>.players-panel,.expedition-play>.players-tab,.expedition-play>.actionbar,.expedition-play>.build-drawer-toggle{z-index:5}
+.expedition-play .expedition-inventory{display:flex;align-items:center;position:relative}
+.expedition-play .expedition-inventory .inventory-track{min-width:72px;text-align:center}
+.expedition-gold-count{display:flex;align-items:center;gap:4px;color:#fff0d2;font-weight:800;text-shadow:0 1px 3px #253333}
+.expedition-play .exploration-controls{top:auto;bottom:86px;right:var(--hud-inset,12px);max-height:min(65vh,calc(100% - 150px));width:min(340px,calc(100% - 24px));z-index:11;box-sizing:border-box;overflow-x:hidden}
+.expedition-play .expedition-context-bar{bottom:88px;z-index:4}
+.expedition-inspect-ships{position:absolute;right:var(--hud-inset,12px);bottom:150px;z-index:5}
+.expedition-play .expedition-ship-picker{top:auto;bottom:194px;right:var(--hud-inset,12px);z-index:12;max-height:45vh;overflow-y:auto}
+@media(max-width:700px),(max-height:500px){
+ .expedition-play .exploration-controls{bottom:72px;max-height:calc(100% - 130px);right:8px}
+ .expedition-play .expedition-context-bar{bottom:72px}
+ .expedition-inspect-ships{bottom:125px;right:8px}
+ .expedition-play .expedition-ship-picker{bottom:170px;right:8px}
+}
+.expedition-play>.build-drawer-toggle{z-index:12}
+.expedition-play .exploration-controls{bottom:156px;max-height:calc(100% - 190px)}
+@media(max-width:900px),(max-height:600px){
+ .expedition-play .exploration-controls{bottom:118px;max-height:calc(100% - 144px)}
+}
+.expedition-play .exploration-controls{padding:0;gap:0;overflow:hidden;background:var(--popup-surface,#f4e8cd);color:var(--popup-ink,#493b2b)}
+.expedition-play .expedition-controls-body{display:flex;flex-direction:column;gap:9px;padding:12px;overflow-y:auto;overflow-x:hidden;min-height:0}
+.expedition-play .expedition-controls-body button,.expedition-play .expedition-controls-body input{max-width:100%}
+.expedition-play .expedition-controls-body .styled-dropdown-list{color:#493b2b}
+/* Keep the action drawer clear of the resource column and the hammer button. */
+.expedition-play .exploration-controls{top:200px;bottom:156px;max-height:none}
+@media(max-width:900px),(max-height:600px){
+ .expedition-play .exploration-controls{top:58px;bottom:118px;right:86px;width:min(340px,calc(100% - 100px));max-height:none}
+}

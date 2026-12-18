@@ -27,7 +27,7 @@ async function main(){
    const ui=mobile?page.frameLocator('#hexland-landscape-viewport'):page;
    await ui.getByRole('button',{name:'Load Game',exact:true}).click({timeout:90000});
    await ui.getByRole('button',{name:'Load',exact:true}).click();
-   await ui.getByRole('button',{name:'Show actions'}).click({timeout:90000});
+   await ui.getByRole('button',{name:'Actions'}).click({timeout:90000});
    const cost=ui.getByLabel('Construction cost');
    await cost.waitFor();assert.match(await cost.innerText(),/Insufficient resources/);
    await ui.getByRole('combobox',{name:'Action'}).click();

@@ -15,8 +15,7 @@ async function main(){
    await page.goto(process.env.HEX_URL??'http://127.0.0.1:4195/');
    const ui=mobile?page.frameLocator('#hexland-landscape-viewport'):page;
    await ui.getByRole('button',{name:'New Game'}).click();
-   await ui.getByRole('combobox',{name:'Game mode'}).click();
-   await ui.getByRole('option',{name:/^Explorers & Pirates/}).click();
+      await ui.getByRole('button',{name:/^Explorers & Pirates/}).click();
    await ui.getByRole('combobox',{name:'Explorers & Pirates scenario'}).click();
    await ui.getByRole('option',{name:'Fish for Catan'}).click();
    await ui.getByRole('button',{name:/Start Game/}).click();

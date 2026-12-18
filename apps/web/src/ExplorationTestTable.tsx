@@ -10,6 +10,8 @@ import {BuildingUpgradePopup} from './BuildingUpgradePopup';
 import {ExpeditionManual} from './ExpeditionManual';
 import {StyledDropdown} from './StyledDropdown';
 import {ResourceIcon} from './ResourceIcon';
+import {InterfaceIcon} from './InterfaceIcon';
+import {PlayerStandings,ResourceReadouts} from './StandardGameHud';
 import type {ExpeditionProfile} from './gameSaves';
 import type {UserSettings} from './App';
 
@@ -74,6 +76,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  };
  const leave=async()=>{if(playing){try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);}catch{setMessage('Unable to save game.');return;}}onBack();};
  const [controlsOpen,setControlsOpen]=useState(()=>!initialState&&window.innerWidth>760);
+ const [playersOpen,setPlayersOpen]=useState(false);
  useEffect(()=>{
   if(playing&&(state.phase==='discard'||state.phase==='placePirate'||state.pendingTrade))setControlsOpen(true);
  },[playing,state.phase,state.pendingTrade]);
@@ -247,7 +250,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const isTurnPhase=state.phase==='tradeBuild'||state.phase==='movement';
  const actions=state.phase==='tradeBuild'?buildActions:moveActions;
  const needsLocation=isTurnPhase&&['buildSettler','buildCrew','transfer','swap'].includes(effectiveAction);
- return <main className={`exploration-test-table ${playing?'expedition-play':''}`}>
+ return <main className={`exploration-test-table ${playing?'game-shell expedition-play':''}`}>
   <section className="exploration-map"><WorldView state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} enableBoardProbe={import.meta.env.DEV} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onExpeditionShipPick={selectingShip?id=>{const found=ownedShips.find(s=>s.id===id);if(found){setShip(id);setInspectedShipId(id);setSelectingShip(false);}}:undefined} adaptiveResolution={settings?.adaptiveResolution} graphicsQuality={settings?.graphicsQuality}
     worldLighting={settings?.worldLighting} environmentOptions={settings?.environment}
     oceanOptions={{quality:settings?.waterQuality??'high'}} onRenderStats={stressCount?setStressStats:undefined} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
@@ -265,14 +268,25 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     if(playing&&!filteredTargets.includes(id)){setMessage('Choose a highlighted location for this action.');return;}
     setTarget(id);setMessage('Location selected.');if(playing)setControlsOpen(false);
    }}}/></section>
-  {playing&&<div className="expedition-hud">
-   <strong>{names[state.scenario]}</strong>
-   {onSettings&&<button onClick={onSettings} aria-label="Settings">⚙</button>}<span>{humanTurn?'Your turn':'Computer’s turn'} · {phaseLabels[state.phase]}</span>
-   {state.phase==='finished'&&<button onClick={()=>setResultsDismissed(false)}>Results</button>}
-   {humanTurn&&(state.phase==='tradeBuild'||state.phase==='movement')&&ownedShips.length>0&&
-    <button onClick={()=>{setSelectingShip(v=>!v);setControlsOpen(false);}}>{selectingShip?'Cancel selection':'Inspect ships'}</button>}
-   <button onClick={()=>setControlsOpen(open=>!open)} aria-expanded={controlsOpen}>{controlsOpen?'Hide actions':'Show actions'}</button>
-  </div>}
+  {playing&&<>
+   <header className="topbar">
+    <div className="turn"><b>ROUND {String(state.turnNumber+1).padStart(2,'0')}</b><span>{humanTurn?'YOUR TURN':"COMPUTER’S TURN"}</span></div>
+    <div className="resources">
+     <div className="inventory-meter expedition-inventory" aria-label="Resource inventory"><div className="inventory-track"><b>{resources.reduce((sum,r)=>sum+(view.ownWallet?.resources[r]??0),0)}</b></div><InterfaceIcon kind="inventory" className="backpack-icon"/></div>
+     <ResourceReadouts resources={view.ownWallet?.resources??{wood:0,brick:0,ore:0,wheat:0,wool:0}}/>
+     <div className="resource-actions-stack"><span className="expedition-gold-count" title="Gold"><ResourceIcon resource="gold" size={24}/> {view.ownWallet?.gold??0}</span></div>
+    </div>
+   </header>
+   <PlayerStandings players={state.players.map((id,index)=>({id,name:profiles?.[index]?.name??id,color:profiles?.[index]?.color??['#376db6','#b54e43','#8b5bb2','#d08d39'][index]!,points:expeditionVictoryPoints(state,id)}))}
+    activeId={pid} open={playersOpen} onToggle={()=>setPlayersOpen(value=>!value)}/>
+   <footer className="actionbar"><div className="actionbar-left-controls">
+    {onSettings&&<button className="icon-button settings-button" onClick={onSettings} aria-label="Settings" title="Settings"><InterfaceIcon kind="settings"/></button>}
+    <button className="reference-button manual-button" onClick={()=>setManualOpen(true)} aria-label="Open game manual" title="Game manual"><InterfaceIcon kind="manual" className="book-icon"/></button>
+    {state.phase==='finished'&&<button onClick={()=>setResultsDismissed(false)}>Results</button>}
+   </div></footer>
+   <button className="build-drawer-toggle" onClick={()=>setControlsOpen(open=>!open)} aria-label={controlsOpen?'Close actions':'Actions'} aria-expanded={controlsOpen} title="Actions"><InterfaceIcon kind="hammer"/></button>
+   {(state.phase==='tradeBuild'||state.phase==='movement')&&humanTurn&&ownedShips.length>0&&<button className="expedition-inspect-ships" onClick={()=>{setSelectingShip(v=>!v);setControlsOpen(false);}}>{selectingShip?'Cancel selection':'Inspect ships'}</button>}
+  </>}
   {playing&&humanTurn&&!controlsOpen&&state.phase!=='finished'&&<div className="expedition-context-bar" aria-label="Current action">
    {state.phase==='awaitRoll'?<button onClick={()=>submit({type:'rollProduction',playerId:pid})}>Roll dice</button>:
     state.phase==='setup'?<><span>{target?'Location selected':`Choose a highlighted location for your ${setup?.kind}.`}</span>
@@ -288,8 +302,11 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     {s.id} · {s.moved} / {expeditionMovementAllowance(state,s)} movement
    </button>)}
   </aside>}
-  <aside className="exploration-controls" hidden={playing&&!controlsOpen}>
-   <header><button onClick={leave}>{playing?'Main menu':'Back'}</button><h2>{playing?names[state.scenario]:'Exploration test table'}</h2></header>
+  <aside className={`exploration-controls ${playing?'build-drawer build-drawer-open':''}`} hidden={playing&&!controlsOpen} aria-label={playing?'Expedition actions':undefined}>
+   {playing?<header className="popup-topbar build-drawer-header"><b>Actions</b><button onClick={()=>setControlsOpen(false)} aria-label="Close actions panel">×</button></header>:
+    <header><button onClick={leave}>Back</button><h2>Exploration test table</h2></header>}
+   <div className={playing?'build-drawer-items expedition-controls-body':'expedition-controls-body'}>
+   {playing&&<button onClick={leave}>Save &amp; main menu</button>}
    {(!playing||humanTurn)?<>{playing?<div className="exploration-ai-controls"><button onClick={async()=>{
     try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);setMessage('Game saved.');}catch{setMessage('Unable to save game.');}
    }}>Save game</button><button disabled={!replayRef.current} onClick={exportReplay}>Export replay</button><button onClick={()=>setManualOpen(true)}>Manual</button><small role="status">{saveStatus}</small></div>:<>
@@ -369,7 +386,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    {state.pendingTrade?null:state.phase==='discard'?<button onClick={()=>submit({type:'discard',playerId:Object.keys(state.pendingDiscards)[0]!,resources:discard})}>Discard</button>:
     state.phase!=='finished'&&<button disabled={playing&&(state.phase==='setup'||state.phase==='placePirate'||isTurnPhase&&targetKind!=='none')&&!filteredTargets.includes(target)} onClick={run}>{state.phase==='awaitRoll'?'Roll dice':state.phase==='setup'?'Place '+setup?.kind:state.phase==='placePirate'?'Place pirate':actionLabels[effectiveAction]}</button>}
    <p role="status">{message}</p></>:<p role="status">Computer is playing…</p>}
-  </aside>
+  </div></aside>
   {playing&&inspectedShip&&<BuildingUpgradePopup title="Ship manifest" onClose={()=>setInspectedShipId(null)}
    footer={<button className="primary" onClick={()=>{setShip(inspectedShip.id);setAction('move');setTarget('');setInspectedShipId(null);setControlsOpen(true);}}>
     {state.phase==='movement'?'Select ship to sail':'Select ship'}

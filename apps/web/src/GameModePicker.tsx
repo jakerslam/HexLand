@@ -1,11 +1,10 @@
-import {StyledDropdown} from './StyledDropdown';
 import {TerrainMark} from './TerrainMark';
 import {ScenarioMapPreview,type ScenarioChoice} from './ScenarioBrief';
 import {generateWorld,axialToWorld,type TerrainId} from '@hexlands/world';
 import {RULESET} from '@hexlands/content';
 
 export type GameMode='classic'|'seafarers'|'citiesKnights'|'tradersBarbarians'|'explorersPirates';
-type ModeId=GameMode|'tradersBarbarians';
+type ModeId=GameMode;
 const modes:{id:ModeId;title:string;description:string;disabled?:boolean}[]=[
  {id:'classic',title:'Classic',description:'Build and trade on one island.'},
  {id:'seafarers',title:'Seafarers',description:'Explore fog-covered islands, pirate shores and wonders.'},
@@ -43,13 +42,26 @@ function ModeMap(){
 
  </svg>;
 }
+function ModeTileArt({mode}:{mode:GameMode}){
+ return <svg viewBox="0 0 64 48" aria-hidden="true" className="mode-tile-art">
+  <path d="M3 36 15 30 32 27 51 30 61 36 48 42 21 43Z" fill="#477d87" stroke="#365b68" strokeWidth="1.5"/>
+  {mode==='classic'?<><path d="M9 34 19 25 39 24 55 33 44 38 20 39Z" fill="#86a95a"/><path d="m18 28 7-9 7 9v8H18Z" fill="#e6ca92" stroke="#735236"/><path d="m15 28 10-13 10 13Z" fill="#a75e40" stroke="#71452f"/><path d="m35 29 6-8 7 8v6H35Z" fill="#dfbd83" stroke="#735236"/></>:
+   mode==='seafarers'?<><path d="M12 31 48 31 42 38H21Z" fill="#91613e" stroke="#62462e"/><path d="M32 8v23" stroke="#775538" strokeWidth="2"/><path d="M30 9 15 27h15Z" fill="#f4dfab" stroke="#a88759"/><path d="m35 13 12 14H35Z" fill="#e6bc75"/></>:
+   mode==='citiesKnights'?<><path d="M17 35 17 20 24 20 24 35M39 35V18h7v17" fill="#d1b587" stroke="#73583b" strokeWidth="2"/><path d="m14 20 7-8 7 8m8-2 7-9 7 9" fill="#557e9a" stroke="#456478"/><path d="M24 36V24h15v12" fill="#dfc99b" stroke="#73583b"/></>:
+   mode==='tradersBarbarians'?<><path d="M12 25h34l-3 9H16Z" fill="#a56e42" stroke="#65472f" strokeWidth="2"/><path d="M16 22h25l3 4H14Z" fill="#cfa36b"/><circle cx="20" cy="35" r="5" fill="#715335" stroke="#d3a16b"/><circle cx="40" cy="35" r="5" fill="#715335" stroke="#d3a16b"/><path d="M47 27 56 23" stroke="#735236" strokeWidth="3"/></>:
+   <><path d="M9 32 22 26 33 31 24 36Z" fill="#8da85d"/><path d="m32 34 21-2-4 6H38Z" fill="#90603d" stroke="#63462e"/><path d="M42 9v23" stroke="#775538" strokeWidth="2"/><path d="M40 10 28 28h12Z" fill="#f3dba3" stroke="#a88759"/><path d="m44 15 8 12h-8Z" fill="#e6bc75"/></>}
+ </svg>;
+}
 export function GameModePicker({value,onChange,previewChoice}:{value:GameMode;onChange:(mode:GameMode)=>void;previewChoice?:ScenarioChoice}){
  const current=modes.find(mode=>mode.id===value)!;
  const details=modeDetails[value];
  return <fieldset className="game-mode-picker"><legend>Game mode</legend>
-  <StyledDropdown<ModeId> label="Game mode" value={value}
-   options={modes.map(mode=>({value:mode.id,label:mode.title,description:mode.description,disabled:mode.disabled}))}
-   onChange={onChange}/>
+  <div className="game-mode-tiles" role="group" aria-label="Game modes">
+   {modes.map(mode=><button key={mode.id} type="button" className={'game-mode-tile'+(value===mode.id?' selected':'')}
+    aria-pressed={value===mode.id} disabled={mode.disabled} onClick={()=>onChange(mode.id)}>
+    <ModeTileArt mode={mode.id}/><span>{mode.title}{(mode.id==='tradersBarbarians'||mode.id==='explorersPirates')&&<small>Experimental</small>}</span>
+   </button>)}
+  </div>
   <div className={'game-mode-preview'+(previewChoice?' game-mode-preview--scenario':'')}>
    {(value==='classic'||value==='citiesKnights')&&<span className="game-mode-map"><ModeMap/></span>}
    {previewChoice&&previewChoice.mode===value&&<span className="game-mode-map"><ScenarioMapPreview {...previewChoice}/></span>}

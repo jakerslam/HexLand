@@ -22,8 +22,7 @@ async function main(){
   const start=Date.now();
   await page.goto(process.env.HEX_URL??'http://127.0.0.1:4173/');
   await page.getByRole('button',{name:'New Game'}).click();
-  await page.getByRole('combobox',{name:'Game mode'}).click();
-  await page.getByRole('option',{name:/^Explorers & Pirates/}).click();
+    await page.getByRole('button',{name:/^Explorers & Pirates/}).click();
   await page.getByRole('button',{name:/Start Game/}).click();
   await page.locator('canvas:visible').first().waitFor({timeout:60000});
   if(process.env.PROFILE_FULL_MAP){

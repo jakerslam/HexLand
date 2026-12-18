@@ -9,8 +9,7 @@ async function main(){
   await page.addInitScript(()=>localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:true,soundEffects:false,music:false,graphicsQuality:'low'})));
   await page.goto(process.env.HEX_URL??'http://127.0.0.1:4173/');
   await page.getByRole('button',{name:'New Game'}).click();
-  await page.getByRole('combobox',{name:'Game mode'}).click();
-  await page.getByRole('option',{name:/^Explorers & Pirates/}).click();
+    await page.getByRole('button',{name:/^Explorers & Pirates/}).click();
   const second=page.getByRole('switch',{name:/Player 2:/});
   assert.equal(await second.getAttribute('aria-checked'),'false');
   await second.click();

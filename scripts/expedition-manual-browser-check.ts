@@ -12,12 +12,11 @@ async function main(){
    await page.goto(process.env.HEX_URL??'http://127.0.0.1:4173/');
    const ui=mobile?page.frameLocator('#hexland-landscape-viewport'):page;
    await ui.getByRole('button',{name:'New Game'}).click();
-   await ui.getByRole('combobox',{name:'Game mode'}).click();
-   await ui.getByRole('option',{name:/^Explorers & Pirates/}).click();
+      await ui.getByRole('button',{name:/^Explorers & Pirates/}).click();
    await ui.getByRole('combobox',{name:'Explorers & Pirates scenario'}).click();
    await ui.getByRole('option',{name:'Explorers & Pirates',exact:true}).click();
    await ui.getByRole('button',{name:/Start Game/}).click();
-   await ui.getByRole('button',{name:'Manual',exact:true}).click();
+   await ui.getByRole('button',{name:'Open game manual',exact:true}).click();
    const dialog=ui.getByRole('dialog',{name:'Expedition manual'});
    await dialog.waitFor();
    for(const heading of ['Construction costs','Ships and discovery','Gold and trade','Pirates and lairs','Fishing','Spice trade'])

@@ -14,6 +14,9 @@ async function main(){
    const ui=mobile?page.frameLocator('#hexland-landscape-viewport'):page;
    await ui.getByRole('button',{name:'New Game'}).click();
    await ui.getByText('3–4 players · Introductory').waitFor();
+   for(const title of ['Classic','Seafarers','Cities & Knights','Traders & Barbarians','Explorers & Pirates']){
+    await ui.getByRole('button',{name:new RegExp('^'+title)}).waitFor();
+   }
    const select=async(label:string,option:RegExp)=>{
     await ui.getByRole('combobox',{name:label}).click();
     try{await ui.getByRole('option',{name:option}).click({timeout:5000});}
@@ -24,7 +27,7 @@ async function main(){
     ['Traders & Barbarians','Traders & Barbarians scenario',['Rivers of Catan','Merchant Trains','The Fishermen of Catan','Barbarian Attack','Traders & Barbarians']],
     ['Explorers & Pirates','Explorers & Pirates scenario',['Land Ho!','Pirate Lairs','Fish for Catan','Spices for Catan','Explorers & Pirates']]
    ] as const){
-    await select('Game mode',new RegExp('^'+mode.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
+    await ui.getByRole('button',{name:new RegExp('^'+mode)}).click();
     await ui.getByRole('img',{name:'Current mode board preview'}).waitFor();
     const choices=mobile?options.slice(0,1):options;
     for(const option of choices){
