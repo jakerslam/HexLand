@@ -566,7 +566,8 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
  if(!card||!c||typeof c!=='object')return 'Choose a progress card in your hand.';
  if(card.type==='alchemy'){
   if(ck.forcedDice)return 'The dice have already been selected for this turn.';
-  if(state.turnStep!=='awaitRoll'||!c.dice||c.dice.length!==2||c.dice.some(n=>!Number.isInteger(n)||n<1||n>6))return 'Choose two dice before rolling.';
+  const validDie=(n:unknown)=>typeof n==='number'&&Number.isInteger(n)&&n>=1&&n<=6;
+  if(state.turnStep!=='awaitRoll'||!Array.isArray(c.dice)||c.dice.length!==2||!validDie(c.dice[0])||!validDie(c.dice[1]))return 'Choose two dice before rolling.';
   return;
  }
  if(state.turnStep!=='actions')return 'Play this card during your action phase.';
@@ -595,8 +596,8 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
    return;
   }
   case 'inventor': {
-   const tiles=c.tileIds?.map(t=>state.world.tiles[t]);
-   if(!tiles||tiles.length!==2||tiles[0]?.id===tiles[1]?.id||tiles.some(t=>!t?.numberToken||[2,6,8,12].includes(t.numberToken)))return 'Choose two eligible number tokens.';
+   const tiles=Array.isArray(c.tileIds)?[state.world.tiles[c.tileIds[0]!],state.world.tiles[c.tileIds[1]!]]:undefined;
+   if(!tiles||c.tileIds!.length!==2||tiles[0]?.id===tiles[1]?.id||tiles.some(t=>!t?.numberToken||[2,6,8,12].includes(t.numberToken)))return 'Choose two eligible number tokens.';
    return;
   }
   case 'roadBuilding': {

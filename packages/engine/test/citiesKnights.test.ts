@@ -198,6 +198,19 @@ test('development scenarios initialize deterministically',async()=>{
  for(const name of CITIES_SCENARIOS)assert.deepEqual(createCitiesScenario(name),createCitiesScenario(name),name);
 });
 
+test('progress cards reject incomplete dice and number-token selections',()=>{
+ for(const type of ['alchemy','inventor'] as const){
+  const state=setup(),id=state.players[0]!.id,ck=state.citiesKnights!;
+  state.turnStep=type==='alchemy'?'awaitRoll':'actions';
+  const deck=ck.decks.science;
+  const index=deck.findIndex(card=>card.type===type);assert.ok(index>=0);
+  const card=deck.splice(index,1)[0]!;ck.hands[id]!.push(card);
+  const choices=type==='alchemy'?{dice:Array(2) as [number,number]}:{tileIds:Array(2) as string[]};
+  const before=structuredClone(state),result=dispatch(state,{type:'playProgress',playerId:id,cardId:card.id,choices});
+  assert.equal(result.ok,false);assert.deepEqual(state,before);
+ }
+});
+
 test('merchant and merchant fleet apply to ordinary bank trades and expire appropriately',()=>{
  let state=setup();state.turnStep='actions';
  const id=state.players[state.activePlayerIndex]!.id,other=state.players.find(p=>p.id!==id)!.id;
