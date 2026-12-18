@@ -33,6 +33,18 @@ export function chooseHideoutSite(world:WorldGraph,tile:HexTile,structures:reado
  for(const p of candidates){const next=score(p);if(next<value){best=p;value=next;}}
  return {x:center.x+best.x,y:center.y+best.y};
 }
+/** The permanent town is anchored to the board's original robber site. */
+export function banditTownTile(world:WorldGraph){
+ return Object.values(world.tiles).find(tile=>tile.terrainId==='desert')??Object.values(world.tiles)[0];
+}
+
+/** The boss can travel independently of the permanent town. */
+export function chooseBanditBossSite(world:WorldGraph,tile:HexTile,structures:readonly {nodeId:string}[],roads:readonly {connectionId:string}[]){
+ const site=chooseHideoutSite(world,tile,structures,roads);
+ if(tile.id!==banditTownTile(world)?.id)return site;
+ const center=axialToWorld(tile.q,tile.r);
+ return {x:center.x+.38,y:center.y-.18};
+}
 export const hideoutUrl=(id:HideoutId)=>'/assets/hideouts/'+id+'.glb';
 export function campActivity(time:number,index:number){
  const t=time+index*2.37,cycle=t%12;

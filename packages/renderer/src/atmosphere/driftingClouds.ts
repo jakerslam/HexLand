@@ -49,7 +49,7 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph){
  const xs=tiles.map(t=>1.5*t.q),ys=tiles.map(t=>Math.sqrt(3)*(t.r+t.q/2));
  const minX=Math.min(...xs)-3,maxX=Math.max(...xs)+3,minY=Math.min(...ys)-3,maxY=Math.max(...ys)+3;
  const width=maxX-minX,height=maxY-minY;
- const count=Math.min(10,Math.max(4,Math.round(tiles.length/7)));
+ const count=2*Math.min(10,Math.max(4,Math.round(tiles.length/7)));
  const clouds:Cloud[]=Array.from({length:count},(_,i)=>{
   // Stratification keeps the first frame distributed across the map.
   const cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);

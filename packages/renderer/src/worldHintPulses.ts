@@ -25,7 +25,7 @@ export interface WorldHintPulse {
   pulse?: boolean;
 }
 
-type PulseEntry = { mesh: THREE.Mesh; signature: string; startedAt: number; periodMs: number; pulse:boolean; anchor: WorldHintAnchor };
+type PulseEntry = { mesh: THREE.Mesh; signature: string; startedAt: number; periodMs: number; pulse:boolean; radius:number; anchor: WorldHintAnchor };
 type ResolveAnchor = (anchor: WorldHintAnchor) => THREE.Vector3 | null;
 
 /** Manages reusable, camera-independent hint pulses rendered on the board. */
@@ -59,7 +59,7 @@ export class WorldHintPulseLayer {
         mesh.name = `WorldHintPulse:${hint.id}`;
         mesh.renderOrder = 8;
         this.scene.add(mesh);
-        entry = { mesh, signature, startedAt: now, periodMs, pulse, anchor: hint.anchor };
+        entry = { mesh, signature, startedAt: now, periodMs, pulse, radius, anchor: hint.anchor };
         this.entries.set(hint.id, entry);
       }
       entry.anchor = hint.anchor;
@@ -80,6 +80,11 @@ export class WorldHintPulseLayer {
       entry.mesh.visible = !!position;
       if (position) entry.mesh.position.copy(position);
     }
+  }
+
+  forEachIndicator(callback:(id:string,position:THREE.Vector3,radius:number)=>void){
+    for(const [id,entry] of this.entries)if(entry.mesh.visible)
+      callback(id,entry.mesh.position,entry.radius*(entry.pulse?1.54:1));
   }
 
   dispose() {

@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame} from '@hexlands/engine';
-import {hideoutForTile,hideoutUrl,HIDEOUTS,campActivity,relocationPhase,chooseHideoutSite} from './hideout';
+import {hideoutForTile,hideoutUrl,HIDEOUTS,campActivity,relocationPhase,chooseHideoutSite,banditTownTile,chooseBanditBossSite} from './hideout';
 test('terrain and gold choose a stable hideout asset',()=>{
  for(const id of HIDEOUTS)assert.equal(hideoutUrl(id),'/assets/hideouts/'+id+'.glb');
  assert.equal(hideoutForTile({terrainId:'mountain'}),'mountain');
@@ -20,5 +20,16 @@ test('site avoids a central structure without changing the world',()=>{
  const center=game.world.nodes['c:'+tile.id]!;
  assert.ok(Math.hypot(site.x-center.x,site.y-center.y)>.2);
  assert.deepEqual(site,chooseHideoutSite(game.world,tile,[{nodeId:'c:'+tile.id}],[]));
+ assert.equal(JSON.stringify(game.world),before);
+});
+
+test('the town stays at the initial desert while the boss can move elsewhere',()=>{
+ const game=createGame({seed:42851}),town=banditTownTile(game.world)!;
+ const other=Object.values(game.world.tiles).find(t=>t.id!==town.id)!;
+ const before=JSON.stringify(game.world),home=chooseBanditBossSite(game.world,town,[],[]);
+ const away=chooseBanditBossSite(game.world,other,[],[]);
+ assert.notDeepEqual(home,away);
+ assert.equal(banditTownTile(game.world)?.id,town.id);
+ assert.deepEqual(chooseBanditBossSite(game.world,town,[],[]),home);
  assert.equal(JSON.stringify(game.world),before);
 });
