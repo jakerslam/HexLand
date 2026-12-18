@@ -475,7 +475,7 @@ function portTradeRatio(state: GameState, playerId: string, resource: ResourceId
   let ratio = RULESET.economy.bankTradeRatio;
   const ck=state.citiesKnights,merchant=ck?.merchant,fleet=ck?.merchantFleet;
   if(merchant?.ownerId===playerId&&state.world.tiles[merchant.tileId]?.deposits[0]?.resourceId===resource)ratio=2;
-  if(fleet?.playerId===playerId&&fleet.turn===state.turnCount&&fleet.good===resource)ratio=2;
+  if(fleet?.playerId===playerId&&fleet.turn===state.turnCount&&(fleet.goods??[fleet.good]).some(g=>g===resource))ratio=2;
   for (const port of state.ports) {
     if(state.forgotten?.portTokens.some(p=>p.id===port.id))continue;
     if (port.resourceId && port.resourceId !== resource) continue;
@@ -523,7 +523,7 @@ function validGoodsOffer(give:GoodsBundle,receive:GoodsBundle) {
  return validGoodsBundle(give)&&validGoodsBundle(receive)&&!GOODS_IDS.some(g=>(give[g]??0)>0&&(receive[g]??0)>0);
 }
 function goodsRatio(state:GameState,id:string,good:GoodId) {
- if(state.citiesKnights?.merchantFleet?.playerId===id&&state.citiesKnights.merchantFleet.turn===state.turnCount&&state.citiesKnights.merchantFleet.good===good)return 2;
+ if(state.citiesKnights?.merchantFleet?.playerId===id&&state.citiesKnights.merchantFleet.turn===state.turnCount&&(state.citiesKnights.merchantFleet.goods??[state.citiesKnights.merchantFleet.good]).includes(good))return 2;
  const merchant=state.citiesKnights?.merchant;if(merchant?.ownerId===id&&state.world.tiles[merchant.tileId]?.deposits[0]?.resourceId===good)return 2;
  const ordinary=isCommodity(good)?(state.ports.some(p=>!p.resourceId&&[state.world.connections[p.connectionId]!.fromNodeId,state.world.connections[p.connectionId]!.toNodeId].some(n=>state.structures[n]?.ownerId===id))?3:4):portTradeRatio(state,id,good);
  return goodsBankRatio(state.citiesKnights!,id,good,ordinary);
@@ -1230,7 +1230,11 @@ function applyProgress(state:GameState,id:string,cardId:string,c:ProgressChoices
   case 'smithing':
    for(const knightId of c.knightIds!){const k=ck.knights[knightId]!;k.strength=(k.strength+1) as 2|3;k.promotedTurn=state.turnCount;}break;
   case 'merchant':ck.merchant={ownerId:id,tileId:c.tileIds![0]!};break;
-  case 'merchantFleet':ck.merchantFleet={playerId:id,good:c.good!,turn:state.turnCount};break;
+  case 'merchantFleet':{
+   const previous=ck.merchantFleet,goods=previous?.playerId===id&&previous.turn===state.turnCount?[...(previous.goods??[previous.good])]:[];
+   if(!goods.includes(c.good!))goods.push(c.good!);
+   ck.merchantFleet={playerId:id,good:c.good!,goods,turn:state.turnCount};break;
+  }
   case 'resourceMonopoly':case 'tradeMonopoly':
    for(const p of state.players.filter(p=>p.id!==id)){const n=Math.min(goodCount(state,p.id,c.good!),card.type==='resourceMonopoly'?2:1);changeGood(state,p.id,c.good!,-n);changeGood(state,id,c.good!,n);}break;
   case 'encouragement':

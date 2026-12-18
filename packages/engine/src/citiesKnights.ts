@@ -31,7 +31,7 @@ export interface CitiesKnightsState {
  pendingRoll?:number;
  forcedDice?:[number,number];
  merchant?:{ownerId:string;tileId:string};
- merchantFleet?:{playerId:string;good:GoodId;turn:number};
+ merchantFleet?:{playerId:string;good:GoodId;goods?:GoodId[];turn:number};
  commodityBank:CommodityInventory;
  commodities:Record<string,CommodityInventory>;
  improvements:Record<string,Record<DevelopmentTrack,number>>;
