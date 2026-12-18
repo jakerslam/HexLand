@@ -220,6 +220,13 @@ function isMainIslandNode(state:GameState,nodeId:string){
 export function seafarersVictoryTarget(state:GameState){
  return state.naval||state.expansion?.preset==='officialWonders'?10:state.forgotten?13:['fogIslands','newWorld'].includes(state.expansion?.preset??'')?12:ISLAND_CROSSING.requiredPoints;
 }
+/** Point threshold for this player. Some scenarios also require a specific objective. */
+export function victoryTargetForPlayer(state:GameState,playerId:string){
+ return state.merchantTrains?.variant==='caravans'?RULESET.victory.requiredPoints:
+  state.merchantTrains?12:state.tradersTrade?13:state.barbarianAttack?12:
+  state.fishing?.bootOwnerId===playerId?11:state.citiesKnights?CITIES_KNIGHTS.requiredPoints:
+  state.expansion?seafarersVictoryTarget(state):RULESET.victory.requiredPoints;
+}
 export function createPorts(world: WorldGraph, seed: number,maritime=false,concealed:ReadonlySet<string>=new Set()): Port[] {
   const geography=maritime?analyzeMaritimeGeography(world):undefined;
   const coast = Object.values(world.connections).filter(connection => connection.kind === 'perimeter' && !connection.adjacentTileIds.some(id=>concealed.has(id)) && (maritime?geography!.connectionTypes[connection.id]==='coast':connection.adjacentTileIds.length === 1))
@@ -1443,7 +1450,7 @@ function finishIfWon(state: GameState, playerId: string) {
   if(state.expansion?.preset==='officialWonders'&&!wonderWin)return;
   if(state.naval){
    if(state.naval.fortresses[playerId]?.remaining!==0||player.victoryPoints+hiddenPoints<10)return;
-  }else if (!wonderWin&&player.victoryPoints + hiddenPoints < (state.merchantTrains?.variant==='caravans'?RULESET.victory.requiredPoints:state.merchantTrains?12:state.tradersTrade?13:state.barbarianAttack?12:state.fishing?.bootOwnerId===playerId?11:state.citiesKnights?CITIES_KNIGHTS.requiredPoints:state.expansion?seafarersVictoryTarget(state):RULESET.victory.requiredPoints)) return;
+  }else if (!wonderWin&&player.victoryPoints + hiddenPoints < victoryTargetForPlayer(state,playerId)) return;
   player.victoryPoints += hiddenPoints;
   for (const card of player.developmentCards) if (card.type === 'victoryPoint') card.played = true;
   state.phase = 'finished'; state.winnerId = playerId;

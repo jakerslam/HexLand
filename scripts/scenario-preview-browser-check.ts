@@ -11,7 +11,7 @@ async function main(){
    const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(()=>{localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:true,soundEffects:false,music:false,graphicsQuality:'low'}));});
    await page.goto(process.env.HEX_URL??'http://127.0.0.1:4173/');
-   const ui=mobile?page.frameLocator('#hexland-landscape-viewport'):page;
+   const ui=mobile&&await page.locator('#hexland-landscape-viewport').count()?page.frameLocator('#hexland-landscape-viewport'):page;
    await ui.getByRole('button',{name:'New Game'}).click();
    await ui.getByText('3–4 players · Introductory').waitFor();
    for(const title of ['Classic','Seafarers','Cities & Knights','Traders & Barbarians','Explorers & Pirates']){
@@ -24,7 +24,7 @@ async function main(){
    };
    for(const [mode,label,options] of [
     ['Seafarers','Seafarers scenario',['Heading for New Shores','The Four Islands','Through the Desert','The Forgotten Tribe','The Fog Islands','New World','Integrated Seafarers','Maritime expansion','Exploration','The Wonders of Catan','Wonders · HexLand variant','Cloth trade','The Pirate Islands','Custom']],
-    ['Traders & Barbarians','Traders & Barbarians scenario',['Rivers of Catan','Merchant Trains','The Fishermen of Catan','Barbarian Attack','Traders & Barbarians']],
+    ['Traders & Barbarians','Traders & Barbarians scenario',['Rivers of Catan','Merchant Trains','The Caravans','The Fishermen of Catan','Barbarian Attack','Traders & Barbarians']],
     ['Explorers & Pirates','Explorers & Pirates scenario',['Land Ho!','Pirate Lairs','Fish for Catan','Spices for Catan','Explorers & Pirates']]
    ] as const){
     await ui.getByRole('button',{name:new RegExp('^'+mode)}).click();
@@ -35,6 +35,7 @@ async function main(){
      assert.equal((await ui.getByRole('combobox',{name:label}).innerText()).trim(),option);
      await ui.getByRole('img',{name:'Seeded scenario board preview'}).waitFor();
      assert.equal(await ui.locator('.scenario-brief').count(),1);
+     await ui.getByText(/Victory target · \d+ points/).waitFor();
     }
     await page.screenshot({path:out+'/'+mode.split(' ')[0].toLowerCase()+'-'+device+'.png'});
    }

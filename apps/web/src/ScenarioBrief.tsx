@@ -1,5 +1,5 @@
 import {useMemo} from 'react';
-import {createGame,createExplorationScenario,explorationView,type ExplorationScenario} from '@hexlands/engine';
+import {createGame,createExplorationScenario,explorationView,EXPLORATION_SCENARIOS,victoryTargetForPlayer,type ExplorationScenario} from '@hexlands/engine';
 import {axialToWorld,type TerrainId} from '@hexlands/world';
 import {type SeafarersModules,type SeafarersPreset} from '@hexlands/content';
 import {TerrainMark} from './TerrainMark';
@@ -43,11 +43,11 @@ const expeditions:Record<ExplorationScenario,Brief>={
 };
 const colors:Record<TerrainId,string>={forest:'#548348',farmland:'#dbb653',mountain:'#84919a',clay:'#bd7955',pasture:'#9bb660',desert:'#d4ae70',lake:'#397fa4'};
 type PreviewTile={id:string;q:number;r:number;terrainId:TerrainId;numberToken?:number;hidden?:boolean};
-type PreviewBoard={tiles:PreviewTile[];riverCourses?:string[][]};
+type PreviewBoard={tiles:PreviewTile[];riverCourses?:string[][];victoryTarget?:number;victoryNote?:string};
 function generatePreview(choice:ScenarioChoice):PreviewBoard{
  if(choice.mode==='explorersPirates'){
   const view=explorationView(createExplorationScenario(choice.scenario,42851,['p1','p2','p3']),'p1');
-  return {tiles:[...Object.values(view.board.known),...view.board.unknownTileIds.map(id=>{
+  return {victoryTarget:EXPLORATION_SCENARIOS[choice.scenario].victory,tiles:[...Object.values(view.board.known),...view.board.unknownTileIds.map(id=>{
    const [q,r]=id.split(',').map(Number);return {id,q:q!,r:r!,terrainId:'lake' as const,hidden:true};
   })]};
  }
@@ -55,7 +55,9 @@ function generatePreview(choice:ScenarioChoice):PreviewBoard{
   ?createGame({seed:42851,ruleset:'seafarers',seafarersPreset:choice.scenario,seafarersModules:choice.modules})
   :createGame({seed:42851,ruleset:'tradersBarbarians',tradersScenario:choice.scenario});
  const fog=game.expansion?.fogTiles??{};
- return {tiles:Object.values(game.world.tiles).map(t=>fog[t.id]?{id:t.id,q:t.q,r:t.r,terrainId:'lake',hidden:true}:t),riverCourses:game.rivers?.courses};
+ return {tiles:Object.values(game.world.tiles).map(t=>fog[t.id]?{id:t.id,q:t.q,r:t.r,terrainId:'lake',hidden:true}:t),riverCourses:game.rivers?.courses,
+  victoryTarget:victoryTargetForPlayer(game,'p1'),victoryNote:game.naval?'Also conquer your fortress':
+   game.expansion?.preset==='officialWonders'?'Complete a qualifying wonder':game.fishing?'The Old Boot can raise your target to 11':undefined};
 }
 const previewCache=new Map<string,PreviewBoard>();
 function preview(choice:ScenarioChoice):PreviewBoard{
@@ -92,6 +94,7 @@ export function ScenarioBrief(props:ScenarioChoice){
  const board=useMemo(()=>preview(props),[mode,scenario,modules]);
  return <aside className="scenario-brief">
   <div className="scenario-brief-map"><BoardPreview board={board}/></div>
-  <div><p>{brief.description.trim()}</p><small>{brief.features}</small><small>{brief.complexity} · Seeded preview</small></div>
+  <div><p>{brief.description.trim()}</p><small>{brief.features}</small><small>{brief.complexity} · Seeded preview</small>
+   {board.victoryTarget!==undefined&&<small>Victory target · {board.victoryTarget} points{board.victoryNote?' · '+board.victoryNote:''}</small>}</div>
  </aside>;
 }
