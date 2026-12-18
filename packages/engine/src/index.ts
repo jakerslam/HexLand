@@ -531,8 +531,25 @@ function goodsRatio(state:GameState,id:string,good:GoodId) {
 }
 function openRoad(state:GameState,id:string):boolean {
  const road=state.roads[id],edge=state.world.connections[id];if(!road||!edge)return false;
- return [edge.fromNodeId,edge.toNodeId].some(node=>!state.structures[node]&&!knightAt(state,node)&&
-  !Object.values(state.roads).some(r=>r.connectionId!==id&&r.ownerId===road.ownerId&&[state.world.connections[r.connectionId]?.fromNodeId,state.world.connections[r.connectionId]?.toNodeId].includes(node)));
+ const owner=road.ownerId;
+ const others=Object.values(state.roads).filter(r=>r.connectionId!==id&&r.ownerId===owner);
+ const ends=(connectionId:string)=>{const e=state.world.connections[connectionId]!;return [e.fromNodeId,e.toNodeId];};
+ const endpoints=[edge.fromNodeId,edge.toNodeId];
+ if(endpoints.some(node=>!state.structures[node]&&!knightAt(state,node)&&!others.some(r=>ends(r.connectionId).includes(node))))return true;
+ // A loop with no anchor is open. When it returns to its sole building or
+ // knight, only the two roads touching that anchor may be moved.
+ const visited=new Set([endpoints[0]!]),queue=[endpoints[0]!];
+ while(queue.length){
+  const node=queue.pop()!;
+  for(const other of others){
+   const pair=ends(other.connectionId);if(!pair.includes(node))continue;
+   const next=pair[0]===node?pair[1]!:pair[0]!;
+   if(!visited.has(next)){visited.add(next);queue.push(next);}
+  }
+ }
+ if(!visited.has(endpoints[1]!))return false;
+ const anchors=[...visited].filter(node=>state.structures[node]?.ownerId===owner||knightAt(state,node)?.ownerId===owner);
+ return anchors.length===0||anchors.length===1&&endpoints.includes(anchors[0]!);
 }
 function queueRetreat(state:GameState,knight:Knight) {
  delete state.citiesKnights!.knights[knight.id];
