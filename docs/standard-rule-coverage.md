@@ -22,8 +22,8 @@ Implementation links point to the owning module; command validation and state tr
 ID / scenario | Expected behavior | Implementation | Automated evidence | Manual evidence | Status / deviations
 ---|---|---|---|---|---
 CL-01 · Base | Generate the standard terrain and number distribution | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified
-CL-02 · Base | Place settlements and roads in reverse setup order | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified
-CL-03 · Base | Keep settlements separated by at least one edge | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified
+CL-02 · Base | Place settlements and roads in reverse setup order | [index.ts](../packages/engine/src/index.ts) | [classicRules.test.ts](../packages/engine/test/classicRules.test.ts) | — | Verified
+CL-03 · Base | Keep settlements separated by at least one edge | [index.ts](../packages/engine/src/index.ts) | [classicRules.test.ts](../packages/engine/test/classicRules.test.ts) | — | Verified
 CL-04 · Base | Extend roads from an owned connection, respecting opposing structures | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified
 CL-05 · Base | Pay construction costs and respect piece supplies | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified
 CL-06 · Base | Produce by number and structure level; robber blocks production | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified
@@ -34,7 +34,7 @@ CL-10 · Base | On seven discard above the hand limit before moving robber | [in
 CL-11 · Base | Move robber to another land tile and steal from an eligible opponent | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified
 CL-12 · Base | Permit domestic trades only with consent and legal resources | [index.ts](../packages/engine/src/index.ts) | [playerTrade.test.ts](../apps/simulator/test/playerTrade.test.ts) | — | Implemented, unverified
 CL-13 · Base | Apply bank and occupied port exchange rates | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified
-CL-14 · Base | Buy development cards and enforce play timing and limits | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified
+CL-14 · Base | Buy development cards and enforce play timing and limits | [index.ts](../packages/engine/src/index.ts) | [classicRules.test.ts](../packages/engine/test/classicRules.test.ts) | — | Implemented, unverified · Action card timing tested; purchase coverage pending
 CL-15 · Base | Resolve roads, monopoly, year of plenty, knights and victory cards | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified
 CL-16 · Base | Award longest route at five, respecting interruption and ties | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified
 CL-17 · Base | Award largest army at three played knights and retain ties | [index.ts](../packages/engine/src/index.ts) | — | — | Implemented, unverified

@@ -135,6 +135,29 @@ function chooseBankTrade(state: GameState, playerId: string, objective: Expansio
   }
   return best;
 }
+/** Trade surplus cards toward a concrete build when expansion planning has
+ * no useful trade. Reserve every card required by the chosen purchase. */
+export function planCompletionTrade(state:GameState,playerId:string):Extract<GameCommand,{type:'bankTrade'}>|undefined {
+  const player=state.players.find(p=>p.id===playerId);
+  if(!player)return;
+  const costs:TradeBundle[]=[];
+  const city=Object.values(state.structures).find(s=>s.ownerId===playerId&&s.level===1&&
+    !constructionSiteReason(state,{type:'upgrade',playerId,nodeId:s.nodeId}));
+  if(city)costs.push(COSTS.city);
+  if(!state.citiesKnights&&state.developmentDeck.length)costs.push(RULESET.construction.developmentCard as TradeBundle);
+  for(const cost of costs){
+    const missing=RESOURCE_IDS.filter(r=>player.resources[r]<(cost[r]??0)&&state.bank[r]>0);
+    for(const receive of missing){
+      const surplus=RESOURCE_IDS.filter(r=>r!==receive&&player.resources[r]-(cost[r]??0)>=bankTradeRatioForPlayer(state,playerId,r))
+       .sort((a,b)=>(player.resources[b]-(cost[b]??0))-(player.resources[a]-(cost[a]??0)));
+      for(const give of surplus){
+        const command:Extract<GameCommand,{type:'bankTrade'}>={type:'bankTrade',playerId,give,receive};
+        if(!commandRejectionReason(state,command))return command;
+      }
+    }
+  }
+  return;
+}
 function navalCoastApproach(state:GameState,playerId:string):{nodeId:string;path:string[]}|undefined {
   const beach=state.naval?.fortresses[playerId]?.beachheadNodeId;
  const goal=beach??state.naval?.fortresses[playerId]?.nodeId;if(!goal)return;
@@ -539,6 +562,7 @@ export class HeuristicController implements PlayerController {
       if (road) return road;
     }
     const bankTrade = chooseBankTrade(state, playerId, objective); if (bankTrade && !commandRejectionReason(state, bankTrade)) return bankTrade;
+    const completionTrade=planCompletionTrade(state,playerId); if(completionTrade)return completionTrade;
     if (!state.devCardPlayedThisTurn) {
       const ready = player.developmentCards.filter(card => !card.played && card.boughtTurn < state.turnCount);
       const knight = !state.naval&&ready.find(card => card.type === 'knight'); if (knight) return { type: 'playDevelopmentCard', playerId, cardId: knight.id };

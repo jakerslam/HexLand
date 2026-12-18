@@ -1,0 +1,41 @@
+{
+  "preset": "integrated",
+  "results": [
+    {
+      "seed": 62015,
+      "turns": 2000,
+      "round": 499,
+      "result": "timeout",
+      "points": [
+        9,
+        5,
+        8,
+        7
+      ]
+    },
+    {
+      "seed": 62025,
+      "turns": 2000,
+      "round": 499,
+      "result": "timeout",
+      "points": [
+        3,
+        8,
+        10,
+        9
+      ]
+    },
+    {
+      "seed": 62059,
+      "turns": 1451,
+      "round": 361,
+      "result": "completed",
+      "points": [
+        9,
+        11,
+        13,
+        9
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+# Standard modes completion record
+
+## Current evidence
+
+| Area | Previous state | Current state | Evidence and limits |
+| --- | --- | --- | --- |
+| Classic rules | Integrated | Integrated, stronger fixtures | Setup order, spacing, card timing and active-turn victory regressions. Other edge cases remain unverified. |
+| Seafarers | Integrated presets | Integrated, stronger scenario setup and AI | [Rule index](standard-rule-coverage.md), [parity notes](seafarers-parity.md). Automatic ports and local hidden world data remain limitations. |
+| Cities & Knights | Integrated | Integrated, improved construction interface | [Build and upgrade browser evidence](visuals/cities-knights/build-interface/). Individual progress-card interactions need further fixtures. |
+| Traders & Barbarians | Experimental playable scenarios | Integrated experimental scenarios | [Scenario reports](traders-barbarians-readiness.md). Generated geometry and some voting details are adapted. |
+| Explorers & Pirates | Experimental | Integrated experimental scenarios | [Scenario and simulation report](explorers-pirates.md). Full manual parity and physical board geometry remain unverified. |
+| Interface | Mixed controls | Shared expedition dropdowns and upgrade comparisons | [Scenario previews](scenario-previews.md), [browser checks](../scripts/expedition-controls-browser-check.ts). Desktop and emulated mobile checks passed. |
+| Deployment | Local artifact workflow | Protected deployment still pending | GitHub deployment variables are absent. Vercel alpha remains protected. Existing hosted revisions predate these changes. |
+
+## Seeded simulations
+
+The following 100-game runs use seeds 62000–62099, four balanced AI players and a 500-turn limit. Seafarers uses the integrated preset and Traders & Barbarians uses its default Rivers scenario. These runs measure completion and accounting, and do not establish official parity.
+
+| Mode | Completed | Accounting violations | Mean rounds |
+| --- | ---: | ---: | ---: |
+| [Classic](benchmarks/standard-completion/classic.json) | 100 | 0 | 22.45 |
+| [Seafarers](benchmarks/standard-completion/seafarers.json) | 100 | 0 | 36.24 |
+| [Cities & Knights](benchmarks/standard-completion/citiesKnights.json) | 100 | 0 | 34.90 |
+| [Traders & Barbarians](benchmarks/standard-completion/tradersBarbarians.json) | 100 | 0 | 19.38 |
+
+The previous Seafarers run completed 97/100. Seeds 62015, 62025 and 62059 timed out; two remained unresolved at 2,000 turns. The new AI fallback trades surplus toward an available city or development card while reserving the target costs. All three seeds complete within the repeated batch. [Before](benchmarks/standard-completion/seafarers-before.json) · [Extended before](benchmarks/standard-completion/seafarers-extended-before.json).
+
+Additional scenario runs are recorded in the [benchmark directory](benchmarks/). The five Explorers & Pirates scenarios each completed 100 attempts in the earlier three-player run, and 20 each in the two-player run.
+
+## Delivery and verification
+
+- [Victory timing fix](https://github.com/jakerslam/HexLand/commit/2221fd6)
+- [Rule coverage index](https://github.com/jakerslam/HexLand/commit/f013e47)
+- [Upgrade popups](https://github.com/jakerslam/HexLand/commit/5f5c021)
+- [Cross-mode compatibility](standard-mode-compatibility.md)
+- [Performance and visual limitations](phase2-validation.md)
+
+Type checking, alpha build and the automated test suite passed locally. Desktop and landscape-emulated mobile browser checks covered selected setup and Cities & Knights upgrades. Complete human browser matches, physical-device performance, and independent rules verification remain open. See the rule index for per-rule status.
+
+Protected deployment requires the existing workflow's GitHub environment credentials and activation variables. No unprotected deployment was made. The connected Vercel projects were inspected and the alpha project still has protection on all deployments. The current hosted alpha is an older revision. The [alpha workflow](../.github/workflows/alpha-artifact.yml) retains the required isolation and configuration checks.
