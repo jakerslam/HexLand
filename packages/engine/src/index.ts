@@ -17,7 +17,7 @@ import {createDesertWorld,desertPorts,DESERT_HOME,DESERT_ROBBER,DESERT_PIRATE,DE
 import {createWondersWorld,wondersPorts,WONDER_SITES} from './wondersOfCatan';
 import {createPirateIslandsWorld,PIRATE_HOME,PIRATE_MAIN,PIRATE_WEST,pirateIslandsPorts} from './pirateIslands';
 export {WONDER_SITES} from './wondersOfCatan';
-import {createNewWorld,newWorldPorts} from './newWorld';
+import {createNewWorld,newWorldPorts,newWorldPortOptions} from './newWorld';
 import {createForgottenWorld,createForgottenRewards,collectForgottenReward,forgottenPortOptions,FORGOTTEN_MAIN,type ForgottenRewards} from './forgottenTribe';
 export {forgottenPortOptions} from './forgottenTribe';
 import {createFogIslandsWorld,fogPorts,FOG_POSITIONS,FOG_HOME,FOG_ROBBER,FOG_PIRATE} from './fogIslands';
@@ -64,7 +64,7 @@ export interface GameState {
   wonderBalance?:WonderBalance;
   naval?:NavalScenarioState;
   worldClock?:WorldClockState;
-  expansion?:{id:'island-crossing-v1'|'seafarers-world-v1';modules?:SeafarersModules;preset?:SeafarersPreset;clothSetup?:'fixed'|'variable';clothRobberPending?:true;cloth?:ClothState;fogTiles?:Record<string,HexTile>;pirateIslandTileIds?:string[];pirateFortressNodeId?:string;wonders?:Record<string,{ownerId:string;level:number;nodeId?:string}>;homeTileId?:string;homeIslands?:Record<string,string[]>;ships:Record<string,ShipRoute>;pirateTileId:string;movedShipTurn?:number;awardedIslands:Record<string,string[]>};
+  expansion?:{id:'island-crossing-v1'|'seafarers-world-v1';modules?:SeafarersModules;preset?:SeafarersPreset;clothSetup?:'fixed'|'variable';clothRobberPending?:true;portSetup?:{mode:'players';remaining:Omit<Port,'connectionId'>[]};cloth?:ClothState;fogTiles?:Record<string,HexTile>;pirateIslandTileIds?:string[];pirateFortressNodeId?:string;wonders?:Record<string,{ownerId:string;level:number;nodeId?:string}>;homeTileId?:string;homeIslands?:Record<string,string[]>;ships:Record<string,ShipRoute>;pirateTileId:string;movedShipTurn?:number;awardedIslands:Record<string,string[]>};
   pendingTrade?:PlayerTradeOffer;
   formatVersion: typeof GAME_STATE_FORMAT_VERSION; seed: number; rulesetId: string; rulesetVersion: string;
   world: WorldGraph; players: Player[]; structures: Record<string, Structure>; roads: Record<string, Road>;
@@ -89,6 +89,7 @@ export type GameCommand =
   | {type:'chooseGuildDues';playerId:string;goods:GoodsBundle}
   | {type:'chooseEspionage';playerId:string;cardId?:string}
   | {type:'chooseClothRobber';playerId:string;tileId:string}
+  | {type:'placeNewWorldPort';playerId:string;connectionId:string}
   | {type:'playAttackCard';playerId:string;tileId?:string;edgeId?:string;sourceIds?:string[];targetIds?:string[]}
   | {type:'moveAttackKnight';playerId:string;knightId:string;edgeId:string;fast?:boolean}
   | {type:'finishAttack';playerId:string}
@@ -258,7 +259,7 @@ function violatesSettlementSpacing(state: GameState, nodeId: string) {
   return false;
 }
 
-export function createGame(options: { seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers'|'citiesKnights'|'tradersBarbarians';tradersScenario?:'rivers'|'merchantTrains'|'fishing'|'barbarianAttack'|'tradersTrade';seafarersModules?:Partial<SeafarersModules>;seafarersPreset?:SeafarersPreset;clothSetup?:'fixed'|'variable';wonderBalance?:Partial<WonderBalance>; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
+export function createGame(options: { seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers'|'citiesKnights'|'tradersBarbarians';tradersScenario?:'rivers'|'merchantTrains'|'fishing'|'barbarianAttack'|'tradersTrade';seafarersModules?:Partial<SeafarersModules>;seafarersPreset?:SeafarersPreset;clothSetup?:'fixed'|'variable';newWorldPortSetup?:'players'|'automatic';wonderBalance?:Partial<WonderBalance>; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
   const seed = options.seed ?? 1;
   const definitions = options.players ?? [{ name: 'You', controller: 'human' as const }, { name: 'Rowan', controller: 'ai' as const }, { name: 'Ash', controller: 'ai' as const }, { name: 'Oak', controller: 'ai' as const }];
   if (!options.preview && (definitions.length < 3 || definitions.length > 4)) throw new Error('Classic Catan requires three or four players.');
@@ -320,8 +321,8 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   if(fourIslands)pirateTileId=FOUR_ISLANDS_PIRATE;
   if(throughDesert)pirateTileId=DESERT_PIRATE;
   if(fogIslands)pirateTileId=FOG_PIRATE;
-  const robberTileId = officialWonders?'6,0':newWorld?Object.values(world.tiles).filter(t=>t.terrainId==='lake').at(-1)?.id:officialCloth?(options.clothSetup==='variable'?CLOTH_MAIN.find(id=>world.tiles[id]?.numberToken===12):CLOTH_ROBBER):forgotten?'0,4':fogIslands?FOG_ROBBER:throughDesert?DESERT_ROBBER:newShores?NEW_SHORES_ROBBER:fourIslands&&definitions.length===3?Object.values(world.tiles).find(t=>t.numberToken===12)?.id:Object.values(world.tiles).find(tile => tile.terrainId === 'desert')?.id ?? Object.values(world.tiles)[0]?.id;
-  if (!robberTileId || (!seafarers&&!options.preview && world.radius !== 2)) throw new Error('Classic Catan needs a radius-2 island with one desert tile.');
+  const robberTileId = newWorld?'':officialWonders?'6,0':officialCloth?(options.clothSetup==='variable'?CLOTH_MAIN.find(id=>world.tiles[id]?.numberToken===12):CLOTH_ROBBER):forgotten?'0,4':fogIslands?FOG_ROBBER:throughDesert?DESERT_ROBBER:newShores?NEW_SHORES_ROBBER:fourIslands&&definitions.length===3?Object.values(world.tiles).find(t=>t.numberToken===12)?.id:Object.values(world.tiles).find(tile => tile.terrainId === 'desert')?.id ?? Object.values(world.tiles)[0]?.id;
+  if ((!robberTileId&&!newWorld) || (!seafarers&&!options.preview && world.radius !== 2)) throw new Error('Classic Catan needs a radius-2 island with one desert tile.');
   const startingPlayerIndex = ((options.startingPlayerIndex ?? 0) % players.length + players.length) % players.length;
   const clockwise = players.map((_, index) => (startingPlayerIndex + index) % players.length);
   const setupOrder = officialCloth?[...clockwise,...[...clockwise].reverse(),...clockwise]:Array.from({ length: RULESET.mechanics.setupSettlementsPerPlayer }, (_, round) => round % 2 ? [...clockwise].reverse() : clockwise).flat();
@@ -333,13 +334,17 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
     ...(fishing?{fishing:createFishingState(world,seed,players.map(p=>p.id))}:{}),
     ...(rivers?{rivers:createRiversState(world,players.map(p=>p.id))}:{}),
     ...(citiesKnights?{citiesKnights:createCitiesKnightsState(players.map(p=>p.id),seed)}:{}),
-    ...(seafarers?{expansion:{id:SEAFARERS_WORLD.id,modules,...(officialCloth?{clothSetup:options.clothSetup??'fixed',...(options.clothSetup==='variable'?{clothRobberPending:true as const}:{})}:{}),...(options.seafarersPreset?{preset:options.seafarersPreset}:{}),fogTiles,pirateIslandTileIds:officialCloth?[]:islandLayout!.pirateIslandTileIds,pirateFortressNodeId:modules.pirate&&!officialCloth?pirateFortressNodeId:undefined,wonders:modules.wonders?{}:undefined,homeTileId:officialCloth?CLOTH_MAIN[0]!:officialWonders?'-1,2':islandLayout!.homeTileIds[0]!,ships:{},pirateTileId:modules.pirate?(pirateTileId??Object.values(world.tiles).find(t=>t.terrainId==='lake')!.id):'',awardedIslands:{}}}:{}),
-    structures: {}, roads: {}, bank: fullBank(), ports: options.preview ? [] : fixedPirate?pirateIslandsPorts(world,seed):officialWonders?wondersPorts(world,seed):newWorld?newWorldPorts(world,seed):officialCloth?clothPorts(world,seed):fogIslands?fogPorts(world):throughDesert?desertPorts(world):fourIslands?fourIslandsPorts(world,seed):newShores?newShoresPorts(world):createPorts(world, seed,seafarers,new Set(Object.keys(fogTiles))), robberTileId, developmentDeck: createDevelopmentDeck(seed),
+    ...(seafarers?{expansion:{id:SEAFARERS_WORLD.id,modules,...(officialCloth?{clothSetup:options.clothSetup??'fixed',...(options.clothSetup==='variable'?{clothRobberPending:true as const}:{})}:{}),...(options.seafarersPreset?{preset:options.seafarersPreset}:{}),fogTiles,pirateIslandTileIds:officialCloth?[]:islandLayout!.pirateIslandTileIds,pirateFortressNodeId:modules.pirate&&!officialCloth?pirateFortressNodeId:undefined,wonders:modules.wonders?{}:undefined,homeTileId:officialCloth?CLOTH_MAIN[0]!:officialWonders?'-1,2':islandLayout!.homeTileIds[0]!,ships:{},pirateTileId:modules.pirate&&!newWorld?(pirateTileId??Object.values(world.tiles).find(t=>t.terrainId==='lake')!.id):'',awardedIslands:{}}}:{}),
+    structures: {}, roads: {}, bank: fullBank(), ports: options.preview ? [] : fixedPirate?pirateIslandsPorts(world,seed):officialWonders?wondersPorts(world,seed):newWorld?newWorldPorts(world,seed):officialCloth?clothPorts(world,seed):fogIslands?fogPorts(world):throughDesert?desertPorts(world):fourIslands?fourIslandsPorts(world,seed):newShores?newShoresPorts(world):createPorts(world, seed,seafarers,new Set(Object.keys(fogTiles))), robberTileId:robberTileId??'', developmentDeck: createDevelopmentDeck(seed),
     events: [], commandLog: [], actionCounts: Object.fromEntries(players.map(player => [player.id, 0])), round: 1, turnCount: 0,
     activePlayerIndex: startingPlayerIndex, startingPlayerIndex, phase: 'setup', turnStep: 'awaitRoll', pendingDiscards: {},
     robberResumeStep: 'awaitRoll', freeRoadsRemaining: 0, devCardBoughtThisTurn: false, devCardPlayedThisTurn: false, longestRoadLengths: {},
     setupOrder, setupIndex: 0, history: ['Place your first settlement.'], randomState: seed >>> 0,
   };
+  if(newWorld&&options.newWorldPortSetup==='players'&&!options.preview&&initial.expansion){
+   const tokens=initial.ports.map(({id,ratio,resourceId})=>({id,ratio,...(resourceId?{resourceId}:{})}));
+   initial.expansion.portSetup={mode:'players',remaining:tokens};initial.ports=[];
+  }
   if(forgotten){initial.forgotten=createForgottenRewards(world,seed,initial.developmentDeck);initial.ports=initial.forgotten.portTokens.map(p=>({...p}));}
   if(trains||fishing||attack||trade)initial.robberTileId='';
   if(trade){
@@ -854,6 +859,10 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
   if(command.type==='moveShip'&&modules?.shipRelocation===false)return 'Ship relocation is disabled.';
   if(command.type==='movePirate'&&modules?.pirate===false)return 'The pirate is disabled.';
   if (state.phase === 'setup') {
+    if(state.expansion?.portSetup?.remaining.length){
+      if(command.type==='placeNewWorldPort'&&newWorldPortOptions(state.world,state.ports).includes(command.connectionId))return;
+      return 'Place the drawn port on an unoccupied coastal edge first.';
+    }
     if(state.expansion?.clothRobberPending){
       if(command.type==='chooseClothRobber'&&CLOTH_MAIN.includes(command.tileId)&&state.world.tiles[command.tileId]?.numberToken===12)return;
       return 'Choose a mainland hex numbered 12 for the robber first.';
@@ -1573,6 +1582,12 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
   const player = command.type === 'discardResources'||command.type==='discardGoods'||command.type==='chooseGold'||command.type==='respondTrade'||command.type==='counterTrade'||command.type==='respondGoodsTrade'||command.type==='counterGoodsTrade' ? next.players.find(item => item.id === command.playerId)! : activePlayer(next);
   next.commandLog.push(structuredClone(command));
 
+  if(command.type==='placeNewWorldPort'){
+   const setup=next.expansion!.portSetup!,token=setup.remaining.shift()!;
+   next.ports.push({...token,connectionId:command.connectionId});
+   next.activePlayerIndex=setup.remaining.length?(next.activePlayerIndex+1)%next.players.length:next.startingPlayerIndex;
+   return {ok:true,state:next};
+  }
   if(command.type==='chooseClothRobber'){
    next.robberTileId=command.tileId;delete next.expansion!.clothRobberPending;
    return {ok:true,state:next};
@@ -2185,6 +2200,10 @@ export function progressOptions(state:GameState,playerId:string,card:ProgressCar
  return choices.map(c=>({type:'playProgress' as const,playerId,cardId:card.id,choices:c})).filter(c=>!legal(state,c));
 }
 export function legalActions(state: GameState, playerId = currentPlayer(state).id): GameCommand[] {
+  if(state.phase==='setup'&&state.expansion?.portSetup?.remaining.length){
+   if(currentPlayer(state).id!==playerId)return [];
+   return newWorldPortOptions(state.world,state.ports).map(connectionId=>({type:'placeNewWorldPort',playerId,connectionId}));
+  }
   if(state.phase==='setup'&&state.expansion?.clothRobberPending){
    if(currentPlayer(state).id!==playerId)return [];
    return CLOTH_MAIN.filter(id=>state.world.tiles[id]?.numberToken===12).map(tileId=>({type:'chooseClothRobber',playerId,tileId}));

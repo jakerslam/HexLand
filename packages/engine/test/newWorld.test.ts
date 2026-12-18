@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {analyzeMaritimeGeography,hexDistance} from '@hexlands/world';
-import {createGame,dispatch,commandRejectionReason,seafarersVictoryTarget,type GameState,type GameCommand} from '../src/index';
+import {createGame,dispatch,commandRejectionReason,legalActions,seafarersVictoryTarget,type GameState,type GameCommand} from '../src/index';
 function run(s:GameState,c:GameCommand){const r=dispatch(s,c);assert.ok(r.ok,r.ok?'':r.reason);if(!r.ok)throw Error(r.reason);return r.state;}
 test('New World has seeded terrain, legal discs and separated ports',()=>{
  for(let seed=0;seed<50;seed++){
@@ -50,4 +50,48 @@ test('New World awards one point once per non-home island',()=>{
  const next=run(s,{type:'buildSettlement',playerId:'p1',nodeId:b.id});
  assert.deepEqual(next.expansion!.awardedIslands.p1,[away]);
  assert.equal(next.players[0]!.victoryPoints,3);
+});
+
+test('player-led New World ports alternate, reject overlaps, and restore mid-setup',()=>{
+ const initial=createGame({seed:89,ruleset:'seafarers',seafarersPreset:'newWorld',newWorldPortSetup:'players'});
+ let s=initial;
+ assert.equal(s.ports.length,0);
+ assert.equal(s.expansion!.portSetup!.remaining.length,10);
+ const first=s.activePlayerIndex;
+ const choices=()=>legalActions(s).filter(c=>c.type==='placeNewWorldPort');
+ const edge=choices()[0]!;
+ const before=structuredClone(s);
+ assert.equal(dispatch(s,{type:'buildSettlement',playerId:s.players[first]!.id,nodeId:Object.keys(s.world.nodes)[0]!}).ok,false);
+ assert.deepEqual(s,before);
+ s=run(s,edge);
+ assert.equal(s.activePlayerIndex,(first+1)%s.players.length);
+ assert.equal(dispatch(s,{...edge,playerId:s.players[s.activePlayerIndex]!.id}).ok,false);
+ s=JSON.parse(JSON.stringify(s)) as GameState;
+ while(s.expansion!.portSetup!.remaining.length){
+  const choice=choices()[0];assert.ok(choice,'a legal coastal edge remains');
+  s=run(s,choice);
+ }
+ assert.equal(s.ports.length,10);
+ assert.equal(s.ports.filter(p=>p.ratio===2).length,5);
+ assert.equal(s.activePlayerIndex,first);
+ assert.equal(s.setupIndex,0);
+ assert.equal(s.commandLog.length,10);
+ assert.deepEqual(initial.ports,[]);
+ const edges=s.ports.map(p=>s.world.connections[p.connectionId]!);
+ assert.equal(new Set(edges.flatMap(e=>[e.fromNodeId,e.toNodeId])).size,20);
+});
+
+test('New World starts both blockers off the board and permits their first placement',()=>{
+ const game=createGame({seed:89,ruleset:'seafarers',seafarersPreset:'newWorld'});
+ assert.equal(game.robberTileId,'');
+ assert.equal(game.expansion!.pirateTileId,'');
+ game.phase='playing';game.turnStep='moveRobber';
+ const playerId=game.players[0]!.id;
+ const land=Object.values(game.world.tiles).find(t=>t.terrainId!=='lake')!;
+ const sea=Object.values(game.world.tiles).find(t=>t.terrainId==='lake')!;
+ const robber=run(game,{type:'moveRobber',playerId,tileId:land.id});
+ const pirate=run(game,{type:'movePirate',playerId,tileId:sea.id});
+ assert.equal(robber.robberTileId,land.id);
+ assert.equal(pirate.expansion!.pirateTileId,sea.id);
+ assert.equal(game.robberTileId,'');
 });

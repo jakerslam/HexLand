@@ -54,3 +54,13 @@ export function newWorldPorts(world:WorldGraph,seed:number,count=10):Port[]{
  for(let i=types.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[types[i],types[j]]=[types[j],types[i]];}
  return chosen.map((e,i)=>({id:'port:'+i,connectionId:e.id,ratio:types[i]?2:3,...(types[i]?{resourceId:types[i]}:{})}));
 }
+
+/** Legal port edges must touch land and sea and share no vertex with an existing port. */
+export function newWorldPortOptions(world:WorldGraph,ports:readonly Port[]):string[]{
+ const geo=analyzeMaritimeGeography(world);
+ const occupied=new Set(ports.flatMap(port=>{
+  const edge=world.connections[port.connectionId];return edge?[edge.fromNodeId,edge.toNodeId]:[];
+ }));
+ return Object.values(world.connections).filter(edge=>edge.kind==='perimeter'&&geo.connectionTypes[edge.id]==='coast'
+  &&!occupied.has(edge.fromNodeId)&&!occupied.has(edge.toNodeId)).map(edge=>edge.id).sort();
+}

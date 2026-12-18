@@ -1,0 +1,8 @@
+{
+  "scenario": "new-world-player-ports",
+  "seed": 63000,
+  "attempts": 20,
+  "completed": 20,
+  "invalid": 0,
+  "failures": []
+}

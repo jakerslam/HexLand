@@ -526,6 +526,7 @@ export class HeuristicController implements PlayerController {
     if(state.forgotten&&state.turnStep==='actions'){const port=first('placeForgottenPort');if(port)return port;}
     const beginner = player.strategy === 'beginner', strong = player.strategy === 'strong'||player.strategy==='strong-planned';
     if (state.phase === 'setup') {
+      if(state.expansion?.portSetup?.remaining.length)return first('placeNewWorldPort')!;
       if(state.expansion?.clothRobberPending)return first('chooseClothRobber')!;
       if (state.pendingSetupSettlementNodeId) return actions.filter((action): action is Extract<GameCommand, { type: 'buildRoad' }> => action.type === 'buildRoad' && (() => { const connection = state.world.connections[action.connectionId]!; return connection.fromNodeId === state.pendingSetupSettlementNodeId || connection.toNodeId === state.pendingSetupSettlementNodeId; })()).sort((a,b)=>{
         const destination=(connectionId:string)=>{const connection=state.world.connections[connectionId]!;return connection.fromNodeId===state.pendingSetupSettlementNodeId?connection.toNodeId:connection.fromNodeId;};
