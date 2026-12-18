@@ -274,6 +274,21 @@ export function beginExpeditionSetup(s:ExpeditionState,harborCandidates:string[]
   next.setup={queue,index:0,harborCandidates:[...harborCandidates],startingLandIds:[...startingLandIds],settlementNodes:{}};
   next.phase='setup';next.activePlayerId=queue[0]!.playerId;return next;
 }
+/** Legal setup targets for the current placement, without cloning the game. */
+export function expeditionSetupTargets(s:ExpeditionState):string[]{
+  const setup=s.setup,step=setup?.queue[setup.index];
+  if(s.phase!=='setup'||!setup||!step)return [];
+  if(step.kind==='harbor'||step.kind==='settlement'){
+    return Object.keys(s.board.corners).filter(id=>settlementSite(s,id)&&
+      s.board.corners[id]!.tiles.some(t=>setup.startingLandIds.includes(t))&&
+      (step.kind!=='harbor'||setup.harborCandidates.includes(id)));
+  }
+  if(step.kind==='road')return Object.values(s.board.routes).filter(r=>
+    r.ends.includes(setup.settlementNodes[step.playerId]!)&&openLand(s,r.tiles)&&!s.roads[r.id]).map(r=>r.id);
+  return Object.values(s.board.routes).filter(r=>seaRoute(s.board,r.id)&&!r.tiles.some(t=>s.board.concealed[t])&&
+    Object.values(s.harbors).some(h=>h.ownerId===step.playerId&&r.ends.includes(h.nodeId))&&
+    Object.values(s.ships).filter(ship=>ship.routeId===r.id).length<2).map(r=>r.id);
+}
 function setupPlace(s:ExpeditionState,command:Extract<ExpeditionCommand,{type:'setupPlace'}>){
   const setup=s.setup,step=setup?.queue[setup.index],id=command.playerId,target=command.targetId;
   insist(s.phase==='setup'&&step?.kind===command.kind&&step.playerId===id,'Choose the required setup piece.');

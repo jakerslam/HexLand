@@ -98,7 +98,7 @@ export type {WorldHintAnchor,WorldHintPulse} from './worldHintPulses';
 export {MATERIAL_DEFINITIONS,MATERIAL_IDS,materialIdsForCategory,getMaterialDefinition,createMaterialRuntime} from './materials/materialRegistry';
 export type {MaterialId,MaterialCategory,MaterialDefinition,MaterialPreviewShape,MaterialSettings,MaterialSettingsById,MaterialRuntime} from './materials/materialRegistry';
 
-type Mode='inspect'|'road'|'ship'|'moveShip'|'settlement'|'upgrade'|'robber';
+type Mode='inspect'|'road'|'ship'|'moveShip'|'settlement'|'upgrade'|'robber'|'selectRoute'|'selectNode'|'selectTile';
 export type CityModelPreview='city'|'town-hall'|'marketplace'|'brewery'|'furnace'|'windmill';
 type SpatialPick={kind:'node'|'connection';id:string};
 type Pick=SpatialPick|{kind:'tile';id:string};
@@ -854,7 +854,15 @@ export function WorldView({state,mode,graphicsQuality,adaptiveResolution=false,c
   const refreshProjections=()=>{screenNodes=Object.values(runtimeState.world.nodes).map(node=>{const z=runtimeMode==='settlement'?buildingBaseHeight(runtimeState.world,node.id,runtimeState.structures,placementOptions,1):runtimeMode==='upgrade'?buildingBaseHeight(runtimeState.world,node.id,runtimeState.structures,placementOptions,2):roadNodeHeight(runtimeState.world,node.id,runtimeState.structures,placementOptions);return{id:node.id,point:screen(node.x,node.y,z)};});screenConnections=Object.values(runtimeState.world.connections).map(connection=>{const a=runtimeState.world.nodes[connection.fromNodeId],b=runtimeState.world.nodes[connection.toNodeId],path=Array.from({length:9},(_,index)=>{const t=index/8,z=roadSurfaceHeight(runtimeState.world,connection.id,t,runtimeState.structures,placementOptions)+ROAD_ART.surfaceLift;return screen(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,z);});return{id:connection.id,from:path[0],to:path[path.length-1],path};});for(const item of productivityLabels){const point=screen(item.x,item.y,.04);item.element.style.left=`${point.x}px`;item.element.style.top=`${point.y}px`;item.element.style.setProperty('--label-scale',String(THREE.MathUtils.clamp(camera.zoom/1.4,.72,1.25)));}for(const item of portLabels){const ship=portShips.get(item.portId),point=ship?screen(ship.position.x,ship.position.y,.12):screen(item.x,item.y,.12);item.element.style.left=`${point.x}px`;item.element.style.top=`${point.y}px`;item.element.style.setProperty('--label-scale',String(THREE.MathUtils.clamp(camera.zoom/1.4,.72,1.1)));}refreshPopPositionsRef.current();};
   refreshProjections();
   const targetAt=(point:ScreenPoint):SpatialPick|null=>{
-   if(runtimeMode==='robber')return null;
+   if(runtimeMode==='robber'||runtimeMode==='selectTile')return null;
+   if(runtimeMode==='selectRoute'){
+    const id=pickConnectionAt(point,screenConnections.filter(c=>runtimeState.world.connections[c.id]?.kind==='perimeter'),CONNECTION_PICK_TOLERANCE_PX);
+    return id?{kind:'connection',id}:null;
+   }
+   if(runtimeMode==='selectNode'){
+    const id=pickNodeAt(point,screenNodes.filter(n=>runtimeState.world.nodes[n.id]?.type==='vertex'),NODE_PICK_TOLERANCE_PX);
+    return id?{kind:'node',id}:null;
+   }
    // Pick the physical connection first, then validate that exact connection.
    // Filtering illegal edges out before picking could make a click on an
    // occupied/disconnected edge silently snap to a neighboring legal road.

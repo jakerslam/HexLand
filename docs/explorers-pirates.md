@@ -1,6 +1,6 @@
 # Explorers & Pirates development
 
-This is an internal engine foundation. The scenarios are **not available in the player menu**. The reducer and seeded layouts are covered by unit tests, but a full game-mode UI, AI, browser validation and finished art remain outstanding. Do not interpret the scenario definitions as verified rules parity.
+This is an internal engine foundation. The scenarios are **not available in the player menu**. The reducer and seeded layouts are covered by unit tests, but a full player-facing game-mode UI, AI, comprehensive browser validation and finished art remain outstanding. Do not interpret the scenario definitions as verified rules parity.
 
 ## Rules and sources
 
@@ -26,6 +26,12 @@ The 2020 Spices scenario does not include the Pirate Lairs mission. Pirate ships
 - Seafarers route ships remain separate. They represent network edges and cannot substitute for movable expedition ships.
 
 Run the new tests with `node --import tsx --test packages/engine/test/exploration*.test.ts`. These tests exercise setup for three and four players, seeded layouts, discovery, cargo capacity, scoring, gold, pirate tribute and restoration of serialized state. They do not establish a complete playable mode.
+
+## Development test table
+
+Open **Studio & tools → Exploration test table** in the development build. The hot-seat controls exercise the reducer against a read-only Three.js preview. Temporary city and route markers stand in for harbors and movable ships. This entry is excluded from the alpha build. Desktop browser validation covered scenario selection and a setup placement.
+
+![Combined scenario setup in the development test table](images/exploration-test-table.png)
 
 ## Remaining work
 
