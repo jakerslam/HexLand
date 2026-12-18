@@ -717,12 +717,12 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
 .world-asset-warning button{margin-left:6px;min-height:26px;padding:2px 8px}
 
 /* Keep portrait touch devices out of the game while preserving the current session. */
-.landscape-gate{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom);background:#203d42 url('/menu-coast.png') center/cover no-repeat;color:#f9e9ca;text-align:center}
-.landscape-gate::before{content:"";position:absolute;inset:0;background:#172f35c9}
-.landscape-gate-card{position:relative;display:grid;justify-items:center;gap:10px;text-shadow:0 2px 8px #142b2c}
-.landscape-gate-card svg{width:72px;height:72px;margin-bottom:8px}
-.landscape-gate-card h1{margin:0;font-size:clamp(24px,7vw,38px);font-weight:700}
-.landscape-gate-card p{margin:0;font-size:16px}
+/* Portrait phones display the full landscape viewport without rotating the UI. */
+.mobile-viewport{position:fixed;inset:0;overflow:hidden;background:#14272a}
+.mobile-viewport iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.mobile-viewport--portrait{background:linear-gradient(#15282bc9,#14272af2),url('/menu-coast.png') center/cover no-repeat}
+.mobile-viewport--portrait iframe{inset:auto;top:50%;left:50%;transform-origin:center;box-shadow:0 8px 32px #07131680;border-radius:8px}
+
 @media(pointer:coarse){
  .cloud-transition{height:100dvh}
  .cloud-puff{filter:none}

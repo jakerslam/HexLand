@@ -7,4 +7,4 @@ import {AlphaSession} from './AlphaSession';
 import {installIssueRecorder} from './alphaDiagnostics';
 import './style.css';
 installIssueRecorder();
-createRoot(document.getElementById('root')!).render(<React.StrictMode><AppErrorBoundary><AlphaSession/><MobileLandscapeGate><App/></MobileLandscapeGate></AppErrorBoundary></React.StrictMode>);
+createRoot(document.getElementById('root')!).render(<React.StrictMode><AppErrorBoundary><MobileLandscapeGate><AlphaSession/><App/></MobileLandscapeGate></AppErrorBoundary></React.StrictMode>);
