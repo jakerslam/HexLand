@@ -10,7 +10,7 @@ async function main(){
  const node=Object.values(game.world.nodes).find(n=>n.type==='vertex'&&n.buildable)!;
  game.structures[node.id]={id:'s:'+node.id,nodeId:node.id,ownerId:'p1',level:2};
  const ck=game.citiesKnights!;
- ck.improvements.p1!.trade=2;ck.commodities.p1!.cloth=7;ck.commodityBank.cloth=5;
+ ck.improvements.p1!.trade=2;ck.commodities.p1!.cloth=12;ck.commodityBank.cloth=0;
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
  try{
   const page=await browser.newPage({viewport:{width:1280,height:800}});
@@ -28,6 +28,10 @@ async function main(){
   await page.getByRole('status').getByText(/Merchant Guild completed.*Exchange two identical commodities/).waitFor();
   await page.getByRole('button',{name:'Upgrade to Bank'}).click();
   await page.getByRole('status').getByText(/Bank completed.*Your metropolis is established/).waitFor();
+  await page.getByRole('button',{name:'Upgrade to Great Exchange'}).click();
+  await page.getByRole('status').getByText(/Great Exchange completed · Level 5/).waitFor();
+  await page.getByText('Maximum level reached.').waitFor();
+  assert.equal(await page.getByRole('button',{name:/Upgrade to/}).count(),0);
   assert.deepEqual(errors,[]);
   await page.close();
  }finally{await browser.close();}
