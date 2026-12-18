@@ -1,0 +1,104 @@
+{
+  "classic": {
+    "default": {
+      "rounds": 22.45,
+      "games": 100
+    }
+  },
+  "citiesKnights": {
+    "default": {
+      "rounds": 34.9,
+      "games": 100
+    }
+  },
+  "seafarers": {
+    "default": {
+      "rounds": 36.24,
+      "games": 100
+    },
+    "newShores": {
+      "rounds": 32.07,
+      "games": 100
+    },
+    "fourIslands": {
+      "rounds": 29.18,
+      "games": 100
+    },
+    "fogIslands": {
+      "rounds": 31.9,
+      "games": 100
+    },
+    "throughDesert": {
+      "rounds": 30.27,
+      "games": 100
+    },
+    "forgottenTribe": {
+      "rounds": 30.21,
+      "games": 100
+    },
+    "cloth": {
+      "rounds": 16.95,
+      "games": 100
+    },
+    "pirate": {
+      "rounds": 47.93,
+      "games": 100
+    },
+    "officialWonders": {
+      "rounds": 31.59,
+      "games": 100
+    },
+    "newWorld": {
+      "rounds": 31.56,
+      "games": 100
+    }
+  },
+  "tradersBarbarians": {
+    "rivers": {
+      "rounds": 18.71,
+      "games": 100
+    },
+    "merchantTrains": {
+      "rounds": 21.91,
+      "games": 100
+    },
+    "caravans": {
+      "rounds": 18.63,
+      "games": 100
+    },
+    "fishing": {
+      "rounds": 21.28,
+      "games": 100
+    },
+    "barbarianAttack": {
+      "rounds": 23.95,
+      "games": 100
+    },
+    "tradersTrade": {
+      "rounds": 14.22,
+      "games": 100
+    }
+  },
+  "explorersPirates": {
+    "landHo": {
+      "rounds": 8.73,
+      "games": 100
+    },
+    "pirateLairs": {
+      "rounds": 16.69,
+      "games": 100
+    },
+    "fish": {
+      "rounds": 21.61,
+      "games": 100
+    },
+    "spices": {
+      "rounds": 21.34,
+      "games": 100
+    },
+    "explorersPirates": {
+      "rounds": 24.75,
+      "games": 100
+    }
+  }
+}

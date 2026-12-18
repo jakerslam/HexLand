@@ -196,3 +196,17 @@ Run `pnpm exec tsx scripts/standard-developed-performance.ts` against a
 production preview. Set `HEX_URL` and `CHROMIUM_PATH` as needed. The script
 loads each fixture through the save UI and samples browser rendering. The
 transfer total covers resource timing entries, excluding the document request.
+
+### Match length in New Game
+
+The mode picker displays a planning estimate from the recorded AI match
+lengths when a matching scenario benchmark exists. Human time assumes
+3–5 minutes per full-table round and is not a measured human duration.
+Expedition turn counts are divided by the three benchmark players to
+estimate full-table rounds. Custom or unmeasured scenarios omit the estimate.
+
+Regenerate the small UI data file with
+`node scripts/generate-match-lengths.mjs`, or verify it with
+`node scripts/generate-match-lengths.mjs --check`.
+[Desktop](evidence/match-length/desktop.png) ·
+[Emulated mobile](evidence/match-length/mobile.png).
