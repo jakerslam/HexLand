@@ -210,3 +210,19 @@ Regenerate the small UI data file with
 `node scripts/generate-match-lengths.mjs --check`.
 [Desktop](evidence/match-length/desktop.png) ·
 [Emulated mobile](evidence/match-length/mobile.png).
+
+### Save continuity and manual references
+
+Expedition autosaves flush on page exit and serialize with manual saves. The
+[desktop and mobile check](../scripts/expedition-autosave-browser-check.ts)
+restores a recently placed piece after a page lifecycle event. Browser
+shutdown can still interrupt asynchronous storage writes.
+
+The Cities & Knights manual now includes all fifteen development buildings,
+their commodity costs and the progress card effects by track. The manual
+keeps its close control visible while scrolling. [Desktop](evidence/cities-manual/desktop.png)
+· [Mobile](evidence/cities-manual/mobile.png) · [Browser check](../scripts/cities-manual-browser-check.ts).
+
+Expedition results include a public score breakdown for settlements, harbors
+and missions. The [score fixture](../packages/engine/test/expeditionScore.test.ts)
+checks agreement with the victory calculation.

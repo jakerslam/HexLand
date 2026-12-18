@@ -8,7 +8,7 @@ import {improvementCost} from '@hexlands/engine';
 export function CitiesKnightsManual({game,onClose}:{game:GameState;onClose:()=>void}){
  const dialogRef=useDialogAccessibility(true,onClose);
  return <div className="ck-overlay"><section className="ck-panel" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Cities and Knights manual">
- <header><div><small>HEXLAND · GAME MANUAL</small><h2>Cities & Knights</h2></div><button onClick={onClose} aria-label="Close manual">×</button></header>
+ <header className="popup-topbar"><h2>Cities & Knights manual</h2><button onClick={onClose} aria-label="Close manual">×</button></header>
  <div className="ck-body ck-manual">
  <h3>Opening the island</h3><p>Place a settlement and road, then a city and road in reverse order. Your city grants one starting resource per adjacent productive hex.</p>
  <ManualDiagram kind="placement"/>

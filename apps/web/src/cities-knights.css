@@ -95,3 +95,5 @@
 .build-drawer-items .build-tool>.development-build-art{grid-area:icon;box-sizing:border-box;width:58px;height:58px;object-fit:contain;border-radius:7px;background:#d6c49c}
 .build-drawer-items .build-tool-info>.build-tool-detail{grid-column:1;grid-row:2;align-self:start;min-width:0;color:#f2dfbc;font-size:11px;line-height:1.2;overflow-wrap:anywhere}
 .build-drawer-items .build-tool:has(.development-build-art){height:auto;min-height:62px}
+.ck-panel>.ck-manual{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.ck-panel>.popup-topbar{flex-shrink:0}
