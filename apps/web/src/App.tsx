@@ -212,9 +212,11 @@ function App(){
   let cancelled=false;
   const load=async()=>{
    try{
-    let saves=await listGameSaves();
+    let unreadable=0;
+    let saves=await listGameSaves(count=>{unreadable=count;});
     if(cancelled)return;
-    if(!saves.length){
+    if(unreadable)setSaveError(`${unreadable} saved game(s) could not be read by this version. The original data has been kept.`);
+    if(!saves.length&&!unreadable){
      const legacy=initialSave();
      if(legacy){try{const game=prepareSavedGame(JSON.parse(legacy) as GameState);if(game.world&&Array.isArray(game.players)){const slot={id:newSaveId(),name:defaultSaveName(),updatedAt:Date.now(),game};await writeGameSave(slot);saves=[slot];}}catch{}}
     }
