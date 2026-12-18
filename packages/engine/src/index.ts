@@ -562,6 +562,12 @@ function queueRetreat(state:GameState,knight:Knight) {
  const destinations=knightDestinations(state,knight,false);
  if(destinations.length)state.citiesKnights!.decisions.push({kind:'retreat',playerId:knight.ownerId,knight,destinations});
 }
+function progressTerrainCount(state:GameState,id:string,terrain:'farmland'|'mountain'):number {
+ const tiles=new Set(Object.values(state.structures).filter(s=>s.ownerId===id)
+  .flatMap(s=>state.world.nodes[s.nodeId]!.adjacentTileIds)
+  .filter(tile=>state.world.tiles[tile]?.terrainId===terrain));
+ return tiles.size;
+}
 function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoices):string|undefined {
  const ck=state.citiesKnights!,card=ck.hands[id]?.find(x=>x.id===cardId);
  if(!card||!c||typeof c!=='object')return 'Choose a progress card in your hand.';
@@ -591,7 +597,11 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
    if(!c.nodeId||state.structures[c.nodeId]?.ownerId!==id||state.structures[c.nodeId]?.level!==1||structuresAndPieces(state,id,2)>=RULESET.pieces.cities)return 'Choose an eligible settlement.';
    if(!canPay(player,{wheat:1,ore:2}))return 'You need one wheat and two ore.';
    return;
-  case 'irrigation':case 'mining':return;
+  case 'irrigation':case 'mining': {
+   const terrain=card.type==='irrigation'?'farmland':'mountain';
+   if(!progressTerrainCount(state,id,terrain))return `Your buildings must border a ${terrain==='farmland'?'field':'mountain'} hex.`;
+   return;
+  }
   case 'inventor': {
    const tiles=Array.isArray(c.tileIds)?[state.world.tiles[c.tileIds[0]!],state.world.tiles[c.tileIds[1]!]]:undefined;
    if(!tiles||c.tileIds!.length!==2||tiles[0]?.id===tiles[1]?.id||tiles.some(t=>!t?.numberToken||[2,6,8,12].includes(t.numberToken)))return 'Choose two eligible number tokens.';
@@ -622,7 +632,9 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
   case 'merchantFleet':case 'resourceMonopoly':case 'tradeMonopoly':
    if(!c.good||!GOODS_IDS.includes(c.good)||card.type==='resourceMonopoly'&&isCommodity(c.good)||card.type==='tradeMonopoly'&&!isCommodity(c.good))return 'Choose an eligible good.';
    return;
-  case 'encouragement':return;
+  case 'encouragement':
+   if(!Object.values(ck.knights).some(k=>k.ownerId===id&&!k.active))return 'You need an inactive knight to activate.';
+   return;
   case 'espionage':
    if(!c.targetPlayerId||c.targetPlayerId===id||!ck.hands[c.targetPlayerId]?.length||c.targetCardId&&!ck.hands[c.targetPlayerId]?.some(x=>x.id===c.targetCardId))return 'Choose another player with a progress card.';
    return;
@@ -1245,8 +1257,7 @@ function applyProgress(state:GameState,id:string,cardId:string,c:ProgressChoices
   case 'medicine':spend({wheat:1,ore:2});state.structures[c.nodeId!]!.level=2;emitGameEvent(state,{type:'SettlementUpgraded',playerId:id,targetId:c.nodeId});break;
   case 'irrigation':case 'mining': {
    const terrain=card.type==='irrigation'?'farmland':'mountain',good=card.type==='irrigation'?'wheat':'ore';
-   const tiles=new Set(Object.values(state.structures).filter(s=>s.ownerId===id).flatMap(s=>state.world.nodes[s.nodeId]!.adjacentTileIds).filter(t=>state.world.tiles[t]?.terrainId===terrain));
-   take(good,tiles.size*2);break;
+   take(good,progressTerrainCount(state,id,terrain)*2);break;
   }
   case 'inventor': {
    const [a,b]=c.tileIds!,first=state.world.tiles[a!]!,second=state.world.tiles[b!]!;

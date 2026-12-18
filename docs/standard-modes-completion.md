@@ -151,3 +151,15 @@ phone performance or replace human playtesting.
 Run with `pnpm exec tsx scripts/mobile-standard-browser-matches.ts` against
 the web server, setting `HEX_URL` and optionally `CHROMIUM_PATH`. Set
 `HEX_MODE` to a mode title to run just that mode.
+
+### Cities & Knights progress card legality
+
+Irrigation and Mining now require an adjacent matching terrain hex. Their
+rewards count each hex once even when multiple owned buildings border it.
+Encouragement requires at least one inactive owned knight. These checks
+follow the [official progress card clarification](https://www.catan.com/faq/cities-knights)
+that a card with a known lack of effect cannot be played. The
+[regression fixtures](../packages/engine/test/citiesKnights.test.ts) cover
+rejection without mutation and successful effects. The
+[100-match regression](benchmarks/standard-completion/citiesKnights-progress-legality.json)
+completed all games.

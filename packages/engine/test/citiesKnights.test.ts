@@ -306,3 +306,42 @@ test('a pillaged city using its city piece scores and produces as a settlement u
  assert.deepEqual(state.players[0]!.resources,resources);
  assert.equal(state.players[0]!.victoryPoints,7);
 });
+
+test('terrain progress cards require adjacent fields or mountains and count each hex once',()=>{
+ for(const [type,terrain,good] of [['irrigation','farmland','wheat'],['mining','mountain','ore']] as const){
+  let state=setup();state.turnStep='actions';
+  const id=state.players[0]!.id,ck=state.citiesKnights!;
+  const index=ck.decks.science.findIndex(card=>card.type===type),card=ck.decks.science.splice(index,1)[0]!;
+  ck.hands[id]!.push(card);
+  state.structures={};
+  const command:GameCommand={type:'playProgress',playerId:id,cardId:card.id,choices:{}};
+  const before=structuredClone(state);
+  assert.match(commandRejectionReason(state,command)!,/border/);
+  assert.equal(dispatch(state,command).ok,false);assert.deepEqual(state,before);
+  const tile=Object.values(state.world.tiles).find(t=>t.terrainId===terrain)!;
+  const nodes=Object.values(state.world.nodes).filter(n=>n.adjacentTileIds.includes(tile.id)).slice(0,2);
+  assert.equal(nodes.length,2);
+  for(const node of nodes)state.structures[node.id]={id:'test:'+node.id,nodeId:node.id,ownerId:id,level:1};
+  const adjacent=new Set(nodes.flatMap(n=>n.adjacentTileIds).filter(t=>state.world.tiles[t]?.terrainId===terrain));
+  state.players[0]!.resources[good]=0;state.bank[good]=19;
+  state=run(state,command);
+  assert.equal(state.players[0]!.resources[good],adjacent.size*2);
+  assert.equal(state.bank[good],19-adjacent.size*2);
+ }
+});
+
+test('encouragement cannot be spent without an inactive owned knight',()=>{
+ let state=setup();state.turnStep='actions';
+ const id=state.players[0]!.id,ck=state.citiesKnights!;
+ const index=ck.decks.politics.findIndex(card=>card.type==='encouragement'),card=ck.decks.politics.splice(index,1)[0]!;
+ ck.hands[id]!.push(card);
+ const command:GameCommand={type:'playProgress',playerId:id,cardId:card.id,choices:{}};
+ assert.match(commandRejectionReason(state,command)!,/inactive knight/);
+ assert.equal(dispatch(state,command).ok,false);
+ const road=Object.values(state.roads).find(r=>r.ownerId===id)!,edge=state.world.connections[road.connectionId]!;
+ const nodeId=[edge.fromNodeId,edge.toNodeId].find(n=>!state.structures[n])!;
+ ck.knights.test={id:'test',ownerId:id,nodeId,strength:1,active:false,createdTurn:0};
+ state=run(state,command);
+ assert.equal(state.citiesKnights!.knights.test!.active,true);
+ assert.equal(state.citiesKnights!.knights.test!.activatedTurn,state.turnCount);
+});
