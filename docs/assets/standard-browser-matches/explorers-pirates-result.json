@@ -1,0 +1,35 @@
+{
+  "method": "Desktop browser, all-AI games through the player interface; no human playtest",
+  "results": [
+    {
+      "scenario": "Land Ho!",
+      "seconds": 37,
+      "details": "Game results\n×\nPlayer 2 wins!\n\nLand Ho! · Round 25\n\nPlayer 2 · 8 VP\nPlayer 1 · 7 VP\nPlayer 3 · 7 VP\nView board\nExport replay\nRematch\nMain menu",
+      "errors": []
+    },
+    {
+      "scenario": "Pirate Lairs",
+      "seconds": 55,
+      "details": "Game results\n×\nPlayer 3 wins!\n\nPirate Lairs · Round 50\n\nPlayer 3 · 13 VP\nPlayer 1 · 10 VP\nPlayer 2 · 10 VP\nView board\nExport replay\nRematch\nMain menu",
+      "errors": []
+    },
+    {
+      "scenario": "Fish for Catan",
+      "seconds": 51,
+      "details": "Game results\n×\nPlayer 2 wins!\n\nFish for Catan · Round 43\n\nPlayer 2 · 15 VP\nPlayer 1 · 10 VP\nPlayer 3 · 10 VP\nView board\nExport replay\nRematch\nMain menu",
+      "errors": []
+    },
+    {
+      "scenario": "Spices for Catan",
+      "seconds": 45,
+      "details": "Game results\n×\nPlayer 1 wins!\n\nSpices for Catan · Round 48\n\nPlayer 1 · 15 VP\nPlayer 2 · 11 VP\nPlayer 3 · 10 VP\nView board\nExport replay\nRematch\nMain menu",
+      "errors": []
+    },
+    {
+      "scenario": "Explorers & Pirates",
+      "seconds": 50,
+      "details": "Game results\n×\nPlayer 3 wins!\n\nExplorers & Pirates · Round 56\n\nPlayer 3 · 17 VP\nPlayer 2 · 13 VP\nPlayer 1 · 12 VP\nView board\nExport replay\nRematch\nMain menu",
+      "errors": []
+    }
+  ]
+}
