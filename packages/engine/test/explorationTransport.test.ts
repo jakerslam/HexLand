@@ -53,6 +53,17 @@ test('discovery rewards once, assigns the regional token and ends movement',()=>
  reject(s,{type:'move',playerId:'p1',shipId:'s1',routeId:from});
  assert.ok(state.board.concealed['1,0']);assert.equal(state.wallets.p1!.resources.wood,5);
 });
+test('an exhausted resource supply does not prevent mandatory exploration',()=>{
+ const {state,to}=fixture();
+ state.resourceSupply.wood=0;
+ const movement=run(state,{type:'beginMovement',playerId:'p1'});
+ const next=run(movement,{type:'move',playerId:'p1',shipId:'s1',routeId:to});
+ assert.equal(next.board.known['1,0']?.numberToken,8);
+ assert.equal(next.ships.s1!.stopped,true);
+ assert.equal(next.wallets.p1!.resources.wood,movement.wallets.p1!.resources.wood);
+ assert.equal(next.resourceSupply.wood,0);
+ assert.ok(movement.board.concealed['1,0']);
+});
 test('loading is free, capacity is enforced, and ships cannot transfer directly',()=>{
  const {state}=fixture();let s=run(state,{type:'beginMovement',playerId:'p1'});
  s=run(s,{type:'transfer',playerId:'p1',cargoId:'settler1',to:{kind:'ship',id:'s1'}});
@@ -85,6 +96,19 @@ test('build costs and phase restrictions are enforced atomically',()=>{
  reject(s,{type:'buildSettler',playerId:'p1',at:{kind:'ship',id:'s1'}});
  s=run(s,{type:'beginMovement',playerId:'p1'});
  reject(s,{type:'buildShip',playerId:'p1',routeId:s.ships.s1!.routeId});
+});
+test('new ships require an empty sea edge even though moving ships may share one',()=>{
+ const {state,from}=fixture();
+ const occupied=state.ships.s1!.routeId;
+ assert.equal(occupied,from);
+ reject(state,{type:'buildShip',playerId:'p1',routeId:occupied});
+ const harbor=state.harbors.h1!;
+ const open=Object.values(state.board.routes).find(r=>r.id!==occupied&&r.ends.includes(harbor.nodeId)&&
+  r.tiles.some(t=>state.board.known[t]?.terrainId==='lake')&&r.tiles.every(t=>!!state.board.known[t]));
+ assert.ok(open);
+ const next=run(state,{type:'buildShip',playerId:'p1',routeId:open.id});
+ assert.equal(Object.values(next.ships).filter(ship=>ship.routeId===open.id).length,1);
+ assert.equal(next.wallets.p1!.resources.wood,state.wallets.p1!.resources.wood-1);
 });
 test('settler deployment consumes the ship and settler and observes distance',()=>{
  const {state,to}=fixture();
@@ -151,8 +175,11 @@ test('lair capture rewards participants and resolves its mission at turn end',()
  // The final crew is placed by its owner on a subsequent turn.
  s=run(s,{type:'endTurn',playerId:'p1'});
  s.phase='movement';s=run(s,{type:'placeCrew',playerId:'p2',cargoId:'c3',tileId:'1,0'});
- assert.equal(s.wallets.p1!.gold,6);assert.equal(s.wallets.p2!.gold,4);
+ assert.equal(s.wallets.p1!.gold,4);assert.equal(s.wallets.p2!.gold,2);
+ const supplyBefore=s.goldSupply;
  s=run(s,{type:'endTurn',playerId:'p2'});
+ assert.equal(s.wallets.p1!.gold,6);assert.equal(s.wallets.p2!.gold,4);
+ assert.equal(s.goldSupply,supplyBefore-4);
  assert.equal(s.sites['1,0']!.kind,'lair');
  assert.equal((s.sites['1,0'] as {resolved:boolean}).resolved,true);
  assert.equal(s.board.known['1,0']!.numberToken,9);
