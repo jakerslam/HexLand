@@ -914,3 +914,11 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 .game-shell{overflow:clip}
 
 .game-mode-duration span{display:block;font-size:10px;line-height:1.3;opacity:.8;max-width:34em}
+
+.manual-card-reference{margin:8px 0;border:1px solid #a48d69;border-radius:8px;padding:8px 12px}
+.manual-card-reference summary{cursor:pointer;font-weight:700;min-height:28px;display:list-item}
+.manual-card-reference .manual-definitions{margin:8px 0 0}
+.manual-building-levels{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.manual-building-levels li,.manual-building-levels small{display:flex;align-items:center;gap:8px}
+.manual-building-levels img{width:54px;height:46px;object-fit:contain}
+.manual-building-levels small{font-size:12px}
