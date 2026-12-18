@@ -20,6 +20,7 @@ function label(c:GameCommand):string {
  if('nodeId' in c&&c.nodeId)return `${title(c.type)} · ${c.nodeId}`;
  if('knightId' in c)return `${title(c.type)} · ${c.knightId}`;
  if(c.type==='improveCity')return `${title(c.track)} · ${c.nodeId??''}`;
+ if(c.type==='harborGoods')return title(c.commodity);
  if(c.type==='bankTradeGoods')return `${c.give} → ${c.receive}`;
  if(c.type==='playProgress')return c.choices.targetPlayerId?'Player '+c.choices.targetPlayerId.replace(/^p/,''):JSON.stringify(c.choices).replace(/[{}"]/g,'');
  if(c.type==='chooseReward')return title(c.track);
@@ -62,6 +63,7 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  {discard?<div className="ck-body"><p>Return {game.pendingDiscards[playerId]} goods to the supply.</p>{GOODS_IDS.map(g=><label className="ck-good" key={g}><GoodIcon good={g}/>{g}<input type="number" min={0} max={count(g)} value={goods[g]??0} onChange={e=>setGoods({...goods,[g]:Math.max(0,Math.min(count(g),Number(e.target.value)))})}/></label>)}<button disabled={Object.values(goods).reduce((n,v)=>n+(v??0),0)!==game.pendingDiscards[playerId]} onClick={()=>run({type:'discardGoods',playerId,goods})}>Discard</button></div>:
  aqueduct?<div className="ck-body"><p>Choose a resource from the supply.</p>{(['wood','brick','ore','wheat','wool'] as const).map(resource=><button key={resource} disabled={!game.bank[resource]} onClick={()=>run({type:'chooseGold',playerId,resource})}><ResourceIcon resource={resource}/>{resource}</button>)}</div>:
  isDecision?<div className="ck-body"><p>{decision!.kind==='espionage'?'Inspect the progress cards and choose one to take, or take none.':title(decision!.kind)} · {player.name}</p>
+ {decision!.kind==='harbor'&&<p>Choose a commodity to exchange for {decision!.offered}.</p>}
  {decision!.kind==='guildDues'?<>
   <p>Choose {decision!.amount} goods to take.</p>
   {GOODS_IDS.map(g=>{const target=decision!.kind==='guildDues'?decision!.targetPlayerId:playerId;
@@ -94,9 +96,9 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  <button disabled={!actions.some(c=>c.type==='discardProgress'&&c.cardId===selected.id)} onClick={()=>{run({type:'discardProgress',playerId,cardId:selected.id});setCardId('');}}>Return excess card</button></>}</>}
  {tab==='trade'&&<>{ck.commercialHarbor?.playerId===playerId&&ck.commercialHarbor.turn===game.turnCount&&<section>
  <h3>Commercial Harbor</h3><p>Offer one resource to each opponent, once per opponent this turn.</p>
- <label>Player <select value={harborTarget} onChange={e=>setHarborTarget(e.target.value)}><option value="">Choose player</option>
+ <label>Player <select aria-label="Commercial Harbor player" value={harborTarget} onChange={e=>setHarborTarget(e.target.value)}><option value="">Choose player</option>
  {game.players.filter(p=>p.id!==playerId&&!ck.commercialHarbor!.offeredTo.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
- <label>Resource <select value={harborResource} onChange={e=>setHarborResource(e.target.value as (typeof RESOURCE_IDS)[number])}>
+ <label>Resource <select aria-label="Commercial Harbor resource" value={harborResource} onChange={e=>setHarborResource(e.target.value as (typeof RESOURCE_IDS)[number])}>
  {RESOURCE_IDS.map(r=><option key={r} value={r}>{r}</option>)}</select></label>
  <button disabled={!actions.some(c=>c.type==='harborOffer'&&c.targetPlayerId===harborTarget&&c.resource===harborResource)}
  onClick={()=>{run({type:'harborOffer',playerId,targetPlayerId:harborTarget,resource:harborResource});setHarborTarget('');}}>Offer resource</button>
