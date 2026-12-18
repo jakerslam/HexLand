@@ -187,6 +187,11 @@ Seafarers, 907 to 817 in Cities & Knights, 696 to 571 in Traders & Barbarians,
 and 393 to 352 in Explorers & Pirates. Both runs remained near the 60 Hz
 display ceiling, so they do not establish a frame-rate gain.
 
+Settlement residents now use the same batching. The [final sample](benchmarks/standard-developed-browser/after-resident-instancing.json)
+recorded 510, 734, 795, 549 and 330 calls per RAF frame respectively.
+The [resident test](../packages/renderer/src/animation/settlementActivity.test.ts)
+checks bounded population, disposal and unchanged game state.
+
 Run `pnpm exec tsx scripts/standard-developed-performance.ts` against a
 production preview. Set `HEX_URL` and `CHROMIUM_PATH` as needed. The script
 loads each fixture through the save UI and samples browser rendering. The

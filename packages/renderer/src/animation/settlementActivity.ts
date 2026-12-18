@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type {GameState} from '@hexlands/engine';
 import {logicalTerrainAt,sampleTerrainHeight} from '@hexlands/world';
-import {createTownsperson} from './townsperson';
+import {createTownspersonInstances} from './townspersonInstances';
 import {terrainSurfaceHeight} from '../terrain/terrainPlacement';
 
 type Resident={group:THREE.Group;key:string;nodeId:string;phase:number;height:number;lastHeightAt:number};
@@ -9,9 +9,9 @@ const hash=(text:string)=>{let h=2166136261;for(const char of text)h=Math.imul(h
 
 /** Bounded, camera-local decorative activity. It never changes game state. */
 export function createSettlementActivity(scene:THREE.Scene){
- const template=createTownsperson('#ad7850'),pool:Resident[]=[];
+ const batch=createTownspersonInstances(scene,['#ad7850'],12),pool:Resident[]=[];
  const create=()=>{
-  const group=template.clone(true);group.visible=false;scene.add(group);
+  const group=batch.create(0);group.visible=false;
   const resident={group,key:'',nodeId:'',phase:0,height:0,lastHeightAt:-Infinity};pool.push(resident);return resident;
  };
  let lastSelection=-Infinity,lastState:GameState|undefined,lastX=Infinity,lastY=Infinity,lastLimit=-1;
@@ -51,12 +51,10 @@ export function createSettlementActivity(scene:THREE.Scene){
    const step=cycle<3.8?Math.abs(Math.sin(now*10+resident.phase))*.004:0;
    resident.group.visible=true;resident.group.position.set(x,y,resident.height+.018+step);resident.group.rotation.z=tangent;
   }
+  batch.update();
  };
  const dispose=()=>{
-  for(const resident of pool)scene.remove(resident.group);
-  const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();
-  template.traverse(object=>{if(object instanceof THREE.Mesh){geometries.add(object.geometry);for(const m of Array.isArray(object.material)?object.material:[object.material])materials.add(m);}});
-  geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+  batch.dispose();
  };
  return {update,dispose};
 }
