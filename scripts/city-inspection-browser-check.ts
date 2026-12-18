@@ -12,7 +12,8 @@ async function main(){
  game.structures[node.id]={id:'s:'+node.id,nodeId:node.id,ownerId:'p2',level:2};
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
  try{
-  const page=await browser.newPage({viewport});
+  for(const mobile of [false,true]){
+  const page=await browser.newPage({viewport:mobile?{width:844,height:390}:viewport,isMobile:mobile,hasTouch:mobile});
   await page.addInitScript(({game})=>{
    localStorage.setItem('hexlands-save',JSON.stringify(game));
    localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:true,graphicsQuality:'low',soundEffects:false,music:false,worldLighting:'fixed'}));
@@ -32,7 +33,7 @@ async function main(){
    if(!target)await page.waitForTimeout(250);
   }
   assert.ok(target,'Visible city target');
-  await page.mouse.click(target.x,target.y);
+  if(mobile)await page.touchscreen.tap(target.x,target.y);else await page.mouse.click(target.x,target.y);
   const details=page.getByRole('dialog',{name:'City details'});
   await details.waitFor({timeout:10000});
   await details.getByText('Rival’s city').waitFor();
@@ -42,6 +43,8 @@ async function main(){
   await track.getByText('Viewing another player’s development.').waitFor();
   assert.equal(await track.getByRole('button',{name:/Upgrade to/}).count(),0);
   assert.equal(await track.getByText(/in hand/).count(),0);
+  await page.close();
+  }
  }finally{await browser.close();}
 }
 void main();
