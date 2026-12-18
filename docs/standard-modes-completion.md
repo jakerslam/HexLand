@@ -133,3 +133,7 @@ authoritative state. [Regression fixture](../packages/engine/test/expeditionRepl
 [Full AI match replay fixtures](../packages/ai/test/standardReplay.test.ts)
 compare complete reconstructed states for Classic, Seafarers, Cities & Knights
 and Traders & Barbarians. AI no longer mutates history outside the dispatcher.
+
+### Shared player guidance
+
+All standard modes expose contextual guidance with a persistent Settings toggle for optional hints. Required decisions remain accessible when hints are off. Expedition guidance uses the same prompt and only public scenario and phase information. [Desktop and mobile check](../scripts/contextual-guidance-browser-check.ts) verifies the toggle and required setup instructions. Type checking, 341 TypeScript tests and the alpha build passed locally.
