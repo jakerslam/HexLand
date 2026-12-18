@@ -3,6 +3,7 @@ import {commandRejectionReason,type GameState,type GameCommand} from '@hexlands/
 import {BuildingUpgradePopup,UpgradeComparison} from './BuildingUpgradePopup';
 import {BuildingModelPreview} from './BuildingModelPreview';
 import {ResourceIcon} from './ResourceIcon';
+import {StyledDropdown} from './StyledDropdown';
 
 export type MilitaryBuildKind='wall'|'knight';
 
@@ -33,14 +34,24 @@ export function MilitaryPopup({game,playerId,kind,onClose,onCommand}:{game:GameS
  const title=kind==='wall'?'City wall':'Knights';
  const knight=selected&&(selected.type==='promoteKnight'||selected.type==='activateKnight')?game.citiesKnights!.knights[selected.knightId]:undefined;
  const tier=knight?.strength??1;
- const preview=(level:number,name:string)=><><BuildingModelPreview kind="city" color={game.players.find(p=>p.id===playerId)!.color} modelUrl={`/assets/cities-knights/models/${kind==='wall'?'city-walls':'rider-tier-'+level}.glb`} size={125} height={90}/><b>{name}</b></>;
+ const color=game.players.find(p=>p.id===playerId)!.color;
+ const tierName=(level:number)=>['','Basic knight','Strong knight','Mighty knight'][level]??'Knight';
+ const preview=(level:number,name:string)=><><BuildingModelPreview kind="city" color={color}
+  modelUrl={`/assets/cities-knights/models/${kind==='wall'?'city-walls':'rider-tier-'+level}.glb`} size={125} height={90}/><b>{name}</b></>;
+ const current=selected?.type==='buildWall'?<><BuildingModelPreview kind="city" color={color} size={125} height={90}/><b>City</b></>:
+  selected?.type==='recruitKnight'?<><span className="upgrade-empty-art" aria-hidden="true">—</span><b>Available intersection</b></>:preview(tier,tierName(tier));
+ const next=selected?.type==='buildWall'?preview(1,'Walled city'):
+  selected?.type==='recruitKnight'?preview(1,'Basic knight'):
+  selected?.type==='promoteKnight'?preview(tier+1,tierName(tier+1)):undefined;
+ const reason=candidates.map(c=>commandRejectionReason(game,c)).find(r=>r);
  return <BuildingUpgradePopup title={title} onClose={onClose} footer={<button className="primary upgrade-confirm" disabled={!selected} onClick={()=>{if(selected){onCommand(selected);onClose();}}}>{selected?label(selected):'Unavailable'}</button>}>
-  <UpgradeComparison current={preview(tier,kind==='wall'?'City wall':['','Basic knight','Strong knight','Mighty knight'][tier]!)} next={selected?.type==='promoteKnight'?preview(tier+1,['','Basic knight','Strong knight','Mighty knight'][tier+1]!):undefined}/>
+  <UpgradeComparison current={current} next={next}/>
   <div className="ck-popup-details">
    <p>{kind==='wall'?'Walls increase the number of cards you may keep when a 7 is rolled.':'Recruit, activate or promote knights on your road network.'}</p>
-   <p>{cost.map((r,i)=><ResourceIcon key={i} resource={r} size={22}/>)} Required for {selected?label(selected).toLowerCase():kind==='wall'?'a wall':'recruitment'}</p>
-   {legal.length>0?<label>Action location <select value={legal.indexOf(selected!)} onChange={e=>setChoice(e.target.value)}>{legal.map((c,i)=><option key={i} value={i}>{label(c)} · {i+1}</option>)}</select></label>:
-    <p role="status">{candidates.map(c=>commandRejectionReason(game,c)).find(r=>r)??(kind==='wall'?'You need a city.':'You need an empty intersection on your road.')}</p>}
+   <p>{cost.map((r,i)=><ResourceIcon key={i} resource={r} size={22}/>)} Required for {selected?label(selected).toLowerCase():kind==='wall'?'a wall':'the next action'}</p>
+   {legal.length>0?<div><span>Action location</span><StyledDropdown label="Action location" value={String(legal.indexOf(selected!))}
+     options={legal.map((c,i)=>({value:String(i),label:label(c)+' · '+(i+1)}))} onChange={setChoice}/></div>:
+    <p role="status">{reason??(kind==='wall'?'You need a city.':'You need an empty intersection on your road.')}</p>}
   </div>
  </BuildingUpgradePopup>;
 }

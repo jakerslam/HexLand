@@ -4,6 +4,7 @@ import {RESOURCE_IDS,RESOURCE_INFO} from '@hexlands/content';
 import {BuildingUpgradePopup,UpgradeComparison} from './BuildingUpgradePopup';
 import {BuildingModelPreview} from './BuildingModelPreview';
 import {ResourceIcon} from './ResourceIcon';
+import {StyledDropdown} from './StyledDropdown';
 
 export function TradersTradePanel({game,onCommand,onClose}:{game:GameState;onCommand:(c:GameCommand)=>void;onClose:()=>void}){
  const t=game.tradersTrade!,p=game.players[game.activePlayerIndex]!,w=t.wagons[p.id]!,playerId=p.id;
@@ -37,10 +38,13 @@ export function TradersTradePanel({game,onCommand,onClose}:{game:GameState;onCom
      next={WAGON_UPGRADE_COSTS[w.level]?<><BuildingModelPreview kind="city" color={p.color} modelUrl="/assets/cities-knights/models/cargo-wagon.glb" size={110} height={78}/><b>Wagon upgrade</b><small>Level {w.level+2}</small></>:undefined}/>
      <p>Level {w.level+1} · {WAGON_MOVEMENT[w.level]} movement · {w.delivered} deliveries · {w.cargo??'Empty'}</p>
      {WAGON_UPGRADE_COSTS[w.level]&&<p>Upgrade cost {RESOURCE_IDS.filter(r=>(WAGON_UPGRADE_COSTS[w.level] as Partial<Record<typeof r,number>>)[r]).map(r=><span key={r}> {(WAGON_UPGRADE_COSTS[w.level] as Partial<Record<typeof r,number>>)[r]} <ResourceIcon resource={r} size={18}/></span>)}</p>}
-     <button disabled={!!commandRejectionReason(game,upgrade)} onClick={()=>onCommand(upgrade)}>Upgrade wagon</button></>:
+     {WAGON_UPGRADE_COSTS[w.level]?
+      <><button disabled={!!commandRejectionReason(game,upgrade)} onClick={()=>onCommand(upgrade)}>Upgrade wagon</button>
+       {commandRejectionReason(game,upgrade)&&<p role="status">{commandRejectionReason(game,upgrade)}</p>}</>:
+      <p>Maximum wagon level reached.</p>}</>:
      <><p>{t.gold[playerId]} gold · {t.goldPurchases[playerId]}/2 purchases</p>
-      <select value={buy?'buy':'sell'} onChange={e=>setBuy(e.target.value==='buy')}><option value="buy">Buy resource for 2 gold</option><option value="sell">Sell resource for gold</option></select>
-      <select value={resource} onChange={e=>setResource(e.target.value as typeof resource)}>{RESOURCE_IDS.map(r=><option key={r} value={r}>{RESOURCE_INFO[r].label}</option>)}</select>
+      <StyledDropdown label="Exchange direction" value={buy?'buy':'sell'} options={[{value:'buy',label:'Buy resource for 2 gold'},{value:'sell',label:'Sell resource for gold'}]} onChange={value=>setBuy(value==='buy')}/>
+      <StyledDropdown label="Resource" value={resource} options={RESOURCE_IDS.map(r=>({value:r,label:RESOURCE_INFO[r].label}))} onChange={setResource}/>
       <button disabled={!!commandRejectionReason(game,gold)} onClick={()=>onCommand(gold)}>Exchange</button></>}</>}
   </div>
  </BuildingUpgradePopup>;
