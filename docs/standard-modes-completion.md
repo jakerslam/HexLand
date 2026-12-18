@@ -137,3 +137,17 @@ and Traders & Barbarians. AI no longer mutates history outside the dispatcher.
 ### Shared player guidance
 
 All standard modes expose contextual guidance with a persistent Settings toggle for optional hints. Required decisions remain accessible when hints are off. Expedition guidance uses the same prompt and only public scenario and phase information. [Desktop and mobile check](../scripts/contextual-guidance-browser-check.ts) verifies the toggle and required setup instructions. Type checking, 341 TypeScript tests and the alpha build passed locally.
+
+### Mobile-sized full matches
+
+The [mobile browser check](../scripts/mobile-standard-browser-matches.ts)
+starts each of the five modes from the new-game menu, runs an all-AI match to
+victory, verifies the completed match is saved, and returns to the menu.
+[Results and screenshots](benchmarks/mobile-standard-browser/results.json)
+cover Chromium landscape emulation at 844 × 390 with touch and reduced motion.
+AI presentation delays are accelerated. These runs do not measure physical
+phone performance or replace human playtesting.
+
+Run with `pnpm exec tsx scripts/mobile-standard-browser-matches.ts` against
+the web server, setting `HEX_URL` and optionally `CHROMIUM_PATH`. Set
+`HEX_MODE` to a mode title to run just that mode.

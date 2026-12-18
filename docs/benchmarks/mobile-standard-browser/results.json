@@ -1,0 +1,40 @@
+{
+  "method": "Chromium mobile landscape emulation, actual UI, all-AI matches with AI delays accelerated. Not a physical device or performance measurement.",
+  "results": [
+    {
+      "mode": "Classic",
+      "seed": 51000,
+      "seconds": 11,
+      "result": "♛\n\nTHE ISLAND IS SETTLED\n\nPlayer 2 is victorious!\n\nA brilliant campaign, completed in round 33.\n\n✦\n11\nVICTORY POINTS\n1. Player 2\n11 VP\n2. Player 1\n7 VP\n3. Player 3\n7 VP\nMatch summary\nRounds\n33\nTurns\n97\nVillages / cities\n5 / 1\nResources produced\n79\nLongest road\nHeld\nLargest army\n—\nPlay Again\nRematch seed\nExport replay\nMain Menu",
+      "errors": []
+    },
+    {
+      "mode": "Seafarers",
+      "seed": 51001,
+      "seconds": 49,
+      "result": "♛\n\nTHE ISLAND IS SETTLED\n\nPlayer 3 is victorious!\n\nA brilliant campaign, completed in round 33.\n\n✦\n14\nVICTORY POINTS\n1. Player 3\n14 VP\n2. Player 1\n8 VP\n3. Player 2\n3 VP\nMatch summary\nRounds\n33\nTurns\n98\nVillages / cities\n2 / 4\nResources produced\n89\nLongest road\n—\nLargest army\n—\nPlay Again\nRematch seed\nExport replay\nMain Menu",
+      "errors": []
+    },
+    {
+      "mode": "Cities & Knights",
+      "seed": 51002,
+      "seconds": 30,
+      "result": "♛\n\nTHE ISLAND IS SETTLED\n\nPlayer 3 is victorious!\n\nA brilliant campaign, completed in round 35.\n\n✦\n13\nVICTORY POINTS\n1. Player 3\n13 VP\n2. Player 2\n4 VP\n3. Player 1\n2 VP\nMatch summary\nRounds\n35\nTurns\n104\nVillages / cities\n0 / 2\nResources produced\n112\nLongest road\n—\nLargest army\n—\nPlay Again\nRematch seed\nExport replay\nMain Menu",
+      "errors": []
+    },
+    {
+      "mode": "Traders & Barbarians",
+      "seed": 51003,
+      "seconds": 18,
+      "result": "♛\n\nTHE ISLAND IS SETTLED\n\nPlayer 3 is victorious!\n\nA brilliant campaign, completed in round 22.\n\n✦\n10\nVICTORY POINTS\n1. Player 3\n10 VP\n2. Player 1\n8 VP\n3. Player 2\n7 VP\nMatch summary\nRounds\n22\nTurns\n65\nVillages / cities\n5 / 1\nResources produced\n81\nLongest road\n—\nLargest army\nHeld\nPlay Again\nRematch seed\nExport replay\nMain Menu",
+      "errors": []
+    },
+    {
+      "mode": "Explorers & Pirates",
+      "seed": 51004,
+      "seconds": 33,
+      "result": "Game results\n×\nPlayer 2 wins!\n\nExplorers & Pirates · Round 88\n\nPlayer 2 · 17 VP\nPlayer 1 · 13 VP\nPlayer 3 · 12 VP\nView board\nExport replay\nRematch\nMain menu",
+      "errors": []
+    }
+  ]
+}
