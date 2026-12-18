@@ -84,3 +84,5 @@ Alchemist now rejects a second selection for the same roll, and Treason rejects 
 ### Deferred computer players
 
 The main menu defers the AI runtime and spectator panel until gameplay. In matched local alpha builds the entry JavaScript changed from 1,693.27 kB to 1,653.39 kB uncompressed, with a separate 38.86 kB AI chunk. The [production browser check](../scripts/lazy-ai-browser-check.ts) verified the AI chunk was absent at the menu, loaded on entering a saved match, and executed a setup action. This does not split the authoritative engine by mode.
+
+The [post-sailing-AI simulation](validation/expedition-sailing-simulation.jsonl) completed 20/20 games in each of the five expedition scenarios with zero resource-accounting violations. The [knight displacement fixture](../packages/engine/test/knightMovement.test.ts) checks blocked retreat paths and preserved activation.
