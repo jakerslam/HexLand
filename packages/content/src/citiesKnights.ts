@@ -44,7 +44,7 @@ export const PROGRESS_INFO:Record<ProgressCardId,string>={
  tradeMonopoly:'Collect one card of a chosen commodity from each opponent.',
  diplomacy:'Remove an open road. You may replace your own road for free.',
  encouragement:'Activate your inactive knights for free.',
- espionage:'Inspect an opponent’s progress cards and take one.',
+ espionage:'Play this card to inspect one opponent’s progress cards and take one.',
  intrigue:'Displace an opposing knight connected to your road.',
  sabotage:'Opponents with at least your score return half their goods.',
  taxation:'Move the robber and collect one random good from each eligible opponent.',

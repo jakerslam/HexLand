@@ -327,6 +327,14 @@ function chooseCitiesDecision(state:GameState,playerId:string):GameCommand|undef
    const value=(track:typeof a.track)=>{const level=ck.improvements[playerId]![track];return level===5?0:level===3||level===2?3:level===4?2:1;};
    return value(b.track)-value(a.track)||a.track.localeCompare(b.track);
   })[0];
+ if(decision.kind==='espionage'){
+  const value=(id:string)=>{
+   const type=ck.hands[decision.targetPlayerId]!.find(c=>c.id===id)?.type;
+   return type&&['crane','engineering','medicine','roadBuilding','resourceMonopoly','tradeMonopoly'].includes(type)?2:1;
+  };
+  return actions.filter((a):a is Extract<GameCommand,{type:'chooseEspionage'}>=>a.type==='chooseEspionage')
+   .sort((a,b)=>value(b.cardId)-value(a.cardId)||a.cardId.localeCompare(b.cardId))[0];
+ }
  if(decision.kind==='giveGoods'){
   const count=(g:GoodId)=>isCommodity(g)?ck.commodities[playerId]![g]:player.resources[g];
   const value=(g:GoodId)=>(isCommodity(g)?1.4:needWeight(state,playerId,g))/(1+count(g)*.2);
@@ -392,14 +400,6 @@ function citiesAction(state:GameState):GameCommand {
   for(const target of targets){
    const choices=options.filter(a=>a.choices.targetPlayerId===target.id);
    if(!choices.length)continue;
-   if(card.type==='espionage'){
-    // Espionage permits inspecting the chosen opponent's progress cards.
-    const priority=(type:string)=>['crane','engineering','medicine','roadBuilding','resourceMonopoly','tradeMonopoly'].includes(type)?2:1;
-    choices.sort((a,b)=>{
-     const value=(x:typeof a)=>priority(ck.hands[target.id]!.find(c=>c.id===x.choices.targetCardId)?.type??'');
-     return value(b)-value(a)||String(a.choices.targetCardId).localeCompare(String(b.choices.targetCardId));
-    });
-   }
    return choices[0]!;
   }
  }
