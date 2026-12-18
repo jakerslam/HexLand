@@ -1,0 +1,29 @@
+{
+  "method": "Desktop browser, all-AI saved games, AI delay accelerated; not a human playtest or performance benchmark",
+  "results": [
+    {
+      "ruleset": "classic",
+      "seed": 50100,
+      "round": 35,
+      "winner": "p1",
+      "seconds": 66,
+      "errors": []
+    },
+    {
+      "ruleset": "seafarers",
+      "seed": 50100,
+      "round": 57,
+      "winner": "p3",
+      "seconds": 106,
+      "errors": []
+    },
+    {
+      "ruleset": "tradersBarbarians",
+      "seed": 50100,
+      "round": 16,
+      "winner": "p3",
+      "seconds": 47,
+      "errors": []
+    }
+  ]
+}

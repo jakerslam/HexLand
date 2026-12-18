@@ -60,3 +60,11 @@ Variable Cloth for Catan now shuffles the mainland, preserves village locations 
 Espionage now commits the card before revealing the opponent’s choices. [The regression fixture](../packages/engine/test/espionage.test.ts) covers authorization and replay. The [100-game Cities & Knights run](benchmarks/standard-completion/citiesKnights-espionage-regression.json) completed all games. [Award tie fixtures](../packages/engine/test/awardTies.test.ts) cover Longest Road and Largest Army transfers.
 
 Guild Dues also requires commitment before revealing goods. [Desktop interaction](evidence/guild-dues/committed-choice.png) and [100-game regression](benchmarks/standard-completion/citiesKnights-guild-regression.json) passed.
+
+### Complete browser sessions
+
+[Results and method](assets/standard-browser-matches/results.json) record desktop browser games reaching the victory dialog in Classic, Seafarers and Traders & Barbarians. The [Cities & Knights session](assets/cities-knights-validation/browser-match.json) also reached victory. These sessions use AI-controlled players and accelerated turn delays. They verify the browser lifecycle, and do not establish human playability or physical-device performance.
+
+[Classic](assets/standard-browser-matches/classic-victory.png) · [Seafarers](assets/standard-browser-matches/seafarers-victory.png) · [Traders & Barbarians](assets/standard-browser-matches/tradersBarbarians-victory.png).
+
+The [reproduction script](../scripts/standard-browser-matches.ts) uses a running development server on port 4173. Explorers & Pirates has separate [desktop and mobile setup and save checks](../scripts/expedition-controls-browser-check.ts). A complete browser match for that mode remains unverified.
