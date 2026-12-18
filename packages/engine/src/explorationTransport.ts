@@ -20,6 +20,7 @@ export interface ExpeditionSettlement { ownerId:string; nodeId:string }
 export interface ExpeditionSetup {
   queue:{playerId:string;kind:'harbor'|'settlement'|'road'|'ship'}[]; index:number;
   harborCandidates:string[]; startingLandIds:string[]; settlementNodes:Record<string,string>;
+  fixedTargets?:Record<string,Record<'harbor'|'settlement'|'road'|'ship',string>>;
 }
 export type ExpeditionResource = Exclude<ResourceId,'water'>;
 export interface ExpeditionWallet { resources:Record<ExpeditionResource,number>; gold:number }
@@ -267,20 +268,24 @@ function settlementSite(s:ExpeditionState,node:string){
   return !!corner&&openLand(s,corner.tiles)&&!buildingOwner(s,node)&&
     !Object.values(s.board.routes).some(r=>r.ends.includes(node)&&r.ends.some(n=>n!==node&&!!buildingOwner(s,n)));
 }
-/** Attach a setup sequence to a freshly created scenario. Free placement is
- * used here; Land Ho's printed starting positions still require a fixture. */
-export function beginExpeditionSetup(s:ExpeditionState,harborCandidates:string[],startingLandIds:string[]):ExpeditionState{
+/** Attach the scenario setup sequence, optionally with printed placements. */
+export function beginExpeditionSetup(s:ExpeditionState,harborCandidates:string[],startingLandIds:string[],fixedTargets?:ExpeditionSetup['fixedTargets']):ExpeditionState{
   const next=structuredClone(s),forward=next.players,reverse=[...forward].reverse();
   const queue:ExpeditionSetup['queue']=[
     ...forward.map(playerId=>({playerId,kind:'harbor' as const})),
     ...reverse.map(playerId=>({playerId,kind:'settlement' as const})),
     ...forward.flatMap(playerId=>[{playerId,kind:'road' as const},{playerId,kind:'ship' as const}])
   ];
-  next.setup={queue,index:0,harborCandidates:[...harborCandidates],startingLandIds:[...startingLandIds],settlementNodes:{}};
+  next.setup={queue,index:0,harborCandidates:[...harborCandidates],startingLandIds:[...startingLandIds],settlementNodes:{},...(fixedTargets?{fixedTargets}: {})};
   next.phase='setup';next.activePlayerId=queue[0]!.playerId;return next;
 }
 /** Legal setup targets for the current placement, without cloning the game. */
 export function expeditionSetupTargets(s:ExpeditionState):string[]{
+ const step=s.setup?.queue[s.setup.index],fixed=step?s.setup?.fixedTargets?.[step.playerId]?.[step.kind]:undefined;
+ const legal=legalExpeditionSetupTargets(s);
+ return fixed?legal.filter(id=>id===fixed):legal;
+}
+function legalExpeditionSetupTargets(s:ExpeditionState):string[]{
   const setup=s.setup,step=setup?.queue[setup.index];
   if(s.phase!=='setup'||!setup||!step)return [];
   if(step.kind==='harbor'||step.kind==='settlement'){
@@ -297,6 +302,7 @@ export function expeditionSetupTargets(s:ExpeditionState):string[]{
 function setupPlace(s:ExpeditionState,command:Extract<ExpeditionCommand,{type:'setupPlace'}>){
   const setup=s.setup,step=setup?.queue[setup.index],id=command.playerId,target=command.targetId;
   insist(s.phase==='setup'&&step?.kind===command.kind&&step.playerId===id,'Choose the required setup piece.');
+  if(setup?.fixedTargets)insist(expeditionSetupTargets(s).includes(target),'Use the marked starting position.');
   if(command.kind==='harbor'||command.kind==='settlement'){
     const corner=s.board.corners[target];
     insist(settlementSite(s,target)&&corner?.tiles.some(t=>setup!.startingLandIds.includes(t)),'Choose an open starting intersection.');

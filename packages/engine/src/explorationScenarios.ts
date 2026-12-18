@@ -1,5 +1,5 @@
 import {axialToWorld,createWorldFromTiles,seededRandom,type HexTile,type TerrainId} from '@hexlands/world';
-import {dispatchExpedition,beginExpeditionSetup,createExplorationBoard,createExpeditionState,type ExplorationRegion,type ExplorationScenario,type ExpeditionState} from './explorationTransport';
+import {dispatchExpedition,beginExpeditionSetup,createExplorationBoard,createExpeditionState,type ExplorationRegion,type ExplorationScenario,type ExpeditionState,type ExpeditionSetup} from './explorationTransport';
 import type {ExplorationSite,SpiceAdvantage} from './explorationMissions';
 
 type Rows=Record<number,number[]>;
@@ -91,7 +91,31 @@ export function createExplorationScenario(scenario:ExplorationScenario,seed:numb
     node.adjacentTileIds.every(id=>!startSet.has(id)))councilDockNodeIds.push(node.id);
  }
  const state=createExpeditionState({scenario,board,players,wallets,goldSupply:168-2*players.length,sites,pirateSeaTileIds,councilDockNodeIds,randomSeed:seed});
- return beginExpeditionSetup(state,explorationHarborCandidates(state),start);
+ return beginExpeditionSetup(state,explorationHarborCandidates(state),start,
+  scenario==='landHo'?landHoStartingTargets(state):undefined);
+}
+
+/** Example 2, page 6 of the 2020 rulebook. Each pair is the harbor and
+ * settlement intersection, followed by the adjoining ship and road edges.
+ * Three players leave the white position empty.
+ */
+function landHoStartingTargets(s:ExpeditionState):ExpeditionSetup['fixedTargets']{
+ const positions=[
+  {harbor:'v:-7,5',settlement:'v:7,3',shipEnd:'v:-8,6',roadEnd:'v:8,4'},
+  {harbor:'v:7,5',settlement:'v:-7,3',shipEnd:'v:8,6',roadEnd:'v:-8,4'},
+  {harbor:'v:-2,4',settlement:'v:-2,0',shipEnd:'v:-1,5',roadEnd:'v:-1,1'},
+  {harbor:'v:2,4',settlement:'v:1,1',shipEnd:'v:1,5',roadEnd:'v:2,2'}
+ ];
+ const chosen=s.players.length===3?positions.slice(0,3):positions;
+ const edge=(a:string,b:string)=>{
+  const route=Object.values(s.board.routes).find(r=>r.ends.includes(a)&&r.ends.includes(b));
+  if(!route)throw Error('Missing Land Ho starting edge.');
+  return route.id;
+ };
+ return Object.fromEntries(s.players.map((id,i)=>{
+  const p=chosen[i]!;
+  return [id,{harbor:p.harbor,settlement:p.settlement,ship:edge(p.harbor,p.shipEnd),road:edge(p.settlement,p.roadEnd)}];
+ }));
 }
 /** Initial coastal intersections facing the unexplored sea. */
 export function explorationHarborCandidates(s:ExpeditionState){

@@ -3,8 +3,11 @@ import {stepExpeditionAI} from '@hexlands/ai';
 
 const count=Number(process.argv[2]??20),firstSeed=Number(process.argv[3]??1);
 if(!Number.isInteger(count)||count<1||!Number.isInteger(firstSeed))throw Error('Provide a positive count and integer first seed.');
+const selected=process.argv[4];
+if(selected&&!Object.hasOwn(EXPLORATION_SCENARIOS,selected))throw Error('Unknown exploration scenario: '+selected);
+const scenarios=selected?[selected as ExplorationScenario]:Object.keys(EXPLORATION_SCENARIOS) as ExplorationScenario[];
 const reports=[];
-for(const scenario of Object.keys(EXPLORATION_SCENARIOS) as ExplorationScenario[]){
+for(const scenario of scenarios){
  let completed=0,turns=0,violations=0;const unresolved:{seed:number;reason:string}[]=[],actions:Record<string,number>={},wins:Record<string,number>={};
  for(let seed=firstSeed;seed<firstSeed+count;seed++){
   let state=createExplorationScenario(scenario,seed,['p1','p2','p3']),error:string|undefined;

@@ -36,3 +36,26 @@ test('three- and four-player setup can finish in every scenario',()=>{
   assert.equal(Object.values(s.cargo).filter(c=>c.kind==='settler').length,count);
  }
 });
+
+test('Land Ho uses the printed harbor, settlement, road and ship positions',async()=>{
+ const {expeditionSetupTargets}=await import('../src/explorationTransport');
+ for(const count of [3,4]){
+  let s=createExplorationScenario('landHo',42,['a','b','c','d'].slice(0,count));
+  const expectedHarbors=['v:-7,5','v:7,5','v:-2,4','v:2,4'].slice(0,count);
+  const expectedSettlements=['v:7,3','v:-7,3','v:-2,0','v:1,1'].slice(0,count);
+  while(s.phase==='setup'){
+   const step=s.setup!.queue[s.setup!.index]!,targets=expeditionSetupTargets(s);
+   assert.equal(targets.length,1);
+   if(step.kind==='harbor')assert.equal(targets[0],expectedHarbors[s.players.indexOf(step.playerId)]);
+   if(step.kind==='settlement')assert.equal(targets[0],expectedSettlements[s.players.indexOf(step.playerId)]);
+   const alternative=Object.keys(s.board.corners).find(id=>id!==targets[0])!;
+   const rejected=dispatchExpedition(s,{type:'setupPlace',playerId:step.playerId,kind:step.kind,targetId:alternative});
+   assert.equal(rejected.ok,false);
+   const result=dispatchExpedition(s,{type:'setupPlace',playerId:step.playerId,kind:step.kind,targetId:targets[0]!});
+   assert.ok(result.ok);s=result.state;
+  }
+  assert.equal(s.phase,'awaitRoll');
+ }
+ const free=createExplorationScenario('pirateLairs',42,['a','b','c']);
+ assert.ok(expeditionSetupTargets(free).length>1);
+});

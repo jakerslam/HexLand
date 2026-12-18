@@ -8,7 +8,7 @@ The implementation targets the 2020 English edition of the [official rulebook](h
 
 | Scenario | Target VP | Missions | Implementation status |
 | --- | ---: | --- | --- |
-| Land Ho! | 8 | None | Ships, settlers, harbors, discovery, basic economy and free setup implemented. Printed fixed starting positions remain unverified. |
+| Land Ho! | 8 | None | Ships, settlers, harbors, discovery, basic economy and free setup implemented. Printed harbor, settlement, road and ship positions implemented from the 2020 diagram. |
 | Pirate Lairs | 12 | Pirate Lairs | Crew placement, capture rewards, hero resolution, recovery and pirate tribute implemented. Full parity unverified. |
 | Fish for Catan | 15 | Pirate Lairs, Fish | Fish roll, collection and delivery implemented. Council dock geometry needs verification. |
 | Spices for Catan | 15 | Fish, Spices | Friendship, cargo, delivery and three advantages implemented. Full parity unverified. |
@@ -19,7 +19,7 @@ The 2020 Spices scenario does not include the Pirate Lairs mission. Pirate ships
 ## Code boundaries
 
 - `packages/world/src/explicitWorld.ts` builds canonical graph IDs from explicit axial tiles.
-- `packages/engine/src/explorationScenarios.ts` supplies seeded layouts, regional tile bags and initial setup. Frame extents, fixed setup and Council dock locations require comparison against a physical board. Number-token and lair-token pools should be checked against physical components before release.
+- `packages/engine/src/explorationScenarios.ts` supplies seeded layouts, regional tile bags and initial setup. Frame extents and Council dock locations require further comparison against the printed board. Number-token and lair-token pools should be checked against physical components before release.
 - `packages/engine/src/explorationTransport.ts` owns the immutable expedition reducer, movement budgets, cargo, production, gold, pirate restrictions and setup. Commands return a rejection without modifying the input state.
 - `packages/engine/src/explorationMissions.ts` owns mission markers, special advantages and contest resolution.
 - `explorationView` strips concealed terrain, token order, hidden lair values, other wallets and RNG state. Never pass the authoritative state or generated source world to UI or AI. This is a local projection, and a future multiplayer service must enforce the boundary on the server.
@@ -53,7 +53,7 @@ The development table includes a presentation-only stress test for 1, 5, 10, 25 
 
 ## Remaining work
 
-1. Verify frame geometry, terrain and token bags, Council docks and printed Land Ho! setup. Implement the two-player neutral pieces if supporting two players.
+1. Verify frame geometry, terrain and token bags, and Council docks. Land Ho! printed setup is covered by regression tests. Implement the two-player neutral pieces if supporting two players.
 2. Complete full-match desktop and mobile browser validation. Expedition saves use the shared save store and new games support deterministic replay export. Older saves without command history cannot export a replay.
 3. Improve the visibility-limited heuristic AI with multi-turn planning and additional scenario-specific strategy.
 4. Refine ship and mission animation, fog and sound. The player manual and test table are available; dedicated studios remain outstanding.
