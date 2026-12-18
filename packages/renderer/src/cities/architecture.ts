@@ -9,8 +9,9 @@ import type {GameState} from '@hexlands/engine';
 import {characterAsset,characterPresentationScale,type DevelopmentTrack} from '@hexlands/content';
 import {createVehicleRoute,roadVehiclePath,sampleVehicleRoute,wheelAngle,type VehicleRoute} from '../animation/vehicleMotion';
 import {attachDraftHorse} from '../animation/vehicleVisual';
+import {developmentDisplays,type DevelopmentDisplay} from './developmentPresentation';
 
-type CityEntry={object:THREE.Group;paint:THREE.Material[];mixers:THREE.AnimationMixer[];live:boolean;age:number;groundZ:number;setDetail?:(reduced:boolean)=>void};
+type CityEntry={object:THREE.Group;paint:THREE.Material[];mixers:THREE.AnimationMixer[];live:boolean;age:number;groundZ:number;development?:DevelopmentDisplay;setDetail?:(reduced:boolean)=>void};
 
 export const cityArchitectureUrl=(id:string)=>`/assets/cities-knights/models/${id}.glb`;
 
@@ -50,7 +51,7 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
  };
  const sync=(state:GameState)=>{
   if(disposed)return;
-  const desired=new Map<string,{id:string;nodeId:string;color:string;metro:boolean;tileId?:string}>();
+  const desired=new Map<string,{id:string;nodeId:string;color:string;metro:boolean;tileId?:string;developmentSlot?:number;development?:DevelopmentDisplay}>();
   const ck=state.citiesKnights;
   const nextMerchant=ck?.merchant?.tileId;
   if(nextMerchant!==merchantTile){
@@ -108,6 +109,12 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
    });
   }
   if(ck){
+   for(const display of developmentDisplays(state)){
+    const {ownerId,nodeId,track,level,slot}=display;
+    desired.set('development:'+ownerId+':'+track+':'+level+':'+nodeId,{
+     id:track+'-'+level,nodeId,color:state.players.find(p=>p.id===ownerId)?.color??'#527ca3',metro:false,developmentSlot:slot,development:display
+    });
+   }
    if(ck.merchant&&state.world.tiles[ck.merchant.tileId]){
     const m=ck.merchant;
     desired.set('merchant:'+m.tileId+':'+m.ownerId,{id:'merchant-camp',nodeId:'',tileId:m.tileId,color:state.players.find(p=>p.id===m.ownerId)?.color??'#527ca3',metro:false});
@@ -124,10 +131,16 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
   for(const [key,item] of desired){
    if(instances.has(key))continue;
    const node=state.world.nodes[item.nodeId],tile=item.tileId?state.world.tiles[item.tileId]:undefined;if(!node&&!tile)continue;
-   const object=new THREE.Group(),entry:CityEntry={object,paint:[],mixers:[],live:true,age:initialized?0:1,groundZ:0};
+   const object=new THREE.Group(),entry:CityEntry={object,paint:[],mixers:[],live:true,age:initialized?0:1,groundZ:0,development:item.development};
    if(tile){
     const x=1.5*tile.q,y=Math.sqrt(3)*(tile.r+tile.q/2);
     object.position.set(x,y,sampleTerrainHeight(state.world,x,y)+.05);
+   }else if(node&&item.developmentSlot!==undefined){
+    // Three small civic displays sit around one representative city.
+    const angle=buildingVisualRotation(state.world.seed,item.nodeId)+item.developmentSlot*Math.PI*2/3;
+    const x=node.x+Math.cos(angle)*.49,y=node.y+Math.sin(angle)*.49;
+    object.position.set(x,y,surfaceAt(state,item.nodeId,x,y)+.025);
+    object.rotation.z=angle;
    }else if(node){
     object.position.set(node.x,node.y,heightAt(state,item.nodeId)+.015);
     object.rotation.z=buildingVisualRotation(state.world.seed,item.nodeId);
@@ -145,7 +158,7 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
      }
     }
    }
-   const axis=new THREE.Group();axis.rotation.x=Math.PI/2;axis.scale.setScalar(tile?.35:.75);object.add(axis);
+   const axis=new THREE.Group();axis.rotation.x=Math.PI/2;axis.scale.setScalar(item.developmentSlot!==undefined?.17:tile?.35:.75);object.add(axis);
    entry.groundZ=object.position.z;group.add(object);instances.set(key,entry);
    if(item.tileId&&merchantTrip)object.visible=false;
    let full:THREE.Object3D|undefined,low:THREE.Object3D|undefined,requested=false;
@@ -228,5 +241,25 @@ export function createCityArchitecture(scene:THREE.Scene,heightAt:(state:GameSta
    f.wake.update(f.samples,time,CLASSIC_SAILBOAT.wakeLifetime,.7,(x)=>x>f.waterBoundary-.08,{x:f.root.position.x,y:sternY,heading:Math.PI},surfaceHeight);
   }
  };
- return {sync,update,dispose(){disposed=true;endMerchantTrip();for(const f of fleet.values()){f.live=false;f.mixers.forEach(m=>m.stopAllAction());f.wake.geometry.dispose();f.wake.material.dispose();group.remove(f.wake.mesh);group.remove(f.root);}fleet.clear();for(const entry of instances.values())release(entry);instances.clear();sources.forEach(disposeSource);sources.clear();cache.clear();footingGeometry.dispose();footingMaterial.dispose();scene.remove(group);}};
+ const pickDevelopment=(raycaster:THREE.Raycaster,width:number,height:number)=>{
+  const displays=[...instances.values()].filter(entry=>entry.development&&entry.live);
+  const hits=raycaster.intersectObjects(displays.map(entry=>entry.object),true);
+  if(hits.length)return displays.find(entry=>{
+   let object:THREE.Object3D|null=hits[0]!.object;
+   while(object){if(object===entry.object)return true;object=object.parent;}
+   return false;
+  })?.development;
+  // Small strategic displays remain selectable when their center falls in an
+  // open courtyard. Measure the fallback in screen pixels for consistent touch.
+  if(!raycaster.camera)return undefined;
+  const pointer=raycaster.ray.origin.clone().project(raycaster.camera);
+  let nearest:CityEntry|undefined,distance=12;
+  for(const entry of displays){
+   const point=entry.object.localToWorld(new THREE.Vector3(0,0,.08)).project(raycaster.camera);
+   const d=Math.hypot((point.x-pointer.x)*width/2,(point.y-pointer.y)*height/2);
+   if(d<distance){distance=d;nearest=entry;}
+  }
+  return nearest?.development;
+ };
+ return {sync,update,pickDevelopment,dispose(){disposed=true;endMerchantTrip();for(const f of fleet.values()){f.live=false;f.mixers.forEach(m=>m.stopAllAction());f.wake.geometry.dispose();f.wake.material.dispose();group.remove(f.wake.mesh);group.remove(f.root);}fleet.clear();for(const entry of instances.values())release(entry);instances.clear();sources.forEach(disposeSource);sources.clear();cache.clear();footingGeometry.dispose();footingMaterial.dispose();scene.remove(group);}};
 }

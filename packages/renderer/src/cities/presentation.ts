@@ -100,7 +100,7 @@ export function createCitiesPresentation(scene:THREE.Scene,heightAt:(state:GameS
   }
   for(const [key,item] of pieces)if(!desired.has(key)||force&&!key.startsWith('wall:')&&!key.startsWith('metro:')&&!key.startsWith('merchant:')&&assets.length===4&&key.endsWith(':0')){remove(item);pieces.delete(key);}
  };
- return {sync,evictKnight(id:string,target:THREE.Vector3){eviction={id,target:target.clone(),elapsed:0};},update(delta:number,paused:boolean,time:number,surfaceHeight?:(x:number,y:number,t:number)=>number,reduced=false,relativeZoom=1){
+ return {sync,pickDevelopment:architecture.pickDevelopment,evictKnight(id:string,target:THREE.Vector3){eviction={id,target:target.clone(),elapsed:0};},update(delta:number,paused:boolean,time:number,surfaceHeight?:(x:number,y:number,t:number)=>number,reduced=false,relativeZoom=1){
   detail.set(reduced,group);
   architecture.update(delta,paused,time,surfaceHeight,reduced);
   if(eviction){eviction.elapsed+=delta;if(paused||eviction.elapsed>=1.8)eviction=undefined;}

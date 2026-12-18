@@ -1,5 +1,9 @@
 import {chromium} from 'playwright';
 import {createGame} from '@hexlands/engine';
+import {sampleTerrainHeight} from '@hexlands/world';
+import {fittedWorldView} from '../packages/renderer/src/cameraFit';
+import {buildingVisualRotation} from '../packages/renderer/src/terrain/buildingFootprint';
+import * as THREE from 'three';
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
 
@@ -34,12 +38,34 @@ async function main(){
    const size=await (mobile?page.frames()[1]!:page).evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);assert.equal(size[0],size[1]);
    await page.screenshot({path:out+'/ck-upgrade-'+name+'.png'});
    await ui.getByRole('button',{name:'Upgrade to Market'}).click();
+   await page.waitForTimeout(1200);
+   await page.screenshot({path:out+'/ck-development-world-'+name+'.png'});
+   if(!mobile){
+    const fit=fittedWorldView(game.world,viewport.width,viewport.height,24,0);
+    const camera=new THREE.OrthographicCamera(-8.5*viewport.width/viewport.height,8.5*viewport.width/viewport.height,8.5,-8.5,.1,100);
+    const tilt=24*Math.PI/180;
+    camera.up.set(0,0,1);
+    camera.position.set(fit.x,fit.y-Math.sin(tilt)*30,Math.cos(tilt)*30);
+    camera.lookAt(fit.x,fit.y,0);camera.zoom=fit.zoom;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+    const angle=buildingVisualRotation(game.world.seed,node.id);
+    const x=node.x+Math.cos(angle)*.49,y=node.y+Math.sin(angle)*.49;
+    const point=new THREE.Vector3(x,y,sampleTerrainHeight(game.world,x,y)+.07).project(camera);
+    await page.mouse.click((point.x+1)*viewport.width/2,(1-point.y)*viewport.height/2);
+    await ui.getByRole('dialog',{name:'Trade development'}).waitFor({timeout:10000});
+    await ui.getByRole('button',{name:'Close upgrade popup'}).click();
+   }
    await ui.getByRole('button',{name:'Build',exact:true}).click();
    const trade=ui.getByRole('button',{name:'Trade development'});
    await trade.waitFor();
    assert.match(await trade.innerText(),/Market[\s\S]*Lv 1[\s\S]*Trading House/);
    await trade.click();
    await ui.getByRole('button',{name:'Upgrade to Trading House'}).waitFor();
+   await ui.getByRole('button',{name:'Close upgrade popup'}).click();
+   await ui.getByRole('button',{name:'Build',exact:true}).click();
+   await ui.getByRole('button',{name:/^City wall/}).click();
+   await ui.getByRole('dialog',{name:'City wall'}).waitFor();
+   assert.equal(await ui.getByRole('button',{name:'Fortify city'}).isDisabled(),true);
+   await ui.getByText('You need two brick.',{exact:true}).waitFor();
    assert.deepEqual(errors,[]);
    await page.close();
   }

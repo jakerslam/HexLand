@@ -14,10 +14,22 @@ function MilitarySymbol({kind}:{kind:MilitaryBuildKind}){
  </svg>;
 }
 
-export function MilitaryBuildCards({enabled,onOpen}:{enabled:boolean;onOpen:(kind:MilitaryBuildKind)=>void}){
- return <>{(['wall','knight'] as const).map(kind=><button className="build-tool ck-military-tool" key={kind} disabled={!enabled} onClick={()=>onOpen(kind)}>
-  <MilitarySymbol kind={kind}/><span className="ck-build-tool-name"><b>{kind==='wall'?'City wall':'Knights'}</b><small>{kind==='wall'?'Fortification':'Recruit or promote'}</small></span>
- </button>)}</>;
+export function MilitaryBuildCards({game,playerId,enabled,onOpen}:{game:GameState;playerId:string;enabled:boolean;onOpen:(kind:MilitaryBuildKind)=>void}){
+ const player=game.players.find(p=>p.id===playerId)!;
+ const cities=Object.values(game.structures).filter(s=>s.ownerId===playerId&&s.level===2);
+ const wallCount=game.citiesKnights?.walls.filter(id=>game.structures[id]?.ownerId===playerId).length??0;
+ const knights=Object.values(game.citiesKnights?.knights??{}).filter(k=>k.ownerId===playerId);
+ return <>{(['wall','knight'] as const).map(kind=>{
+  const cost=kind==='wall'?['brick','brick'] as const:['ore','wool'] as const;
+  const affordable=kind==='wall'?player.resources.brick>=2:player.resources.ore>=1&&player.resources.wool>=1;
+  const restriction=kind==='wall'?(wallCount>=3?'Wall limit reached':!cities.length?'City required':wallCount===cities.length?'Cities already fortified':undefined):undefined;
+  return <button className={'build-tool ck-military-tool '+(affordable&&!restriction?'affordable':'unaffordable')} key={kind} disabled={!enabled} onClick={()=>onOpen(kind)}>
+   <MilitarySymbol kind={kind}/><span className="ck-build-tool-name"><b>{kind==='wall'?'City wall':'Knights'}</b>
+    <small>{restriction??(!affordable?'Resources needed':kind==='wall'?`Fortifications · ${wallCount}/3`:`Recruit or promote · ${knights.length} owned`)}</small>
+    <span className="build-tool-costs" aria-label={kind==='wall'?'2 brick':'1 ore and 1 wool'}>{cost.map((r,i)=><ResourceIcon key={i} resource={r} size={20}/>)}</span>
+   </span>
+  </button>;
+ })}</>;
 }
 
 export function MilitaryPopup({game,playerId,kind,onClose,onCommand}:{game:GameState;playerId:string;kind:MilitaryBuildKind;onClose:()=>void;onCommand:(c:GameCommand)=>void}){
@@ -26,10 +38,16 @@ export function MilitaryPopup({game,playerId,kind,onClose,onCommand}:{game:GameS
   Object.values(game.structures).filter(s=>s.ownerId===playerId&&s.level===2).map(s=>({type:'buildWall',playerId,nodeId:s.nodeId})):
   [...Object.values(game.world.nodes).filter(n=>n.buildable).map(n=>({type:'recruitKnight' as const,playerId,nodeId:n.id})),
    ...Object.values(game.citiesKnights!.knights).filter(k=>k.ownerId===playerId).flatMap(k=>[
-    {type:'promoteKnight' as const,playerId,knightId:k.id},{type:'activateKnight' as const,playerId,knightId:k.id}])];
- const legal=candidates.filter(c=>!commandRejectionReason(game,c));
- const selected=legal[Number(choice)]??legal[0];
+    {type:'promoteKnight' as const,playerId,knightId:k.id},...(!k.active?[{type:'activateKnight' as const,playerId,knightId:k.id}]:[])])];
+ // Include structurally valid actions that lack resources so their costs and
+ // restrictions can still be inspected before the player can afford them.
+ const options=candidates.map(command=>({command,reason:commandRejectionReason(game,command)}))
+  .filter(o=>!o.reason||o.reason==='You need one ore and one wool.'||o.reason==='You need two brick.'||o.reason==='An inactive knight and one wheat are required.');
+ const selected=options[Number(choice)]?.command??options[0]?.command;
+ const selectedReason=selected?commandRejectionReason(game,selected):undefined;
  const cost=selected?.type==='activateKnight'?['wheat'] as const:kind==='wall'?['brick','brick'] as const:['ore','wool'] as const;
+ const player=game.players.find(p=>p.id===playerId)!;
+ const inventory=[...new Set(cost)].map(resource=>`${player.resources[resource]} ${resource}`).join(' · ');
  const label=(c:GameCommand)=>c.type==='promoteKnight'?'Promote knight':c.type==='activateKnight'?'Activate knight':c.type==='buildWall'?'Fortify city':'Recruit basic knight';
  const title=kind==='wall'?'City wall':'Knights';
  const knight=selected&&(selected.type==='promoteKnight'||selected.type==='activateKnight')?game.citiesKnights!.knights[selected.knightId]:undefined;
@@ -44,14 +62,16 @@ export function MilitaryPopup({game,playerId,kind,onClose,onCommand}:{game:GameS
   selected?.type==='recruitKnight'?preview(1,'Basic knight'):
   selected?.type==='promoteKnight'?preview(tier+1,tierName(tier+1)):undefined;
  const reason=candidates.map(c=>commandRejectionReason(game,c)).find(r=>r);
- return <BuildingUpgradePopup title={title} onClose={onClose} footer={<button className="primary upgrade-confirm" disabled={!selected} onClick={()=>{if(selected){onCommand(selected);onClose();}}}>{selected?label(selected):'Unavailable'}</button>}>
+ return <BuildingUpgradePopup title={title} onClose={onClose} footer={<button className="primary upgrade-confirm" disabled={!selected||!!selectedReason} onClick={()=>{if(selected&&!selectedReason){onCommand(selected);onClose();}}}>{selected?label(selected):'Unavailable'}</button>}>
   <UpgradeComparison current={current} next={next}/>
   <div className="ck-popup-details">
    <p>{kind==='wall'?'Walls increase the number of cards you may keep when a 7 is rolled.':'Recruit, activate or promote knights on your road network.'}</p>
    <p>{cost.map((r,i)=><ResourceIcon key={i} resource={r} size={22}/>)} Required for {selected?label(selected).toLowerCase():kind==='wall'?'a wall':'the next action'}</p>
-   {legal.length>0?<div><span>Action location</span><StyledDropdown label="Action location" value={String(legal.indexOf(selected!))}
-     options={legal.map((c,i)=>({value:String(i),label:label(c)+' · '+(i+1)}))} onChange={setChoice}/></div>:
+   <p>In hand · {inventory}</p>
+   {options.length>0?<div><span>Action location</span><StyledDropdown label="Action location" value={String(options.findIndex(o=>o.command===selected))}
+     options={options.map((o,i)=>({value:String(i),label:label(o.command)+' · '+(i+1)}))} onChange={setChoice}/></div>:
     <p role="status">{reason??(kind==='wall'?'You need a city.':'You need an empty intersection on your road.')}</p>}
+   {selectedReason&&<p role="status">{selectedReason}</p>}
   </div>
  </BuildingUpgradePopup>;
 }

@@ -5,6 +5,7 @@ import {createWorker,poseWorker,setWorkerCargo,setWorkerAppearance} from './work
 import {createConstructionActivity} from './constructionActivity';
 import {setResourceWorksite} from './resourceWorksite';
 import {terrainSurfaceHeight} from '../terrain/terrainPlacement';
+import {developmentDisplays} from '../cities/developmentPresentation';
 
 const CARGO:Record<ResourceId,string>={wood:'#90613e',brick:'#b85e37',ore:'#65707a',wheat:'#e7bc52',wool:'#e1d8bf',water:'#68b9d2'};
 type Actor={group:THREE.Group;cargo:THREE.Group;cargoModel:THREE.Group;cargoFallback:THREE.Mesh;tool:THREE.Group;site:THREE.Group;siteKey?:string;started:number;from:{x:number;y:number};to:{x:number;y:number};duration:number;kind:'delivery'|'builder';resource?:ResourceId};
@@ -33,7 +34,9 @@ export function createEconomicActors(scene:THREE.Scene){
   const constructionSites=new Set<string>();
   for(const event of events){
    const development=event.type==='CityImproved';
-   const targetId=event.targetId??(development?Object.values(state.structures).find(s=>s.ownerId===event.playerId&&s.level===2)?.nodeId:undefined);
+   const targetId=development
+    ?developmentDisplays(state).find(display=>display.ownerId===event.playerId&&display.track===event.track)?.nodeId??event.targetId
+    :event.targetId;
    if(!targetId)continue;
    const building=['SettlementConstructed','SettlementUpgraded','CityWallBuilt','MetropolisPlaced','CityImproved'].includes(event.type);
    if(building&&!constructionSites.has(targetId)){construction.enqueue(state,targetId,now);constructionSites.add(targetId);}
