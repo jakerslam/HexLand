@@ -74,7 +74,7 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  if(!open&&!isDecision&&!isTrade&&!discard&&!aqueduct)return null;
  const count=(g:GoodId)=>isCommodity(g)?ck.commodities[playerId]![g]:player.resources[g];
  const run=(c:GameCommand)=>{onCommand(c);setChoice('');setGoods({});};
- const decisionActions=isDecision?actions.filter(c=>['retreatKnight','choosePillage','chooseReward','discardProgress','harborGoods','treasonRemove','treasonPlace','giveGoods'].includes(c.type)):[];
+ const decisionActions=isDecision?actions.filter(c=>['chooseEspionage','retreatKnight','choosePillage','chooseReward','discardProgress','harborGoods','treasonRemove','treasonPlace','giveGoods'].includes(c.type)):[];
  const group=tab==='knights'?actions.filter(c=>['recruitKnight','activateKnight','promoteKnight','moveKnight','chaseRobber','buildWall'].includes(c.type)):[];
  return <div className="ck-overlay"><section className="ck-panel" role="dialog" aria-modal="true" aria-label="Cities and Knights">
  <header><div><small>HEXLAND · CIVILIZATION</small><h2>{isDecision||discard||aqueduct?'Required decision':isTrade?'Goods trade':'Cities & Knights'}</h2></div>{!isDecision&&!isTrade&&!discard&&!aqueduct&&<button onClick={onClose} aria-label="Close">×</button>}</header>
