@@ -316,9 +316,30 @@ function planOverseasShip(state:GameState,owner:string,actions:GameCommand[]){
  return ships.map(command=>{const edge=state.world.connections[command.connectionId]!;return{command,d:Math.min(distances.get(edge.fromNodeId)??Infinity,distances.get(edge.toNodeId)??Infinity)};})
   .filter(item=>Number.isFinite(item.d)).sort((a,b)=>a.d-b.d||a.command.connectionId.localeCompare(b.command.connectionId))[0]?.command;
 }
+function chooseCitiesDecision(state:GameState,playerId:string):GameCommand|undefined {
+ const ck=state.citiesKnights,decision=ck?.decisions[0],player=state.players.find(p=>p.id===playerId);
+ if(!ck||!decision||!player)return;
+ const actions=citiesDecisionActions(state,playerId);
+ if(decision.kind==='treasonPlace')return actions.filter((a):a is Extract<GameCommand,{type:'treasonPlace'}>=>a.type==='treasonPlace')
+  .sort((a,b)=>(b.strength??0)-(a.strength??0)||String(a.nodeId??'').localeCompare(String(b.nodeId??'')))[0];
+ if(decision.kind==='reward')return actions.filter((a):a is Extract<GameCommand,{type:'chooseReward'}>=>a.type==='chooseReward')
+  .sort((a,b)=>{
+   const value=(track:typeof a.track)=>{const level=ck.improvements[playerId]![track];return level===5?0:level===3||level===2?3:level===4?2:1;};
+   return value(b.track)-value(a.track)||a.track.localeCompare(b.track);
+  })[0];
+ if(decision.kind==='giveGoods'){
+  const count=(g:GoodId)=>isCommodity(g)?ck.commodities[playerId]![g]:player.resources[g];
+  const value=(g:GoodId)=>(isCommodity(g)?1.4:needWeight(state,playerId,g))/(1+count(g)*.2);
+  let remaining=decision.amount;const goods:Partial<Record<GoodId,number>>={};
+  for(const good of [...GOODS_IDS].sort((a,b)=>value(a)-value(b))){const n=Math.min(remaining,count(good));if(n)goods[good]=n;remaining-=n;}
+  const command:GameCommand={type:'giveGoods',playerId,goods};
+  if(!remaining&&!commandRejectionReason(state,command))return command;
+ }
+ return actions[0];
+}
 function citiesAction(state:GameState):GameCommand {
  const player=currentPlayer(state),id=player.id,ck=state.citiesKnights!;
- if(ck.decisions.length)return citiesDecisionActions(state,ck.decisions[0]!.playerId)[0]??{type:'endTurn',playerId:id};
+ if(ck.decisions.length)return chooseCitiesDecision(state,ck.decisions[0]!.playerId)??{type:'endTurn',playerId:id};
  if(state.turnStep==='awaitRoll'){
   const card=ck.hands[id]!.find(c=>c.type==='alchemy');
   if(card&&!ck.forcedDice){
@@ -413,7 +434,7 @@ export function resolveAiCitiesDecisions(state:GameState):GameState {
  while(next.citiesKnights?.decisions.length){
   const d=next.citiesKnights.decisions[0]!,p=next.players.find(p=>p.id===d.playerId);
   if(p?.controller!=='ai')break;
-  const command=citiesDecisionActions(next,d.playerId)[0];if(!command)break;
+  const command=chooseCitiesDecision(next,d.playerId);if(!command)break;
   const result=dispatch(next,command);if(!result.ok)break;next=result.state;
  }
  return next;
