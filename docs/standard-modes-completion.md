@@ -119,3 +119,9 @@ separate expedition replay format.
 Validation uses `scripts/standard-replay.test.ts` and
 `scripts/standard-replay-browser-check.ts` for serialization, rejection and
 desktop/mobile playback.
+
+Explorers & Pirates replays can also be opened from a saved game or imported
+from **Settings → Open replay** on the main menu. Both formats support playback,
+stepping and seeking. The expedition viewer uses the player-facing world
+projection. [Desktop/mobile replay check](../scripts/expedition-replay-browser-check.ts)
+covers importing and stepping a recorded setup action.
