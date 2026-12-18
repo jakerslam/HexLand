@@ -14,6 +14,7 @@ const hoverChannels:Record<HoverAmbience,HoverChannel>={forest:{target:0},gold:{
 function pauseRecordings(){
  if(rainFade!==undefined){window.clearInterval(rainFade);rainFade=undefined;}rainTrack?.pause();
  if(bird){bird.pause();bird=undefined;}
+ if(treeSwish){treeSwish.pause();treeSwish.currentTime=0;}
  if(gull){gull.pause();gull=undefined;}
  for(const channel of Object.values(hoverChannels)){
   if(channel.fade!==undefined){window.clearInterval(channel.fade);channel.fade=undefined;}
@@ -44,7 +45,7 @@ function resumeHover(){
 export function setTerrainHover(terrain:HoverAmbience|null,level:number){
  if(typeof window==='undefined')return;
  for(const kind of ['forest','gold'] as const){
-  const channel=hoverChannels[kind],target=enabled&&sceneActive&&!document.hidden&&terrain===kind?Math.min(1,Math.max(0,level))*(kind==='forest'?.18:.22):0;
+  const channel=hoverChannels[kind],target=enabled&&sceneActive&&!document.hidden&&terrain===kind?Math.min(1,Math.max(0,level))*(kind==='forest'?.055:.22):0;
   if(channel.target===target)continue;
   channel.target=target;
   if(target>0&&!channel.track){channel.track=new Audio(hoverTracks[kind]);channel.track.loop=true;channel.track.volume=0;}
@@ -59,6 +60,20 @@ export function setTerrainHover(terrain:HoverAmbience|null,level:number){
    if(progress===1){window.clearInterval(channel.fade);channel.fade=undefined;if(!channel.target)track.pause();}
   },25);
  }
+}
+let treeSwish:HTMLAudioElement|undefined,lastTreeSwish=-Infinity;
+/** A short, rate-limited leaf rustle follows actual pointer movement. */
+export function playTreeSwish(level:number){
+ if(typeof window==='undefined'||!enabled||!sceneActive||document.hidden||level<=0)return;
+ const now=performance.now();
+ if(now-lastTreeSwish<850)return;
+ if(!treeSwish){treeSwish=new Audio('/audio/tree-swish.m4a');treeSwish.preload='auto';}
+ if(!treeSwish.paused)return;
+ lastTreeSwish=now;
+ treeSwish.volume=Math.max(0,Math.min(1,level))*.23;
+ treeSwish.playbackRate=.94+Math.random()*.12;
+ treeSwish.currentTime=0;
+ void treeSwish.play().catch(()=>{});
 }
 // Resume a hovered recording after a gesture if autoplay was blocked.
 if(typeof window!=='undefined'){

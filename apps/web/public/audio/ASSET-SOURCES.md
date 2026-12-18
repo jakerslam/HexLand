@@ -38,3 +38,5 @@ Lossless source PNGs for the cloud sprite and menu coast are retained in `assets
 
 | `rainstorm.mp3` | [Indoor raining loop — Rvgerxini](https://freesound.org/people/Rvgerxini/sounds/527658/) | CC0 1.0. Freesound high-quality preview. |
 | `horse-gallop.mp3` | [Horse gallop with breaths POV processed — mondofred](https://freesound.org/people/mondofred/sounds/336701/) | CC0 1.0. Freesound high-quality preview. |
+
+| `tree-swish.m4a` | [Rustling leaves — Gravity Sound](https://commons.wikimedia.org/wiki/File:Rustling_leaves_(Gravity_Sound).wav) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Trimmed, downmixed, normalized, faded and encoded as AAC for pointer-driven playback. |
