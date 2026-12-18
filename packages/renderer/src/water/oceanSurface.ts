@@ -148,12 +148,12 @@ void main(){
     float tail=clamp((float(i)+1.0-t)/11.0,0.0,1.0);
     float strength=mix(b.z,a.z,t)*(1.0-tail*.65);
     float endFade=1.0-smoothstep(.025,.12,abs(along));
-    float width=.045+tail*.26;
-    float edge=1.0-smoothstep(.015,.065,abs(abs(lateral)-width));
-    float center=(1.0-smoothstep(.015,.075,abs(lateral)))*.42;
+    float width=.065+tail*.42;
+    float edge=1.0-smoothstep(.025,.115,abs(abs(lateral)-width));
+    float center=(1.0-smoothstep(.025,.13,abs(lateral)))*.65;
     float band=(edge+center)*endFade*strength;
-    pointerRipple+=side*sign(lateral)*band*.22;
-    pointerFoam=max(pointerFoam,band*.19);
+    pointerRipple+=side*sign(lateral)*band*.48;
+    pointerFoam=max(pointerFoam,band*.58);
    }
   }
  }
@@ -162,10 +162,13 @@ void main(){
   vec4 tap=uPointerRipples[i];
   if(tap.z>0.001){
    vec2 d=vWorld.xy-tap.xy;
-   float radius=length(d),front=radius-tap.w*.57;
-   float ring=(1.0-smoothstep(.025,.105,abs(front)))*tap.z;
-   pointerRipple+=d/max(radius,.001)*cos(front*48.0)*ring*.24;
-   pointerFoam+=ring*pow(max(0.0,cos(front*48.0)),8.0)*.12;
+   float radius=length(d),front=radius-tap.w*.8;
+   float outer=(1.0-smoothstep(.045,.17,abs(front)))*tap.z;
+   float inner=(1.0-smoothstep(.035,.13,abs(front+.20)))*tap.z*.75;
+   float third=(1.0-smoothstep(.03,.10,abs(front+.37)))*tap.z*.45;
+   float ring=outer+inner+third;
+   pointerRipple+=d/max(radius,.001)*cos(front*32.0)*ring*.55;
+   pointerFoam+=ring*.55;
   }
  }
  vec3 N=normalize(vec3(-wave.yz*atten-ripple-pointerRipple,1.0));
@@ -183,7 +186,7 @@ void main(){
  // Short wavelets stay in world-space cells and grow and fade independently.
  // Halving the cell area doubles their density without changing ocean physics.
  vec2 waveletSpace=vec2(dot(vWorld.xy,crossWind),dot(vWorld.xy,wind));
- vec2 cellSize=vec2(.88,.60);
+ vec2 cellSize=vec2(.622,.424);
  vec2 cell=floor(waveletSpace/cellSize);
  vec2 local=fract(waveletSpace/cellSize)-.5;
  float seed=hash21(cell);

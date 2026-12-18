@@ -14,16 +14,19 @@ export class TerrainInteraction {
 
  move(x:number,y:number,dx:number,dy:number,time:number,dragging=false){
   const length=Math.hypot(dx,dy);
-  if(!Number.isFinite(length)||length<.002)return;
+  if(!Number.isFinite(length)||length<.0005)return;
   this.direction.set(dx/length,dy/length);
-  const strength=Math.min(1,length/.075);
+  const strength=Math.min(1,length/.025);
   this.latest={x,y,time,strength};
   if(!dragging)return;
   const last=this.wakes[0];
-  if(!last||time-last.time>.16||Math.hypot(x-last.x,y-last.y)>.10){
+  if(!last){
+   this.wakes.unshift({x:x-dx,y:y-dy,time,strength},{x,y,time,strength});
+   this.wakes.reverse();
+  }else if(time-last.time>.10||Math.hypot(x-last.x,y-last.y)>.055){
    this.wakes.unshift({x,y,time,strength});
-   if(this.wakes.length>this.water.value.length)this.wakes.pop();
-  }else Object.assign(last,{x,y,time,strength});
+  }
+  if(this.wakes.length>this.water.value.length)this.wakes.length=this.water.value.length;
  }
  tap(x:number,y:number,time:number){
   this.taps.unshift({x,y,time});

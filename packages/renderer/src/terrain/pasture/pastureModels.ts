@@ -24,9 +24,9 @@ export function createSheepGeometries(){
 }
 
 export function createGrassTuftGeometry(){
- const positions:number[]=[],colors:number[]=[],palette=['#83a95a','#9ab766','#b1c878','#769b4f'].map(color=>new THREE.Color(color));
- for(let blade=0;blade<4;blade++){
-  const angle=blade/4*Math.PI*2+.3,dx=Math.cos(angle),dy=Math.sin(angle),sideX=-dy*.009,sideY=dx*.009,height=.052+(blade%3)*.008,lean=.014+(blade%2)*.008,color=palette[blade%palette.length];
+ const positions:number[]=[],colors:number[]=[],palette=['#58943d','#72a84b','#91bb5e','#488437'].map(color=>new THREE.Color(color));
+ for(let blade=0;blade<6;blade++){
+  const angle=blade/6*Math.PI*2+.3,dx=Math.cos(angle),dy=Math.sin(angle),sideX=-dy*.009,sideY=dx*.009,height=.105+(blade%3)*.017,lean=.028+(blade%2)*.015,color=palette[blade%palette.length];
   const left=[-sideX*.25,-sideY*.25,0],right=[sideX*.25,sideY*.25,0],tip=[dx*lean,dy*lean,height],midLeft=[dx*lean*.5+sideX,dy*lean*.5+sideY,height*.56],midRight=[dx*lean*.5-sideX,dy*lean*.5-sideY,height*.56];
   for(const point of [left,midLeft,tip,left,tip,midRight,midRight,right,left,midRight,left]){positions.push(...point);const factor=point[2]===0?.96:1;colors.push(color.r*factor,color.g*factor,color.b*factor);}
  }

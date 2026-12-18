@@ -1446,6 +1446,7 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
   const windIntensity=envControl.enabled?env.windIntensity:oceanSettings.windIntensity;
   const motionEnabled=!animationPausedRef.current&&!motionPreference.matches&&!environmentRef.current.config.reducedMotion;
   terrainInteraction.update(now/1000,motionEnabled);
+  pastureLayer.updateGrass(environmentClock.time,windTravelDirection,motionEnabled?windIntensity:0,terrainInteraction.vegetation.value);
   oceanSurface?.setPointerWakes(terrainInteraction.water.value,terrainInteraction.ripples.value);
   desertDust.update(environmentClock.time,windTravelDirection,motionEnabled?windIntensity:0);
   driftingClouds?.update(delta,windTravelDirection,windIntensity,camera,pointerPositionRef.current,root.clientWidth,root.clientHeight,animationPausedRef.current||motionPreference.matches,lightingMode==='dayNight'?THREE.MathUtils.clamp(1-env.sunIntensity/1.65,0,1):0,sun.position,weatherVisual.cover,weatherVisual.darkness,sampleWeather);
