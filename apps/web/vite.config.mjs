@@ -20,7 +20,12 @@ export default defineConfig({
  build:{rollupOptions:{output:{
   entryFileNames:'bundles/[name]-[hash].js',
   chunkFileNames:'bundles/[name]-[hash].js',
-  assetFileNames:'bundles/[name]-[hash][extname]'
+  assetFileNames:'bundles/[name]-[hash][extname]',
+  manualChunks(id){
+   const path=id.replaceAll('\\','/');
+   if(path.includes('/node_modules/three/'))return 'three';
+   if(/\/node_modules\/(react|react-dom|scheduler)\//.test(path))return 'react';
+  }
  }}},
  plugins:[{
   name:'hexland-local-ocean-capture',
