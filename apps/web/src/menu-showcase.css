@@ -33,6 +33,7 @@
 .menu-setup>.setup-card{position:relative;z-index:1}
 .menu-setup .setup-card{color:#443b2b}
 .menu-showcase{z-index:0;background:#487f97 url('/menu-coast.png') center/cover no-repeat}
+.menu-scene-loading{position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:none;color:#f9e9ca;font-size:clamp(17px,2.05vw,34px);font-weight:550;text-shadow:0 2px 8px #142b2c,0 1px 2px #142b2c}
 .menu-scene-scrim{z-index:1}
 .menu-navigation,.menu-scene-footer{z-index:2}
 .menu-tool-note{z-index:3}

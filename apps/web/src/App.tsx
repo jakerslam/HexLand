@@ -202,6 +202,9 @@ function App(){
   setSessionFinished(false);setGame(pending.game);setScreen('game');setSpectator(pending.spectator);setViewedPlayerId(null);
   setCloudPhase('covered');
  };
+ useEffect(()=>{
+  if(cloudPhase==='covered'&&boardReadyRef.current)setCloudPhase('opening');
+ },[cloudPhase]);
  useEffect(()=>{if(game?.phase==='finished')setSessionFinished(true);},[game?.phase]);
  useEffect(()=>{setSoundEnabled(settings.soundEffects);setSoundVolume(settings.soundVolume/100);setInterfaceVolume(settings.interfaceVolume/100);setMusicVolume(settings.musicVolume/100);if(screen==='game'&&cloudPhase==='closing'){if(settings.music)setMusicDucked(true);else setMusicEnabled(false,'menu');return;}if(screen==='game'){setMusicDucked(false);setMusicEnabled(settings.music,'game');}else{setMusicDucked(false);setMusicEnabled(settings.music,'menu');}},[screen,cloudPhase,settings.soundEffects,settings.music,settings.soundVolume,settings.interfaceVolume,settings.musicVolume]);
  useEffect(()=>{

@@ -1,5 +1,5 @@
 import {generateElevation} from '@hexlands/world';
-import {useMemo} from 'react';
+import {useEffect,useMemo,useState} from 'react';
 import {createGame,type GameState} from '@hexlands/engine';
 import {axialToWorld,type TerrainId} from '@hexlands/world';
 import {WorldView} from '@hexlands/renderer';
@@ -55,14 +55,29 @@ export function createMenuCoast(site:'valley'|'harbor'|'woodland'='valley'){
 }
 
 export function MenuShowcase({staticScene}:{staticScene:boolean}){
+ return <MenuShowcaseScene key={String(staticScene)} staticScene={staticScene}/>;
+}
+
+function MenuShowcaseScene({staticScene}:{staticScene:boolean}){
  const game=useMemo(createMenuCoast,[]);
- return <div className="menu-showcase" aria-hidden="true">
-  {staticScene?<img className="menu-still" src="/menu-coast.png" alt=""/>:
+ const [ready,setReady]=useState(false),[fallback,setFallback]=useState(false);
+ useEffect(()=>{
+  if(ready||staticScene||fallback)return;
+  // Keep the menu usable if WebGL cannot produce a frame.
+  const timeout=window.setTimeout(()=>setFallback(true),15000);
+  return()=>window.clearTimeout(timeout);
+ },[ready,staticScene,fallback]);
+ return <><div className="menu-showcase" aria-hidden="true">
+  {staticScene||fallback?<img className="menu-still" src="/menu-coast.png" alt="" onLoad={()=>setReady(true)} onError={()=>setReady(true)}/>:
    <WorldView state={game} mode="inspect" onPick={()=>{}} showIndicators={false} showRoadOutlines={false} showRoadPlayerColors={false} showCompass={false} showPortIndicators={false} showPlacementOptions={false}
+    onFirstFrame={()=>setReady(true)}
     forestOptions={{cameraTilt:50,cameraRotation:18,showBoundaries:false,showProductivity:false}}
     oceanOptions={{quality:'medium'}} environmentOptions={{dynamicSun:true,dynamicWind:true,speed:.35}}
     cinematicCamera/>}
- </div>;
+ </div>{!ready&&<div className="menu-loading-screen">
+  <div className="menu-wordmark"><h1>HexLand</h1><p>A world to make your own</p></div>
+  <div className="menu-loading-label" role="status">Loading...</div>
+ </div>}</>;
 }
 
 export function SavePreview({game}:{game:GameState}){

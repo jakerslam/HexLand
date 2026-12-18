@@ -715,3 +715,67 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
 @media(max-width:700px){.game-shell:has(.turn-action-prompt) .world-compass{bottom:145px!important}}
 .world-asset-warning{position:absolute;top:70px;left:50%;transform:translateX(-50%);z-index:30;width:max-content;max-width:90vw;padding:8px 12px;border-radius:7px;background:#302b24ed;color:#fff1d4;font-size:12px;pointer-events:auto}
 .world-asset-warning button{margin-left:6px;min-height:26px;padding:2px 8px}
+
+/* Keep portrait touch devices out of the game while preserving the current session. */
+.landscape-gate{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom);background:#203d42 url('/menu-coast.png') center/cover no-repeat;color:#f9e9ca;text-align:center}
+.landscape-gate::before{content:"";position:absolute;inset:0;background:#172f35c9}
+.landscape-gate-card{position:relative;display:grid;justify-items:center;gap:10px;text-shadow:0 2px 8px #142b2c}
+.landscape-gate-card svg{width:72px;height:72px;margin-bottom:8px}
+.landscape-gate-card h1{margin:0;font-size:clamp(24px,7vw,38px);font-weight:700}
+.landscape-gate-card p{margin:0;font-size:16px}
+@media(pointer:coarse){
+ .cloud-transition{height:100dvh}
+ .cloud-puff{filter:none}
+ .cloud-bank-backing{filter:none}
+}
+
+/* Compact screens need a single, measured HUD lane above the action controls. */
+@media(max-width:900px), (max-height:600px){
+ .game-shell>.topbar{top:max(10px,env(safe-area-inset-top));left:12px;right:12px;width:auto;transform:none}
+ .game-shell>.topbar>.resources{
+  position:absolute;top:0;right:0;display:grid;
+  grid-template-columns:repeat(5,minmax(36px,auto)) 36px;
+  grid-template-rows:auto auto;gap:7px 5px;align-items:center;justify-items:center;width:max-content
+ }
+ .game-shell>.topbar>.resources>.inventory-meter{grid-column:1 / 6;grid-row:1;justify-self:end;width:117px;height:27px}
+ .game-shell>.topbar>.resources>.resource{grid-row:2;width:auto;min-width:36px;display:flex;flex-direction:column-reverse;justify-content:center;gap:2px;line-height:1;font-size:13px}
+ .game-shell>.topbar>.resources>.resource .resource-icon{width:26px!important;height:26px!important}
+ .game-shell>.topbar>.resources>.resource-actions-stack{grid-column:6;grid-row:1 / 3;gap:7px;margin:0}
+ .game-shell>.topbar>.resources>.ck-hud-commodities{grid-row:3;grid-column:1 / 6;justify-self:end}
+ .game-shell>.build-drawer-toggle,.game-shell>.build-drawer{--build-bottom:calc(62px + env(safe-area-inset-bottom));--build-button-size:48px}
+ .game-shell>.build-drawer-toggle{right:12px;bottom:var(--build-bottom);width:48px;height:48px;min-height:48px}
+ .game-shell>.build-drawer{right:12px;bottom:calc(var(--build-bottom) + var(--build-button-size) + 8px);border-right:1px solid #a99a7c;border-radius:12px}
+ .game-shell>.actionbar{right:12px;left:12px;bottom:max(8px,env(safe-area-inset-bottom));width:auto;transform:none;height:42px;min-height:42px}
+ .game-shell>.actionbar>.end-turn{right:0;bottom:0}
+}
+
+/* Resource counts stay on the right; inventory and actions sit alongside them. */
+.game-shell>.topbar>.resources{
+ position:absolute;top:0;right:0;display:grid;
+ grid-template-columns:max-content 42px;grid-template-rows:repeat(5,auto);
+ gap:5px 12px;align-items:center;justify-items:end;width:max-content
+}
+.game-shell>.topbar>.resources>.inventory-meter{
+ grid-column:1;grid-row:1;justify-self:end;width:136px
+}
+.game-shell>.topbar>.resources>.resource{
+ grid-column:2;width:auto;min-width:42px;display:flex;flex-direction:row-reverse;
+ justify-content:flex-start;gap:5px;line-height:1
+}
+.game-shell>.topbar>.resources>.resource:nth-child(2){grid-row:1}
+.game-shell>.topbar>.resources>.resource:nth-child(3){grid-row:2}
+.game-shell>.topbar>.resources>.resource:nth-child(4){grid-row:3}
+.game-shell>.topbar>.resources>.resource:nth-child(5){grid-row:4}
+.game-shell>.topbar>.resources>.resource:nth-child(6){grid-row:5}
+.game-shell>.topbar>.resources>.resource-actions-stack{
+ grid-column:1;grid-row:2 / 6;align-self:start;justify-self:end;
+ display:flex;flex-direction:row;gap:8px;margin:0
+}
+.game-shell>.topbar>.resources>.ck-hud-commodities{
+ grid-column:1;grid-row:6;justify-self:end
+}
+@media(max-width:900px), (max-height:600px){
+ .game-shell>.topbar>.resources{grid-template-columns:max-content 38px;gap:4px 10px}
+ .game-shell>.topbar>.resources>.inventory-meter{width:117px;height:27px}
+ .game-shell>.topbar>.resources>.resource{min-width:38px;font-size:13px}
+}
