@@ -1,0 +1,9 @@
+{
+  "scenario": "cloth-variable",
+  "attempts": 100,
+  "completed": 100,
+  "invalid": 0,
+  "averageRounds": 19.58,
+  "failures": [],
+  "seed": 62000
+}

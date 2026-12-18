@@ -6,7 +6,7 @@ const labels:Record<keyof SeafarersModules,string>={
  exploration:'Exploration',gold:'Gold fields',pirate:'Pirate interference',wonders:'Wonders',
  neutralVillages:'Neutral villages',cloth:'Cloth trading',
 };
-export function SeafarersSetup({preset,modules,onChange}:{preset:SeafarersPreset;modules:SeafarersModules;onChange:(p:SeafarersPreset,m:SeafarersModules)=>void}){
+export function SeafarersSetup({preset,modules,onChange,clothSetup,onClothSetup}:{preset:SeafarersPreset;modules:SeafarersModules;clothSetup:'fixed'|'variable';onClothSetup:(v:'fixed'|'variable')=>void;onChange:(p:SeafarersPreset,m:SeafarersModules)=>void}){
  const errors=validateSeafarersModules(modules);
  function toggle(key:keyof SeafarersModules,value:boolean){
   const next={...modules,[key]:value};
@@ -19,6 +19,8 @@ export function SeafarersSetup({preset,modules,onChange}:{preset:SeafarersPreset
   <StyledDropdown<SeafarersPreset> label="Seafarers scenario" value={preset}
    options={[...Object.entries(SEAFARERS_PRESETS).map(([id,p])=>({value:id as SeafarersPreset,label:p.label})),{value:'custom',label:'Custom'}]}
    onChange={p=>onChange(p,p==='custom'?modules:seafarersPresetModules(p))}/>
+  {preset==='cloth'&&<StyledDropdown<'fixed'|'variable'> label="Cloth for Catan setup" value={clothSetup}
+   options={[{value:'fixed',label:'Recommended layout'},{value:'variable',label:'Variable mainland'}]} onChange={onClothSetup}/>}
   <ScenarioBrief mode="seafarers" scenario={preset} modules={modules}/>
   {preset==='custom'&&<div className="seafarers-module-list">
    {(Object.keys(labels) as (keyof SeafarersModules)[]).map(key=><label key={key}><input type="checkbox" checked={modules[key]} onChange={e=>toggle(key,e.target.checked)}/>{labels[key]}</label>)}

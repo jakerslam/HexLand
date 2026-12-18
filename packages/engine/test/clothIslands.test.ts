@@ -43,3 +43,37 @@ test('cloth depletion ends the game after the current turn and breaks ties by cl
  s=run(s,{type:'endTurn',playerId:s.players[0]!.id});
  assert.equal(s.phase,'finished');assert.equal(s.winnerId,s.players[1]!.id);
 });
+
+test('variable mainland preserves tile and number inventories and fixed villages',()=>{
+ const fixed=createGame({seed:1,ruleset:'seafarers',seafarersPreset:'cloth'});
+ const inventory=(s:GameState)=>CLOTH_MAIN.map(id=>s.world.tiles[id]!.terrainId).sort();
+ const numbers=(s:GameState)=>CLOTH_MAIN.map(id=>s.world.tiles[id]!.numberToken).sort((a,b)=>(a??0)-(b??0));
+ const layouts=new Set<string>();
+ for(let seed=1;seed<=40;seed++){
+  const s=createGame({seed,ruleset:'seafarers',seafarersPreset:'cloth',clothSetup:'variable'});
+  assert.deepEqual(inventory(s),inventory(fixed));assert.deepEqual(numbers(s),numbers(fixed));
+  assert.deepEqual(s.expansion!.cloth!.villages,fixed.expansion!.cloth!.villages);
+  assert.deepEqual(s.world,createGame({seed,ruleset:'seafarers',seafarersPreset:'cloth',clothSetup:'variable'}).world);
+  const red=CLOTH_MAIN.map(id=>s.world.tiles[id]!).filter(t=>t.numberToken===6||t.numberToken===8);
+  for(const a of red)for(const b of red)if(a!==b)assert.ok(Math.max(Math.abs(a.q-b.q),Math.abs(a.r-b.r),Math.abs(a.q+a.r-b.q-b.r))>1);
+  layouts.add(inventory(s).join(',')+CLOTH_MAIN.map(id=>s.world.tiles[id]!.terrainId).join(','));
+ }
+ assert.ok(layouts.size>30);
+});
+
+test('variable setup requires a legal initial robber choice and restores it on replay',async()=>{
+ const {legalActions,replayCommands}=await import('../src/index');
+ const initial=createGame({seed:19,ruleset:'seafarers',seafarersPreset:'cloth',clothSetup:'variable'});
+ const choices=legalActions(initial);
+ assert.equal(choices.length,2);assert.ok(choices.every(c=>c.type==='chooseClothRobber'));
+ const playerId=initial.players[0]!.id,before=structuredClone(initial);
+ assert.equal(dispatch(initial,{type:'chooseClothRobber',playerId,tileId:CLOTH_SMALL[0]!}).ok,false);
+ assert.equal(dispatch(initial,{type:'buildSettlement',playerId,nodeId:Object.keys(initial.world.nodes)[0]!}).ok,false);
+ assert.deepEqual(initial,before);
+ const choice=choices[1]!;assert.equal(choice.type,'chooseClothRobber');
+ const next=run(initial,choice);
+ assert.equal(next.expansion!.clothRobberPending,undefined);
+ if(choice.type==='chooseClothRobber')assert.equal(next.robberTileId,choice.tileId);
+ assert.deepEqual(replayCommands(initial,next.commandLog).state,next);
+ assert.deepEqual(JSON.parse(JSON.stringify(next)),JSON.parse(JSON.stringify(replayCommands(initial,next.commandLog).state)));
+});

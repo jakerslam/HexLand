@@ -20,8 +20,30 @@ const ports:readonly (readonly [string,string])[]=[
  ['-2,0','-1,-1'],['0,0','1,-1'],['-3,1','-4,1'],['2,1','3,1'],['-5,5','-6,5'],
  ['-4,6','-5,7'],['-2,6','-2,7'],['1,4','2,4'],['0,5','0,6']
 ];
-export function createClothWorld(seed:number){
- return createCoastalWorld(seed,[...main,...small.map(([id,,,gold])=>[id,gold?'pasture':'desert',undefined,gold] as const)]);
+export function createClothWorld(seed:number,variable=false){
+ let mainland:readonly (readonly [string,TerrainId,number])[]=main;
+ if(variable){
+  const random=seededRandom(seed^0x434c4f54);
+  function shuffle<T>(values:readonly T[]):T[]{
+   const result=[...values];
+   for(let i=result.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[result[i],result[j]]=[result[j]!,result[i]!];}
+   return result;
+  }
+  const terrain=shuffle(main.map(([,t])=>t));
+  const adjacent=(a:string,b:string)=>{
+   const [q,r]=a.split(',').map(Number),[x,y]=b.split(',').map(Number);
+   return Math.max(Math.abs(q!-x!),Math.abs(r!-y!),Math.abs(q!+r!-x!-y!))===1;
+  };
+  let numbers:number[]=[];
+  for(let attempt=0;attempt<5000;attempt++){
+   numbers=shuffle(main.map(([,,n])=>n));
+   const red=main.filter((_,i)=>numbers[i]===6||numbers[i]===8).map(([id])=>id);
+   if(!red.some((a,i)=>red.slice(i+1).some(b=>adjacent(a,b))))break;
+   if(attempt===4999)throw Error('Unable to distribute Cloth for Catan number discs.');
+  }
+  mainland=main.map(([id],i)=>[id,terrain[i]!,numbers[i]!] as const);
+ }
+ return createCoastalWorld(seed,[...mainland,...small.map(([id,,,gold])=>[id,gold?'pasture':'desert',undefined,gold] as const)]);
 }
 export function clothPorts(world:WorldGraph,seed:number){
  const result=shorePorts(world,ports),kinds:(('wood'|'brick'|'ore'|'wheat'|'wool')|undefined)[]=['wood','brick','ore','wheat','wool',undefined,undefined,undefined,undefined];
