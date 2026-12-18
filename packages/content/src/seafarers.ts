@@ -115,6 +115,7 @@ export const SEAFARERS_PRESETS={
  throughDesert:{label:'Through the Desert',modules:{...DEFAULT_SEAFARERS_MODULES,exploration:false,wonders:false}},
  forgottenTribe:{label:'The Forgotten Tribe',modules:{...DEFAULT_SEAFARERS_MODULES,exploration:false,overseasRewards:false,wonders:false}},
  fogIslands:{label:'The Fog Islands',modules:{...DEFAULT_SEAFARERS_MODULES,overseasRewards:false,wonders:false}},
+ newWorld:{label:'New World',modules:{...DEFAULT_SEAFARERS_MODULES,exploration:false,gold:false,wonders:false}},
  integrated:{label:'Integrated Seafarers',modules:DEFAULT_SEAFARERS_MODULES},
  maritime:{label:'Maritime expansion',modules:{...DEFAULT_SEAFARERS_MODULES,exploration:false,gold:false,wonders:false}},
  exploration:{label:'Exploration',modules:{...DEFAULT_SEAFARERS_MODULES,wonders:false}},

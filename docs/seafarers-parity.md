@@ -29,7 +29,7 @@ The [official rulebook](https://www.catan.com/sites/default/files/2025-03/CN3083
 | Cloth for Catan | Fixed diagram and eight village positions, three starting settlements, restricted robber/pirate, no longest-route award, finite production and end-of-turn depletion scoring. Variable setup remains pending. |
 | The Pirate Islands | Playable experimental variant with coastal starting settlements and ships, a shortest nonbranching offshore route, and beachheads where generated geography permits. The official fixed map remains pending. Fleet resource choice is supported. |
 | Wonders of Catan | Dedicated adapted preset; official wonder requirements and scoring remain pending. |
-| New World | Seeded archipelago; free-form official setup pending. |
+| New World | Seeded 42-hex frame with official terrain and disc counts, separated ports, player-specific home islands and one-point discoveries. Port placement is automatic; the official alternating player placement and free-form map editor remain unavailable. |
 
 ## Naval variant
 

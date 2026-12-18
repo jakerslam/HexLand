@@ -34,6 +34,7 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
      <h3>Opening placement</h3>
      <ol><li>Place a free settlement and a connected {sea?'road or ship':'road'}.</li><li>Players place in turn order, then reverse order for the second placement.</li><li>Your second settlement collects one resource from each adjacent productive tile, subject to bank supply.</li></ol>
      <p>Leave at least one empty intersection between settlements. This distance rule applies to everyone, including during setup.</p>
+     {game.expansion?.preset==='newWorld'&&<p>Your first two settlements establish your own home islands. Your first settlement on each other island earns one additional victory point. Reach 12 points to win. Ports are placed automatically during setup.</p>}
      {game.expansion?.preset==='fogIslands'&&<p>You may start on either visible island. Place a road or ship beside a fogged space to reveal it. Land discoveries grant one matching resource when available.</p>}
      {game.expansion?.cloth?.official===true&&<p>Place three starting settlements and collect resources from the third. Connect ships to the eight cloth villages for cloth. Five depleted villages end the game after the current turn. You cannot settle the small islands.</p>}
      {game.forgotten&&<p>Ship onto marked edges to collect victory tokens, development cards or ports. Place collected ports beside your coastal settlements using Scenario objectives. Settlements and the robber require numbered hexes.</p>}
