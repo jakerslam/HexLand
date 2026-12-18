@@ -140,11 +140,12 @@ export function ExplorationTestTable({onBack}:{onBack:()=>void}){
  const actions=state.phase==='tradeBuild'?buildActions:moveActions;
  const needsLocation=isTurnPhase&&['buildSettler','buildCrew','transfer','swap'].includes(effectiveAction);
  return <main className="exploration-test-table">
-  <section className="exploration-map"><WorldView state={renderState} expeditionHarbors={harborRotations} expeditionShips={Object.values(view.ships)} mode={state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={false} showPortIndicators={false}
+  <section className="exploration-map"><WorldView state={renderState} expeditionHarbors={harborRotations} expeditionShips={Object.values(view.ships)} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
+   site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} mode={state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={false} showPortIndicators={false}
    onPick={(kind,id)=>{if(kind==='node'||kind==='connection'||kind==='tile')setTarget(id);}}/></section>
   <aside className="exploration-controls">
    <header><button onClick={onBack}>Back</button><h2>Exploration test table</h2></header>
-   <p>Development prototype. Harbors use the expedition model. Route markers stand in for movable ships.</p>
+   <p>Development prototype. Select a scenario and place pieces on the map.</p>
    <label>Scenario<select value={scenario} onChange={e=>setScenario(e.target.value as ExplorationScenario)}>
     {Object.entries(names).map(([id,name])=><option key={id} value={id}>{name}</option>)}
    </select></label>

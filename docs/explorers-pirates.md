@@ -33,6 +33,8 @@ Open **New Game → Explorers & Pirates · Development prototype**, or **Studio 
 
 ![Land Ho! setup with harbor models in the development test table](images/exploration-test-table.png)
 
+![Discovered lair, fish shoal and spice market](images/exploration-missions.png)
+
 A [desktop browser recording](visuals/exploration/recordings/setup-and-turn.webm) shows setup and a computer turn. This is a prototype recording with software rendering. Mobile and full-match browser validation remain outstanding.
 
 ## Simulation evidence
@@ -41,6 +43,8 @@ Run `node --import tsx apps/simulator/src/exploration.ts 100 1` for seeds 1–10
 
 The final batch completed 100 of 100 games in each scenario, with no resource conservation violations. Average turns were 25.77 for Land Ho!, 46.85 for Pirate Lairs, 55.87 for Fish for Catan, 55.53 for Spices for Catan and 65.77 for Explorers & Pirates. The full action counts and results are in [the simulation report](explorers-pirates-simulations.jsonl). Simulation success does not establish official rules parity.
 
+Original fish shoals and spice markets are also available in `assets/blender/exploration/` and exported by `scripts/blender/build-exploration-missions.py`. Discovered pirate lairs reuse the existing Seafarers fortress.
+
 The original harbor source is `assets/blender/exploration/harbor.blend`, exported to `apps/web/public/assets/exploration/harbor.glb` by `scripts/blender/build-exploration-harbor.py`. It uses original geometry and materials and has no third-party dependencies.
 
 ## Remaining work
@@ -48,7 +52,7 @@ The original harbor source is `assets/blender/exploration/harbor.blend`, exporte
 1. Verify frame geometry, terrain and token bags, Council docks and printed Land Ho! setup. Implement the two-player neutral pieces if supporting two players.
 2. Integrate the reducer with the main game lifecycle, standard save/replay format and production contextual UI. Add full game regression fixtures.
 3. Improve the visibility-limited heuristic AI with multi-turn planning and additional scenario-specific strategy.
-4. Refine ship animation and integrate mission assets, fog, sound, manual and dedicated studio controls. Validate in desktop and mobile browsers.
+4. Refine ship and mission animation, fog and sound. Add the player manual and dedicated studio controls. Validate in desktop and mobile browsers.
 5. Profile actual gameplay and validate the development deployment. Keep the private alpha mode hidden until genuinely playable.
 
 ## Cross-expansion compatibility

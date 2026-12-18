@@ -10,6 +10,22 @@
       "forward": "Blender -Y toward water",
       "ownershipMaterial": "Ownership cloth",
       "license": "Project original"
+    },
+    "fish-shoal": {
+      "source": "assets/blender/exploration/fish-shoal.blend",
+      "runtime": "apps/web/public/assets/exploration/fish-shoal.glb",
+      "generator": "scripts/blender/build-exploration-missions.py",
+      "origin": "Tile center",
+      "forward": "Blender Z up",
+      "license": "Project original"
+    },
+    "spice-market": {
+      "source": "assets/blender/exploration/spice-market.blend",
+      "runtime": "apps/web/public/assets/exploration/spice-market.glb",
+      "generator": "scripts/blender/build-exploration-missions.py",
+      "origin": "Tile center",
+      "forward": "Blender Z up",
+      "license": "Project original"
     }
   }
 }
