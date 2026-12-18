@@ -560,6 +560,7 @@ function progressReason(state:GameState,id:string,cardId:string,c:ProgressChoice
  const ck=state.citiesKnights!,card=ck.hands[id]?.find(x=>x.id===cardId);
  if(!card||!c||typeof c!=='object')return 'Choose a progress card in your hand.';
  if(card.type==='alchemy'){
+  if(ck.forcedDice)return 'The dice have already been selected for this turn.';
   if(state.turnStep!=='awaitRoll'||!c.dice||c.dice.length!==2||c.dice.some(n=>!Number.isInteger(n)||n<1||n>6))return 'Choose two dice before rolling.';
   return;
  }
@@ -777,7 +778,7 @@ function legal(state: GameState, command: GameCommand, checkAffordability = true
    if(decision.kind==='treason'&&command.type==='treasonRemove'&&state.citiesKnights!.knights[command.knightId]?.ownerId===command.playerId)return;
    if(decision.kind==='treasonPlace'&&command.type==='treasonPlace'){
     if(!command.nodeId)return;
-    if(decision.nodes.includes(command.nodeId)&&command.strength&&command.strength<=decision.strength&&knightSupply(state,command.playerId,command.strength)>0)return;
+    if(decision.nodes.includes(command.nodeId)&&[1,2,3].includes(command.strength??0)&&command.strength!<=decision.strength&&knightSupply(state,command.playerId,command.strength!)>0)return;
    }
    if(decision.kind==='retreat'&&command.type==='retreatKnight'&&decision.destinations.includes(command.nodeId))return;
    if(decision.kind==='pillage'&&command.type==='choosePillage'&&decision.nodes.includes(command.nodeId))return;

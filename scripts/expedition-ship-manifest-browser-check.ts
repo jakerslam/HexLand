@@ -24,12 +24,28 @@ try{
     expeditionProfiles:[{name:'Player',color:'#4685ca',controller:'human'},{name:'AI 2',color:'#ca7546',controller:'ai'},{name:'AI 3',color:'#64a269',controller:'ai'}]
    });};
   },{state});
-  await page.goto(process.env.HEX_URL??'http://127.0.0.1:4188/');
+  const url=new URL(process.env.HEX_URL??'http://127.0.0.1:4188/');url.searchParams.set('boardProbe','1');await page.goto(url.href);
   const ui=mobile?page.frameLocator('#hexland-landscape-viewport'):page;
   await ui.getByRole('button',{name:'Load Game',exact:true}).click({timeout:90000});
   await ui.getByRole('button',{name:'Load',exact:true}).click();
   await ui.getByRole('button',{name:'Inspect ships'}).click({timeout:90000});
-  await ui.getByRole('button',{name:/ship:4.*movement/}).click();
+  if(mobile)await ui.getByRole('button',{name:/ship:4.*movement/}).click();
+  else {
+   const canvas=ui.locator('.world-view canvas');
+   let point:{x:number;y:number}|undefined;
+   for(let i=0;i<120&&!point;i++){
+    point=await canvas.evaluate(element=>{
+     const detail:{ships?:{id:string;x:number;y:number}[]}={};
+     element.dispatchEvent(new CustomEvent('hexland-board-probe',{detail}));
+     const ship=detail.ships?.find(s=>s.id==='ship:4'&&document.elementFromPoint(s.x,s.y)===element);
+     if(!ship)return undefined;
+     const rect=element.getBoundingClientRect();return {x:ship.x-rect.left,y:ship.y-rect.top};
+    });
+    if(!point)await page.waitForTimeout(500);
+   }
+   assert.ok(point,'Owned ship must be visible and unobstructed');
+   await canvas.click({position:point});
+  }
   await ui.getByRole('heading',{name:'Ship manifest'}).waitFor();
   assert.match(await ui.locator('.ck-popup-details').innerText(),/settler/);
   assert.match(await ui.locator('.ck-popup-details').innerText(),/2 \/ 2 spaces/);

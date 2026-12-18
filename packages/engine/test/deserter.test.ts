@@ -28,3 +28,16 @@ for(const active of [true,false])test(`Deserter preserves ${active?'active':'ina
  assert.equal(result.ok,active);
  assert.deepEqual(replayCommands(initial,state.commandLog).state,state);
 });
+
+test('Treason rejects invalid knight strengths without mutating the pending decision',()=>{
+ const initial=createGame({seed:12,ruleset:'citiesKnights'});
+ initial.phase='playing';initial.turnStep='actions';
+ const ck=initial.citiesKnights!,road=Object.values(initial.world.connections).find(e=>e.buildable)!;
+ initial.roads[road.id]={connectionId:road.id,ownerId:'p1'};
+ ck.decisions.push({kind:'treasonPlace',playerId:'p1',strength:2,active:true,nodes:[road.fromNodeId]});
+ const snapshot=structuredClone(initial);
+ const invalid={type:'treasonPlace',playerId:'p1',nodeId:road.fromNodeId,strength:-1} as unknown as GameCommand;
+ assert.equal(dispatch(initial,invalid).ok,false);
+ assert.deepEqual(initial,snapshot);
+ assert.equal(dispatch(initial,{type:'treasonPlace',playerId:'p1',nodeId:road.fromNodeId,strength:1}).ok,true);
+});
