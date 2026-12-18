@@ -8,8 +8,18 @@ import './exploration-test-table.css';
 import {playGameSound} from './audio';
 import {BuildingUpgradePopup} from './BuildingUpgradePopup';
 import {ExpeditionManual} from './ExpeditionManual';
+import {StyledDropdown} from './StyledDropdown';
 import type {ExpeditionProfile} from './gameSaves';
 import type {UserSettings} from './App';
+
+function ExpeditionSelect<T extends string>({label,value,options,onChange}:{
+ label:string;value:T;options:readonly {value:T;label:string;disabled?:boolean}[];onChange:(value:T)=>void;
+}){
+ return <div className="expedition-select"><span>{label}</span>
+  <StyledDropdown label={label} value={value} options={options} onChange={onChange}/>
+ </div>;
+}
+const selectOptions=<T extends string>(values:readonly T[])=>values.map(value=>({value,label:value}));
 
 const resources:ExpeditionResource[]=['wood','brick','ore','wheat','wool'];
 const players=['p1','p2','p3','p4'];
@@ -311,35 +321,35 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     <button onClick={()=>submit({type:'respondTrade',playerId:state.pendingTrade!.to,accept:false})}>Reject</button>
     <button onClick={()=>submit({type:'cancelTrade',playerId:state.pendingTrade!.from})}>Cancel offer</button></div>}
    {state.phase==='tradeBuild'&&!state.pendingTrade&&<details><summary>Trade with a player</summary>
-    <label>Player<select value={state.players.includes(tradeTo)&&tradeTo!==pid?tradeTo:state.players.find(p=>p!==pid)} onChange={e=>setTradeTo(e.target.value)}>
-     {state.players.filter(p=>p!==pid).map(p=><option key={p}>{p}</option>)}</select></label>
-    <label>Give<select value={tradeGive} onChange={e=>setTradeGive(e.target.value as typeof tradeGive)}>{[...resources,'gold'].map(r=><option key={r}>{r}</option>)}</select>
-     <input type="number" min="1" value={tradeGiveCount} onChange={e=>setTradeGiveCount(Number(e.target.value))}/></label>
-    <label>Receive<select value={tradeReceive} onChange={e=>setTradeReceive(e.target.value as typeof tradeReceive)}>{[...resources,'gold'].map(r=><option key={r}>{r}</option>)}</select>
-     <input type="number" min="1" value={tradeReceiveCount} onChange={e=>setTradeReceiveCount(Number(e.target.value))}/></label>
+    <ExpeditionSelect label="Player" value={state.players.includes(tradeTo)&&tradeTo!==pid?tradeTo:state.players.find(p=>p!==pid)!} options={selectOptions(state.players.filter(p=>p!==pid))} onChange={setTradeTo}/>
+    <ExpeditionSelect label="Give" value={tradeGive} options={selectOptions([...resources,'gold'] as const)} onChange={setTradeGive}/>
+    <label>Give quantity<input type="number" min="1" value={tradeGiveCount} onChange={e=>setTradeGiveCount(Number(e.target.value))}/></label>
+    <ExpeditionSelect label="Receive" value={tradeReceive} options={selectOptions([...resources,'gold'] as const)} onChange={setTradeReceive}/>
+    <label>Receive quantity<input type="number" min="1" value={tradeReceiveCount} onChange={e=>setTradeReceiveCount(Number(e.target.value))}/></label>
     <button onClick={()=>submit({type:'offerTrade',playerId:pid,to:tradeTo!==pid?tradeTo:state.players.find(p=>p!==pid)!,
      give:{[tradeGive]:tradeGiveCount},receive:{[tradeReceive]:tradeReceiveCount}})}>Offer trade</button></details>}
    {state.phase==='setup'&&<p>Place your {setup?.kind} on the map or select a target below.</p>}
-   {isTurnPhase&&<label>Action<select value={effectiveAction} onChange={e=>{setAction(e.target.value as Action);setTarget('');}}>
-    {actions.filter(a=>state.scenario==='landHo'&&!['buildCrew','placeCrew','recoverCrew','chasePirate','rollFish','catchFish','deliverCargo'].includes(a)||state.scenario!=='landHo'&&(!(a==='rollFish'||a==='catchFish')||!!view.tracks.fish)&&(!(a==='placeCrew'||a==='recoverCrew')||!!view.tracks.pirateLairs||!!view.tracks.spices)).map(a=><option key={a} value={a}>{actionLabels[a]}</option>)}</select></label>}
+   {isTurnPhase&&<ExpeditionSelect label="Action" value={effectiveAction}
+    options={actions.filter(a=>state.scenario==='landHo'&&!['buildCrew','placeCrew','recoverCrew','chasePirate','rollFish','catchFish','deliverCargo'].includes(a)||state.scenario!=='landHo'&&(!(a==='rollFish'||a==='catchFish')||!!view.tracks.fish)&&(!(a==='placeCrew'||a==='recoverCrew')||!!view.tracks.pirateLairs||!!view.tracks.spices)).map(value=>({value,label:actionLabels[value]}))}
+    onChange={value=>{setAction(value);setTarget('');}}/>}
    {state.phase==='movement'&&!state.pendingTrade&&<button onClick={()=>submit({type:'endTurn',playerId:pid})}>End turn</button>}
    {state.phase==='tradeBuild'&&!state.pendingTrade&&<button onClick={()=>submit({type:'beginMovement',playerId:pid})}>Begin movement</button>}
    {state.phase==='discard'&&<><p>Discard for {Object.keys(state.pendingDiscards)[0]}</p>
     {resources.map(r=><label key={r}>{r}<input type="number" min="0" value={discard[r]} onChange={e=>setDiscard({...discard,[r]:Number(e.target.value)})}/></label>)}</>}
-   {(isTurnPhase||state.phase==='placePirate')&&<label>Ship<select value={selectedShip} onChange={e=>setShip(e.target.value)}>
-    <option value="">Choose</option>{ownedShips.map(s=><option key={s.id} value={s.id}>{s.id} · {s.moved} moved</option>)}</select></label>}
-   {isTurnPhase&&['transfer','placeCrew','deliverCargo'].includes(effectiveAction)&&<label>Cargo<select value={selectedCargo} onChange={e=>setCargo(e.target.value)}>
-    <option value="">Choose</option>{ownedCargo.map(c=><option key={c.id} value={c.id}>{c.id} · {c.kind} · {c.location.id}</option>)}</select></label>}
-   {needsLocation&&<><label>Location type<select value={location} onChange={e=>{setLocation(e.target.value as 'ship'|'harbor');setLocationId('');}}>
-    <option value="ship">Ship</option><option value="harbor">Harbor</option></select></label>
-    <label>Location<select value={selectedLocation.id} onChange={e=>setLocationId(e.target.value)}>
-     {(location==='ship'?ownedShips:ownedHarbors).map(s=><option key={s.id}>{s.id}</option>)}</select></label></>}
-   {isTurnPhase&&['buyResource','tradeResource','fastGold'].includes(effectiveAction)&&<label>Resource<select value={give} onChange={e=>setGive(e.target.value as ExpeditionResource)}>{resources.map(r=><option key={r}>{r}</option>)}</select></label>}
-   {effectiveAction==='tradeResource'&&state.phase==='tradeBuild'&&<label>Receive<select value={receive} onChange={e=>setReceive(e.target.value as typeof receive)}>{[...resources,'gold'].map(r=><option key={r}>{r}</option>)}</select></label>}
-   {(targetKind!=='none'&&isTurnPhase||state.phase==='setup'||state.phase==='placePirate')&&<label>Target<select value={target} onChange={e=>setTarget(e.target.value)}>
-    <option value="">{filteredTargets.length?'Choose a highlighted location':'No legal locations'}</option>{filteredTargets.map((id,index)=><option key={id} value={id}>{playing?'Location '+(index+1):id}</option>)}</select></label>}
-   {(state.phase==='placePirate'||effectiveAction==='chasePirate'&&state.phase==='movement')&&<label>Steal from<select value={victim} onChange={e=>setVictim(e.target.value)}>
-    <option value="">No theft</option>{state.players.filter(p=>p!==pid).map(p=><option key={p}>{p}</option>)}</select></label>}
+   {(isTurnPhase||state.phase==='placePirate')&&<ExpeditionSelect label="Ship" value={selectedShip} onChange={setShip}
+    options={[{value:'',label:'Choose',disabled:true},...ownedShips.map(s=>({value:s.id,label:s.id+' · '+s.moved+' moved'}))]}/>}
+   {isTurnPhase&&['transfer','placeCrew','deliverCargo'].includes(effectiveAction)&&<ExpeditionSelect label="Cargo" value={selectedCargo} onChange={setCargo}
+    options={[{value:'',label:'Choose',disabled:true},...ownedCargo.map(c=>({value:c.id,label:c.id+' · '+c.kind+' · '+c.location.id}))]}/>}
+   {needsLocation&&<><ExpeditionSelect label="Location type" value={location}
+    options={[{value:'ship',label:'Ship'},{value:'harbor',label:'Harbor'}]} onChange={value=>{setLocation(value);setLocationId('');}}/>
+    <ExpeditionSelect label="Location" value={selectedLocation.id} onChange={setLocationId}
+     options={selectOptions((location==='ship'?ownedShips:ownedHarbors).map(s=>s.id))}/></>}
+   {isTurnPhase&&['buyResource','tradeResource','fastGold'].includes(effectiveAction)&&<ExpeditionSelect label="Resource" value={give} options={selectOptions(resources)} onChange={setGive}/>}
+   {effectiveAction==='tradeResource'&&state.phase==='tradeBuild'&&<ExpeditionSelect label="Receive" value={receive} options={selectOptions([...resources,'gold'] as const)} onChange={setReceive}/>}
+   {(targetKind!=='none'&&isTurnPhase||state.phase==='setup'||state.phase==='placePirate')&&<ExpeditionSelect label="Target" value={target} onChange={setTarget}
+    options={[{value:'',label:filteredTargets.length?'Choose a highlighted location':'No legal locations',disabled:true},...filteredTargets.map((id,index)=>({value:id,label:playing?'Location '+(index+1):id}))]}/>}
+   {(state.phase==='placePirate'||effectiveAction==='chasePirate'&&state.phase==='movement')&&<ExpeditionSelect label="Steal from" value={victim} onChange={setVictim}
+    options={[{value:'',label:'No theft'},...selectOptions(state.players.filter(p=>p!==pid))]}/>}
    {state.pendingTrade?null:state.phase==='discard'?<button onClick={()=>submit({type:'discard',playerId:Object.keys(state.pendingDiscards)[0]!,resources:discard})}>Discard</button>:
     state.phase!=='finished'&&<button disabled={playing&&(state.phase==='setup'||state.phase==='placePirate'||isTurnPhase&&targetKind!=='none')&&!filteredTargets.includes(target)} onClick={run}>{state.phase==='awaitRoll'?'Roll dice':state.phase==='setup'?'Place '+setup?.kind:state.phase==='placePirate'?'Place pirate':actionLabels[effectiveAction]}</button>}
    <p role="status">{message}</p>

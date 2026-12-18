@@ -28,3 +28,6 @@
  .expedition-hud{top:5px;right:6px;gap:6px;padding:5px 7px;font-size:.8rem}
  .expedition-play .exploration-controls button,.expedition-play .exploration-controls select{padding:6px;font-size:.8rem}
 }
+.expedition-select{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:.85rem}
+.expedition-select .styled-dropdown{min-width:0}
+.expedition-select .styled-dropdown-list{max-height:min(220px,35vh);overflow-y:auto}
