@@ -7,9 +7,10 @@ interface SaveDetails {
  name:string;
  updatedAt:number;
 }
+export interface ExpeditionProfile {name:string;color:string}
 export type GameSave=SaveDetails&(
  | {game:GameState; expedition?:never}
- | {expedition:ExpeditionState; game?:never}
+ | {expedition:ExpeditionState; expeditionProfiles?:ExpeditionProfile[]; game?:never}
 );
 
 let database:Promise<IDBDatabase>|undefined;

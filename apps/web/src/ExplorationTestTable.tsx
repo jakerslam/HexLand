@@ -6,6 +6,7 @@ import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
 import {stepExpeditionAI} from '@hexlands/ai';
 import './exploration-test-table.css';
 import {ExpeditionManual} from './ExpeditionManual';
+import type {ExpeditionProfile} from './gameSaves';
 
 const resources:ExpeditionResource[]=['wood','brick','ore','wheat','wool'];
 const players=['p1','p2','p3','p4'];
@@ -29,7 +30,7 @@ const moveActions:Action[]=['move','finishShip','boost','transfer','swap','deplo
 
 /** A read-only adapter for the existing world renderer. Its terrain is built
  * exclusively from the player projection, including featureless unknowns. */
-function usePreviewWorld(state:ExpeditionState,viewerId:string){
+function usePreviewWorld(state:ExpeditionState,viewerId:string,profiles?:ExpeditionProfile[]){
  const view=explorationView(state,viewerId);
  const key=JSON.stringify(view.board.known);
  const world=useMemo(()=>{
@@ -40,7 +41,7 @@ function usePreviewWorld(state:ExpeditionState,viewerId:string){
  // The board's known tile set changes only on discovery.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[key]);
- const base=useMemo(()=>createGame({seed:1,preview:true,players:players.slice(0,view.players.length).map(name=>({name,controller:'human' as const}))}),[view.players.length]);
+ const base=useMemo(()=>createGame({seed:1,preview:true,players:players.slice(0,view.players.length).map((name,i)=>({name:profiles?.[i]?.name??name,color:profiles?.[i]?.color,controller:'human' as const}))}),[view.players.length,profiles]);
  const renderState:GameState={...base,world,phase:'playing',turnStep:'actions',activePlayerIndex:view.players.indexOf(view.activePlayerId),
   robberTileId:'',ports:[],structures:Object.fromEntries([
    ...Object.values(view.settlements).map(s=>[s.nodeId,{id:s.nodeId,nodeId:s.nodeId,ownerId:s.ownerId,level:1 as const}]),
@@ -61,8 +62,8 @@ function usePreviewWorld(state:ExpeditionState,viewerId:string){
  return {view,renderState,harborRotations};
 }
 
-export function ExplorationTestTable({onBack,initialState,onSave}:{
- onBack:()=>void;initialState?:ExpeditionState;onSave?:(state:ExpeditionState)=>Promise<void>;
+export function ExplorationTestTable({onBack,initialState,onSave,profiles}:{
+ onBack:()=>void;profiles?:ExpeditionProfile[];initialState?:ExpeditionState;onSave?:(state:ExpeditionState)=>Promise<void>;
 }){
  const playing=!!initialState;
  const [scenario,setScenario]=useState<ExplorationScenario>(initialState?.scenario??'landHo'),[seed,setSeed]=useState(42);
@@ -94,7 +95,7 @@ export function ExplorationTestTable({onBack,initialState,onSave}:{
  const [tradeReceive,setTradeReceive]=useState<ExpeditionResource|'gold'>('brick');
  const [tradeGiveCount,setTradeGiveCount]=useState(1),[tradeReceiveCount,setTradeReceiveCount]=useState(1);
  const pid=state.pendingTrade?.to??(state.phase==='discard'?Object.keys(state.pendingDiscards)[0]!:state.activePlayerId);
- const {view,renderState,harborRotations}=usePreviewWorld(state,pid);
+ const {view,renderState,harborRotations}=usePreviewWorld(state,pid,profiles);
  const stressPaths=useMemo(()=>{
   if(!stressCount)return [];
   const sea=Object.values(view.board.routes).filter(r=>r.tiles.length===1||r.tiles.some(t=>view.board.known[t]?.terrainId==='lake'));
@@ -269,7 +270,7 @@ export function ExplorationTestTable({onBack,initialState,onSave}:{
    </>}
    <hr/>
    <b>{playing?(pid==='p1'?'Your turn':'Opponent’s turn'):pid} · {phaseLabels[state.phase]}</b>
-   <p>{state.players.map(p=>`${p}: ${expeditionVictoryPoints(state,p)} VP`).join(' · ')} / {EXPLORATION_SCENARIOS[state.scenario].victory}</p>
+   <p>{state.players.map((p,i)=>`${profiles?.[i]?.name??p}: ${expeditionVictoryPoints(state,p)} VP`).join(' · ')} / {EXPLORATION_SCENARIOS[state.scenario].victory}</p>
    {playing&&Object.entries(view.tracks).map(([mission,track])=><p key={mission}>{mission==='pirateLairs'?'Pirate lairs':mission==='fish'?'Fishing':'Spices'} · {track.markers[pid]?.steps??0} progress</p>)}
    <p>Gold {view.ownWallet?.gold} · {resources.map(r=>`${r} ${view.ownWallet?.resources[r]}`).join(' · ')}</p>
    {state.pendingTrade&&<div><p>{state.pendingTrade.from} offers {JSON.stringify(state.pendingTrade.give)} for {JSON.stringify(state.pendingTrade.receive)}.</p>
