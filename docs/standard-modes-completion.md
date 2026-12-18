@@ -262,3 +262,7 @@ playtest sign-off in this record.
 Browser victories use automated players. Mobile screenshots and interaction
 checks use emulation. Protected development deployment does not promote a
 revision to private alpha.
+
+The [accounting benchmark](benchmarks/standard-completion/citiesKnights-accounting-100.json)
+completed 100/100 games with zero resource or commodity accounting violations.
+The simulator checks commodity bank plus player holdings after each AI turn.

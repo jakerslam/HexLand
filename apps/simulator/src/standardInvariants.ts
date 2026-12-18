@@ -24,3 +24,14 @@ export function tradeInvariantFailure(state:GameState):string|undefined {
  // The three locations start with twelve pieces each. Deliveries consume a piece.
  if(accounted!==36)return 'Trade cargo accounting';
 }
+
+/** Check the physical commodity bank independently of ordinary resource cards. */
+export function citiesKnightsInvariantFailure(state:GameState):string|undefined {
+ const ck=state.citiesKnights;
+ if(!ck)return;
+ for(const good of ['paper','cloth','coin'] as const){
+  const amounts=[ck.commodityBank[good],...state.players.map(p=>ck.commodities[p.id]?.[good])];
+  if(amounts.some(n=>n===undefined||!Number.isSafeInteger(n)||n<0)||
+   amounts.reduce<number>((sum,n)=>sum+(n??0),0)!==12)return 'Commodity accounting: '+good;
+ }
+}
