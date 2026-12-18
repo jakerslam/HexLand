@@ -25,7 +25,7 @@ The 2020 Spices scenario does not include the Pirate Lairs mission. Pirate ships
 - `explorationView` strips concealed terrain, token order, hidden lair values, other wallets and RNG state. Never pass the authoritative state or generated source world to UI or AI. This is a local projection, and a future multiplayer service must enforce the boundary on the server.
 - Seafarers route ships remain separate. They represent network edges and cannot substitute for movable expedition ships.
 
-Run the new tests with `node --import tsx --test packages/engine/test/exploration*.test.ts`. These tests exercise setup for three and four players, seeded layouts, discovery, cargo capacity, scoring, gold, pirate tribute and restoration of serialized state. They do not establish a complete playable mode.
+Run the new tests with `node --import tsx --test packages/engine/test/exploration*.test.ts`. These tests exercise setup for two to four players, seeded layouts, discovery, cargo capacity, scoring, gold, pirate tribute and restoration of serialized state. The [two-player simulation report](benchmarks/exploration-two-player.jsonl) records 20 completed games per scenario with no resource conservation violations. These simulations do not establish full rules parity.
 
 ## Development gameplay and test table
 
@@ -53,7 +53,7 @@ The development table includes a presentation-only stress test for 1, 5, 10, 25 
 
 ## Remaining work
 
-1. Verify frame geometry, terrain and token bags, and Council docks. Land Ho! printed setup is covered by regression tests. Implement the two-player neutral pieces if supporting two players.
+1. Verify frame geometry, terrain and token bags, and Council docks. Land Ho! printed setup and two-player neutral starting obstacles are covered by regression tests. Two-player games automatically place the unused colors’ starting buildings and roads, leaving their ships off the board. The player setup supports one human and one to three computer opponents.
 2. Complete full-match desktop and mobile browser validation. Expedition saves use the shared save store and new games support deterministic replay export. Older saves without command history cannot export a replay.
 3. Improve the visibility-limited heuristic AI with multi-turn planning and additional scenario-specific strategy.
 4. Refine ship and mission animation, fog and sound. The player manual and test table are available; dedicated studios remain outstanding.

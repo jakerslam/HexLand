@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createExplorationScenario,dispatchExpedition,explorationView,EXPLORATION_SCENARIOS,type ExplorationScenario} from '../src/index';
+import {createExplorationScenario,dispatchExpedition,expeditionSetupTargets,explorationView,EXPLORATION_SCENARIOS,type ExplorationScenario} from '../src/index';
 
 test('scenario layouts have the expected missions, hidden slots and deterministic setup',()=>{
  const expected:Record<ExplorationScenario,[number,number,number,number]>={
@@ -58,4 +58,28 @@ test('Land Ho uses the printed harbor, settlement, road and ship positions',asyn
  }
  const free=createExplorationScenario('pirateLairs',42,['a','b','c']);
  assert.ok(expeditionSetupTargets(free).length>1);
+});
+
+test('two players leave two neutral colors as starting obstacles without ships',()=>{
+ for(const scenario of Object.keys(EXPLORATION_SCENARIOS) as ExplorationScenario[]){
+  let s=createExplorationScenario(scenario,42,['a','b']);
+  while(s.phase==='setup'){
+   assert.ok(s.players.includes(s.activePlayerId),'Neutral setup must be automatic');
+   const step=s.setup!.queue[s.setup!.index]!,targetId=expeditionSetupTargets(s)[0];
+   assert.ok(targetId,`${scenario}: ${step.kind}`);
+   const result=dispatchExpedition(s,{type:'setupPlace',playerId:step.playerId,kind:step.kind,targetId});
+   assert.ok(result.ok);s=result.state;
+  }
+  const neutral=s.setup!.neutralPlayerIds!;
+  assert.equal(neutral.length,2);
+  for(const id of neutral){
+   assert.equal(Object.values(s.harbors).filter(h=>h.ownerId===id).length,1);
+   assert.equal(Object.values(s.settlements).filter(h=>h.ownerId===id).length,1);
+   assert.equal(Object.values(s.roads).filter(owner=>owner===id).length,1);
+   assert.equal(Object.values(s.ships).filter(ship=>ship.ownerId===id).length,0);
+  }
+  assert.equal(Object.keys(s.ships).length,2);
+  const result=dispatchExpedition(s,{type:'rollProduction',playerId:s.activePlayerId});
+  assert.ok(result.ok,result.ok?'':result.reason);
+ }
 });

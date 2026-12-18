@@ -27,7 +27,7 @@ const resource:Partial<Record<TerrainId,Exclude<HexTile['deposits'][number]['res
 /** Seeded scenario terrain. The returned state is authoritative. Call
  * explorationView before passing it to a renderer or decision policy. */
 export function createExplorationScenario(scenario:ExplorationScenario,seed:number,players:string[]):ExpeditionState{
- if(players.length<3||players.length>4||new Set(players).size!==players.length)throw Error('Scenario setup currently supports three or four players.');
+ if(players.length<2||players.length>4||new Set(players).size!==players.length)throw Error('Scenario setup requires two to four distinct players.');
  const random=seededRandom(seed);
  const shuffle=<T>(input:readonly T[]):T[]=>{const a=[...input];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j]!,a[i]!];}return a;};
  const layout=regions[scenario],tiles:Record<string,HexTile>={},hidden:Record<string,ExplorationRegion>={},sites:Record<string,ExplorationSite>={};
@@ -91,28 +91,32 @@ export function createExplorationScenario(scenario:ExplorationScenario,seed:numb
     node.adjacentTileIds.every(id=>!startSet.has(id)))councilDockNodeIds.push(node.id);
  }
  const state=createExpeditionState({scenario,board,players,wallets,goldSupply:168-2*players.length,sites,pirateSeaTileIds,councilDockNodeIds,randomSeed:seed});
- return beginExpeditionSetup(state,explorationHarborCandidates(state),start,
-  scenario==='landHo'?landHoStartingTargets(state):undefined);
+ const ready=beginExpeditionSetup(state,explorationHarborCandidates(state),start);
+ if(scenario==='landHo'){
+  const colors=ready.setup!.queue.filter(step=>step.kind==='harbor').map(step=>step.playerId);
+  ready.setup!.fixedTargets=landHoStartingTargets(ready,colors);
+ }
+ return ready;
 }
 
 /** Example 2, page 6 of the 2020 rulebook. Each pair is the harbor and
  * settlement intersection, followed by the adjoining ship and road edges.
  * Three players leave the white position empty.
  */
-function landHoStartingTargets(s:ExpeditionState):ExpeditionSetup['fixedTargets']{
+function landHoStartingTargets(s:ExpeditionState,colors:string[]):ExpeditionSetup['fixedTargets']{
  const positions=[
   {harbor:'v:-7,5',settlement:'v:7,3',shipEnd:'v:-8,6',roadEnd:'v:8,4'},
   {harbor:'v:7,5',settlement:'v:-7,3',shipEnd:'v:8,6',roadEnd:'v:-8,4'},
   {harbor:'v:-2,4',settlement:'v:-2,0',shipEnd:'v:-1,5',roadEnd:'v:-1,1'},
   {harbor:'v:2,4',settlement:'v:1,1',shipEnd:'v:1,5',roadEnd:'v:2,2'}
  ];
- const chosen=s.players.length===3?positions.slice(0,3):positions;
+ const chosen=colors.length===3?positions.slice(0,3):positions;
  const edge=(a:string,b:string)=>{
   const route=Object.values(s.board.routes).find(r=>r.ends.includes(a)&&r.ends.includes(b));
   if(!route)throw Error('Missing Land Ho starting edge.');
   return route.id;
  };
- return Object.fromEntries(s.players.map((id,i)=>{
+ return Object.fromEntries(colors.map((id,i)=>{
   const p=chosen[i]!;
   return [id,{harbor:p.harbor,settlement:p.settlement,ship:edge(p.harbor,p.shipEnd),road:edge(p.settlement,p.roadEnd)}];
  }));

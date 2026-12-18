@@ -44,12 +44,19 @@ function usePreviewWorld(state:ExpeditionState,viewerId:string,profiles?:Expedit
  // The board's known tile set changes only on discovery.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[key]);
- const base=useMemo(()=>createGame({seed:1,preview:true,players:players.slice(0,view.players.length).map((name,i)=>({name:profiles?.[i]?.name??name,color:profiles?.[i]?.color,controller:'human' as const}))}),[view.players.length,profiles]);
+ const neutralIds=view.setup?.neutralPlayerIds??[];
+ const base=useMemo(()=>{
+  const palette=['#376db6','#b54e43','#8b5bb2','#d08d39'];
+  const active=players.slice(0,view.players.length).map((name,i)=>({name:profiles?.[i]?.name??name,color:profiles?.[i]?.color??palette[i],controller:'human' as const}));
+  const colors=palette.filter(c=>!active.some(p=>p.color===c));
+  return createGame({seed:1,preview:true,players:[...active,...neutralIds.map((_,i)=>({name:'Neutral '+(i+1),color:colors[i],controller:'human' as const}))]});
+ },[view.players.length,neutralIds.length,profiles]);
+ const renderOwner=(id:string)=>neutralIds.includes(id)?'p'+(view.players.length+neutralIds.indexOf(id)+1):id;
  const renderState:GameState={...base,world,phase:'playing',turnStep:'actions',activePlayerIndex:view.players.indexOf(view.activePlayerId),
   robberTileId:'',ports:[],structures:Object.fromEntries([
-   ...Object.values(view.settlements).map(s=>[s.nodeId,{id:s.nodeId,nodeId:s.nodeId,ownerId:s.ownerId,level:1 as const}]),
-   ...Object.values(view.harbors).map(s=>[s.nodeId,{id:s.id,nodeId:s.nodeId,ownerId:s.ownerId,level:2 as const}])
-  ]),roads:Object.fromEntries(Object.entries(view.roads).map(([id,ownerId])=>[id,{id,connectionId:id,ownerId}])),
+   ...Object.values(view.settlements).map(s=>[s.nodeId,{id:s.nodeId,nodeId:s.nodeId,ownerId:renderOwner(s.ownerId),level:1 as const}]),
+   ...Object.values(view.harbors).map(s=>[s.nodeId,{id:s.id,nodeId:s.nodeId,ownerId:renderOwner(s.ownerId),level:2 as const}])
+  ]),roads:Object.fromEntries(Object.entries(view.roads).map(([id,ownerId])=>[id,{id,connectionId:id,ownerId:renderOwner(ownerId)}])),
   expansion:{id:'seafarers-world-v1',ships:{},
    pirateTileId:view.pirateTileId??'',awardedIslands:{},fogTiles:Object.fromEntries(view.board.unknownTileIds.map(id=>[id,world.tiles[id]!]))}
  };

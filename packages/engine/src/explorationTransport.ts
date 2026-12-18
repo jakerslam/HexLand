@@ -20,6 +20,7 @@ export interface ExpeditionSettlement { ownerId:string; nodeId:string }
 export interface ExpeditionSetup {
   queue:{playerId:string;kind:'harbor'|'settlement'|'road'|'ship'}[]; index:number;
   harborCandidates:string[]; startingLandIds:string[]; settlementNodes:Record<string,string>;
+  neutralPlayerIds?:string[];
   fixedTargets?:Record<string,Record<'harbor'|'settlement'|'road'|'ship',string>>;
 }
 export type ExpeditionResource = Exclude<ResourceId,'water'>;
@@ -197,6 +198,7 @@ function produce(s:ExpeditionState,roll:number){
   const gold=Object.fromEntries(s.players.map(p=>[p,0])) as Record<string,number>;
   const buildings=[...Object.values(s.settlements),...Object.values(s.harbors)];
   for(const building of buildings)for(const tileId of s.board.corners[building.nodeId]?.tiles??[]){
+    if(!s.players.includes(building.ownerId))continue;
     const tile=s.board.known[tileId];if(!tile)continue;
     const site=s.sites[tileId];
     if(site?.kind==='lair'){
@@ -270,13 +272,20 @@ function settlementSite(s:ExpeditionState,node:string){
 }
 /** Attach the scenario setup sequence, optionally with printed placements. */
 export function beginExpeditionSetup(s:ExpeditionState,harborCandidates:string[],startingLandIds:string[],fixedTargets?:ExpeditionSetup['fixedTargets']):ExpeditionState{
-  const next=structuredClone(s),forward=next.players,reverse=[...forward].reverse();
+  const next=structuredClone(s);
+  // In a two-player game the unused colors leave their starting buildings and roads
+  // as obstacles. Their settler ships are removed before play.
+  const neutralPlayerIds:string[]=[];
+  if(next.players.length===2)for(let i=0;neutralPlayerIds.length<2;i++){
+    const id=`neutral:${i}`;if(!next.players.includes(id))neutralPlayerIds.push(id);
+  }
+  const forward=[...next.players,...neutralPlayerIds],reverse=[...forward].reverse();
   const queue:ExpeditionSetup['queue']=[
     ...forward.map(playerId=>({playerId,kind:'harbor' as const})),
     ...reverse.map(playerId=>({playerId,kind:'settlement' as const})),
-    ...forward.flatMap(playerId=>[{playerId,kind:'road' as const},{playerId,kind:'ship' as const}])
+    ...forward.flatMap(playerId=>[{playerId,kind:'road' as const},...(neutralPlayerIds.includes(playerId)?[]:[{playerId,kind:'ship' as const}])])
   ];
-  next.setup={queue,index:0,harborCandidates:[...harborCandidates],startingLandIds:[...startingLandIds],settlementNodes:{},...(fixedTargets?{fixedTargets}: {})};
+  next.setup={queue,index:0,harborCandidates:[...harborCandidates],startingLandIds:[...startingLandIds],settlementNodes:{},...(neutralPlayerIds.length?{neutralPlayerIds}:{}),...(fixedTargets?{fixedTargets}: {})};
   next.phase='setup';next.activePlayerId=queue[0]!.playerId;return next;
 }
 /** Legal setup targets for the current placement, without cloning the game. */
@@ -380,7 +389,17 @@ export function dispatchExpedition(state:ExpeditionState,command:ExpeditionComma
     const build=()=>insist(s.phase==='tradeBuild','Build during the trade and build phase.');
     const move=()=>insist(s.phase==='movement','Use ships during the movement phase.');
     switch(command.type){
-      case 'setupPlace':setupPlace(s,command);break;
+      case 'setupPlace':{
+        setupPlace(s,command);
+        // Unused colors are placed automatically and never take turns.
+        while(s.phase==='setup'&&s.setup?.neutralPlayerIds?.includes(s.activePlayerId)){
+          const step=s.setup.queue[s.setup.index]!,targets=expeditionSetupTargets(s);
+          insist(targets.length,'No legal neutral setup position.');
+          const targetId=targets[0]!;
+          setupPlace(s,{type:'setupPlace',playerId:step.playerId,kind:step.kind,targetId});
+        }
+        break;
+      }
       case 'rollProduction':{
         insist(s.phase==='awaitRoll','Roll only at the start of the turn.');
         const dice:[number,number]=[rollDie(s),rollDie(s)];s.lastDice=dice;
