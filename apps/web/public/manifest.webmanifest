@@ -2,7 +2,7 @@
   "id": "/",
   "name": "HexLand",
   "short_name": "HexLand",
-  "description": "A world to make your own",
+  "description": "A medieval strategy game",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

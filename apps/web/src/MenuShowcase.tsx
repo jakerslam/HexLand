@@ -75,7 +75,7 @@ function MenuShowcaseScene({staticScene}:{staticScene:boolean}){
     oceanOptions={{quality:'medium'}} environmentOptions={{dynamicSun:true,dynamicWind:true,speed:.35}}
     cinematicCamera/>}
  </div>{!ready&&<div className="menu-loading-screen">
-  <div className="menu-wordmark"><h1>HexLand</h1><p>A world to make your own</p></div>
+  <div className="menu-wordmark"><h1>HexLand</h1></div>
   <div className="menu-loading-label" role="status">Loading...</div>
  </div>}</>;
 }
@@ -88,5 +88,5 @@ export function SavePreview({game}:{game:GameState}){
 }
 
 export function MenuWordmark(){
- return <div className="menu-wordmark"><span className="menu-wordmark-rule" aria-hidden="true"/><h1>HexLand</h1><span className="menu-wordmark-rule" aria-hidden="true"/><p>A world to make your own</p></div>;
+ return <div className="menu-wordmark"><span className="menu-wordmark-rule" aria-hidden="true"/><h1>HexLand</h1><span className="menu-wordmark-rule" aria-hidden="true"/></div>;
 }

@@ -29,6 +29,7 @@ let unlockListenerInstalled=false;
 let removeUnlockListener:(()=>void)|undefined;
 let musicRequest=0;
 let musicDucked=false;
+const liveMusicTracks=new Set<HTMLAudioElement>();
 const musicVolume=.24;
 let musicMaster=1;
 let soundMaster=1;
@@ -37,8 +38,23 @@ const soundVolumes:Record<SoundKind,number>={banditTrail:.28,banditGravel:.28,ba
 
 function currentTrack(){return musicTracks[scene];}
 
+function releaseTrack(track:HTMLAudioElement){
+ track.pause();track.removeAttribute('src');liveMusicTracks.delete(track);
+}
+
+function suspendMusic(){
+ musicRequest++;
+ if(musicFadeTimer!==undefined)window.clearInterval(musicFadeTimer);
+ if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);
+ musicFadeTimer=undefined;musicLevelTimer=undefined;
+ for(const track of liveMusicTracks){
+  track.pause();
+  if(track!==activeMusic)releaseTrack(track);
+ }
+}
+
 function beginMusic(){
- if(!musicEnabled||typeof window==='undefined')return;
+ if(!musicEnabled||typeof window==='undefined'||document.visibilityState==='hidden')return;
  const url=currentTrack();
  if(activeMusic?.src.endsWith(url)){
   if(activeMusic.paused){
@@ -53,10 +69,13 @@ function beginMusic(){
  musicLevelTimer=undefined;
  const previous=activeMusic;
  const previousVolume=previous?.volume??0;
- const next=new Audio(url);next.loop=true;next.preload='auto';next.volume=0;
+ const next=new Audio(url);next.loop=true;next.preload='auto';next.volume=0;liveMusicTracks.add(next);
  activeMusic=next;
  void next.play().then(()=>{
-  if(request!==musicRequest||!musicEnabled){next.pause();next.src='';return;}
+  if(request!==musicRequest||!musicEnabled||document.visibilityState==='hidden'){
+   if(next!==activeMusic)releaseTrack(next);else next.pause();
+   return;
+  }
   const started=performance.now();
   musicFadeTimer=window.setInterval(()=>{
    const progress=Math.min(1,(performance.now()-started)/850);
@@ -65,14 +84,14 @@ function beginMusic(){
    if(progress>=1){
     if(musicFadeTimer!==undefined)window.clearInterval(musicFadeTimer);
     musicFadeTimer=undefined;
-    if(previous){previous.pause();previous.src='';}
+    if(previous)releaseTrack(previous);
 
    }
   },35);
  }).catch(()=>{
   // Browsers may block the initial soundtrack until the first user gesture.
   if(activeMusic===next&&request===musicRequest)activeMusic=previous;
-  next.pause();next.src='';
+  releaseTrack(next);
  });
 }
 
@@ -82,9 +101,20 @@ function installUnlockListener(){
  const unlock=()=>{
   if(musicEnabled)beginMusic();
  };
- window.addEventListener('pointerdown',unlock);
- window.addEventListener('keydown',unlock);
- removeUnlockListener=()=>{window.removeEventListener('pointerdown',unlock);window.removeEventListener('keydown',unlock);unlockListenerInstalled=false;removeUnlockListener=undefined;};
+ const visibility=()=>{if(document.visibilityState==='hidden')suspendMusic();else {if(scene==='menu')restartMenuMusic();else unlock();}};
+ const pageHide=()=>suspendMusic();
+ const events=['pointerdown','pointerup','touchend','click','keydown'] as const;
+ for(const event of events)window.addEventListener(event,unlock,true);
+ document.addEventListener('visibilitychange',visibility);
+ window.addEventListener('pagehide',pageHide);
+ window.addEventListener('pageshow',unlock);
+ removeUnlockListener=()=>{
+  for(const event of events)window.removeEventListener(event,unlock,true);
+  document.removeEventListener('visibilitychange',visibility);
+  window.removeEventListener('pagehide',pageHide);
+  window.removeEventListener('pageshow',unlock);
+  unlockListenerInstalled=false;removeUnlockListener=undefined;
+ };
 }
 
 export function setSoundEnabled(value:boolean){effectsEnabled=value;}
@@ -102,12 +132,20 @@ export function setMusicEnabled(value:boolean,nextScene:MusicScene='game'){
   musicFadeTimer=undefined;
   musicLevelTimer=undefined;
 
+  for(const track of liveMusicTracks)releaseTrack(track);
   activeMusic?.pause();activeMusic=undefined;
   return;
  }
  if(sceneChanged)musicDucked=false;
  installUnlockListener();
 
+ beginMusic();
+}
+
+/** Restart the menu soundtrack when the main screen is entered again. */
+export function restartMenuMusic(){
+ if(!musicEnabled||scene!=='menu'||!activeMusic)return;
+ try{activeMusic.currentTime=0;}catch{/* Media metadata may still be loading. */}
  beginMusic();
 }
 

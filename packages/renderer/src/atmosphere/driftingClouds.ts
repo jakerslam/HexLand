@@ -1,5 +1,17 @@
 import * as THREE from 'three';
-import type {WorldGraph} from '@hexlands/world';
+import {sampleTerrainHeight,type WorldGraph} from '@hexlands/world';
+
+/** Cloud center height above sea level, in board world units. */
+export const CLOUD_ALTITUDE={mean:2.125,variation:.325} as const;
+
+/** Project a cloud onto the ground along the sunlight direction. */
+export function cloudShadowOffset(height:number,sun:{x:number;y:number;z:number}){
+ const z=Math.max(.28,sun.z/Math.max(.001,Math.hypot(sun.x,sun.y,sun.z)));
+ const x=-sun.x/Math.max(.001,Math.hypot(sun.x,sun.y,sun.z))*height/z;
+ const y=-sun.y/Math.max(.001,Math.hypot(sun.x,sun.y,sun.z))*height/z;
+ const length=Math.hypot(x,y),limit=3.2;
+ return length>limit?{x:x*limit/length,y:y*limit/length}:{x,y};
+}
 
 function seededRandom(seed:number){
  let state=seed>>>0;
@@ -40,9 +52,9 @@ function cloudTexture(seed:number){
  texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipMapLinearFilter;
  texture.generateMipmaps=true;texture.needsUpdate=true;return texture;
 }
-type Cloud={x:number;y:number;z:number;opacity:number;parts:{sprite:THREE.Sprite;dx:number;dy:number;dz:number;alpha:number}[]};
+type Cloud={x:number;y:number;z:number;opacity:number;shadow:THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>;shadowX:number;shadowY:number;shadowAge:number;parts:{sprite:THREE.Sprite;dx:number;dy:number;dz:number;alpha:number}[]};
 /** Cosmetic, world-space clouds. Sprites never participate in board raycasts. */
-export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph){
+export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude:{mean:number;variation:number}=CLOUD_ALTITUDE){
  const group=new THREE.Group();group.name='DriftingClouds';scene.add(group);
  const random=seededRandom(world.seed^0x7a35f19),textures=[cloudTexture(13),cloudTexture(47),cloudTexture(89)];
  const tiles=Object.values(world.tiles);
@@ -53,8 +65,13 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph){
  const clouds:Cloud[]=Array.from({length:count},(_,i)=>{
   // Stratification keeps the first frame distributed across the map.
   const cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);
-  const cloud:Cloud={x:minX+(i%cols+.25+random()*.5)/cols*width,y:minY+(Math.floor(i/cols)+.25+random()*.5)/rows*height,z:1.8+random()*.65,opacity:1,parts:[]};
+  const x=minX+(i%cols+.25+random()*.5)/cols*width,y=minY+(Math.floor(i/cols)+.25+random()*.5)/rows*height;
+  const z=altitude.mean+(random()*2-1)*Math.max(0,altitude.variation);
   const n=3+Math.floor(random()*2),size=1.3+random()*.7;
+  const shadow=new THREE.Mesh(new THREE.PlaneGeometry(size*(1+(n-1)*.35),size*.86,4,4),
+   new THREE.MeshBasicMaterial({map:textures[i%textures.length]!,color:'#26363b',transparent:true,depthWrite:false,side:THREE.DoubleSide,opacity:0,polygonOffset:true,polygonOffsetFactor:-1}));
+  shadow.name='CloudGroundShadow';shadow.raycast=()=>{};shadow.renderOrder=2;group.add(shadow);
+  const cloud:Cloud={x,y,z,opacity:1,shadow,shadowX:Infinity,shadowY:Infinity,shadowAge:1,parts:[]};
   for(let j=0;j<n;j++){
    const material=new THREE.SpriteMaterial({map:textures[(i+j)%textures.length]!,transparent:true,depthWrite:false,opacity:0,rotation:(random()-.5)*.26});
    const sprite=new THREE.Sprite(material);sprite.raycast=()=>{};sprite.renderOrder=20;
@@ -67,7 +84,7 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph){
  const projected=new THREE.Vector3();
  const daylight=new THREE.Color('#ffffff'),nightlight=new THREE.Color('#7189b4'),cloudTint=new THREE.Color();
  return {
-  update(dt:number,wind:number,strength:number,camera:THREE.Camera,pointer:{x:number;y:number}|null,viewportWidth:number,viewportHeight:number,paused:boolean,night=0){
+  update(dt:number,wind:number,strength:number,camera:THREE.Camera,pointer:{x:number;y:number}|null,viewportWidth:number,viewportHeight:number,paused:boolean,night=0,sun:{x:number;y:number;z:number}={x:0,y:0,z:1}){
    camera.updateMatrixWorld();
    const darkness=THREE.MathUtils.clamp(night,0,1);
    cloudTint.copy(daylight).lerp(nightlight,darkness);
@@ -93,12 +110,27 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph){
     }
     const target=1-.88*hover;
     cloud.opacity=THREE.MathUtils.damp(cloud.opacity,target,14,Math.min(.1,dt));
+    const offset=cloudShadowOffset(cloud.z,sun),sx=cloud.x+offset.x,sy=cloud.y+offset.y;
+    cloud.shadow.position.set(sx,sy,0);
+    cloud.shadow.material.opacity=.20*cloud.opacity*boundary*(1-darkness);
+    cloud.shadowAge+=dt;
+    // Sample the terrain at a lower frequency than the cloud motion.
+    const shadowTravel=Math.hypot(sx-cloud.shadowX,sy-cloud.shadowY);
+    if(shadowTravel>.35||(cloud.shadowAge>.18&&shadowTravel>.06)){
+     const geometry=cloud.shadow.geometry,positions=geometry.attributes.position!;
+     for(let i=0;i<positions.count;i++){
+      const gx=sx+positions.getX(i),gy=sy+positions.getY(i);
+      positions.setZ(i,Math.max(-.1,sampleTerrainHeight(world,gx,gy))+.035);
+     }
+     positions.needsUpdate=true;geometry.computeBoundingSphere();
+     cloud.shadowX=sx;cloud.shadowY=sy;cloud.shadowAge=0;
+    }
     for(const part of cloud.parts){
      part.sprite.material.opacity=part.alpha*cloud.opacity*boundary*(1-darkness*.18);
      part.sprite.material.color.copy(cloudTint);
     }
    }
   },
-  dispose(){group.removeFromParent();for(const cloud of clouds)for(const part of cloud.parts)part.sprite.material.dispose();textures.forEach(t=>t.dispose());group.clear();}
+  dispose(){group.removeFromParent();for(const cloud of clouds){for(const part of cloud.parts)part.sprite.material.dispose();cloud.shadow.geometry.dispose();cloud.shadow.material.dispose();}textures.forEach(t=>t.dispose());group.clear();}
  };
 }

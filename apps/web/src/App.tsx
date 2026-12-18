@@ -33,7 +33,7 @@ import {GameModePicker,type GameMode} from './GameModePicker';
 import {WarshipPreview} from './WarshipPreview';
 import {navalAttackReason} from '@hexlands/engine';
 import {listGameSaves,writeGameSave,deleteGameSave,MAX_GAME_SAVES,newSaveId,defaultSaveName,type GameSave} from './gameSaves';
-import {playGameSound,playNavalSound,setMusicDucked,setMusicEnabled,setMusicVolume,setSoundEnabled,setSoundVolume,setInterfaceVolume} from './audio';
+import {playGameSound,playNavalSound,restartMenuMusic,setMusicDucked,setMusicEnabled,setMusicVolume,setSoundEnabled,setSoundVolume,setInterfaceVolume} from './audio';
 import type {ResourceId} from '@hexlands/world';
 import {setEnvironmentAudio,setTerrainHover} from './environmentAudio';
 
@@ -207,6 +207,11 @@ function App(){
   if(cloudPhase==='covered'&&boardReadyRef.current)setCloudPhase('opening');
  },[cloudPhase]);
  useEffect(()=>{if(game?.phase==='finished')setSessionFinished(true);},[game?.phase]);
+ const previousMusicScreen=useRef(screen);
+ useEffect(()=>{
+  if(screen==='menu'&&previousMusicScreen.current!=='menu')restartMenuMusic();
+  previousMusicScreen.current=screen;
+ },[screen]);
  useEffect(()=>{setSoundEnabled(settings.soundEffects);setSoundVolume(settings.soundVolume/100);setInterfaceVolume(settings.interfaceVolume/100);setMusicVolume(settings.musicVolume/100);if(screen==='game'&&cloudPhase==='closing'){if(settings.music)setMusicDucked(true);else setMusicEnabled(false,'menu');return;}if(screen==='game'){setMusicDucked(false);setMusicEnabled(settings.music,'game');}else{setMusicDucked(false);setMusicEnabled(settings.music,'menu');}},[screen,cloudPhase,settings.soundEffects,settings.music,settings.soundVolume,settings.interfaceVolume,settings.musicVolume]);
  useEffect(()=>{
   const tiles=game?Object.values(game.world.tiles):[],count=Math.max(1,tiles.length);

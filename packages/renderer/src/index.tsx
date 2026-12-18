@@ -1103,7 +1103,7 @@ export function WorldView({state,mode,graphicsQuality,adaptiveResolution=false,c
    oceanSurface?.update(oceanTime,0,showBoundariesRef.current,moonlight&&moonlight.intensity>0?moonlight.direction:env.sunDirection,moonlight&&moonlight.intensity>0?moonlight.color:env.sunColor,moonlight&&moonlight.intensity>0?moonlight.intensity:env.sunIntensity/1.65,windTravelDirection,env.windIntensity/.72);
   }else{windTravelDirection=oceanSettings.waves.direction;oceanSurface?.update(oceanTime,THREE.MathUtils.degToRad(lightingConfigRef.current.sunDirection),showBoundariesRef.current);}
   const windIntensity=envControl.enabled?env.windIntensity:oceanSettings.windIntensity;
-  driftingClouds?.update(delta,windTravelDirection,windIntensity,camera,pointerPositionRef.current,root.clientWidth,root.clientHeight,animationPausedRef.current||motionPreference.matches,lightingMode==='dayNight'?THREE.MathUtils.clamp(1-env.sunIntensity/1.65,0,1):0);
+  driftingClouds?.update(delta,windTravelDirection,windIntensity,camera,pointerPositionRef.current,root.clientWidth,root.clientHeight,animationPausedRef.current||motionPreference.matches,lightingMode==='dayNight'?THREE.MathUtils.clamp(1-env.sunIntensity/1.65,0,1):0,sun.position);
   banditCargo?.update(now,animationPausedRef.current||motionPreference.matches);
   const actorMotion=robberAnimations.find(item=>item.object===robberGroup),actorProgress=actorMotion?THREE.MathUtils.clamp((now-actorMotion.startedAt)/actorMotion.duration,0,1):0;
   const lift=actorMotion&&actorProgress<.23?actorProgress/.23:undefined;

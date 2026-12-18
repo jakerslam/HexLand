@@ -18,7 +18,7 @@ test('clouds drift with wind, fade under the pointer and never intercept raycast
  const camera=new THREE.OrthographicCamera(-12,12,12,-12,.1,100);
  camera.position.set(0,-12,25);camera.up.set(0,0,1);camera.lookAt(0,0,0);camera.updateMatrixWorld();
  clouds.update(.1,0,1,camera,null,800,800,false);
- const sprite=group.children[0] as THREE.Sprite;
+ const sprite=group.children.find(child=>child instanceof THREE.Sprite) as THREE.Sprite;
  const initialX=sprite.position.x,initialY=sprite.position.y;
  clouds.update(.1,0,1,camera,null,800,800,false);
  assert.ok(sprite.position.x>initialX);assert.equal(sprite.position.y,initialY);

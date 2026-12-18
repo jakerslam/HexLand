@@ -801,3 +801,6 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
 .mobile-install-dialog{max-width:min(420px,90vw);border:1px solid #a99a7c;border-radius:12px;background:#f7eed9;color:#493c2c;padding:20px;text-align:left}
 .mobile-install-dialog::backdrop{background:#14272aa8}
 .mobile-install-dialog h2{margin:0 0 10px}
+/* Game interface text stays in place during taps and drags. Editable fields retain selection. */
+html,body,#root{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
