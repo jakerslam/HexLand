@@ -13,7 +13,7 @@ async function main(){
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
  try{
   for(const mobile of [false,true]){
-   const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile});
+   const page=await browser.newPage({viewport:mobile?{width:844,height:390}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile});
    await page.addInitScript(({state})=>{
     localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:true,graphicsQuality:'low',soundEffects:false,music:false}));
     const open=indexedDB.open('hexlands-games',1);
@@ -24,14 +24,14 @@ async function main(){
     });
    },{state});
    await page.goto(process.env.HEX_URL??'http://127.0.0.1:4195/');
-   const ui=mobile?page.frameLocator('#hexland-landscape-viewport'):page;
+   const ui=mobile&&await page.locator('#hexland-landscape-viewport').count()?page.frameLocator('#hexland-landscape-viewport'):page;
    await ui.getByRole('button',{name:'Load Game',exact:true}).click({timeout:90000});
    await ui.getByRole('button',{name:'Load',exact:true}).click();
    await ui.getByRole('button',{name:'Actions'}).click({timeout:90000});
    const cost=ui.getByLabel('Construction cost');
    await cost.waitFor();assert.match(await cost.innerText(),/Insufficient resources/);
-   await ui.getByRole('combobox',{name:'Action'}).click();
-   await ui.getByRole('option',{name:'Build harbor',exact:true}).click();
+   await ui.getByRole('button',{name:/^Build Harbor/}).click();
+   await ui.getByRole('button',{name:'Actions',exact:true}).click();
    assert.match(await cost.innerText(),/owned/);
    assert.equal(await cost.getByRole('img').count(),2);
    await page.close();
