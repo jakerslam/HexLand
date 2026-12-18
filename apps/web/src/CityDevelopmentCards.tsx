@@ -3,6 +3,7 @@ import {CITY_IMPROVEMENT_NAMES,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,cit
 import {improvementCost,commandRejectionReason,type GameState,type GameCommand} from '@hexlands/engine';
 import {CommodityIcon} from './CitiesKnightsIcons';
 import {BuildingUpgradePopup,UpgradeComparison} from './BuildingUpgradePopup';
+import {StyledDropdown} from './StyledDropdown';
 
 export function developmentCardInfo(game:GameState,playerId:string,track:DevelopmentTrack){
  const ck=game.citiesKnights!,level=ck.improvements[playerId]![track],cost=improvementCost(track,level);
@@ -57,7 +58,7 @@ export function DevelopmentUpgrade({game,playerId,track,onCommand}:{game:GameSta
   <p>{info.level>=3?'Current benefit':info.level===2?'New level 3 benefit':'Level 3 benefit'} · {benefit}</p>
   {info.level>=3&&<p>Levels 4 and 5 can establish or claim a metropolis, subject to city availability.</p>}
   {info.cost?<><p><CommodityIcon good={info.commodity} size={24}/> Cost {info.cost.amount} · In hand {info.owned}</p>
-   {info.available.length>1&&<label>City <select value={selected?.command.nodeId??''} onChange={e=>setCity(e.target.value)}>{info.available.map(o=><option key={o.command.nodeId} value={o.command.nodeId}>{o.command.nodeId}</option>)}</select></label>}
+   {info.available.length>1&&<label>City <StyledDropdown label="City" value={selected?.command.nodeId??''} onChange={setCity} options={info.available.map((o,i)=>({value:o.command.nodeId,label:'City '+(i+1)}))}/></label>}
    {!selected&&<p role="status">{info.options[0]?.reason??'You need a city to improve.'}</p>}
    <button disabled={!selected} onClick={()=>{if(selected)onCommand(selected.command);}}>Upgrade to {info.nextName}</button></>:<p>Maximum level reached.</p>}
  </section>;
@@ -77,7 +78,7 @@ export function DevelopmentPopup({game,playerId,track,onCommand,onClose,readOnly
     {info.cost&&<section><b>After upgrade</b><DevelopmentBenefits track={track} level={info.level+1}/></section>}
    </div>
    {info.cost?<><p><CommodityIcon good={info.commodity}/><b>{info.cost.amount} required</b>{!readOnly&&` · ${info.owned} in hand`}</p>
-    {!readOnly&&info.available.length>1&&<label>City <select value={selected?.command.nodeId??''} onChange={e=>setCity(e.target.value)}>{info.available.map((o,i)=><option key={o.command.nodeId} value={o.command.nodeId}>City {i+1}</option>)}</select></label>}
+    {!readOnly&&info.available.length>1&&<label>City <StyledDropdown label="City" value={selected?.command.nodeId??''} onChange={setCity} options={info.available.map((o,i)=>({value:o.command.nodeId,label:'City '+(i+1)}))}/></label>}
     {readOnly?<p>Viewing another player’s development.</p>:!selected&&<p role="status">{info.options[0]?.reason??'You need a city to improve.'}</p>}</>:<p>Maximum level reached.</p>}
   </div>
  </BuildingUpgradePopup>;
