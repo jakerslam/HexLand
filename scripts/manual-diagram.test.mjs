@@ -1,7 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createElement} from 'react';
-import {renderToStaticMarkup} from 'react-dom/server';
+import {createRequire} from 'node:module';
+const webRequire=createRequire(new URL('../apps/web/package.json',import.meta.url));
+const {createElement}=webRequire('react');
+const {renderToStaticMarkup}=webRequire('react-dom/server');
 import {ManualDiagram} from '../apps/web/src/ManualDiagram.tsx';
 
 test('each manual illustration has an accessible title and visible caption',()=>{
