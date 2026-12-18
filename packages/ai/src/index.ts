@@ -1,6 +1,6 @@
 import {CLOTH_SMALL} from '@hexlands/engine';
 import {homeIslandId,desertRegionReward,navalHomeNode,planNavalRoute,navalDistanceToFortress,navalLiveDistance,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection,attackCardChoices,attackMoveOptions,tradeWagonMoves,tradeWagonPlan,tradeBarbarianEdges} from '@hexlands/engine';
-import { citiesDecisionActions,invasionStrength,GOODS_IDS,isCommodity,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
+import { citiesDecisionActions,invasionStrength,GOODS_IDS,isCommodity,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, expectedGoldProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 import { seededRandom, analyzeMaritimeGeography,type ResourceId } from '@hexlands/world';
 
@@ -47,6 +47,9 @@ function siteScore(state: GameState, nodeId: string, playerId: string) {
   for (const structure of Object.values(state.structures).filter(item => item.ownerId === playerId)) for (const [resource, rate] of Object.entries(expectedProductionPerRound(state, structure.nodeId, structure.level))) owned.set(resource as ResourceId, (owned.get(resource as ResourceId) ?? 0) + rate);
   const resources = new Set<ResourceId>(); let score = 0;
   for (const resource of RESOURCE_IDS) { const rate = production[resource] ?? 0; score += rate * needWeight(state, playerId, resource); if (rate > 0) resources.add(resource); score += rate * .2 / (1 + (owned.get(resource) ?? 0)); }
+  // Gold can cover whichever resource is currently most scarce.
+  const gold=expectedGoldProductionPerRound(state,nodeId);
+  if(gold)score+=gold*Math.max(...RESOURCE_IDS.map(resource=>needWeight(state,playerId,resource)))*.9;
   score += resources.size * .34;
   const portAtSite = state.ports.find(port => {
     const connection = state.world.connections[port.connectionId];
@@ -156,7 +159,9 @@ type StrongPlan = { kind: 'city' | 'settlement' | 'road' | 'development'; cost: 
 function strongCityScore(state: GameState, nodeId: string, playerId: string) {
   const current = expectedProductionPerRound(state, nodeId, 1), upgraded = expectedProductionPerRound(state, nodeId, 2);
   const productionGain = RESOURCE_IDS.reduce((sum, resource) => sum + Math.max(0, (upgraded[resource] ?? 0) - (current[resource] ?? 0)) * needWeight(state, playerId, resource), 0);
-  return .95 + productionGain * .48;
+  const goldGain=expectedGoldProductionPerRound(state,nodeId);
+  const goldWeight=goldGain?Math.max(...RESOURCE_IDS.map(resource=>needWeight(state,playerId,resource))):0;
+  return .95 + (productionGain+goldGain*goldWeight*.9) * .48;
 }
 function rivalCanReachSiteNext(state: GameState, playerId: string, nodeId: string) {
   return state.players.some(opponent => opponent.id !== playerId && ownedNetworkNodes(state, opponent.id).size > 0 && Object.values(state.world.connections).some(connection => {

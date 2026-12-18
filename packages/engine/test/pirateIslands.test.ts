@@ -46,3 +46,15 @@ test('three and four player printed starts have legal routes and scenario decks'
   }
  }
 });
+
+test('gold fields contribute flexible production without becoming a fixed resource',async()=>{
+ const {expectedGoldProductionPerRound,expectedProductionPerRound}=await import('../src/index');
+ const s=createGame({seed:11,ruleset:'seafarers',seafarersPreset:'pirate'});
+ const gold=Object.values(s.world.tiles).find(t=>t.goldField)!;
+ const node=Object.values(s.world.nodes).find(n=>n.type==='vertex'&&n.adjacentTileIds.includes(gold.id))!;
+ assert.equal(expectedGoldProductionPerRound(s,node.id),gold.numberToken===11||gold.numberToken===3?2/36:0);
+ assert.equal(expectedGoldProductionPerRound(s,node.id,2),expectedGoldProductionPerRound(s,node.id)*2);
+ assert.ok(Object.values(expectedProductionPerRound(s,node.id)).every(n=>Number.isFinite(n)));
+ s.robberTileId=gold.id;
+ assert.equal(expectedGoldProductionPerRound(s,node.id),gold.numberToken===11||gold.numberToken===3?2/36:0);
+});

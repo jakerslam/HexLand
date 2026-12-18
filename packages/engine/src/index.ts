@@ -2035,6 +2035,17 @@ export function expectedProductionPerRound(state: GameState, nodeId: string, lev
   }
   return output;
 }
+/** Expected flexible gold-field production, kept separate from fixed resources. */
+export function expectedGoldProductionPerRound(state:GameState,nodeId:string,level:1|2=1){
+ const ids=state.world.nodes[nodeId]?.adjacentTileIds??[];
+ if(!ids.some(id=>state.world.tiles[id]?.goldField))return 0;
+ const ways=diceWays(RULESET.economy.diceSides),total=RULESET.economy.diceSides**2;
+ return ids.reduce((sum,id)=>{
+  const tile=state.world.tiles[id];
+  if(!tile?.goldField||!tile.numberToken||!state.naval&&RULESET.mechanics.robberBlocksProduction&&id===state.robberTileId)return sum;
+  return sum+[tile.numberToken,...(tile.additionalNumbers??[])].reduce((n,t)=>n+(ways[t]??0),0)/total*level;
+ },0);
+}
 export function expectedProductionNextRound(state: GameState, nodeId: string, level: 1 | 2 = 1) { return expectedProductionPerRound(state, nodeId, level); }
 export function settlementSiteAllowed(state: GameState, nodeId: string) { return validNode(state, nodeId) && !state.structures[nodeId] && !violatesSettlementSpacing(state, nodeId); }
 export { replayCommands, type ReplayResult } from './replay';
