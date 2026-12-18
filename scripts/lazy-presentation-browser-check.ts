@@ -17,6 +17,8 @@ async function main(){
   },{game});
   await page.goto(process.env.HEX_URL??'http://127.0.0.1:4196/');
   await page.getByRole('button',{name:'Load Game',exact:true}).waitFor({timeout:90000});
+  const menuProfile=await page.evaluate(()=>({timeMs:performance.now(),resources:performance.getEntriesByType('resource').map(entry=>({name:new URL(entry.name).pathname,bytes:(entry as PerformanceResourceTiming).transferSize}))}));
+  if(process.env.HEX_PROFILE_LOADING==='1')console.log(JSON.stringify({staticMenu:menuProfile}));
   assert.equal(requests.some(path=>/\/bundles\/three-[^/]+\.js$/.test(path)),false,'Static menu must not load Three.js');
   await page.getByRole('button',{name:'Load Game',exact:true}).click();
   await page.getByRole('button',{name:'Load',exact:true}).click();

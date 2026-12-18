@@ -18,7 +18,7 @@ Audio files in this folder are incorporated into the HexLand application and are
 | `victory-rise.m4a`, `defeat-downer.m4a` | [Level up, power up, Coin get (13 Sounds) — wobbleboxx](https://opengameart.org/content/level-up-power-up-coin-get-13-sounds), `Rise03.aif` and `Downer01.aif` | CC0. Converted from AIF to AAC/M4A for browser playback. |
 | `birds.ogg` | [Ambient Bird Sounds — isaiah658](https://opengameart.org/content/ambient-bird-sounds) | CC0. |
 
-The transparent cloud drift sheet in `../clouds/cumulus_loop_4x4.png` was generated in the browser with [Weekend Studio's 3D Cloud Generator](https://weekendstudio.app/cloud-sprite-sheet). Its [terms](https://weekendstudio.app/terms) state that creators own generated work. It is a 4×4 transparent PNG sprite sheet used as a stretched, looping cloud layer during the screen transition.
+The transparent cloud drift sheet in `../clouds/cumulus_loop_4x4.webp` was generated in the browser with [Weekend Studio's 3D Cloud Generator](https://weekendstudio.app/cloud-sprite-sheet). Its [terms](https://weekendstudio.app/terms) state that creators own generated work. It is a 4×4 transparent PNG sprite sheet used as a stretched, looping cloud layer during the screen transition.
 
 Environmental wind, coastal, woodland and settlement beds are synthesized locally from filtered noise in `environmentAudio.ts`. They use original procedural audio. Bird recordings retain the CC0 provenance above.
 
@@ -31,3 +31,5 @@ They contain no third-party recordings.
 | `cicadas.ogg` | [Chorus Cicada singing — Siobhan Leachman (Ambrosia10)](https://commons.wikimedia.org/wiki/File:Chorus_Cicada_singing.ogg) | CC0 1.0. Original recording, looped quietly during forest hover. |
 
 | `gold-waterfall.ogg` | [Mini waterfall — BigSoundBank](https://bigsoundbank.com/mini-cascade-s0996.html) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Original Ogg recording, looped quietly during gold-field hover. |
+
+Lossless source PNGs for the cloud sprite and menu coast are retained in `assets/source/hexland-ui`. Runtime WebP copies use quality 90 and lossless alpha.

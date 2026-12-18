@@ -359,7 +359,7 @@
 @keyframes cloud-bank-close-right{from{transform:translateX(155vw) scaleX(-1)}to{transform:translateX(0) scaleX(-1)}}
 @keyframes cloud-bank-open-left{from{transform:translateX(0)}to{transform:translateX(-155vw)}}
 @keyframes cloud-bank-open-right{from{transform:translateX(0) scaleX(-1)}to{transform:translateX(155vw) scaleX(-1)}}
-.cloud-puff{position:absolute;display:block;background-image:url('/clouds/cumulus_loop_4x4.png');background-size:400% 400%;background-repeat:no-repeat;filter:drop-shadow(0 10px 12px #586b7a36);opacity:.96}
+.cloud-puff{position:absolute;display:block;background-image:url('/clouds/cumulus_loop_4x4.webp');background-size:400% 400%;background-repeat:no-repeat;filter:drop-shadow(0 10px 12px #586b7a36);opacity:.96}
 .cloud-puff-1{left:-22%;top:-24%;width:144vw;height:39vh;background-position:0 0}
 .cloud-puff-2{left:-6%;top:-7%;width:128vw;height:37vh;background-position:33.333% 0}
 .cloud-puff-3{left:-19%;top:12%;width:140vw;height:37vh;background-position:66.667% 33.333%}
