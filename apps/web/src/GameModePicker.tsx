@@ -62,7 +62,7 @@ export function GameModePicker({value,onChange,previewChoice}:{value:GameMode;on
     <ModeTileArt mode={mode.id}/><span>{mode.title}{mode.id==='classic'&&<small>Standard game</small>}{(mode.id==='tradersBarbarians'||mode.id==='explorersPirates')&&<small>Experimental</small>}</span>
    </button>)}
   </div>
-  <div className={'game-mode-preview'+(previewChoice?' game-mode-preview--scenario':'')}>
+  <div className="game-mode-preview">
    {(value==='classic'||value==='citiesKnights')&&<span className="game-mode-map"><ModeMap/></span>}
    {previewChoice&&previewChoice.mode===value&&<span className="game-mode-map"><ScenarioMapPreview {...previewChoice}/></span>}
    <div className="game-mode-description">

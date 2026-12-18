@@ -15,11 +15,10 @@ async function main(){
   await second.click();
   assert.equal(await second.getAttribute('aria-checked'),'true');
   await page.getByRole('button',{name:/Start Game/}).click();
-  await page.getByRole('button',{name:'Choose location'}).click();
-  const place=page.getByRole('button',{name:/^Place (settlement|harbor|ship|road)$/i});
   let sawSecond=false;
   for(let i=0;i<16;i++){
-   await place.waitFor({timeout:60000});
+   const choose=page.getByRole('button',{name:'Choose location'});
+   await choose.waitFor({timeout:60000});
    const state=await page.evaluate(()=>new Promise<any>((resolve,reject)=>{
     const request=indexedDB.open('hexlands-games',1);
     request.onerror=()=>reject(request.error);
@@ -27,11 +26,11 @@ async function main(){
      get.onsuccess=()=>resolve(get.result[0]?.expedition);get.onerror=()=>reject(get.error);};
    }));
    if(state?.activePlayerId==='p2')sawSecond=true;
+   await choose.click();
    await page.getByRole('combobox',{name:'Target'}).click();
    await page.getByRole('option').nth(1).click();
-   await place.click();
    await page.waitForTimeout(450);
-   if(await page.getByRole('button',{name:'Roll dice',exact:true}).isVisible())break;
+   if(await page.getByRole('button',{name:/^Roll dice/}).getAttribute('aria-disabled')==='false')break;
   }
   assert.ok(sawSecond,'Second human should receive a setup turn');
   await page.getByRole('button',{name:'Save game',exact:true}).click();

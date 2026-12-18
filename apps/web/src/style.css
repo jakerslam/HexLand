@@ -851,11 +851,10 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
  .build-drawer>.build-drawer-items{padding:10px}
 }
 
-.game-mode-preview{display:grid;gap:5px;margin-top:12px;padding:8px;border:1px solid #cdbb97;border-radius:10px;background:#f6ead1;text-align:center}
+.game-mode-preview{display:grid;grid-template-columns:minmax(76px,30%) minmax(0,1fr);align-items:center;gap:10px;margin-top:12px;padding:8px;border:1px solid #cdbb97;border-radius:10px;background:#f6ead1;text-align:left;min-height:112px;box-sizing:border-box}
 .game-mode-description{display:grid;gap:3px;min-width:0}
-.game-mode-preview--scenario{grid-template-columns:minmax(76px,30%) minmax(0,1fr);align-items:center;text-align:left;gap:10px}
-.game-mode-preview--scenario .game-mode-map{aspect-ratio:1.65;max-height:92px}
-.game-mode-preview .game-mode-map{aspect-ratio:2.5;max-height:150px}
+.game-mode-preview .game-mode-map{width:100%;aspect-ratio:1.65;align-self:center}
+@media(max-width:480px){.game-mode-preview{min-height:145px}}
 .game-mode-preview b{font-size:14px}
 .game-mode-preview small,.prototype-note{font-size:12px;color:#716047}
 .prototype-note{line-height:1.45}
@@ -904,7 +903,8 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 .turn-action-prompt button{min-width:44px;min-height:32px;padding:0 10px;flex-shrink:0}
 .build-drawer-toggle.hint-ready{outline:none!important;box-shadow:0 0 12px #ffd64f99!important}
 .world-context-recovery{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#243737;color:#fff1d4;text-align:center;padding:20px}
-.home-button svg,.actionbar-left-controls [aria-label="Match history"] svg{display:block}
+.actionbar-left-controls>.home-button{position:relative;inset:auto;display:grid;place-items:center;flex:none;width:44px;min-width:44px;height:44px;min-height:44px;padding:0}
+.home-button svg,.actionbar-left-controls [aria-label="Match history"] svg{display:block;margin:auto}
 @media(max-width:700px){.actionbar-left-controls>.home-button{width:34px;min-width:34px;height:36px;min-height:36px;padding:0}}
 @media(prefers-reduced-motion:reduce){.dice-pair.dice-nudge{animation-duration:.01ms}}
 

@@ -57,6 +57,13 @@ function suspendMusic(){
 function beginMusic(){
  if(!musicEnabled||typeof window==='undefined'||document.visibilityState==='hidden')return;
  const url=currentTrack();
+ const startup=window as Window&{hexlandMenuMusic?:HTMLAudioElement};
+ if(scene==='menu'&&!activeMusic&&startup.hexlandMenuMusic){
+  activeMusic=startup.hexlandMenuMusic;
+  delete startup.hexlandMenuMusic;
+  liveMusicTracks.add(activeMusic);
+  activeMusic.volume=musicVolume*musicMaster*(musicDucked?.42:1);
+ }
  if(activeMusic?.src.endsWith(url)){
   if(activeMusic.paused){
    const track=activeMusic;
@@ -72,6 +79,11 @@ function beginMusic(){
  const previousVolume=previous?.volume??0;
  const next=new Audio(url);next.loop=true;next.preload='auto';next.volume=previous?0:musicVolume*musicMaster*(musicDucked?.42:1);liveMusicTracks.add(next);
  activeMusic=next;
+ // Retry once the media is ready, even if the initial play request ran
+ // before the browser had enough data to start it.
+ next.addEventListener?.('canplay',()=>{
+  if(activeMusic===next&&next.paused)beginMusic();
+ },{once:true});
  void next.play().then(()=>{
   if(request!==musicRequest||!musicEnabled||document.visibilityState==='hidden'){
    if(next!==activeMusic)releaseTrack(next);else next.pause();
@@ -111,11 +123,13 @@ function installUnlockListener(){
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('pagehide',pageHide);
  window.addEventListener('pageshow',unlock);
+ window.addEventListener('focus',unlock);
  removeUnlockListener=()=>{
   for(const event of events)window.removeEventListener(event,unlock,true);
   document.removeEventListener('visibilitychange',visibility);
   window.removeEventListener('pagehide',pageHide);
   window.removeEventListener('pageshow',unlock);
+  window.removeEventListener('focus',unlock);
   unlockListenerInstalled=false;removeUnlockListener=undefined;
  };
 }
@@ -162,6 +176,13 @@ export function restartMenuMusic(){
  if(!musicEnabled||scene!=='menu'||!activeMusic)return;
  try{activeMusic.currentTime=0;}catch{/* Media metadata may still be loading. */}
  beginMusic();
+}
+
+/** Stop the game soundtrack immediately before returning to the menu. */
+export function returnToMenuMusic(enabled:boolean){
+ setMusicEnabled(false,'menu');
+ setMusicEnabled(enabled,'menu');
+ restartMenuMusic();
 }
 
 export function setMusicDucked(value:boolean){

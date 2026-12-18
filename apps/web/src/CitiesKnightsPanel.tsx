@@ -4,7 +4,8 @@ import {GOODS_IDS,isCommodity,legalActions,progressOptions,commandRejectionReaso
 import {ResourceIcon} from './ResourceIcon';
 import {CommodityIcon,EventDieIcon} from './CitiesKnightsIcons';
 import './cities-knights.css';
-import {DevelopmentUpgrade} from './CityDevelopmentCards';
+import {DevelopmentPopup} from './CityDevelopmentCards';
+import {useDialogAccessibility} from './useDialogAccessibility';
 
 function CardArt({track}:{track:'trade'|'politics'|'science'}){
  return <svg className="ck-card-art" viewBox="0 0 80 44" aria-hidden="true">
@@ -65,13 +66,19 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  const discard=game.turnStep==='discard'&&!!game.pendingDiscards[playerId]&&player.controller==='human';
  const aqueduct=game.turnStep==='chooseGold'&&!!game.pendingGold?.[playerId]&&player.controller==='human';
  const isTrade=!!pendingTrade&&game.players.find(p=>p.id===pendingTrade.to)?.controller==='human';
- if(!open&&!isDecision&&!isTrade&&!discard&&!aqueduct)return null;
+ const visible=open||isDecision||isTrade||discard||aqueduct;
+ const dialogRef=useDialogAccessibility(visible&&!upgradeTrack,()=>{if(open&&!isDecision&&!isTrade&&!discard&&!aqueduct)onClose();});
+ if(!visible)return null;
+ if(upgradeTrack&&!isDecision&&!isTrade&&!discard&&!aqueduct)return <DevelopmentPopup
+  key={upgradeTrack} game={game} playerId={playerId} track={upgradeTrack}
+  onCommand={onCommand} onClose={()=>setUpgradeTrack(null)}/>;
  const count=(g:GoodId)=>isCommodity(g)?ck.commodities[playerId]![g]:player.resources[g];
  const run=(c:GameCommand)=>{onCommand(c);setChoice('');setGoods({});};
  const decisionActions=isDecision?actions.filter(c=>['chooseEspionage','retreatKnight','choosePillage','chooseReward','discardProgress','harborGoods','treasonRemove','treasonPlace','giveGoods'].includes(c.type)):[];
  const group=tab==='knights'?actions.filter(c=>['recruitKnight','activateKnight','promoteKnight','moveKnight','chaseRobber','buildWall'].includes(c.type)):[];
- return <div className="ck-overlay"><section className="ck-panel" role="dialog" aria-modal="true" aria-label="Cities and Knights">
- <header><div><small>HEXLAND · CIVILIZATION</small><h2>{isDecision||discard||aqueduct?'Required decision':isTrade?'Goods trade':'Cities & Knights'}</h2></div>{!isDecision&&!isTrade&&!discard&&!aqueduct&&<button onClick={onClose} aria-label="Close">×</button>}</header>
+ return <div className="ck-overlay"><section ref={dialogRef} tabIndex={-1} className="ck-panel" role="dialog" aria-modal="true" aria-label="Cities and Knights">
+ <header className="popup-topbar"><h2>{isDecision||discard||aqueduct?'Required decision':isTrade?'Goods trade':'Cities & Knights'}</h2>{!isDecision&&!isTrade&&!discard&&!aqueduct&&<button onClick={onClose} aria-label="Close Cities and Knights">×</button>}</header>
+ <div className="ck-panel-content">
  {discard?<div className="ck-body"><p>Return {game.pendingDiscards[playerId]} goods to the supply.</p>{GOODS_IDS.map(g=><label className="ck-good" key={g}><GoodIcon good={g}/>{g}<input type="number" min={0} max={count(g)} value={goods[g]??0} onChange={e=>setGoods({...goods,[g]:Math.max(0,Math.min(count(g),Number(e.target.value)))})}/></label>)}<button disabled={Object.values(goods).reduce((n,v)=>n+(v??0),0)!==game.pendingDiscards[playerId]} onClick={()=>run({type:'discardGoods',playerId,goods})}>Discard</button></div>:
  aqueduct?<div className="ck-body"><p>Choose a resource from the supply.</p>{(['wood','brick','ore','wheat','wool'] as const).map(resource=><button key={resource} disabled={!game.bank[resource]} onClick={()=>run({type:'chooseGold',playerId,resource})}><ResourceIcon resource={resource}/>{resource}</button>)}</div>:
  isDecision?<div className="ck-body"><p>{decision!.kind==='espionage'?'Inspect the progress cards and choose one to take, or take none.':title(decision!.kind)} · {player.name}</p>
@@ -92,7 +99,6 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  <><nav>{(['development','knights','cards','trade'] as const).map(t=><button className={tab===t?'active':''} key={t} onClick={()=>{setTab(t);setChoice('');setUpgradeTrack(null);}}>{title(t)}</button>)}</nav>
  <div className="ck-body"><div className="ck-inventory">{COMMODITY_IDS.map(g=><span key={g}><CommodityIcon good={g}/>{title(g)} <b>{count(g)}</b></span>)}</div>
  <p>Barbarian track {ck.barbarianPosition}/7 · {ck.firstInvasion?'Robber active':'Robber inactive'}</p>
- {tab==='development'&&upgradeTrack&&<><button onClick={()=>setUpgradeTrack(null)}>All developments</button><DevelopmentUpgrade key={upgradeTrack} game={game} playerId={playerId} track={upgradeTrack} onCommand={c=>{run(c);setUpgradeTrack(null);}}/></>}
  {tab==='development'&&!upgradeTrack&&<div className="ck-tracks">{DEVELOPMENT_TRACKS.map(track=>{
  const level=ck.improvements[playerId]![track];
  const artLevel=artLevels[track]??Math.min(5,level+1);
@@ -120,5 +126,5 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  {GOODS_IDS.map(g=><label className="ck-good" key={g}><GoodIcon good={g}/>{g}<input aria-label={'Give '+g} type="number" min={0} max={count(g)} value={goods[g]??0} onChange={e=>setGoods({...goods,[g]:Math.max(0,Math.min(count(g),Number(e.target.value)))})}/><input aria-label={'Receive '+g} type="number" min={0} max={19} value={(goods as Record<string,number>)['want_'+g]??0} onChange={e=>setGoods({...goods,['want_'+g]:Math.max(0,Math.min(19,Number(e.target.value)))})}/></label>)}
  <button disabled={!target} onClick={()=>{const giveBundle:GoodsBundle={},receiveBundle:GoodsBundle={};for(const g of GOODS_IDS){if(goods[g])giveBundle[g]=goods[g];const n=(goods as Record<string,number>)['want_'+g];if(n)receiveBundle[g]=n;}run({type:'offerGoodsTrade',playerId,toPlayerId:target,give:giveBundle,receive:receiveBundle});}}>Offer trade</button></>}
  </div></>}
- </section></div>;
+ </div></section></div>;
 }

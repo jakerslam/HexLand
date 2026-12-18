@@ -7,7 +7,8 @@ import {usePreviewWorld} from './expeditionPreviewWorld';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
 import {stepExpeditionAI} from '@hexlands/ai';
 import './exploration-test-table.css';
-import {playGameSound} from './audio';
+import {playGameSound,returnToMenuMusic} from './audio';
+import {HudNavigationIcon} from './HudNavigationIcon';
 import {BuildingUpgradePopup} from './BuildingUpgradePopup';
 import {ExpeditionManual} from './ExpeditionManual';
 import {StyledDropdown} from './StyledDropdown';
@@ -16,6 +17,7 @@ import {InterfaceIcon} from './InterfaceIcon';
 import {PlayerStandings,ResourceReadouts} from './StandardGameHud';
 import {expeditionGuidance} from './contextualGuidance';
 import {GuidancePrompt} from './GuidancePrompt';
+import {DieFace} from './DieFace';
 import type {ExpeditionProfile} from './gameSaves';
 import type {UserSettings} from './App';
 
@@ -81,6 +83,17 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const leave=async()=>{if(playing){try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);}catch{setMessage('Unable to save game.');return;}}onBack();};
  const [controlsOpen,setControlsOpen]=useState(()=>!initialState&&window.innerWidth>760);
  const [playersOpen,setPlayersOpen]=useState(false);
+ const [diceNudge,setDiceNudge]=useState(0),[diceRolling,setDiceRolling]=useState(false);
+ const lastRollKey=useRef(state.lastDice?String(state.turnNumber)+':'+state.lastDice.join(','):'');
+ useEffect(()=>{
+  const key=state.lastDice?String(state.turnNumber)+':'+state.lastDice.join(','):'';
+  if(key===lastRollKey.current)return;
+  lastRollKey.current=key;
+  if(!key)return;
+  setDiceRolling(true);
+  const timer=window.setTimeout(()=>setDiceRolling(false),780);
+  return()=>window.clearTimeout(timer);
+ },[state.lastDice,state.turnNumber]);
  useEffect(()=>{
   if(playing&&(state.phase==='discard'||state.phase==='placePirate'||state.pendingTrade))setControlsOpen(true);
  },[playing,state.phase,state.pendingTrade]);
@@ -161,12 +174,13 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const reset=()=>{setState(createExplorationScenario(scenario,seed,players));setTarget('');setShip('');setCargo('');setMessage('New test table created.');};
  const submit=(command:ExpeditionCommand)=>{
   const result=dispatchExpedition(state,command);
-  if(!result.ok){setMessage(result.reason);return;}
+  if(!result.ok){setMessage(result.reason);return false;}
   if(result.state.winnerId)playGameSound(isHuman(result.state.winnerId)?'victory':'defeat');
   else if(command.type==='rollProduction'||command.type==='rollFish')playGameSound('dice');
   else if(command.type.startsWith('build')||command.type==='deploySettler')playGameSound('build');
   else if(command.type==='tradeResource'||command.type==='deliverCargo')playGameSound('trade');
   record(command);setState(result.state);setTarget('');setMessage(result.state.winnerId?`${result.state.winnerId} wins.`:'Action completed.');
+  return true;
  };
  const runComputer=(wholeTurn:boolean)=>{
   let next=state,steps=0;
@@ -231,7 +245,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const hintTargets=selectingShip?shipRoutes:filteredTargets;
  const hints=(state.phase==='setup'||playing&&humanTurn)?hintTargets.map(id=>({id,anchor:
   selectingShip||targetKind==='route'?{type:'connection' as const,connectionId:id}:targetKind==='node'?{type:'node' as const,nodeId:id}:{type:'tile' as const,tileId:id},
-  radius:.22,color:'#ffe36c',pulse:false})): [];
+  radius:.22,color:'#73d851',pulse:playing&&['setup','tradeBuild'].includes(state.phase)})): [];
  const run=()=>{
   if(state.phase==='setup'||state.phase==='placePirate'||targetKind!=='none'){const command=targetCommand(target);if(command)submit(command);else setMessage('Choose a target first.');return;}
   const c=(value:Omit<ExpeditionCommand,'playerId'>)=>submit({...value,playerId:pid} as ExpeditionCommand);
@@ -276,18 +290,31 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
      setShip(found.id);setInspectedShipId(found.id);setSelectingShip(false);return;
     }
     if(playing&&!filteredTargets.includes(id)){setMessage('Choose a highlighted location for this action.');return;}
+    if(playing&&(state.phase==='setup'||state.phase==='tradeBuild'&&['buildRoad','buildSettlement','buildHarbor','buildShip'].includes(effectiveAction))){
+     const command=targetCommand(id);
+     if(command&&submit(command))setControlsOpen(false);
+     return;
+    }
     setTarget(id);setMessage('Location selected.');if(playing)setControlsOpen(false);
    }}}/></section>
   {playing&&<>
    <GameHudHeader round={state.turnNumber+1} turnLabel={humanTurn?'YOUR TURN':"COMPUTER’S TURN"} inventory={<div className="inventory-meter expedition-inventory" aria-label="Resource inventory"><div className="inventory-track"><b>{resources.reduce((sum,r)=>sum+(view.ownWallet?.resources[r]??0),0)}</b></div><InterfaceIcon kind="inventory" className="backpack-icon"/></div>
 }>
      <ResourceReadouts resources={view.ownWallet?.resources??{wood:0,brick:0,ore:0,wheat:0,wool:0}}/>
-     <div className="resource-actions-stack"><span className="expedition-gold-count" title="Gold"><ResourceIcon resource="gold" size={24}/> {view.ownWallet?.gold??0}</span></div>
+     <div className="resource expedition-gold-count" data-resource-hud="gold" title="Gold"><ResourceIcon resource="gold" size={24}/><b>{view.ownWallet?.gold??0}</b></div>
    </GameHudHeader>
+   <button className={`dice-result-bottom ${diceRolling?'dice-bounce':''}`} type="button"
+    aria-disabled={!humanTurn||state.phase!=='awaitRoll'} aria-label={state.lastDice?`Roll dice. Last roll ${state.lastDice[0]} and ${state.lastDice[1]}`:'Roll dice'}
+    onClick={()=>{if(!humanTurn||state.phase!=='awaitRoll'){setDiceNudge(n=>n+1);return;}submit({type:'rollProduction',playerId:pid});}}>
+    <span key={diceNudge} onAnimationEnd={()=>setDiceNudge(0)} className={`dice-pair ${humanTurn&&state.phase==='awaitRoll'?'hint-pulse dice-roll-ready':''} ${diceNudge?'dice-nudge':''}`}>
+     <DieFace value={state.lastDice?.[0]??6}/><DieFace value={state.lastDice?.[1]??6}/>
+    </span>
+   </button>
    <PlayerStandings players={state.players.map((id,index)=>({id,name:profiles?.[index]?.name??id,color:profiles?.[index]?.color??['#376db6','#b54e43','#8b5bb2','#d08d39'][index]!,points:expeditionVictoryPoints(state,id)}))}
     activeId={pid} open={playersOpen} onToggle={()=>setPlayersOpen(value=>!value)}/>
    <footer className="actionbar"><div className="actionbar-left-controls">
     {onSettings&&<button className="icon-button settings-button" onClick={onSettings} aria-label="Settings" title="Settings"><InterfaceIcon kind="settings"/></button>}
+    <button className="icon-button home-button" onClick={()=>{returnToMenuMusic(settings?.music??true);void leave();}} aria-label="Home" title="Main menu"><HudNavigationIcon kind="home"/></button>
     <button className="reference-button manual-button" onClick={()=>setManualOpen(true)} aria-label="Open game manual" title="Game manual"><InterfaceIcon kind="manual" className="book-icon"/></button>
     {state.phase==='finished'&&<button onClick={()=>setResultsDismissed(false)}>Results</button>}
    </div></footer>
@@ -297,7 +324,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
   {playing&&humanTurn&&!controlsOpen&&(message?<div className="turn-action-prompt" role="status">{message}</div>:
    guidance&&!dismissedGuidance?.has(guidance.id)&&<GuidancePrompt guidance={guidance} onDismiss={onDismissGuidance??(()=>{})}/>)}
   {playing&&humanTurn&&!controlsOpen&&state.phase!=='finished'&&<div className="expedition-context-bar" aria-label="Current action">
-   {state.phase==='awaitRoll'?<button onClick={()=>submit({type:'rollProduction',playerId:pid})}>Roll dice</button>:
+   {state.phase==='awaitRoll'?null:
     state.phase==='setup'?<><span>{target?'Location selected':`Choose a highlighted location for your ${setup?.kind}.`}</span>
      {target?<><button className="primary" onClick={run}>Place {setup?.kind}</button><button onClick={()=>setTarget('')}>Cancel</button></>:
       <button onClick={()=>setControlsOpen(true)}>Choose location</button>}</>:
@@ -362,7 +389,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    {state.phase==='setup'&&<p>Place your {setup?.kind} on the map or select a target below.</p>}
    {isTurnPhase&&<ExpeditionSelect label="Action" value={effectiveAction}
     options={actions.filter(a=>state.scenario==='landHo'&&!['buildCrew','placeCrew','recoverCrew','chasePirate','rollFish','catchFish','deliverCargo'].includes(a)||state.scenario!=='landHo'&&(!(a==='rollFish'||a==='catchFish')||!!view.tracks.fish)&&(!(a==='placeCrew'||a==='recoverCrew')||!!view.tracks.pirateLairs||!!view.tracks.spices)).map(value=>({value,label:actionLabels[value]}))}
-    onChange={value=>{setAction(value);setTarget('');}}/>}
+    onChange={value=>{setAction(value);setTarget('');if(playing&&['buildRoad','buildSettlement','buildHarbor','buildShip'].includes(value))setControlsOpen(false);}}/>}
    {playing&&constructionCost&&<div className="expedition-cost" aria-label="Construction cost">
     <b>Cost</b><div>{resources.filter(r=>constructionCost[r]).map(r=><span key={r} className={missingCost.includes(r)?'missing':''}>
      <ResourceIcon resource={r} size={22}/>{constructionCost[r]}<small> / {view.ownWallet?.resources[r]??0} owned</small>
@@ -385,7 +412,11 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
      options={selectOptions((location==='ship'?ownedShips:ownedHarbors).map(s=>s.id))}/></>}
    {isTurnPhase&&['buyResource','tradeResource','fastGold'].includes(effectiveAction)&&<ExpeditionSelect label="Resource" value={give} options={selectOptions(resources)} onChange={setGive}/>}
    {effectiveAction==='tradeResource'&&state.phase==='tradeBuild'&&<ExpeditionSelect label="Receive" value={receive} options={selectOptions([...resources,'gold'] as const)} onChange={setReceive}/>}
-   {(targetKind!=='none'&&isTurnPhase||state.phase==='setup'||state.phase==='placePirate')&&<ExpeditionSelect label="Target" value={target} onChange={setTarget}
+   {(targetKind!=='none'&&isTurnPhase||state.phase==='setup'||state.phase==='placePirate')&&<ExpeditionSelect label="Target" value={target} onChange={id=>{
+    if(playing&&(state.phase==='setup'||state.phase==='tradeBuild'&&['buildRoad','buildSettlement','buildHarbor','buildShip'].includes(effectiveAction))){
+     const command=targetCommand(id);if(command&&submit(command))setControlsOpen(false);
+    }else setTarget(id);
+   }}
     options={[{value:'',label:filteredTargets.length?'Choose a highlighted location':'No legal locations',disabled:true},...filteredTargets.map((id,index)=>({value:id,label:playing?'Location '+(index+1):id}))]}/>}
    {(state.phase==='placePirate'||effectiveAction==='chasePirate'&&state.phase==='movement')&&<ExpeditionSelect label="Steal from" value={victim} onChange={setVictim}
     options={[{value:'',label:'No theft'},...selectOptions(state.players.filter(p=>p!==pid))]}/>}

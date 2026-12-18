@@ -13,33 +13,23 @@ async function main(){
    await ui.getByRole('button',{name:'New Game'}).click();
       await ui.getByRole('button',{name:/^Explorers & Pirates/}).click();
    await ui.getByRole('button',{name:/Start Game/}).click();
-   await ui.getByRole('button',{name:'Choose location'}).click();
-   const target=ui.getByRole('combobox',{name:'Target'});
-   await target.click();
-   const option=ui.getByRole('option',{name:'Location 1',exact:true});
-   await option.click();
-   assert.match(await target.innerText(),/Location 1/);
-   await ui.getByRole('button',{name:'Close actions',exact:true}).click();
-   await ui.getByRole('button',{name:'Cancel',exact:true}).click();
-   await ui.getByRole('button',{name:'Choose location'}).click();
-   await target.click();await ui.getByRole('option',{name:'Location 1',exact:true}).click();
-   await ui.getByRole('button',{name:/Place (settlement|harbor)/i}).click();
-   for(let i=0;i<8;i++){
+   for(let i=0;i<16;i++){
     console.log('setup',mobile,i);
-    const roll=ui.getByRole('button',{name:'Roll dice',exact:true});
-    if(await roll.isVisible())break;
+    const roll=ui.getByRole('button',{name:/^Roll dice/});
+    if(await roll.getAttribute('aria-disabled')==='false')break;
     await ui.locator('.turn').getByText(/YOUR TURN/).waitFor({timeout:60000});
-    const place=ui.getByRole('button',{name:/^Place (settlement|harbor|ship|road|settler|crew)$/i});
-    if(!(await place.isVisible())){await roll.waitFor();break;}
+    const choose=ui.getByRole('button',{name:'Choose location'});
+    await choose.waitFor({timeout:60000});await choose.click();
     await ui.getByRole('combobox',{name:'Target'}).click();
     await ui.getByRole('option').nth(1).click();
-    await place.click();console.log('placed',mobile,i);
+    console.log('placed',mobile,i);
     await page.waitForTimeout(350);
    }
-   const roll=ui.getByRole('button',{name:'Roll dice',exact:true});
+   const roll=ui.getByRole('button',{name:/^Roll dice/});
    await roll.waitFor({timeout:60000});
    await roll.click();
-   await roll.waitFor({state:'hidden',timeout:15000});
+   assert.equal(await roll.getAttribute('aria-disabled'),'true');
+   assert.ok(await ui.locator('[data-resource-hud="gold"]').isVisible());
    const actions=ui.locator('.exploration-controls');
    if(!(await actions.isVisible()))await ui.getByRole('button',{name:'Actions'}).click();
    await ui.getByRole('button',{name:'Save game',exact:true}).click();
