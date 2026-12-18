@@ -179,7 +179,7 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   if(tile.terrainId!=='forest'||options.gallery&&options.treeFocus)continue;
   const random=seededRandom((world.seed^Math.imul(tile.q+101,73856093)^Math.imul(tile.r+103,19349663))>>>0);
   const center=worldPosition(tile.q,tile.r);
-  for(let i=0;i<Math.round(1360*woodland.grassDensity);i++){
+  for(let i=0;i<Math.round(2720*woodland.grassDensity);i++){
    const x=random()*2-1,y=(random()*2-1)*Math.sqrt(3)/2;
    if(Math.sqrt(3)*Math.abs(x)+Math.abs(y)>Math.sqrt(3))continue;
    const scale=.72+random()*.66;

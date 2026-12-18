@@ -1161,7 +1161,7 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
   const previewRobberAt=(point:ScreenPoint)=>{const worldPoint=boardPointAt(point),tileId=tileAt(point);if(!worldPoint||!tileId||tileId===runtimeState.robberTileId){robberDestination=null;return null;}const tile=runtimeState.world.tiles[tileId];if(!tile||(runtimeState.expansion&&tile.terrainId==='lake')){robberDestination=null;return null;}robberDestination=tileId;const z=terrainSurfaceHeight(runtimeState.world,worldPoint.x,worldPoint.y,[tileId],runtimeState.structures,placementOptions)+.04;robberGroup?.position.set(worldPoint.x,worldPoint.y,z);return robberDestination;};
   let lastHoverTile:string|null=null;
   const reportTileHover=(id:string|null)=>{if(id!==lastHoverTile){lastHoverTile=id;tileHoverCallbackRef.current?.(id);}};
-  const pointerWake=createWakeRenderer({...CLASSIC_SAILBOAT,maxSpeed:1,hullWidth:.12,wakeWidth:.055},oceanSettings.waves,64);
+  const pointerWake=createWakeRenderer(CLASSIC_SAILBOAT,oceanSettings.waves,96);
   const pointerWakePoints:WakePoint[]=[];
   scene.add(pointerWake.mesh);
   geometries.push(pointerWake.geometry);materials.push(pointerWake.material);
@@ -1191,9 +1191,9 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
      const time=performance.now()/1000,heading=Math.atan2(dy,dx),last=pointerWakePoints[pointerWakePoints.length-1];
      if(!last||time-last.time>.35||Math.hypot(interactionFrom.x-last.x,interactionFrom.y-last.y)>.6){
       pointerWakePoints.length=0;
-      appendWakePoint(pointerWakePoints,{x:interactionFrom.x,y:interactionFrom.y,time,speed:1,heading},64,2,.008);
+      appendWakePoint(pointerWakePoints,{x:interactionFrom.x,y:interactionFrom.y,time,speed:CLASSIC_SAILBOAT.maxSpeed,heading},96,oceanSettings.wakeLifetime,.008);
      }
-     appendWakePoint(pointerWakePoints,{x:interactionTo.x,y:interactionTo.y,time,speed:1,heading},64,2,.008);
+     appendWakePoint(pointerWakePoints,{x:interactionTo.x,y:interactionTo.y,time,speed:CLASSIC_SAILBOAT.maxSpeed,heading},96,oceanSettings.wakeLifetime,.008);
      pointerWakeTravel={x:interactionTo.x,y:interactionTo.y,heading};
     }else if(!isNavigablePoint(navigableWater,{x:interactionTo.x,y:interactionTo.y},.02)){
      pointerWakePoints.length=0;pointerWakeTravel=undefined;
@@ -1465,10 +1465,10 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
   pastureLayer.updateGrass(environmentClock.time,windTravelDirection,motionEnabled?windIntensity:0,terrainInteraction.vegetation.value);
   oceanSurface?.setPointerWakes([],terrainInteraction.ripples.value);
   const wakeTime=now/1000;
-  pruneWakePoints(pointerWakePoints,wakeTime,2);
+  pruneWakePoints(pointerWakePoints,wakeTime,oceanSettings.wakeLifetime);
   pointerWake.mesh.visible=motionEnabled&&pointerWakePoints.length>1;
   if(pointerWake.mesh.visible&&pointerWakeTravel){
-   pointerWake.update(pointerWakePoints,wakeTime,2,1.5,(x,y)=>isNavigablePoint(navigableWater,{x,y},.01),pointerWakeTravel,(x,y)=>oceanSurface?.sampleHeight(x,y,oceanTime)??0);
+   pointerWake.update(pointerWakePoints,wakeTime,oceanSettings.wakeLifetime,oceanSettings.wakeIntensity,(x,y)=>isNavigablePoint(navigableWater,{x,y},.01),pointerWakeTravel,(x,y)=>oceanSurface?.sampleHeight(x,y,oceanTime)??0);
   }
   desertDust.update(environmentClock.time,windTravelDirection,motionEnabled?windIntensity:0);
   driftingClouds?.update(delta,windTravelDirection,windIntensity,camera,pointerPositionRef.current,root.clientWidth,root.clientHeight,animationPausedRef.current||motionPreference.matches,lightingMode==='dayNight'?THREE.MathUtils.clamp(1-env.sunIntensity/1.65,0,1):0,sun.position,weatherVisual.cover,weatherVisual.darkness,sampleWeather);
