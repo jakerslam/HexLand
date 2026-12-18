@@ -57,7 +57,7 @@ jobs:
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       - name: Deploy approved private alpha
-        if: inputs.deployment == 'production' && vars.HEX_AUTH_DEPLOY_ENABLED == 'true'
+        if: inputs.deployment == 'production'
         run: bash scripts/deploy-vercel-alpha.sh
         env:
           HEX_AUTH_DEPLOY_ENABLED: ${{ vars.HEX_AUTH_DEPLOY_ENABLED }}
