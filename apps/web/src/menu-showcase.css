@@ -49,3 +49,7 @@
 .menu-showcase-shell:has(.menu-loading-screen){background:#000}
 
 .menu-footer-details .menu-version{font-size:10px;font-weight:600;opacity:.76;letter-spacing:.04em}
+
+/* Main menu actions remain text-only, including touch and keyboard states. */
+.menu-nav-actions button,.menu-nav-actions button:hover,.menu-nav-actions button:focus-visible,.menu-nav-actions button:active{background:transparent;border-color:transparent;box-shadow:none}
+.menu-nav-actions button:focus-visible{outline:2px solid #e4d29c;outline-offset:2px}

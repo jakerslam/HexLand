@@ -366,7 +366,7 @@ function App(){
    <MenuWordmark/>
    <nav className="menu-nav-actions">
     {savesLoaded&&gameSaves.length>0&&<button className="menu-continue-button" onClick={()=>setScreen('load')}><span>Load Game</span></button>}
-    <button className={!canContinue?'menu-nav-primary':''} disabled={!savesLoaded||gameSaves.length>=MAX_GAME_SAVES} onClick={openPlayerSetup}>New Game</button>
+    <button disabled={!savesLoaded||gameSaves.length>=MAX_GAME_SAVES} onClick={openPlayerSetup}>New Game</button>
     <button onClick={()=>setSettingsOpen(true)}>Settings</button>
    </nav>
 
