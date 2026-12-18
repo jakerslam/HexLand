@@ -1069,7 +1069,7 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
    // occupied/disconnected edge silently snap to a neighboring legal road.
    if((runtimeMode==='road'||runtimeMode==='bridge'||runtimeMode==='ship'||runtimeMode==='moveShip')){const tolerance=touch?34:CONNECTION_PICK_TOLERANCE_PX;const id=pickConnectionAt(point,screenConnections,tolerance,touch?2:undefined)??(touch?pickConnectionAt(point,screenConnections.filter(c=>legalConnections.has(c.id)),tolerance,3):null);return id?{kind:'connection',id}:null;}
    if(runtimeMode==='settlement'||runtimeMode==='upgrade'){const id=pickNodeAt(point,screenNodes,NODE_PICK_TOLERANCE_PX);return id?{kind:'node',id}:null;}
-   if(runtimeMode==='inspect'&&runtimeState.phase==='playing'&&runtimeState.turnStep==='actions'){
+   if(runtimeMode==='inspect'&&runtimeState.phase!=='setup'){
     let nearest:{id:string;distance:number}|null=null;
     for(const structure of Object.values(runtimeState.structures)){const node=runtimeState.world.nodes[structure.nodeId];if(!node)continue;const base=buildingBaseHeight(runtimeState.world,node.id,runtimeState.structures,placementOptions,structure.level),samples=[base,base+(structure.level===1?.62:.95)].map(z=>screen(node.x,node.y,z)),distance=Math.min(...samples.map(pointOnScreen=>Math.hypot(point.x-pointOnScreen.x,point.y-pointOnScreen.y)));if(distance<=30&&(!nearest||distance<nearest.distance))nearest={id:node.id,distance};}
     if(nearest)return{kind:'node',id:nearest.id};
@@ -1079,12 +1079,18 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
   // Opt-in diagnostic for browser validation. Return only currently legal,
   // unambiguous targets, using the very same projection and picker as input.
   const boardProbe=(event:Event)=>{
-   const detail=(event as CustomEvent<{targets?:unknown[];ships?:unknown[];tiles?:unknown[];knightTravelActive?:boolean;knightTravelCount?:number}>).detail;
+   const detail=(event as CustomEvent<{targets?:unknown[];ships?:unknown[];tiles?:unknown[];structures?:unknown[];knightTravelActive?:boolean;knightTravelCount?:number}>).detail;
    if(!detail)return;
    const rect=renderer.domElement.getBoundingClientRect();
    const candidates=runtimeMode==='settlement'||runtimeMode==='upgrade'
     ?screenNodes.filter(n=>(runtimeMode==='settlement'?legalSettlementNodes:legalUpgradeNodes).has(n.id)).map(n=>({id:n.id,point:n.point}))
     :screenConnections.filter(c=>legalConnections.has(c.id)).map(c=>({id:c.id,point:c.path?.[4]??{x:(c.from.x+c.to.x)/2,y:(c.from.y+c.to.y)/2}}));
+   detail.structures=Object.values(runtimeState.structures).flatMap(structure=>{
+    const node=runtimeState.world.nodes[structure.nodeId];if(!node||runtimeMode!=='inspect')return [];
+    const base=buildingBaseHeight(runtimeState.world,node.id,runtimeState.structures,placementOptions,structure.level);
+    const point=screen(node.x,node.y,base);
+    return targetAt(point)?.id===node.id?[{id:node.id,x:rect.left+point.x,y:rect.top+point.y}]:[];
+   });
    detail.knightTravelActive=knightTravelPlaying;detail.knightTravelCount=knightTravelCount;
    if(runtimeMode==='robber')detail.tiles=Object.values(runtimeState.world.tiles).flatMap(tile=>{
     if(tile.id===runtimeState.robberTileId||tile.terrainId==='lake')return [];
