@@ -1556,3 +1556,7 @@ export function legalActions(state: GameState, playerId = currentPlayer(state).i
 }
 
 export {CITIES_SCENARIOS,createCitiesScenario,type CitiesScenario} from './citiesScenarios';
+
+export * from './explorationTransport';
+export * from './explorationMissions';
+export * from './explorationScenarios';
