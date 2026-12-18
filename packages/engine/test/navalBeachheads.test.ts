@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,planNavalRoute,navalShipPlacementReason,navalRoute,navalHomeNode,navalReachesNode} from '../src/index';
+import {createGame,dispatch,planNavalRoute,navalShipPlacementReason,navalRoute,navalHomeNode,navalReachesNode} from '../src/index';
 
 test('pirate setup supplies coastal starts and routes follow the marked approach',()=>{
  for(let seed=0;seed<12;seed++){
@@ -38,4 +38,16 @@ test('pirate setup supplies coastal starts and routes follow the marked approach
    !navalHomeNode(state,e.fromNodeId)&&!navalHomeNode(state,e.toNodeId));
   if(branch)assert.match(navalShipPlacementReason(state,owner,branch.id)??'',/branch|shortest/);
  }
+});
+
+test('unspent victory cards count toward pirate victory only after conquest',()=>{
+ const s=createGame({seed:12,ruleset:'seafarers',seafarersPreset:'pirate'});
+ s.phase='playing';s.turnStep='actions';s.players[0]!.victoryPoints=9;
+ s.players[0]!.developmentCards=[{id:'vp',type:'victoryPoint',boughtTurn:0,played:false}];
+ const before=dispatch(s,{type:'endTurn',playerId:'p1'});
+ assert.ok(before.ok);assert.notEqual(before.state.phase,'finished');
+ s.naval!.fortresses.p1!.remaining=0;
+ const after=dispatch(s,{type:'endTurn',playerId:'p1'});
+ assert.ok(after.ok);assert.equal(after.state.phase,'finished');
+ assert.equal(after.state.winnerId,'p1');assert.equal(after.state.players[0]!.victoryPoints,10);
 });

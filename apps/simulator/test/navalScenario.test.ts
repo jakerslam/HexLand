@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,dispatch,convertibleShipIds,navalRoute,navalFleetPosition,navalAttackReason,type GameState} from '@hexlands/engine';
+import {createGame,dispatch,convertibleShipIds,planNavalRoute,navalRoute,navalFleetPosition,navalAttackReason,type GameState} from '@hexlands/engine';
 
 test('pirate scenarios have distinct fortresses and navigable fleet circuits',()=>{
  for(let seed=0;seed<100;seed++)for(const count of [3,4]){
@@ -14,8 +14,8 @@ test('pirate scenarios have distinct fortresses and navigable fleet circuits',()
 
 test('conversion validates ownership, card timing and preserves rejected state',()=>{
  const s=createGame({seed:42851,ruleset:'seafarers',seafarersPreset:'pirate'});s.phase='playing';s.turnStep='actions';s.turnCount=5;
- const edge=Object.values(s.world.connections).find(e=>e.fromNodeId&&s.world.nodes[e.fromNodeId]?.buildable)!;
- s.structures[edge.fromNodeId]={id:'start',nodeId:edge.fromNodeId,ownerId:'p1',level:1};
+ const route=planNavalRoute(s,'p1'),id=route[0]!;
+ const edge=s.world.connections[id]!;
  s.expansion!.ships[edge.id]={connectionId:edge.id,ownerId:'p1',builtTurn:1};
  s.players[0]!.developmentCards=[{id:'card',type:'knight',boughtTurn:5,played:false}];
  const before=structuredClone(s);

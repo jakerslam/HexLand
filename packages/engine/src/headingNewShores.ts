@@ -22,12 +22,12 @@ export const NEW_SHORES_HOME='0,0';
 export const NEW_SHORES_ROBBER='1,-2';
 export const NEW_SHORES_PIRATE='4,1';
 export const NEW_SHORES_LAND_IDS=land.map(([id])=>id);
-export function createNewShoresWorld(seed:number):WorldGraph{
+export function createCoastalWorld(seed:number,land:readonly (readonly [string,TerrainId,number?,boolean?])[]):WorldGraph{
  const tiles=new Map<string,HexTile>();
  for(const [id,terrainId,numberToken,gold] of land){
   const [q,r]=id.split(',').map(Number) as [number,number];
-  tiles.set(id,{id,q,r,terrainId,numberToken,...(gold?{goldField:true as const}:{}),
-   deposits:gold?[]:[{id:id+':deposit',resourceId:resources[terrainId as keyof typeof resources],productivity:numberToken}]});
+  tiles.set(id,{id,q,r,terrainId,...(numberToken!==undefined?{numberToken}:{}),...(gold?{goldField:true as const}:{}),
+   deposits:gold||terrainId==='desert'||numberToken===undefined?[]:[{id:id+':deposit',resourceId:resources[terrainId as keyof typeof resources],productivity:numberToken}]});
  }
  for(const tile of [...tiles.values()])for(const [dq,dr] of directions){
   const q=tile.q+dq,r=tile.r+dr,id=q+','+r;
@@ -35,15 +35,17 @@ export function createNewShoresWorld(seed:number):WorldGraph{
  }
  return createWorldFromTiles(seed,[...tiles.values()]);
 }
+export function createNewShoresWorld(seed:number):WorldGraph{return createCoastalWorld(seed,land);}
 const ports:readonly [string,string,ResourceId?][]=[
  ['0,0','-1,0','wheat'],['1,0','2,0'],['-1,1','-2,1','ore'],
  ['1,1','2,1','wool'],['-2,2','-3,3'],['-2,4','-3,4','brick'],
  ['-1,4','0,4'],['-1,4','-1,5','wood']
 ];
-export function newShoresPorts(world:WorldGraph):Port[]{
+export function shorePorts(world:WorldGraph,ports:readonly (readonly [string,string,ResourceId?])[]):Port[]{
  return ports.map(([landId,seaId,resourceId],i)=>{
   const edge=Object.values(world.connections).find(e=>e.kind==='perimeter'&&e.adjacentTileIds.includes(landId)&&e.adjacentTileIds.includes(seaId));
   if(!edge)throw Error('Invalid New Shores port: '+landId+' / '+seaId);
   return {id:'port:'+i,connectionId:edge.id,ratio:resourceId?2:3,...(resourceId?{resourceId}:{})};
  });
 }
+export function newShoresPorts(world:WorldGraph):Port[]{return shorePorts(world,ports);}

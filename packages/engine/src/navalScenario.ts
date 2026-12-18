@@ -99,25 +99,11 @@ export function navalRoute(s:GameState,playerId:string):string[]|undefined{
 /** Distance from the player's starting land network along owned ships. */
 export function convertibleShipIds(s:GameState,playerId:string):string[]{
  if(!s.naval)return [];
- const ships=Object.values(s.expansion?.ships??{}).filter(x=>x.ownerId===playerId);
- const nodes=new Set(Object.values(s.structures).filter(x=>x.ownerId===playerId&&s.world.nodes[x.nodeId]?.adjacentTileIds.some(t=>{
-  const home=s.expansion?.homeTileId; if(!home)return false;
-  const a=s.world.tiles[t],b=s.world.tiles[home];return !!a&&!!b&&a.terrainId!=='lake'&&!s.expansion?.pirateIslandTileIds?.includes(t)&&!s.expansion?.fogTiles?.[t];
- } )).map(x=>x.nodeId));
- const distance=new Map([...nodes].map(n=>[n,0])),queue=[...nodes];
- for(let i=0;i<queue.length;i++){
-  const node=queue[i]!;
-  for(const ship of ships){
-   const edge=s.world.connections[ship.connectionId];if(!edge)continue;
-   const next=edge.fromNodeId===node?edge.toNodeId:edge.toNodeId===node?edge.fromNodeId:undefined;
-   if(next&&!distance.has(next)){distance.set(next,distance.get(node)!+1);queue.push(next);}
-  }
- }
- const normal=ships.filter(x=>!x.warship).map(x=>{
-  const e=s.world.connections[x.connectionId]!;
-  return {id:x.connectionId,d:Math.min(distance.get(e.fromNodeId)??Infinity,distance.get(e.toNodeId)??Infinity)};
- }).filter(x=>Number.isFinite(x.d));
- const min=Math.min(...normal.map(x=>x.d));return normal.filter(x=>x.d===min).map(x=>x.id);
+ const route=planNavalRoute(s,playerId);
+ const first=route.find(id=>s.expansion?.ships[id]?.ownerId===playerId&&!s.expansion.ships[id]!.warship);
+ if(first)return [first];
+ return [];
+
 }
 export function navalCardEligible(s:GameState,card:DevelopmentCard):boolean{
  return !!s.naval&&!card.played&&card.boughtTurn<s.turnCount&&(card.type==='knight'||card.type==='victoryPoint'&&s.players.length===4);
@@ -152,6 +138,31 @@ export function navalDistanceToFortress(s:GameState,playerId:string,explicitNode
  cache.set(nodeId,dist);
  return dist;
 }
+/** Distances over currently available sea edges. Opposing buildings stop a
+ * route and occupied edges cannot be used. The world-only cache above remains
+ * useful when assigning the initial sites. */
+const liveDistances=new WeakMap<GameState,Map<string,Map<string,number>>>();
+export function navalLiveDistance(s:GameState,owner:string,goal:string):Map<string,number>{
+ const cache=liveDistances.get(s)??new Map<string,Map<string,number>>(),key=owner+':'+goal;
+ liveDistances.set(s,cache);const cached=cache.get(key);if(cached)return cached;
+ const geo=analyzeMaritimeGeography(s.world),adj=new Map<string,string[]>();
+ for(const e of Object.values(s.world.connections)){
+  if(!['sea','coast'].includes(geo.connectionTypes[e.id]??'')||s.roads[e.id]||
+   s.expansion?.ships[e.id]&&s.expansion.ships[e.id]!.ownerId!==owner||
+   e.adjacentTileIds.includes(s.expansion?.pirateTileId??'')||
+   e.adjacentTileIds.some(id=>!!s.expansion?.fogTiles?.[id]))continue;
+  for(const n of [e.fromNodeId,e.toNodeId]){const a=adj.get(n)??[];a.push(e.fromNodeId===n?e.toNodeId:e.fromNodeId);adj.set(n,a);}
+ }
+ const dist=new Map([[goal,0]]),queue=[goal];
+ for(let i=0;i<queue.length;i++){
+  const n=queue[i]!;
+  if(n!==goal&&s.structures[n]&&s.structures[n]!.ownerId!==owner)continue;
+  for(const next of adj.get(n)??[])if(!dist.has(next)){
+   dist.set(next,dist.get(n)!+1);queue.push(next);
+  }
+ }
+ cache.set(key,dist);return dist;
+}
 export function navalResourceChoice(s:GameState):ResourceId|undefined{
  return (['wood','brick','ore','wheat','wool'] as ResourceId[]).find(r=>s.bank[r]>0);
 }
@@ -163,7 +174,7 @@ export function planNavalRoute(s:GameState,playerId:string):string[]{
  const fort=s.naval?.fortresses[playerId];if(!fort?.remaining)return [];
  const geo=analyzeMaritimeGeography(s.world),adj=new Map<string,string[]>();
  const beach=fort.beachheadNodeId??fort.nodeId;
- const toBeach=navalDistanceToFortress(s,playerId,beach),toFort=navalDistanceToFortress(s,playerId);
+ const toBeach=navalLiveDistance(s,playerId,beach),toFort=navalLiveDistance(s,playerId,fort.nodeId);
  for(const e of Object.values(s.world.connections)){
   if(!['sea','coast'].includes(geo.connectionTypes[e.id]??'')||s.roads[e.id]||
    s.expansion?.ships[e.id]&&s.expansion.ships[e.id]!.ownerId!==playerId||
@@ -188,7 +199,9 @@ export function planNavalRoute(s:GameState,playerId:string):string[]{
    const homeEdge=navalHomeNode(s,step.node)&&navalHomeNode(s,next);
    if(step.offshore&&homeEdge)continue;
    if(!homeEdge){
-    if(!step.offshore&&s.structures[step.node]?.ownerId!==playerId)continue;
+    if(!step.offshore&&s.structures[step.node]?.ownerId!==playerId&&
+     !step.path.some(edgeId=>!!s.expansion?.ships[edgeId]&&
+      [s.world.connections[edgeId]!.fromNodeId,s.world.connections[edgeId]!.toNodeId].includes(step.node)))continue;
     const distance=step.beached?toFort:toBeach;
     if((distance.get(step.node)??Infinity)!==(distance.get(next)??Infinity)+1)continue;
    }
@@ -217,9 +230,11 @@ export function navalShipPlacementReason(s:GameState,owner:string,id:string,remo
  const endpoints=[edge.fromNodeId,edge.toNodeId];
  const reached=!!fort.beachheadNodeId&&offshore.some(e=>e.fromNodeId===fort.beachheadNodeId||e.toNodeId===fort.beachheadNodeId);
  const goal=!reached&&fort.beachheadNodeId?fort.beachheadNodeId:fort.nodeId;
- const distance=navalDistanceToFortress(s,owner,goal);
+ const distance=navalLiveDistance(s,owner,goal);
  if(!offshore.length){
-  const roots=endpoints.filter(n=>s.structures[n]?.ownerId===owner&&navalHomeNode(s,n));
+  const roots=endpoints.filter(n=>navalHomeNode(s,n)&&(s.structures[n]?.ownerId===owner||
+   Object.values(s.expansion?.ships??{}).some(ship=>ship.ownerId===owner&&ship.connectionId!==removedId&&
+    [s.world.connections[ship.connectionId]!.fromNodeId,s.world.connections[ship.connectionId]!.toNodeId].includes(n))));
   if(!roots.length)return 'Start your pirate route at your coastal building on the main island.';
   if(!roots.some(root=>Number.isFinite(distance.get(root))&&distance.get(root)===distance.get(endpoints.find(n=>n!==root)!)!+1))
    return 'The pirate route must follow a shortest path to your fortress.';
@@ -262,12 +277,27 @@ export function placeNavalStartingHarbors(s:GameState){
   e.kind==='perimeter'&&((e.fromNodeId===a&&e.toNodeId===b)||(e.fromNodeId===b&&e.toNodeId===a)));
  const choose=(i:number):boolean=>{
   if(i===s.players.length)return true;
-  const owner=s.players[i]!.id,dist=navalDistanceToFortress(s,owner);
+  const owner=s.players[i]!.id,fort=s.naval!.fortresses[owner]!,dist=navalDistanceToFortress(s,owner);
+  const toBeach=navalDistanceToFortress(s,owner,fort.beachheadNodeId??fort.nodeId);
+  const leg=dist.get(fort.beachheadNodeId??fort.nodeId)??Infinity;
+  const viable=(n:string)=>{
+   const distance=toBeach.get(n);
+   return distance!==undefined&&dist.get(n)===distance+leg&&Object.values(s.world.connections).some(e=>{
+    if(![e.fromNodeId,e.toNodeId].includes(n)||!['sea','coast'].includes(geo.connectionTypes[e.id]??''))return false;
+    const next=e.fromNodeId===n?e.toNodeId:e.fromNodeId;
+    return !navalHomeNode(s,next)&&toBeach.get(next)===distance-1;
+   });
+  };
   const candidates=[...coast].sort((a,b)=>{
    const spread=(n:string)=>chosen.length?Math.min(...chosen.map(c=>{
     const x=s.world.nodes[n]!,y=s.world.nodes[c.node]!;return Math.hypot(x.x-y.x,x.y-y.y);
    })):0;
-   return spread(b.node)-spread(a.node)||(dist.get(a.node)??Infinity)-(dist.get(b.node)??Infinity)||a.node.localeCompare(b.node)||a.edge.localeCompare(b.edge);
+   const edgeProgress=(c:{node:string;edge:string})=>{
+    const e=s.world.connections[c.edge]!,other=e.fromNodeId===c.node?e.toNodeId:e.fromNodeId;
+    return (toBeach.get(c.node)??Infinity)-(toBeach.get(other)??Infinity);
+   };
+   return Number(viable(b.node))-Number(viable(a.node))||(dist.get(a.node)??Infinity)-(dist.get(b.node)??Infinity)||
+    edgeProgress(b)-edgeProgress(a)||spread(b.node)-spread(a.node)||a.node.localeCompare(b.node)||a.edge.localeCompare(b.edge);
   });
   for(const c of candidates){
    if(chosen.some(p=>p.node===c.node||p.edge===c.edge||adjacentNodes(p.node,c.node)))continue;

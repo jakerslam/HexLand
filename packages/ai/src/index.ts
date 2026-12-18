@@ -1,4 +1,4 @@
-import {homeIslandId,navalHomeNode,planNavalRoute,navalDistanceToFortress,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection,attackCardChoices,attackMoveOptions,tradeWagonMoves,tradeWagonPlan,tradeBarbarianEdges} from '@hexlands/engine';
+import {homeIslandId,navalHomeNode,planNavalRoute,navalDistanceToFortress,navalLiveDistance,navalWarshipCount,navalCardEligible,wagonDecisionPlayer,wagonDestinations,fishSpendSelection,attackCardChoices,attackMoveOptions,tradeWagonMoves,tradeWagonPlan,tradeBarbarianEdges} from '@hexlands/engine';
 import { citiesDecisionActions,invasionStrength,GOODS_IDS,isCommodity,type GoodId, bankTradeRatioForPlayer, commandRejectionReason, constructionSiteReason, currentPlayer, dispatch, expectedProductionPerRound, legalActions, robberVictimsForTile,pirateVictims, settlementSiteAllowed, type GameCommand, type GameState, type TradeBundle } from '@hexlands/engine';
 import { RESOURCE_IDS, RULESET } from '@hexlands/content';
 import { seededRandom, analyzeMaritimeGeography,type ResourceId } from '@hexlands/world';
@@ -126,7 +126,8 @@ function chooseBankTrade(state: GameState, playerId: string, objective: Expansio
 }
 function navalCoastApproach(state:GameState,playerId:string):{nodeId:string;path:string[]}|undefined {
   const beach=state.naval?.fortresses[playerId]?.beachheadNodeId;
- const distances=navalDistanceToFortress(state,playerId,beach),pathToSite=pathsFromNetwork(state,playerId);
+ const goal=beach??state.naval?.fortresses[playerId]?.nodeId;if(!goal)return;
+ const distances=navalLiveDistance(state,playerId,goal),pathToSite=pathsFromNetwork(state,playerId);
   let best:{nodeId:string;path:string[];score:number}|undefined;
   for(const [nodeId,distance] of distances){
     const node=state.world.nodes[nodeId];
@@ -449,7 +450,10 @@ export class HeuristicController implements PlayerController {
        }
       }
       const conversions=actions.filter((a):a is Extract<GameCommand,{type:'convertShip'}>=>a.type==='convertShip');
-      const convert=conversions.find(a=>route.includes(a.connectionId))??conversions[0];if(convert)return convert;
+      const convert=conversions.filter(a=>route.includes(a.connectionId)).sort((a,b)=>
+       Number(player.developmentCards.find(c=>c.id===a.cardId)?.type==='victoryPoint')-
+       Number(player.developmentCards.find(c=>c.id===b.cardId)?.type==='victoryPoint'))[0];
+      if(convert)return convert;
       const next=route.find(id=>!ships[id]);
       const build=actions.find(a=>a.type==='buildShip'&&a.connectionId===next);
       const count=navalWarshipCount(state,playerId);

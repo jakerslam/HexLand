@@ -12,6 +12,7 @@ import { generateWorld, seededRandom,createWorldClock,advanceWorldClock,analyzeM
 import { RESOURCE_IDS, RULESET,ISLAND_CROSSING,SEAFARERS_WORLD,WONDERS_SCENARIO,resolveSeafarersModules,createSeafarersWorldGeneration,resolveWonderBalance,INTEGRATED_WONDER_BALANCE,seafarersPresetModules,type SeafarersPreset,type WonderBalance,type SeafarersModules } from '@hexlands/content';
 import {longestMaritimeRoute,longestMaritimeRoutePath,shipPlacementReason,shipMovementReason,type ShipRoute,type MaritimeRouteState} from './maritimeRoutes';
 import {createNewShoresWorld,newShoresPorts,NEW_SHORES_HOME,NEW_SHORES_ROBBER,NEW_SHORES_PIRATE,NEW_SHORES_LAND_IDS} from './headingNewShores';
+import {createFourIslandsWorld,fourIslandsPorts,FOUR_ISLANDS_HOME,FOUR_ISLANDS_PIRATE} from './fourIslands';
 import {createNavalScenario,placeNavalStartingHarbors,navalShipPlacementReason,navalHomeNode,navalReachesNode,fortressAt,navalRoute,convertibleShipIds,navalCardEligible,navalAttackReason,navalFleetPosition,navalFleetTargets,navalWarshipCount,navalResourceChoice,type NavalScenarioState} from './navalScenario';
 import {knightAt,knightSupply,onOwnedRoad,knightDestinations,knightCanAct,metropolisAt,invasionStrength} from './citiesMilitary';
 import {createCitiesKnightsState,cityProduction,isCommodity,cityCommodity,goodsBankRatio,validGoodsBundle,GOODS_IDS,improvementCost,eventFace,progressEligible,type CitiesKnightsState,type GoodId,type GoodsBundle,type EventFace,type Knight,type ProgressCard,type CitiesDecision} from './citiesKnights';
@@ -230,14 +231,15 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   const attack=options.ruleset==='tradersBarbarians'&&options.tradersScenario==='barbarianAttack';
   const traders=options.ruleset==='tradersBarbarians',trains=traders&&options.tradersScenario==='merchantTrains',fishing=traders&&options.tradersScenario==='fishing',rivers=traders&&!trains&&!fishing&&!attack&&!trade;
   const newShores=seafarers&&options.seafarersPreset==='newShores';
+  const fourIslands=seafarers&&options.seafarersPreset==='fourIslands';
   const generatedLayout=seafarers?createSeafarersWorldGeneration(seed):undefined;
   const smallIslands=new Set(['1,-2','2,-2','3,-1','4,-1','3,0','3,1','2,3','1,4']);
-  const islandLayout=newShores&&generatedLayout?{...generatedLayout,homeTileIds:NEW_SHORES_LAND_IDS.filter(id=>!smallIslands.has(id)),pirateIslandTileIds:[],fogLandTileIds:[]}:generatedLayout;
+  const islandLayout=fourIslands&&generatedLayout?{...generatedLayout,homeTileIds:[FOUR_ISLANDS_HOME],pirateIslandTileIds:[],fogLandTileIds:[]}:newShores&&generatedLayout?{...generatedLayout,homeTileIds:NEW_SHORES_LAND_IDS.filter(id=>!smallIslands.has(id)),pirateIslandTileIds:[],fogLandTileIds:[]}:generatedLayout;
   const generation = islandLayout?islandLayout.generation:options.preview ? { terrainCounts: { forest: 4, farmland: 4, mountain: 3, clay: 3, pasture: 4, lake: 1, desert: 1 }, productivityWeights: RULESET.generation.productivityWeights } : RULESET.generation;
   const modules=options.seafarersPreset?seafarersPresetModules(options.seafarersPreset,options.seafarersModules):resolveSeafarersModules(options.seafarersModules);
-  const world = newShores?createNewShoresWorld(seed):trade?createTradersTradeWorld(seed):attack?createAttackWorld(seed):fishing?createFishingWorld(seed):trains?createMerchantTrainsWorld(seed):rivers?createRiversWorld(seed):generateWorld(seed, seafarers?ISLAND_CROSSING.radius:options.radius ?? RULESET.world.defaultRadius, generation);
+  const world = fourIslands?createFourIslandsWorld(seed):newShores?createNewShoresWorld(seed):trade?createTradersTradeWorld(seed):attack?createAttackWorld(seed):fishing?createFishingWorld(seed):trains?createMerchantTrainsWorld(seed):rivers?createRiversWorld(seed):generateWorld(seed, seafarers?ISLAND_CROSSING.radius:options.radius ?? RULESET.world.defaultRadius, generation);
   if(seafarers)world.oceanTiles=true;
-  if(islandLayout&&modules.gold&&!newShores){
+  if(islandLayout&&modules.gold&&!newShores&&!fourIslands){
     for(const id of [islandLayout.pirateIslandTileIds[0],islandLayout.fogLandTileIds[0]]){
       if(!id||modules.cloth&&islandLayout.fogLandTileIds.includes(id))continue;const tile=world.tiles[id];if(tile&&tile.numberToken!==undefined){tile.goldField=true;tile.terrainId='pasture';tile.deposits=[];}
     }
@@ -262,7 +264,8 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   }
   const players: Player[] = definitions.map((definition, index) => ({ id: `p${index + 1}`, name: definition.name, color: definition.color ?? colors[index % colors.length]!, controller: definition.controller, strategy: definition.strategy ?? 'balanced', resources: emptyInventory(), victoryPoints: 0, developmentCards: [], knightsPlayed: 0 }));
   if(newShores)pirateTileId=NEW_SHORES_PIRATE;
-  const robberTileId = newShores?NEW_SHORES_ROBBER:Object.values(world.tiles).find(tile => tile.terrainId === 'desert')?.id ?? Object.values(world.tiles)[0]?.id;
+  if(fourIslands)pirateTileId=FOUR_ISLANDS_PIRATE;
+  const robberTileId = newShores?NEW_SHORES_ROBBER:fourIslands&&definitions.length===3?Object.values(world.tiles).find(t=>t.numberToken===12)?.id:Object.values(world.tiles).find(tile => tile.terrainId === 'desert')?.id ?? Object.values(world.tiles)[0]?.id;
   if (!robberTileId || (!seafarers&&!options.preview && world.radius !== 2)) throw new Error('Classic Catan needs a radius-2 island with one desert tile.');
   const startingPlayerIndex = ((options.startingPlayerIndex ?? 0) % players.length + players.length) % players.length;
   const clockwise = players.map((_, index) => (startingPlayerIndex + index) % players.length);
@@ -276,7 +279,7 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
     ...(rivers?{rivers:createRiversState(world,players.map(p=>p.id))}:{}),
     ...(citiesKnights?{citiesKnights:createCitiesKnightsState(players.map(p=>p.id),seed)}:{}),
     ...(seafarers?{expansion:{id:SEAFARERS_WORLD.id,modules,...(options.seafarersPreset?{preset:options.seafarersPreset}:{}),fogTiles,pirateIslandTileIds:islandLayout!.pirateIslandTileIds,pirateFortressNodeId:modules.pirate?pirateFortressNodeId:undefined,wonders:modules.wonders?{}:undefined,homeTileId:islandLayout!.homeTileIds[0]!,ships:{},pirateTileId:modules.pirate?(pirateTileId??Object.values(world.tiles).find(t=>t.terrainId==='lake')!.id):'',awardedIslands:{}}}:{}),
-    structures: {}, roads: {}, bank: fullBank(), ports: options.preview ? [] : newShores?newShoresPorts(world):createPorts(world, seed,seafarers,new Set(Object.keys(fogTiles))), robberTileId, developmentDeck: createDevelopmentDeck(seed),
+    structures: {}, roads: {}, bank: fullBank(), ports: options.preview ? [] : fourIslands?fourIslandsPorts(world,seed):newShores?newShoresPorts(world):createPorts(world, seed,seafarers,new Set(Object.keys(fogTiles))), robberTileId, developmentDeck: createDevelopmentDeck(seed),
     events: [], commandLog: [], actionCounts: Object.fromEntries(players.map(player => [player.id, 0])), round: 1, turnCount: 0,
     activePlayerIndex: startingPlayerIndex, startingPlayerIndex, phase: 'setup', turnStep: 'awaitRoll', pendingDiscards: {},
     robberResumeStep: 'awaitRoll', freeRoadsRemaining: 0, devCardBoughtThisTurn: false, devCardPlayedThisTurn: false, longestRoadLengths: {},
@@ -298,7 +301,6 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
     initial.expansion.pirateTileId='';
     initial.naval=createNavalScenario(initial);
     placeNavalStartingHarbors(initial);
-    if(players.length===3)initial.developmentDeck=initial.developmentDeck.filter(c=>c!=='victoryPoint');
   }
   if(initial.expansion&&modules.neutralVillages)initial.expansion.cloth=createClothState(initial,islandLayout!.fogLandTileIds);
   return initial;
@@ -1267,12 +1269,12 @@ function produceForRoll(state: GameState, roll: number) {
 }
 function finishIfWon(state: GameState, playerId: string) {
   const player = state.players.find(item => item.id === playerId)!;
-  const hiddenPoints = !state.citiesKnights&&!state.naval&&RULESET.mechanics.victoryCardsAreHidden ? player.developmentCards.filter(card => card.type === 'victoryPoint' && !card.played).length : 0;
+  const hiddenPoints = !state.citiesKnights&&RULESET.mechanics.victoryCardsAreHidden ? player.developmentCards.filter(card => card.type === 'victoryPoint' && !card.played).length : 0;
   const levels=Object.values(state.expansion?.wonders??{}),own=levels.find(w=>w.ownerId===playerId)?.level??0;
   const balance=resolveWonderBalance(state.wonderBalance);
   const wonderWin=(own>=WONDERS_SCENARIO.levels&&player.victoryPoints+hiddenPoints>=balance.completedVictoryPoints)||(balance.allowLeadVictory&&own>0&&player.victoryPoints+hiddenPoints>=balance.leadVictoryPoints&&levels.every(w=>w.ownerId===playerId||w.level<own));
   if(state.naval){
-   if(state.naval.fortresses[playerId]?.remaining!==0||player.victoryPoints<10)return;
+   if(state.naval.fortresses[playerId]?.remaining!==0||player.victoryPoints+hiddenPoints<10)return;
   }else if (!wonderWin&&player.victoryPoints + hiddenPoints < (state.merchantTrains?12:state.tradersTrade?13:state.barbarianAttack?12:state.fishing?.bootOwnerId===playerId?11:state.citiesKnights?CITIES_KNIGHTS.requiredPoints:state.expansion?ISLAND_CROSSING.requiredPoints:RULESET.victory.requiredPoints)) return;
   player.victoryPoints += hiddenPoints;
   for (const card of player.developmentCards) if (card.type === 'victoryPoint') card.played = true;

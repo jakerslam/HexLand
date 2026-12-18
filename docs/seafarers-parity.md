@@ -22,7 +22,7 @@ The [official rulebook](https://www.catan.com/sites/default/files/2025-03/CN3083
 | Official scenario | HexLand coverage |
 | --- | --- |
 | Heading for New Shores | Fixed land layout, number tokens, ports and starting markers from the 2025 diagram. Surrounding frame water is represented as sea cells. Overseas scoring is implemented. |
-| The Four Islands | Procedural overseas rewards; exact fixed map and bonuses pending. |
+| The Four Islands | Official island outlines with seeded terrain, number discs and port placement. Overseas rewards are implemented; the surrounding frame is represented as sea cells. |
 | The Fog Islands | Exploration preset; exact setup and rewards differ. |
 | Through the Desert | Exact map and land bonus rules pending. |
 | The Forgotten Tribe | Neutral village infrastructure; official gifts and setup pending. |
@@ -33,7 +33,7 @@ The [official rulebook](https://www.catan.com/sites/default/files/2025-03/CN3083
 
 ## Naval variant
 
-The pirate preset assigns distinct fortress nodes, a seeded patrol path and a ten-point target requiring conquest. A player converts an eligible nearby ship with an eligible card, then connects a shipping route to their own fortress. The encounter compares warships on that route against a seeded roll and ends the turn. Success removes a defense; the final success converts the fortress into a settlement. Failure removes one or two route ships. Fleet encounters use the lower die and allow the entitled player to choose an available resource before production. Four-player victory cards can be converted and do not score in this variant. The normal starting setup remains in play. These rules are HexLand adaptations and need further parity work.
+The pirate preset assigns distinct fortress nodes, a seeded patrol path and a ten-point target requiring conquest. A player converts an eligible nearby ship with an eligible card, then connects a shipping route to their own fortress. The encounter compares warships on that route against a seeded roll and ends the turn. Success removes a defense; the final success converts the fortress into a settlement. Failure removes one or two route ships. Fleet encounters use the lower die and allow the entitled player to choose an available resource before production. Four-player victory cards can be converted; unspent victory cards count toward winning after conquest. These rules are HexLand adaptations and need further parity work.
 
 ## Architecture and limitations
 
@@ -49,4 +49,4 @@ The production build and 123 automated tests passed. Playwright checked actual d
 
 The discovery profile in `docs/benchmarks/seafarers-balance/discovery-{before,after}.json` measures CPU dispatch, cloning, elevation, serialization and a process memory snapshot over 19 samples. Mean dispatch was about 1.49 ms before and 0.81 ms after. Concurrent workloads affected these measurements. They do not establish GPU performance or long-running memory stability. The renderer can still reinitialize when discovery changes world identity.
 
-The latest pirate simulation completed 9 of 20 games. The remaining 11 reached the processing limit, so the naval scenario has not met the completion criterion. See [balance results](seafarers-balance.md). The Blender assets and Studio previews are initial versions and still need the requested broader visual validation and polish.
+A previous pirate simulation completed 9 of 100 games. Route conversion and hidden victory scoring were subsequently corrected. A new 100-game run is underway. The scenario remains experimental pending its fixed map and full validation. See [balance results](seafarers-balance.md). The Blender assets and Studio previews are initial versions and still need the requested broader visual validation and polish.
