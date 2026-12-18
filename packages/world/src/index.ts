@@ -78,6 +78,7 @@ export * from './elevation';
 
 export * from './terrainInfluence';
 export * from './graphicsQuality';
+export * from './mobileGraphics';
 export * from './surfaceMaterialWeights';
 export * from './islandLayout';
 

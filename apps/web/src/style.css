@@ -912,3 +912,7 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 /* The board is a fixed viewport. Prevent focused dialogs and touch navigation
    from scrolling its overflow container and displacing the anchored HUD. */
 .game-shell{overflow:clip}
+
+/* Keep recovery accessible above the cloud banks on mobile. */
+.map-loading-recovery{position:absolute;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);width:min(340px,90%);display:grid;gap:10px;padding:18px;border-radius:12px;background:#493c2c;color:#fff1d4;text-align:center;pointer-events:auto;box-shadow:0 6px 25px #26323b55}
+.map-loading-recovery span{font-size:13px}

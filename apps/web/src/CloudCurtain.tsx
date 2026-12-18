@@ -1,8 +1,8 @@
-import {useEffect,useRef} from 'react';
+import {useEffect,useRef,type ReactNode} from 'react';
 
 type CloudPhase = 'closing' | 'covered' | 'opening';
 
-export function CloudCurtain({phase,onMotionEnd}:{phase:CloudPhase;onMotionEnd:()=>void}){
+export function CloudCurtain({phase,onMotionEnd,recovery}:{phase:CloudPhase;onMotionEnd:()=>void;recovery?:ReactNode}){
  const finishRef=useRef(onMotionEnd),finished=useRef(false);
  finishRef.current=onMotionEnd;
  const finish=()=>{if(!finished.current){finished.current=true;finishRef.current();}};
@@ -23,6 +23,6 @@ export function CloudCurtain({phase,onMotionEnd}:{phase:CloudPhase;onMotionEnd:(
     {Array.from({length:6},(_,i)=><i key={i} className={`cloud-puff cloud-puff-${i+1}`}/>)}
    </div>
   )}
-  {phase==='covered'&&<div className="cloud-loading-text" role="status" aria-live="polite">Preparing your world…</div>}
+  {phase==='covered'&&(recovery??<div className="cloud-loading-text" role="status" aria-live="polite">Preparing your world…</div>)}
  </div>;
 }
