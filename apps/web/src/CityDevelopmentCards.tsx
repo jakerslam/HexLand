@@ -8,13 +8,14 @@ import {StyledDropdown} from './StyledDropdown';
 import {cityLocationLabel} from './cityLocation';
 import {LevelBadge} from './LevelBadge';
 import {ConstructionTool} from './ConstructionTool';
+import {BuildingModelPreview} from './BuildingModelPreview';
 
 export function DevelopmentBuildCards({game,playerId,enabled,onOpen,showInventory=true}:{game:GameState;playerId:string;enabled:boolean;onOpen:(track:DevelopmentTrack)=>void;showInventory?:boolean}){
  return <>{DEVELOPMENT_TRACKS.map(track=>{
   const info=developmentCardInfo(game,playerId,track);
   const {restriction,status,unaffordable}=developmentCardPresentation(info,showInventory);
   return <ConstructionTool key={track} label={info.currentName??info.nextName??TRACK_INFO[track].label}
-   art={<img className="development-build-art" src={cityImprovementArt(track,Math.max(1,info.level))} alt=""/>}
+   art={<BuildingModelPreview kind="city" color={game.players.find(p=>p.id===playerId)!.color} modelUrl={`/assets/cities-knights/models/${track}-${Math.max(1,info.level)}.glb`} size={64} height={60} modelScale={2.25}/>}
    cost={{}} inventory={{}} unavailable={unaffordable} disabled={!enabled}
    ariaLabel={TRACK_INFO[track].label+' development'} description={status} onClick={()=>onOpen(track)}
    detail={<>{info.level?<><LevelBadge level={info.level}/> · {info.cost?`Next: ${info.nextName} (Lv ${info.level+1})`:'Complete'}</>:<>Unbuilt · Level 1</>}{showInventory&&restriction&&restriction!=='Complete'?` · ${restriction}`:''}</>}

@@ -10,13 +10,6 @@ import {nodeTerrainLabel} from './cityLocation';
 
 export type {MilitaryBuildKind} from './militaryOptions';
 
-function MilitarySymbol({kind}:{kind:MilitaryBuildKind}){
- return <svg className="military-build-symbol" viewBox="0 0 48 48" aria-hidden="true">
-  {kind==='wall'?<g stroke="#514638" strokeWidth="2" strokeLinejoin="round"><path fill="#b4a083" d="M5 19h5v-8h7v8h5v-8h7v8h5v-8h8v29H5z"/><path fill="none" d="M5 26h37M5 33h37M14 19v7m15-7v7m-10 0v7m16-7v7m-21 0v7m15-7v7"/></g>:
-   <g stroke="#514638" strokeWidth="2" strokeLinejoin="round"><path fill="#a9b4b9" d="M12 25V17c0-9 6-13 13-13s13 6 13 15l-4 9-10 7-11-6z"/><path fill="#65737e" d="m14 19 23-3-3 8-13 3-7-3z"/><path fill="#b6925c" d="m22 5 2-4 5 5-3 11zM15 31l8 5 10-8 5 12H9z"/></g>}
- </svg>;
-}
-
 export function MilitaryBuildCards({game,playerId,enabled,onOpen}:{game:GameState;playerId:string;enabled:boolean;onOpen:(kind:MilitaryBuildKind)=>void}){
  const player=game.players.find(p=>p.id===playerId)!;
  const cities=Object.values(game.structures).filter(s=>s.ownerId===playerId&&s.level===2);
@@ -29,7 +22,7 @@ export function MilitaryBuildCards({game,playerId,enabled,onOpen}:{game:GameStat
   const tiers=[1,2,3].map(tier=>knights.filter(k=>k.strength===tier).length);
   const action=available?.command.type==='activateKnight'?'Activate':available?.command.type==='promoteKnight'?'Promote':'Recruit';
   return <button className={'build-tool ck-military-tool '+(available?'affordable':'unaffordable')} key={kind} disabled={!enabled} onClick={()=>onOpen(kind)}>
-   {kind==='knight'?<BuildingModelPreview kind="city" color={player.color} modelUrl="/assets/cities-knights/models/rider-tier-1.glb" size={45} height={45}/>:<MilitarySymbol kind={kind}/>}<span className="ck-build-tool-name"><b>{kind==='wall'?'City wall':'Knights'}</b>
+   <BuildingModelPreview kind="city" color={player.color} modelUrl={`/assets/cities-knights/models/${kind==='knight'?'rider-tier-1':'city-walls'}.glb`} size={64} height={60} modelScale={2.25}/><span className="ck-build-tool-name"><b>{kind==='wall'?'City wall':'Knights'}</b>
     <small>{restriction??(kind==='wall'?`Fortifications · ${wallCount}/3`:`Basic ${tiers[0]} · Strong ${tiers[1]} · Mighty ${tiers[2]}`)}</small>
     {!restriction&&<small>{available?(kind==='wall'?'Fortify city':action+' knight'):options.length?'Resources needed':'No eligible location'}</small>}
    </span><span className="build-tool-costs" aria-label="Required resources">{RESOURCE_IDS.filter(r=>(cost[r]??0)>0).map(r=><span key={r} className={'build-tool-cost '+(player.resources[r]>=(cost[r]??0)?'ready':'missing')}><b>{cost[r]}</b><ResourceIcon resource={r} size={20}/></span>)}</span>

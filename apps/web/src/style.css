@@ -925,3 +925,12 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 .manual-building-levels li,.manual-building-levels small{display:flex;align-items:center;gap:8px}
 .manual-building-levels img{width:54px;height:46px;object-fit:contain}
 .manual-building-levels small{font-size:12px}
+
+/* Military cards share the model column with the other build options. */
+.build-drawer-items .ck-military-tool>.ck-build-tool-name{
+ grid-area:info;align-self:center;justify-self:start;margin-left:5px;
+ padding-right:58px;line-height:1.15;
+}
+.build-drawer-items .ck-military-tool>.build-tool-costs{
+ position:absolute;right:9px;bottom:8px;display:flex;gap:6px;
+}
