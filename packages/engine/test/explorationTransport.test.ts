@@ -2,7 +2,7 @@ import {createExplorationScenario} from '../src/explorationScenarios';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld, seededRandom, type HexTile } from '@hexlands/world';
-import { createExplorationBoard, expeditionSetupTargets, createExpeditionState, dispatchExpedition, explorationView, EXPLORATION_SCENARIOS,
+import { createExplorationBoard, expeditionSailingPaths, expeditionSetupTargets, createExpeditionState, dispatchExpedition, explorationView, EXPLORATION_SCENARIOS,
   type ExpeditionCommand, type ExpeditionState } from '../src/explorationTransport';
 import {createMissionTrack,missionPoints} from '../src/explorationMissions';
 
@@ -271,4 +271,33 @@ test('scenario replay reconstructs setup and production without changing rejecte
  state=run(state,roll);commands.push(roll);
  assert.deepEqual(replayExpedition({scenario:'landHo',seed,players,commands}),state);
  assert.throws(()=>replayExpedition({scenario:'landHo',seed,players,commands:[{type:'endTurn',playerId:'p1'}]}),/rejected/);
+});
+
+test('ships may sail through full edges but cannot stop there or cross a discovery',()=>{
+ const {state}=fixture();
+ const routes=Object.values(state.board.routes);
+ const reveals=(id:string)=>state.board.routes[id]!.ends.some(n=>
+  state.board.corners[n]?.tiles.some(t=>!!state.board.concealed[t]));
+ const touches=(a:typeof routes[number],b:typeof routes[number])=>a.id!==b.id&&a.ends.some(n=>b.ends.includes(n));
+ const triple=routes.flatMap(a=>routes.filter(b=>touches(a,b)&&!reveals(b.id))
+  .flatMap(b=>routes.filter(c=>c.id!==a.id&&touches(b,c)&&!touches(a,c)).map(c=>[a,b,c] as const)))[0];
+ assert.ok(triple);
+ const [a,b,c]=triple;
+ state.ships.s1!.routeId=a.id;
+ for(const [id,ownerId] of [['s2','p2'],['s3','p3']] as const)
+  state.ships[id]={id,ownerId,routeId:b.id,moved:0,boosted:false,stopped:false};
+ const movement=run(state,{type:'beginMovement',playerId:'p1'});
+ assert.deepEqual(expeditionSailingPaths(explorationView(movement,'p1'),movement.ships.s1!,2)[c.id],[b.id,c.id]);
+ reject(movement,{type:'move',playerId:'p1',shipId:'s1',routeId:b.id});
+ reject(movement,{type:'move',playerId:'p1',shipId:'s1',routeId:c.id});
+ const next=run(movement,{type:'move',playerId:'p1',shipId:'s1',routeId:c.id,viaRouteIds:[b.id]});
+ assert.equal(next.ships.s1!.routeId,c.id);assert.equal(next.ships.s1!.moved,2);
+ const exhausted=structuredClone(movement);exhausted.ships.s1!.moved=3;
+ reject(exhausted,{type:'move',playerId:'p1',shipId:'s1',routeId:c.id,viaRouteIds:[b.id]});
+ const unknown=Object.values(state.board.routes).find(r=>reveals(r.id)&&routes.some(a=>touches(a,r)));
+ assert.ok(unknown);
+ const before=routes.find(r=>touches(r,unknown));const after=routes.find(r=>r.id!==before?.id&&touches(r,unknown));
+ assert.ok(before&&after);
+ const blocked=structuredClone(movement);blocked.ships.s1!.routeId=before.id;
+ reject(blocked,{type:'move',playerId:'p1',shipId:'s1',routeId:after.id,viaRouteIds:[unknown.id]});
 });

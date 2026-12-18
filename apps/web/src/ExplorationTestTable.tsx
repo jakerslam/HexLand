@@ -4,7 +4,7 @@ import {GameBuildDrawer} from './GameBuildDrawer';
 import {ConstructionTool} from './ConstructionTool';
 import {LazyBuildingModelPreview,LazyRoadModelPreview} from './LazyPresentation';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {createGame,createExplorationScenario,dispatchExpedition,explorationView,expeditionVictoryPoints,expeditionSetupTargets,EXPLORATION_SCENARIOS,EXPEDITION_COSTS,EXPEDITION_SHIP_CAPACITY,expeditionCargoSize,expeditionMovementAllowance,
+import {createGame,createExplorationScenario,dispatchExpedition,explorationView,expeditionVictoryPoints,expeditionSetupTargets,EXPLORATION_SCENARIOS,EXPEDITION_COSTS,EXPEDITION_SHIP_CAPACITY,expeditionCargoSize,expeditionMovementAllowance,expeditionSailingPaths,
  type ExpeditionState,type ExpeditionReplay,type ExpeditionCommand,type ExplorationScenario,type ExpeditionResource,type CargoLocation,type GameState} from '@hexlands/engine';
 import {usePreviewWorld} from './expeditionPreviewWorld';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
@@ -213,6 +213,10 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const selectedLocation:CargoLocation={kind:location,id:locationId||(location==='ship'?selectedShip:ownedHarbors[0]?.id??'')};
  const constructionCost=state.phase==='tradeBuild'?constructionCosts[effectiveAction]:undefined;
  const missingCost=constructionCost?resources.filter(r=>(constructionCost[r]??0)>(view.ownWallet?.resources[r]??0)):[];
+ const sailingPaths=useMemo(()=>{
+  const vessel=view.ships[selectedShip];
+  return vessel?expeditionSailingPaths(view,vessel,expeditionMovementAllowance(state,vessel)-vessel.moved):{};
+ },[view,selectedShip,state]);
  const targetCommand=(id:string,preview=false):ExpeditionCommand|undefined=>{
   const eligible=view.pirateVictimsByTile[id]??[];
   const selectedVictim=eligible.includes(victim)?victim:preview?eligible[0]:undefined;
@@ -220,7 +224,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
   if(state.phase==='placePirate')return {type:'placePirate',playerId:pid,tileId:id,victimId:selectedVictim};
   const playerId=pid;
   switch(effectiveAction){
-   case 'move':return {type:'move',playerId,shipId:selectedShip,routeId:id};
+   case 'move':return {type:'move',playerId,shipId:selectedShip,routeId:id,...((sailingPaths[id]?.length??0)>1?{viaRouteIds:sailingPaths[id]!.slice(0,-1)}:{})};
    case 'buildRoad':case 'buildShip':return {type:effectiveAction,playerId,routeId:id};
    case 'buildHarbor':case 'buildSettlement':return {type:effectiveAction,playerId,nodeId:id};
    case 'deploySettler':return {type:'deploySettler',playerId,shipId:selectedShip,nodeId:id};
@@ -245,14 +249,13 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
   // Restrict movement candidates to the selected ship's adjacent edges before
   // checking the authoritative reducer. No concealed terrain is consulted.
   if(state.phase==='movement'&&effectiveAction==='move'){
-   const ends=view.board.routes[view.ships[selectedShip]?.routeId??'']?.ends??[];
-   candidates=candidates.filter(id=>view.board.routes[id]!.ends.some(n=>ends.includes(n)));
+   candidates=candidates.filter(id=>!!sailingPaths[id]);
   }
   if(!playing)return candidates;
   return candidates.filter(id=>{const command=targetCommand(id,true);return !!command&&dispatchExpedition(state,command).ok;});
  // The command depends on the selected action, cargo, ship, and victim.
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[state,playing,targetKind,effectiveAction,selectedShip,selectedCargo,victim]);
+ },[state,playing,targetKind,effectiveAction,selectedShip,selectedCargo,victim,sailingPaths]);
  const inspectedShip=inspectedShipId?view.ships[inspectedShipId]:undefined;
  const shipCargo=inspectedShip?Object.values(view.cargo).filter(c=>c.location.kind==='ship'&&c.location.id===inspectedShip.id):[];
  const shipRoutes=ownedShips.map(s=>s.routeId);

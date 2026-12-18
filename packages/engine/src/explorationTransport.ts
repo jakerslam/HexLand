@@ -62,7 +62,7 @@ export type ExpeditionCommand =
  | {type:'placePirate';playerId:string;tileId:string;victimId?:string}
  | {type:'chasePirate';playerId:string;shipId:string;tileId:string;victimId?:string}
  | {type:'beginMovement';playerId:string}
- | {type:'move';playerId:string;shipId:string;routeId:string}
+ | {type:'move';playerId:string;shipId:string;routeId:string;viaRouteIds?:string[]}
  | {type:'finishShip';playerId:string;shipId:string}
  | {type:'boost';playerId:string;shipId:string}
  | {type:'transfer';playerId:string;cargoId:string;to:CargoLocation}
@@ -264,6 +264,37 @@ function pointsAtSite(s:ExpeditionState,ship:ExpeditionShip,tileId:string){
   return !!s.board.known[tileId]&&!!route&&(route.tiles.includes(tileId)||route.ends.some(n=>s.board.corners[n]?.tiles.includes(tileId)));
 }
 export function expeditionSailingBudget(boosted:boolean,swiftVoyage:number){return 4+swiftVoyage+(boosted?2:0);}
+/** Paths may cross occupied edges, but may only end on an edge with room.
+ * Discovery ends movement, so an unrevealed tile cannot be crossed in transit.
+ * Only public topology and the set of unknown tile IDs are consulted. */
+export function expeditionSailingPaths(
+  view:{board:Pick<ExplorationBoard,'routes'|'corners'|'known'> & {unknownTileIds:string[]};ships:Record<string,ExpeditionShip>},
+  ship:ExpeditionShip,remaining:number
+):Record<string,string[]>{
+  const paths:Record<string,string[]>={};
+  if(ship.stopped||remaining<=0)return paths;
+  const counts=new Map<string,number>(), byCorner=new Map<string,string[]>(), unknown=new Set(view.board.unknownTileIds);
+  for(const s of Object.values(view.ships))if(s.id!==ship.id)counts.set(s.routeId,(counts.get(s.routeId)??0)+1);
+  for(const r of Object.values(view.board.routes))for(const n of r.ends){
+    const entries=byCorner.get(n)??[];entries.push(r.id);byCorner.set(n,entries);
+  }
+  const discovers=(id:string)=>view.board.routes[id]!.ends.some(n=>
+    view.board.corners[n]?.tiles.some(t=>unknown.has(t)));
+  const queue:{id:string;path:string[]}[]=[{id:ship.routeId,path:[]}],seen=new Set([ship.routeId]);
+  for(let i=0;i<queue.length;i++){
+    const current=queue[i]!;
+    if(current.path.length>=remaining)continue;
+    for(const n of view.board.routes[current.id]?.ends??[])for(const id of byCorner.get(n)??[]){
+      const route=view.board.routes[id]!;
+      if(seen.has(id)||!(route.tiles.length===1||route.tiles.some(t=>view.board.known[t]?.terrainId==='lake')))continue;
+      seen.add(id);
+      const path=[...current.path,id];
+      if((counts.get(id)??0)<2)paths[id]=path;
+      else if(!discovers(id))queue.push({id,path});
+    }
+  }
+  return paths;
+}
 export function expeditionMovementAllowance(s:ExpeditionState,ship:ExpeditionShip){
   return expeditionSailingBudget(ship.boosted,spiceAdvantages(s.sites,ship.ownerId).swiftVoyage);
 }
@@ -507,14 +538,24 @@ export function dispatchExpedition(state:ExpeditionState,command:ExpeditionComma
         move();const ship=shipFor(command.shipId);
         insist(!s.activeShipId||s.activeShipId===ship.id,'Finish the current ship first.');
         insist(!ship.stopped&&ship.moved<expeditionMovementAllowance(s,ship),'This ship has no movement remaining.');
-        insist(routesTouch(s.board,ship.routeId,command.routeId)&&seaRoute(s.board,command.routeId),'Choose an adjacent sea route.');
+        const path=[...command.viaRouteIds??[],command.routeId];
+        insist(path.length<=expeditionMovementAllowance(s,ship)-ship.moved,'This ship has no movement remaining.');
+        let previous=ship.routeId;
+        const visited=new Set([previous]);
+        for(const [index,routeId] of path.entries()){
+          insist(!visited.has(routeId)&&routesTouch(s.board,previous,routeId)&&seaRoute(s.board,routeId),'Choose a connected sea route.');
+          visited.add(routeId);
+          if(index<path.length-1)insist(!s.board.routes[routeId]!.ends.some(n=>
+            s.board.corners[n]?.tiles.some(t=>!!s.board.concealed[t])),'Discovery ends movement.');
+          previous=routeId;
+        }
         insist(Object.values(s.ships).filter(x=>x.routeId===command.routeId).length<2,'This route already contains two ships.');
         if(s.pirateTileId&&s.pirateOwnerId!==id&&!ship.tributePaid&&
-           [ship.routeId,command.routeId].some(r=>s.board.routes[r]?.tiles.includes(s.pirateTileId!))){
+           [ship.routeId,...path].some(r=>s.board.routes[r]?.tiles.includes(s.pirateTileId!))){
           insist(s.wallets[id]!.gold>=1,'Moving by the pirate costs one gold.');
           s.wallets[id]!.gold--;s.goldSupply++;ship.tributePaid=true;
         }
-        s.activeShipId=ship.id;ship.routeId=command.routeId;ship.moved++;
+        s.activeShipId=ship.id;ship.routeId=command.routeId;ship.moved+=path.length;
         if(revealAt(s,ship))ship.stopped=true;
         break;
       }

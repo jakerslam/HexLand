@@ -1,4 +1,4 @@
-import {type ExpeditionCommand,type ExpeditionResource,type ExpeditionState,explorationView,expeditionSetupTargets,dispatchExpedition,EXPEDITION_SHIP_CAPACITY,expeditionCargoSize,expeditionSailingBudget} from '@hexlands/engine';
+import {type ExpeditionCommand,type ExpeditionResource,type ExpeditionState,explorationView,expeditionSetupTargets,dispatchExpedition,EXPEDITION_SHIP_CAPACITY,expeditionCargoSize,expeditionSailingBudget,expeditionSailingPaths} from '@hexlands/engine';
 
 type View=ReturnType<typeof explorationView>;
 type WithoutPlayer<T>=T extends unknown?Omit<T,'playerId'>:never;
@@ -143,10 +143,12 @@ export function rankExpeditionActions(view:View,setupTargets:string[]=[],playerI
       add({type:'boost',shipId:ship.id},58);
      continue;
     }
-    for(const routeId of adjacency.get(ship.routeId)??[]){
+    const remaining=expeditionSailingBudget(ship.boosted,swiftVoyage)-ship.moved;
+    const paths=expeditionSailingPaths(view,ship,remaining);
+    for(const [routeId,path] of Object.entries(paths)){
      const d=distance.get(routeId)??Infinity;
-     if(d<current&&Object.values(view.ships).filter(s=>s.routeId===routeId).length<2)
-      add({type:'move',shipId:ship.id,routeId},60+(current-d));
+     if(d<current)add({type:'move',shipId:ship.id,routeId,
+       ...(path.length>1?{viaRouteIds:path.slice(0,-1)}:{})},60+(current-d)/path.length);
     }
    }
    if(active===ship.id)add({type:'finishShip',shipId:ship.id},1);
