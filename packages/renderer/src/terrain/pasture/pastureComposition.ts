@@ -34,7 +34,7 @@ export function composePasture(world:WorldGraph,tile:HexTile,options:{sheepDensi
   if(!position){const angle=(sheep.length/Math.max(1,targetSheep))*Math.PI*2;position={x:Math.cos(angle)*.58,y:Math.sin(angle)*.58};}
   const {x,y}=position,scale=.86+random()*.23;sheep.push({x:center.x+x,y:center.y+y,rotation:random()*Math.PI*2,scale,woolColor:Math.floor(random()*4),faded:overlapsBuilding(x,y,scale*.23),tileId:tile.id});
  }
- const grassTarget=Math.round(680*grassDensity);
+ const grassTarget=Math.round(1360*grassDensity);
  for(let index=0;index<grassTarget;index++){
   const x=(random()*1.86-.93),y=(random()*1.58-.79);if(!pointInHex(x,y,.06))continue;
   const scale=.72+random()*.66;grass.push({x:center.x+x,y:center.y+y,rotation:random()*Math.PI*2,scale,colorIndex:Math.floor(random()*4),faded:overlapsBuilding(x,y,scale*.065)});
