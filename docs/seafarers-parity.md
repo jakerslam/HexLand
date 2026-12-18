@@ -25,7 +25,7 @@ The [official rulebook](https://www.catan.com/sites/default/files/2025-03/CN3083
 | The Four Islands | Official island outlines with seeded terrain, number discs and port placement. Overseas rewards are implemented; the surrounding frame is represented as sea cells. |
 | The Fog Islands | Fixed visible islands, ports and starting markers; seeded concealed terrain and number discs, with discovery rewards. Local saves contain hidden tiles. |
 | Through the Desert | Fixed land, ports and starting markers; first settlement in each marked region awards two points per player. |
-| The Forgotten Tribe | Neutral village infrastructure; official gifts and setup pending. |
+| The Forgotten Tribe | Fixed island outlines with seeded constrained number placement, collectible VP tokens, development cards and relocatable ports. Port placement is available in Scenario objectives. |
 | Cloth for Catan | Optional cloth preset; official setup and restrictions pending. |
 | The Pirate Islands | Playable experimental variant with coastal starting settlements and ships, a shortest nonbranching offshore route, and beachheads where generated geography permits. The official fixed map remains pending. Fleet resource choice is supported. |
 | Wonders of Catan | Dedicated adapted preset; official wonder requirements and scoring remain pending. |

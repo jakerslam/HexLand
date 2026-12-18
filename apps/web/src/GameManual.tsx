@@ -35,6 +35,7 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
      <ol><li>Place a free settlement and a connected {sea?'road or ship':'road'}.</li><li>Players place in turn order, then reverse order for the second placement.</li><li>Your second settlement collects one resource from each adjacent productive tile, subject to bank supply.</li></ol>
      <p>Leave at least one empty intersection between settlements. This distance rule applies to everyone, including during setup.</p>
      {game.expansion?.preset==='fogIslands'&&<p>You may start on either visible island. Place a road or ship beside a fogged space to reveal it. Land discoveries grant one matching resource when available.</p>}
+     {game.forgotten&&<p>Ship onto marked edges to collect victory tokens, development cards or ports. Place collected ports beside your coastal settlements using Scenario objectives. Settlements and the robber require numbered hexes.</p>}
      {game.expansion?.preset==='throughDesert'&&<p>Start on the main island. Your first settlement in each outlined unexplored region earns two extra victory points.</p>}
     </>}
     {section==='turns'&&<>

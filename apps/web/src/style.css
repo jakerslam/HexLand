@@ -854,3 +854,5 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 .game-mode-preview small,.prototype-note{font-size:12px;color:#716047}
 .prototype-note{line-height:1.45}
 .world-productivity-label{white-space:nowrap}
+
+.forgotten-marker{position:absolute;transform:translate(-50%,-50%);pointer-events:none;display:grid;place-items:center;width:23px;height:23px;border:2px solid #e3bb72;border-radius:50%;background:#8f3d35;color:#ffe9ad;box-shadow:0 2px 5px #33261780;font-size:15px;font-weight:800}
