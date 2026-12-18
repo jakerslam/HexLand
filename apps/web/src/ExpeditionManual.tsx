@@ -1,3 +1,4 @@
+import {useDialogAccessibility} from './useDialogAccessibility';
 import {EXPLORATION_SCENARIOS,EXPEDITION_COSTS,type ExpeditionResource,type ExplorationScenario} from '@hexlands/engine';
 import {RESOURCE_INFO} from '@hexlands/content';
 import {ResourceIcon} from './ResourceIcon';
@@ -8,11 +9,12 @@ const missions:Record<ExplorationScenario,string>={
 };
 const labels={road:'Road',settlement:'Settlement or settler',harbor:'Harbor settlement',ship:'Ship',crew:'Crew'};
 export function ExpeditionManual({scenario,onClose}:{scenario:ExplorationScenario;onClose:()=>void}){
+ const dialogRef=useDialogAccessibility(true,onClose);
  const config=EXPLORATION_SCENARIOS[scenario];
  const has=(mission:'pirateLairs'|'fish'|'spices')=>(config.missions as readonly string[]).includes(mission);
  const costs=(Object.keys(EXPEDITION_COSTS) as (keyof typeof EXPEDITION_COSTS)[]).filter(k=>k!=='crew'||has('pirateLairs')||has('spices'));
  return <div className="overlay building-reference-overlay" onClick={onClose}>
-  <section className="building-reference game-manual" role="dialog" aria-modal="true" aria-label="Expedition manual" onClick={e=>e.stopPropagation()}>
+  <section className="building-reference game-manual" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Expedition manual" onClick={e=>e.stopPropagation()}>
    <header className="popup-topbar"><span>{missions[scenario]} manual</span><button onClick={onClose} aria-label="Close manual">×</button></header>
    <div className="dialog-scroll-body manual-body">
     <h2>{missions[scenario]}</h2><p>Reach {config.victory} victory points on your turn. Settlements score one point and harbor settlements score two. Cities, development cards, Longest Road and Largest Army are absent from this ruleset.</p>

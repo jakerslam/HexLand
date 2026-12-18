@@ -1,8 +1,10 @@
 import {useState} from 'react';
+import {useDialogAccessibility} from './useDialogAccessibility';
 import type {GameState,ExpeditionState} from '@hexlands/engine';
 import {createFeedbackReport,downloadFeedback,type FeedbackCategory} from './alphaDiagnostics';
 
 export function FeedbackDialog({game,expedition,graphics,timings,capture,onClose}:{game:GameState|null;expedition?:ExpeditionState;graphics:Record<string,unknown>;timings:Record<string,number>;capture?:()=>string;onClose:()=>void}){
+ const dialogRef=useDialogAccessibility(true,onClose);
  const [category,setCategory]=useState<FeedbackCategory>('bug'),[description,setDescription]=useState('');
  const [diagnostics,setDiagnostics]=useState(true),[save,setSave]=useState(false),[image,setImage]=useState(false),[error,setError]=useState('');
  const submit=()=>{
@@ -13,7 +15,7 @@ export function FeedbackDialog({game,expedition,graphics,timings,capture,onClose
    onClose();
   }catch{setError('The report could not be exported. Please try again.');}
  };
- return <div className="overlay" onClick={onClose}><section className="feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="feedback-title" onClick={event=>event.stopPropagation()}>
+ return <div className="overlay" onClick={onClose}><section ref={dialogRef} tabIndex={-1} className="feedback-dialog" role="dialog" aria-modal="true" aria-labelledby="feedback-title" onClick={event=>event.stopPropagation()}>
   <header className="popup-topbar"><h2 id="feedback-title">Alpha feedback</h2><button onClick={onClose} aria-label="Close feedback">×</button></header>
   <div className="dialog-scroll-body feedback-body">
    <p>Export a report to share with the developer. Nothing is uploaded automatically.</p>

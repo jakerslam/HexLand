@@ -1,3 +1,4 @@
+import {useDialogAccessibility} from './useDialogAccessibility';
 import {useState} from 'react';
 import {ISLAND_CROSSING,RESOURCE_IDS,RESOURCE_INFO,RULESET,WONDERS_SCENARIO,resolveWonderBalance} from '@hexlands/content';
 import {wonderDefinitions,seafarersVictoryTarget,type GameState} from '@hexlands/engine';
@@ -17,15 +18,16 @@ const sections:{id:Section;label:string}[]=[
 ];
 
 export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
+ const dialogRef=useDialogAccessibility(!(game.rivers||game.merchantTrains||game.fishing||game.barbarianAttack||game.tradersTrade||game.citiesKnights),onClose);
+ const [section,setSection]=useState<Section>('start');
  if(game.rivers||game.merchantTrains||game.fishing||game.barbarianAttack||game.tradersTrade)return <TradersManual game={game} onClose={onClose}/>;
  if(game.citiesKnights)return <CitiesKnightsManual game={game} onClose={onClose}/>;
  const sea=!!game.expansion;
  const balance=resolveWonderBalance(game.wonderBalance);
- const [section,setSection]=useState<Section>('start');
  const target=sea?seafarersVictoryTarget(game):RULESET.victory.requiredPoints;
  const available=sections.filter(item=>sea||item.id!=='sea');
  return <div className="overlay building-reference-overlay" onClick={onClose}>
-  <section className="building-reference game-manual" role="dialog" aria-modal="true" aria-label="Game manual" onClick={event=>event.stopPropagation()}>
+  <section className="building-reference game-manual" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Game manual" onClick={event=>event.stopPropagation()}>
    <header className="popup-topbar"><span>{sea?'Seafarers':'Classic'} manual</span><button onClick={onClose} aria-label="Close manual">×</button></header>
    <nav className="manual-sections" aria-label="Manual sections">{available.map(item=><button key={item.id} aria-current={section===item.id?'page':undefined} onClick={()=>setSection(item.id)}>{item.label}</button>)}</nav>
    <div className="dialog-scroll-body manual-body" key={section}>

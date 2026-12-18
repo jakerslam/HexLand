@@ -1,10 +1,12 @@
+import {useDialogAccessibility} from './useDialogAccessibility';
 import type {GameState} from '@hexlands/engine';
 import {ManualDiagram} from './ManualDiagram';
 
 export function TradersManual({game,onClose}:{game:GameState;onClose:()=>void}){
+ const dialogRef=useDialogAccessibility(true,onClose);
  const scenario=game.rivers?'Rivers of Catan':game.merchantTrains?'Merchant Trains':game.fishing?'The Fishermen of Catan':game.barbarianAttack?'Barbarian Attack':'Traders & Barbarians';
  return <div className="overlay building-reference-overlay" onClick={onClose}>
-  <section className="building-reference game-manual" role="dialog" aria-modal="true" aria-label="Traders and Barbarians manual" onClick={e=>e.stopPropagation()}>
+  <section className="building-reference game-manual" ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Traders and Barbarians manual" onClick={e=>e.stopPropagation()}>
    <header className="popup-topbar"><span>{scenario} manual</span><button onClick={onClose} aria-label="Close manual">×</button></header>
    <div className="dialog-scroll-body manual-body">
     <h2>{scenario}</h2>
