@@ -1674,7 +1674,7 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
     ck.decisions.unshift({kind:'treasonPlace',playerId:decision.recipientId,strength:k.strength,active:k.active,nodes});
    }
    if(command.type==='treasonPlace'&&decision.kind==='treasonPlace'&&command.nodeId&&command.strength){
-    const id=`knight:${ck.nextKnightId++}`;ck.knights[id]={id,ownerId:command.playerId,nodeId:command.nodeId,strength:command.strength,active:decision.active,createdTurn:next.turnCount,activatedTurn:decision.active?next.turnCount:undefined};
+    const id=`knight:${ck.nextKnightId++}`;ck.knights[id]={id,ownerId:command.playerId,nodeId:command.nodeId,strength:command.strength,active:decision.active,createdTurn:next.turnCount};
    }
    recomputeAwards(next);resumeCitiesRoll(next);
   } else if(decision&&(command.type==='retreatKnight'||command.type==='choosePillage'||command.type==='chooseReward'||command.type==='discardProgress')) {
