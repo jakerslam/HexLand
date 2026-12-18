@@ -1,6 +1,7 @@
 import {EXPLORATION_SCENARIOS,EXPEDITION_COSTS,type ExpeditionResource,type ExplorationScenario} from '@hexlands/engine';
 import {RESOURCE_INFO} from '@hexlands/content';
 import {ResourceIcon} from './ResourceIcon';
+import {ManualDiagram} from './ManualDiagram';
 
 const missions:Record<ExplorationScenario,string>={
  landHo:'Land Ho!',pirateLairs:'Pirate Lairs',fish:'Fish for Catan',spices:'Spices for Catan',explorersPirates:'Explorers & Pirates'
@@ -27,6 +28,8 @@ export function ExpeditionManual({scenario,onClose}:{scenario:ExplorationScenari
     </article>)}</div>
     <p>Upgrade a coastal settlement to a harbor to create cargo space. Build ships beside your harbor. A settler goes into an empty harbor basin or the hold of a ship beside your harbor. To establish a settlement, point a settler ship at a legal land intersection and return the ship and settler to your supply.</p>
     <h3>Ships and discovery</h3>
+    <ManualDiagram kind="expedition"/>
+    <p>For example, a settler fills a ship’s hold. Unload it at a harbor before loading another unit, or deploy it at a legal settlement site.</p>
     <p>Each ship has four movement points. Moving to an adjacent sea route costs one point. Spend one wool once per ship per turn for two extra points. Up to two ships may share a route. A discovery ends that ship’s movement and awards a matching resource for ordinary terrain or two gold for another hex.</p>
     <p>A settler or fish haul fills a hold. Two crews or spice sacks fit in one hold. Loading and unloading cost no movement points. Swap cargo with an occupied harbor when needed. Ships cannot transfer cargo directly to other ships.</p>
     <h3>Gold and trade</h3><p>Exchange three identical resources for one other resource or one gold. During your trade and build phase, buy up to two resources for two gold each. You may include gold in agreed trades with other players.</p>

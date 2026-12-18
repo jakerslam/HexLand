@@ -1,16 +1,20 @@
 import type {GameState} from '@hexlands/engine';
 import {CommodityIcon} from './CitiesKnightsIcons';
 import {COMMODITY_IDS} from '@hexlands/content';
+import {ManualDiagram} from './ManualDiagram';
 
 export function CitiesKnightsManual({game,onClose}:{game:GameState;onClose:()=>void}){
  return <div className="ck-overlay"><section className="ck-panel" role="dialog" aria-modal="true" aria-label="Cities and Knights manual">
  <header><div><small>HEXLAND · GAME MANUAL</small><h2>Cities & Knights</h2></div><button onClick={onClose} aria-label="Close manual">×</button></header>
  <div className="ck-body ck-manual">
  <h3>Opening the island</h3><p>Place a settlement and road, then a city and road in reverse order. Your city grants one starting resource per adjacent productive hex.</p>
+ <ManualDiagram kind="placement"/>
  <h3>Production and trade</h3><p>Cities collect wood and paper from forests, wool and cloth from pastures, and ore and coin from mountains. Fields and hills give two ordinary resources.</p>
  <div className="ck-inventory">{COMMODITY_IDS.map(g=><span key={g}><CommodityIcon good={g}/>{g}</span>)}</div>
  <p>Trade goods with other players by consent or exchange identical goods with the supply. Generic ports offer 3:1 and specific ports apply to their resource.</p>
  <h3>City development</h3><p>Spend cloth on Trade, coin on Politics and paper on Science. Each level costs its new level in matching commodities. At level three, Trade grants 2:1 commodity exchanges, Politics unlocks mighty knights, and Science grants a resource when production gives you nothing. Science does not trigger on a seven.</p>
+ <ManualDiagram kind="development"/>
+ <p>For example, advancing Trade from level two to level three costs three cloth. The new ability applies to your whole player board.</p>
  <p>The first player to level four claims a metropolis on a free city. A rival reaching level five can take a temporary metropolis. Level five makes its owner permanent. Each metropolis adds two points and cannot be pillaged.</p>
  <h3>Event dice and progress cards</h3><p>Roll two numbered dice and the event die. Resolve the event first. A matching development track can earn a progress card when the red die is within its eligible range. Play cards during your action phase, except Alchemy before rolling. Keep at most four progress cards, with victory cards scored immediately.</p>
  <h3>Knights and the robber</h3><p>Recruit on an empty intersection of your road network for one ore and one wool. Activate for one wheat. An activated knight can move on a later turn along your roads, displace a weaker opposing knight or chase the adjacent robber. Acting makes it inactive. Promotion costs one ore and one wool and is limited to once per knight per turn.</p>

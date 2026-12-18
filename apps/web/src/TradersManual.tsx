@@ -1,4 +1,5 @@
 import type {GameState} from '@hexlands/engine';
+import {ManualDiagram} from './ManualDiagram';
 
 export function TradersManual({game,onClose}:{game:GameState;onClose:()=>void}){
  const scenario=game.rivers?'Rivers of Catan':game.merchantTrains?'Merchant Trains':game.fishing?'The Fishermen of Catan':game.barbarianAttack?'Barbarian Attack':'Traders & Barbarians';
@@ -13,6 +14,7 @@ export function TradersManual({game,onClose}:{game:GameState;onClose:()=>void}){
     {game.fishing&&<><h3>Fishing</h3><p>When a lake or coastal fishing ground produces, adjacent buildings collect fish tokens. Spend fish for the actions shown in the fishing panel.</p><p>Keep at most seven fish tokens. The Old Boot raises its holder’s victory requirement to 11 points. You can pass it to an eligible player.</p></>}
     {game.barbarianAttack&&<><h3>Defending the island</h3><p>Barbarians land along the coast. Recruit knights and move them to drive barbarians back. Captured barbarians contribute to your score.</p><p>Gold can buy resources. Scenario development cards provide additional ways to defend the island. Reach 12 points to win.</p></>}
     {game.tradersTrade&&<><h3>Wagons and deliveries</h3><p>Move your wagon along roads to collect commodities and deliver them to the matching destination. Roads belonging to other players and barbarian obstacles affect travel costs.</p><p>Upgrade your wagon to improve its movement and delivery rewards. Gold can pay travel costs or purchase resources. Reach 13 points to win.</p></>}
+    {(game.tradersTrade||game.merchantTrains)&&<ManualDiagram kind="logistics"/>}
     <h3>Base rules</h3><p>Roll to produce resources, then trade and build. Keep settlements one intersection apart. A city produces twice as much as a settlement. Check the action panel for legal scenario moves.</p>
     <p><a href="https://www.catan.com/traders-barbarians" target="_blank" rel="noreferrer">Official Traders & Barbarians rules</a></p>
    </div>

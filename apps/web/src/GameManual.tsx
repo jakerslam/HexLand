@@ -6,6 +6,7 @@ import {CitiesKnightsManual} from './CitiesKnightsManual';
 import {BuildingArt} from './BuildingArt';
 import {ResourceIcon} from './ResourceIcon';
 import {ResourceCost} from './ConstructionCards';
+import {ManualDiagram} from './ManualDiagram';
 
 type Section='start'|'turns'|'build'|'trade'|'cards'|'victory'|'sea'|'reference';
 const sections:{id:Section;label:string}[]=[
@@ -32,6 +33,7 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
      <h2>{sea?'Seafarers':'Classic Catan'}</h2>
      <p>Build a connected network of settlements and roads, collect resources, and reach {target} victory points on your turn.</p>
      <h3>Opening placement</h3>
+     <ManualDiagram kind="placement"/>
      <ol><li>Place a free settlement and a connected {sea?'road or ship':'road'}.</li><li>Players place in turn order, then reverse order for the second placement.</li><li>Your second settlement collects one resource from each adjacent productive tile, subject to bank supply.</li></ol>
      <p>Leave at least one empty intersection between settlements. This distance rule applies to everyone, including during setup.</p>
      {game.expansion?.preset==='newWorld'&&<p>Your first two settlements establish your own home islands. Your first settlement on each other island earns one additional victory point. Reach 12 points to win. Ports are placed automatically during setup.</p>}
@@ -60,6 +62,7 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
     {section==='trade'&&<>
      <h2>Resources & trade</h2><div className="manual-resources">{RESOURCE_IDS.map(resource=><span key={resource}><ResourceIcon resource={resource} size={22}/>{RESOURCE_INFO[resource].label}</span>)}</div>
      <p>Trade {RULESET.economy.bankTradeRatio} identical resources for one of another type at the bank. A settlement or city on a port improves your rate.</p>
+     <p>For example, at the standard 4:1 bank rate, four wood can buy one brick.</p>
      <ul><li>Generic port · {RULESET.ports.genericRatio} of one resource for one.</li><li>Specialized port · {RULESET.ports.specificRatio} of the pictured resource for one.</li></ul>
      <p>The bank has a finite supply. If several players are owed a resource type and the bank cannot supply it, nobody receives that type. A sole recipient takes the remaining cards.</p>
      <p>During your action phase, use Trade to propose an exchange with another player. The recipient may accept, reject or counter the offer.</p>
@@ -75,6 +78,7 @@ export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
      {sea&&!game.naval&&<p>When overseas rewards are enabled, each player earns {['newWorld','officialWonders'].includes(game.expansion?.preset??'')?1:ISLAND_CROSSING.overseasFirstSettlementPoints} bonus points for their first settlement on each qualifying overseas island.</p>}
     </>}
     {section==='sea'&&sea&&<>
+     <ManualDiagram kind="shipping"/>
      <h2>Ships & islands</h2><p>Seafarers adds shipping routes between islands. A ship occupies a sea or coast edge.</p><ResourceCost cost={ISLAND_CROSSING.shipCost} player={game.players[0]!} showOwned={false}/>
      <p>Start a route at your building or extend your own shipping route. Roads and ships join only at your own building. Settlements can connect to your ships and must still obey spacing.</p>
      <p>Move one open ship per turn. Ships built that turn and routes closed between owned buildings cannot be moved. The pirate blocks adjacent shipping edges.</p>

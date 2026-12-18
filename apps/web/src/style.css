@@ -654,6 +654,9 @@ button:not(.hint-pulse):not(.text-button):not(.settings-close):not(.build-drawer
 .manual-body p,.manual-body ul,.manual-body ol{margin:7px 0}.manual-body li{margin:4px 0}
 .manual-body a{color:#375c8a;text-decoration:underline}
 .manual-resources{display:flex;flex-wrap:wrap;gap:12px}.manual-resources span{display:flex;align-items:center;gap:4px}
+.manual-diagram{margin:12px 0;padding:8px 10px;border:1px solid #bba889;border-radius:10px;background:#efe4cd;max-width:100%;box-sizing:border-box}
+.manual-diagram svg{display:block;width:100%;height:auto;max-height:180px}
+.manual-diagram figcaption{font-size:12px;line-height:1.35;color:#55452f;text-align:center}
 .manual-definitions dt{font-weight:700}.manual-definitions dd{margin:0 0 8px 12px}
 
 .load-game-list{display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:0;padding:12px 0}
