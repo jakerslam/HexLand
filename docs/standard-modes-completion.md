@@ -244,3 +244,21 @@ The [defender-reward regression](benchmarks/standard-completion/citiesKnights-de
 completed 100/100 seeded Cities & Knights matches, seeds 67200–67299,
 with no stalls. The script records outcomes and mechanic counts, and does not
 independently measure resource conservation.
+
+### Standard-mode release gates
+
+These are evidence-based gates for promotion, separate from availability in
+the development picker. No mode has independent physical-device or human
+playtest sign-off in this record.
+
+| Mode | Integrated evidence | Remaining gate |
+| --- | --- | --- |
+| Classic | [Rule fixtures](standard-rule-coverage.md), [browser victory](assets/standard-browser-matches/classic-victory.png), [100 simulations](benchmarks/standard-completion/classic.json) | Independent rules and human-device review |
+| Seafarers | [Scenario rule index](standard-rule-coverage.md), [browser victory](assets/standard-browser-matches/seafarers-victory.png) | Scenario-specific parity and physical-device review |
+| Cities & Knights | [Browser victory](assets/cities-knights-validation/browser-match.json), [upgrade UI](cities-knights-build-interface.md), [100 simulations](benchmarks/standard-completion/citiesKnights-defender-rewards-regression.json) | Remaining card interactions and independent rules review |
+| Traders & Barbarians | [Scenario report](traders-barbarians-readiness.md), [browser victory](assets/standard-browser-matches/tradersBarbarians-victory.png) | Adapted geometry and voting rules require review |
+| Explorers & Pirates | [Scenario report](explorers-pirates.md), [ship inspection](evidence/expedition-ship-manifest/desktop.png) | Physical board parity, human playtesting and full interaction review |
+
+Browser victories use automated players. Mobile screenshots and interaction
+checks use emulation. Protected development deployment does not promote a
+revision to private alpha.
