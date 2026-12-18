@@ -23,14 +23,16 @@ export function MilitaryBuildCards({game,playerId,enabled,onOpen}:{game:GameStat
  const wallCount=game.citiesKnights?.walls.filter(id=>game.structures[id]?.ownerId===playerId).length??0;
  const knights=Object.values(game.citiesKnights?.knights??{}).filter(k=>k.ownerId===playerId);
  return <>{(['wall','knight'] as const).map(kind=>{
-  const cost=kind==='wall'?['brick','brick'] as const:['ore','wool'] as const;
-  const affordable=kind==='wall'?player.resources.brick>=2:player.resources.ore>=1&&player.resources.wool>=1;
+  const options=militaryOptions(game,playerId,kind),available=options.find(option=>!option.reason);
+  const cost=available?.cost??options[0]?.cost??(kind==='wall'?{brick:2}:{ore:1,wool:1});
   const restriction=kind==='wall'?(wallCount>=3?'Wall limit reached':!cities.length?'City required':wallCount===cities.length?'Cities already fortified':undefined):undefined;
-  return <button className={'build-tool ck-military-tool '+(affordable&&!restriction?'affordable':'unaffordable')} key={kind} disabled={!enabled} onClick={()=>onOpen(kind)}>
+  const tiers=[1,2,3].map(tier=>knights.filter(k=>k.strength===tier).length);
+  const action=available?.command.type==='activateKnight'?'Activate':available?.command.type==='promoteKnight'?'Promote':'Recruit';
+  return <button className={'build-tool ck-military-tool '+(available?'affordable':'unaffordable')} key={kind} disabled={!enabled} onClick={()=>onOpen(kind)}>
    <MilitarySymbol kind={kind}/><span className="ck-build-tool-name"><b>{kind==='wall'?'City wall':'Knights'}</b>
-    <small>{restriction??(!affordable?'Resources needed':kind==='wall'?`Fortifications · ${wallCount}/3`:`Recruit or promote · ${knights.length} owned`)}</small>
-    <span className="build-tool-costs" aria-label={kind==='wall'?'2 brick':'1 ore and 1 wool'}>{cost.map((r,i)=><ResourceIcon key={i} resource={r} size={20}/>)}</span>
-   </span>
+    <small>{restriction??(kind==='wall'?`Fortifications · ${wallCount}/3`:`Basic ${tiers[0]} · Strong ${tiers[1]} · Mighty ${tiers[2]}`)}</small>
+    {!restriction&&<small>{available?(kind==='wall'?'Fortify city':action+' knight'):options.length?'Resources needed':'No eligible location'}</small>}
+   </span><span className="build-tool-costs" aria-label="Required resources">{RESOURCE_IDS.filter(r=>(cost[r]??0)>0).map(r=><span key={r} className={'build-tool-cost '+(player.resources[r]>=(cost[r]??0)?'ready':'missing')}><b>{cost[r]}</b><ResourceIcon resource={r} size={20}/></span>)}</span>
   </button>;
  })}</>;
 }
@@ -38,7 +40,7 @@ export function MilitaryBuildCards({game,playerId,enabled,onOpen}:{game:GameStat
 export function MilitaryPopup({game,playerId,kind,onClose,onCommand}:{game:GameState;playerId:string;kind:MilitaryBuildKind;onClose:()=>void;onCommand:(c:GameCommand)=>void}){
  const [choice,setChoice]=useState('');
  const options=militaryOptions(game,playerId,kind);
- const selectedOption=options[Number(choice)]??options[0];
+ const selectedOption=choice!==''?options[Number(choice)]??options[0]:options.find(option=>!option.reason)??options[0];
  const selected=selectedOption?.command,selectedReason=selectedOption?.reason;
  const player=game.players.find(p=>p.id===playerId)!;
  const cost=selectedOption?.cost??{};
