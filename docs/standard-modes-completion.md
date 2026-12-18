@@ -80,3 +80,7 @@ The expedition HUD can highlight owned ships and open their cargo manifests by s
 Taxation now rejects sea hexes and requires the first invasion. The [regression fixture](../packages/engine/test/taxation.test.ts) verifies rejection leaves state unchanged. This follows the [2025 Cities & Knights rulebook](https://www.catan.com/sites/default/files/2025-03/CN3087%20CATAN%E2%80%93Cities%26Knights_%20Rulebook.pdf#page=16).
 
 Alchemist now rejects a second selection for the same roll, and Treason rejects invalid knight strengths. [Alchemist fixture](../packages/engine/test/alchemy.test.ts) · [Treason fixture](../packages/engine/test/deserter.test.ts). The complete local suite passed 322 tests.
+
+### Deferred computer players
+
+The main menu defers the AI runtime and spectator panel until gameplay. In matched local alpha builds the entry JavaScript changed from 1,693.27 kB to 1,653.39 kB uncompressed, with a separate 38.86 kB AI chunk. The [production browser check](../scripts/lazy-ai-browser-check.ts) verified the AI chunk was absent at the menu, loaded on entering a saved match, and executed a setup action. This does not split the authoritative engine by mode.
