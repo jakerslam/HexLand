@@ -51,3 +51,53 @@ test('end-of-turn vote pays bids, places one wagon and resumes turn; replay rest
  assert.ok(s.players.every(p=>p.resources.wheat===1));
  assert.deepEqual(replayCommands(initial,commands).state,s);
 });
+
+test('bids precede negotiation and whole-bid assignment; a location majority wins',()=>{
+ let s=setup();s.turnStep='actions';s.merchantTrains!.builtThisTurn=true;
+ for(const p of s.players)p.resources.wheat=3;
+ const initial=structuredClone(s),commands:GameCommand[]=[];
+ const apply=(c:GameCommand)=>{commands.push(c);s=run(s,c);};
+ apply({type:'endTurn',playerId:s.players[s.activePlayerIndex]!.id});
+ const locations=wagonDestinations(s.world,s.merchantTrains!).map(d=>d.edgeId);
+ for(let i=0;i<s.players.length;i++){
+  const p=wagonDecisionPlayer(s)!;
+  apply({type:'voteWagon',playerId:p.id,wheat:1,wool:0});
+ }
+ assert.equal(s.merchantTrains!.ballot!.allocating,true);
+ assert.ok(s.merchantTrains!.ballot!.votes.every(v=>!v.edgeId));
+ const before=structuredClone(s);
+ assert.equal(dispatch(s,{type:'assignWagonVote',playerId:'invalid',edgeId:locations[0]!}).ok,false);
+ assert.deepEqual(s,before);
+ for(let i=0;i<s.players.length;i++){
+  const p=wagonDecisionPlayer(s)!;
+  apply({type:'assignWagonVote',playerId:p.id,edgeId:locations[i===0?1:0]!});
+ }
+ assert.ok(s.merchantTrains!.wagons[locations[0]!]);
+ assert.ok(s.players.every(p=>p.resources.wheat===2));
+ assert.deepEqual(replayCommands(initial,commands).state,s);
+});
+
+test('a majority bidder chooses the wagon location after all bids',()=>{
+ let s=setup();s.turnStep='actions';s.merchantTrains!.builtThisTurn=true;
+ for(const p of s.players)p.resources.wheat=4;
+ s=run(s,{type:'endTurn',playerId:s.players[s.activePlayerIndex]!.id});
+ const first=wagonDecisionPlayer(s)!.id;
+ for(let i=0;i<s.players.length;i++){
+  const p=wagonDecisionPlayer(s)!;
+  s=run(s,{type:'voteWagon',playerId:p.id,wheat:i===0?4:1,wool:0});
+ }
+ assert.equal(s.merchantTrains!.ballot!.chooserId,first);
+ const edgeId=wagonDestinations(s.world,s.merchantTrains!)[1]!.edgeId;
+ s=run(s,{type:'placeWagon',playerId:first,edgeId});
+ assert.ok(s.merchantTrains!.wagons[edgeId]);
+});
+
+test('Caravans is a distinct scenario with an initially absent robber and camel ballot',()=>{
+ const s=createGame({seed:42,ruleset:'tradersBarbarians',tradersScenario:'caravans'});
+ assert.equal(s.rulesetId,'hexland-caravans');
+ assert.equal(s.merchantTrains?.variant,'caravans');
+ assert.equal(s.robberTileId,'');
+ assert.equal(s.world.tiles[s.merchantTrains!.wateringHoleId]?.terrainId,'desert');
+ assert.equal(wagonDestinations(s.world,s.merchantTrains!).length,3);
+ assert.equal(createGame({seed:42,ruleset:'tradersBarbarians',tradersScenario:'merchantTrains'}).merchantTrains?.variant,undefined);
+});

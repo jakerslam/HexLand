@@ -4,7 +4,7 @@ import {axialToWorld,type TerrainId} from '@hexlands/world';
 import {type SeafarersModules,type SeafarersPreset} from '@hexlands/content';
 import {TerrainMark} from './TerrainMark';
 
-type TradersScenario='rivers'|'merchantTrains'|'fishing'|'barbarianAttack'|'tradersTrade';
+type TradersScenario='rivers'|'merchantTrains'|'caravans'|'fishing'|'barbarianAttack'|'tradersTrade';
 export type ScenarioChoice=
  | {mode:'seafarers';scenario:SeafarersPreset;modules:SeafarersModules}
  | {mode:'tradersBarbarians';scenario:TradersScenario}
@@ -28,7 +28,8 @@ const sea:Record<SeafarersPreset,Brief>={
 };
 const traders:Record<TradersScenario,Brief>={
  rivers:{description:'Cross rivers with bridges and earn gold from nearby settlements.',features:'Rivers · bridges · wealth',complexity:'Intermediate'},
- merchantTrains:{description:'Guide caravans along roads and earn caravan rewards.',features:'Caravans · roads',complexity:'Intermediate'},
+ merchantTrains:{description:'Extend merchant trains and earn rewards along their routes.',features:'Merchant trains · roads',complexity:'Intermediate'},
+ caravans:{description:'Guide camel caravans outward from the oasis and earn points along their paths.',features:'Camels · voting · roads',complexity:'Intermediate'},
  fishing:{description:'Collect fish and spend them on special actions.',features:'Fishing grounds · fish tokens',complexity:'Intermediate'},
  barbarianAttack:{description:'Defend settlements against approaching barbarians.',features:'Invasion · defense',complexity:'Advanced'},
  tradersTrade:{description:'Deliver cargo by wagon to trading posts.',features:'Wagons · cargo · deliveries',complexity:'Advanced'}

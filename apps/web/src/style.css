@@ -909,3 +909,6 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 @media(prefers-reduced-motion:reduce){.dice-pair.dice-nudge{animation-duration:.01ms}}
 
 .weather-readout{font-size:10px;line-height:1.1;color:#f3e5c5;opacity:.9;white-space:nowrap}
+/* The board is a fixed viewport. Prevent focused dialogs and touch navigation
+   from scrolling its overflow container and displacing the anchored HUD. */
+.game-shell{overflow:clip}

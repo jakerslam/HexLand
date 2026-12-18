@@ -6,10 +6,10 @@ import {RULESET} from '@hexlands/content';
 export type GameMode='classic'|'seafarers'|'citiesKnights'|'tradersBarbarians'|'explorersPirates';
 type ModeId=GameMode;
 const modes:{id:ModeId;title:string;description:string;disabled?:boolean}[]=[
- {id:'classic',title:'Classic',description:'Build and trade on one island.'},
+ {id:'classic',title:'Classic',description:'Standard game · Build and trade on one island.'},
  {id:'seafarers',title:'Seafarers',description:'Explore fog-covered islands, pirate shores and wonders.'},
  {id:'citiesKnights',title:'Cities & Knights',description:'Develop cities, trade commodities and defend the island.'},
- {id:'tradersBarbarians',title:'Traders & Barbarians',description:'Experimental · five scenarios'},
+ {id:'tradersBarbarians',title:'Traders & Barbarians',description:'Experimental scenarios'},
  {id:'explorersPirates',title:'Explorers & Pirates',description:'Experimental · five scenarios'}
 ];
 const modeDetails:Record<GameMode,{players:string;complexity:string;features:string}>= {
@@ -59,14 +59,14 @@ export function GameModePicker({value,onChange,previewChoice}:{value:GameMode;on
   <div className="game-mode-tiles" role="group" aria-label="Game modes">
    {modes.map(mode=><button key={mode.id} type="button" className={'game-mode-tile'+(value===mode.id?' selected':'')}
     aria-pressed={value===mode.id} disabled={mode.disabled} onClick={()=>onChange(mode.id)}>
-    <ModeTileArt mode={mode.id}/><span>{mode.title}{(mode.id==='tradersBarbarians'||mode.id==='explorersPirates')&&<small>Experimental</small>}</span>
+    <ModeTileArt mode={mode.id}/><span>{mode.title}{mode.id==='classic'&&<small>Standard game</small>}{(mode.id==='tradersBarbarians'||mode.id==='explorersPirates')&&<small>Experimental</small>}</span>
    </button>)}
   </div>
   <div className={'game-mode-preview'+(previewChoice?' game-mode-preview--scenario':'')}>
    {(value==='classic'||value==='citiesKnights')&&<span className="game-mode-map"><ModeMap/></span>}
    {previewChoice&&previewChoice.mode===value&&<span className="game-mode-map"><ScenarioMapPreview {...previewChoice}/></span>}
    <div className="game-mode-description">
-    <b>{current.title}{value!=='classic'&&<em className="mode-experimental"> · Experimental</em>}</b>
+    <b>{current.title}{(value==='tradersBarbarians'||value==='explorersPirates')&&<em className="mode-experimental"> · Experimental</em>}</b>
     <small>{current.description}</small>
     <small className="game-mode-details">{details.players} · {details.complexity}</small>
     <small>{details.features}</small>

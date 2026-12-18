@@ -251,7 +251,7 @@ function discardCommand(state: GameState, playerId: string): GameCommand {
   return { type: 'discardResources', playerId, resources };
 }
 function bestRobberMove(state: GameState, playerId: string, strong: boolean): GameCommand {
-  const tiles = Object.values(state.world.tiles).filter(tile => tile.id !== state.robberTileId&&(!state.forgotten||tile.numberToken!==undefined)&&(!state.expansion||tile.terrainId!=='lake')&&(!state.expansion?.cloth?.official||!CLOTH_SMALL.includes(tile.id)));
+  const tiles = Object.values(state.world.tiles).filter(tile => tile.id !== state.robberTileId&&(!(state.forgotten||state.merchantTrains?.variant==='caravans')||tile.numberToken!==undefined)&&(!state.expansion||tile.terrainId!=='lake')&&(!state.expansion?.cloth?.official||!CLOTH_SMALL.includes(tile.id)));
   if (!tiles.length) return { type: 'endTurn', playerId };
   const victimsByTile = new Map(tiles.map(tile => [tile.id, robberVictimsForTile(state, playerId, tile.id)]));
   const victimTiles = tiles.filter(tile => victimsByTile.get(tile.id)!.length > 0);
@@ -737,7 +737,8 @@ export function resolveAiWagonVotes(state:GameState){
   const bid=score(best)>=3;
   const wheat=bid&&voter.resources.wheat>1?1:0,wool=bid&&!wheat&&voter.resources.wool>1?1:0;
   const command:GameCommand=ballot.chooserId?{type:'placeWagon',playerId:voter.id,edgeId:best.edgeId}:
-   {type:'voteWagon',playerId:voter.id,wheat,wool,...(wheat+wool?{edgeId:best.edgeId}:{})};
+   ballot.allocating?{type:'assignWagonVote',playerId:voter.id,edgeId:best.edgeId}:
+   {type:'voteWagon',playerId:voter.id,wheat,wool};
   const result=dispatch(next,command);if(!result.ok)break;next=result.state;
  }
  return next;

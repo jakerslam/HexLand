@@ -9,8 +9,8 @@ if(!['classic','seafarers','citiesKnights','tradersBarbarians'].includes(mode))t
 const games=Number(process.argv[3]??20),firstSeed=Number(process.argv[4]??42851),turnLimit=Number(process.argv[5]??500);
 const strategy=process.argv[6]??'balanced';
 const preset=(process.env.HEX_SEAFARERS_PRESET??'integrated') as SeafarersPreset;
-const tradersScenario=(process.env.HEX_TRADERS_SCENARIO??'rivers') as 'rivers'|'merchantTrains'|'fishing'|'barbarianAttack'|'tradersTrade';
-if(!['rivers','merchantTrains','fishing','barbarianAttack','tradersTrade'].includes(tradersScenario))throw new Error('Unknown Traders & Barbarians scenario.');
+const tradersScenario=(process.env.HEX_TRADERS_SCENARIO??'rivers') as 'rivers'|'merchantTrains'|'caravans'|'fishing'|'barbarianAttack'|'tradersTrade';
+if(!['rivers','merchantTrains','caravans','fishing','barbarianAttack','tradersTrade'].includes(tradersScenario))throw new Error('Unknown Traders & Barbarians scenario.');
 const clothSetup=process.env.HEX_CLOTH_SETUP==='variable'?'variable':'fixed';
 const newWorldPortSetup=preset==='newWorld'?'players':'automatic';
 const experiment=process.env.HEX_WONDER_EXPERIMENT??'baseline';
