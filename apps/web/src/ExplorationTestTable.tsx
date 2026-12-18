@@ -71,6 +71,7 @@ export function ExplorationTestTable({onBack,initialState,onSave}:{
  saveHandler.current=onSave;
  const [saveStatus,setSaveStatus]=useState('');
  const [manualOpen,setManualOpen]=useState(false);
+ const [controlsOpen,setControlsOpen]=useState(()=>window.innerWidth>760);
  useEffect(()=>{
   if(!playing)return;
   let cancelled=false;
@@ -224,11 +225,18 @@ export function ExplorationTestTable({onBack,initialState,onSave}:{
  const isTurnPhase=state.phase==='tradeBuild'||state.phase==='movement';
  const actions=state.phase==='tradeBuild'?buildActions:moveActions;
  const needsLocation=isTurnPhase&&['buildSettler','buildCrew','transfer','swap'].includes(effectiveAction);
- return <main className="exploration-test-table">
+ return <main className={`exploration-test-table ${playing?'expedition-play':''}`}>
   <section className="exploration-map"><WorldView state={renderState} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onRenderStats={stressCount?setStressStats:undefined} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
    site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} mode={state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:playing?0:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={false} showPortIndicators={false}
-   onPick={(kind,id)=>{if(kind==='node'||kind==='connection'||kind==='tile')setTarget(id);}}/></section>
-  <aside className="exploration-controls">
+   onPick={(kind,id)=>{if(kind==='node'||kind==='connection'||kind==='tile'){
+    if(playing&&!filteredTargets.includes(id)){setMessage('Choose a highlighted location for this action.');return;}
+    setTarget(id);setMessage('Location selected.');if(playing)setControlsOpen(true);
+   }}}/></section>
+  {playing&&<div className="expedition-hud">
+   <strong>{names[state.scenario]}</strong><span>{pid==='p1'?'Your turn':'Opponent’s turn'} · {phaseLabels[state.phase]}</span>
+   <button onClick={()=>setControlsOpen(open=>!open)} aria-expanded={controlsOpen}>{controlsOpen?'Hide actions':'Show actions'}</button>
+  </div>}
+  <aside className="exploration-controls" hidden={playing&&!controlsOpen}>
    <header><button onClick={async()=>{if(playing){try{await onSave?.(state);}catch{setMessage('Unable to save game.');return;}}onBack();}}>{playing?'Main menu':'Back'}</button><h2>{playing?names[state.scenario]:'Exploration test table'}</h2></header>
    {playing?<div className="exploration-ai-controls"><button onClick={async()=>{
     try{await onSave?.(state);setMessage('Game saved.');}catch{setMessage('Unable to save game.');}
@@ -295,7 +303,7 @@ export function ExplorationTestTable({onBack,initialState,onSave}:{
    {isTurnPhase&&['buyResource','tradeResource','fastGold'].includes(effectiveAction)&&<label>Resource<select value={give} onChange={e=>setGive(e.target.value as ExpeditionResource)}>{resources.map(r=><option key={r}>{r}</option>)}</select></label>}
    {effectiveAction==='tradeResource'&&state.phase==='tradeBuild'&&<label>Receive<select value={receive} onChange={e=>setReceive(e.target.value as typeof receive)}>{[...resources,'gold'].map(r=><option key={r}>{r}</option>)}</select></label>}
    {(targetKind!=='none'&&isTurnPhase||state.phase==='setup'||state.phase==='placePirate')&&<label>Target<select value={target} onChange={e=>setTarget(e.target.value)}>
-    <option value="">{filteredTargets.length?'Choose a highlighted location':'No legal locations'}</option>{filteredTargets.map(id=><option key={id} value={id}>{id}</option>)}</select></label>}
+    <option value="">{filteredTargets.length?'Choose a highlighted location':'No legal locations'}</option>{filteredTargets.map((id,index)=><option key={id} value={id}>{playing?'Location '+(index+1):id}</option>)}</select></label>}
    {(state.phase==='placePirate'||effectiveAction==='chasePirate'&&state.phase==='movement')&&<label>Steal from<select value={victim} onChange={e=>setVictim(e.target.value)}>
     <option value="">No theft</option>{state.players.filter(p=>p!==pid).map(p=><option key={p}>{p}</option>)}</select></label>}
    {state.pendingTrade?null:state.phase==='discard'?<button onClick={()=>submit({type:'discard',playerId:Object.keys(state.pendingDiscards)[0]!,resources:discard})}>Discard</button>:
