@@ -198,7 +198,6 @@ export function setMusicDucked(value:boolean){
 }
 
 let lastSheepSoundAt=-Infinity;
-let lastHammerSequenceAt=-Infinity;
 export function playGameSound(kind:SoundKind){
  if(!effectsEnabled||typeof window==='undefined'||document.hidden)return;
  const play=(url=effects[kind])=>{
@@ -211,9 +210,6 @@ export function playGameSound(kind:SoundKind){
   void sound.play().catch(release);
  };
  if(kind==='build'){
-  const now=performance.now();
-  if(now-lastHammerSequenceAt<1400)return;
-  lastHammerSequenceAt=now;
   play();
   scheduleEffect(()=>play('/audio/hammer-strike-2.wav'),480+Math.random()*100);
   scheduleEffect(()=>play('/audio/hammer-strike-1.wav'),980+Math.random()*140);
