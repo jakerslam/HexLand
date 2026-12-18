@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {ISLAND_CROSSING,RESOURCE_IDS,RESOURCE_INFO,RULESET,WONDERS_SCENARIO,resolveWonderBalance} from '@hexlands/content';
 import type {GameState} from '@hexlands/engine';
+import {TradersManual} from './TradersManual';
 import {CitiesKnightsManual} from './CitiesKnightsManual';
 import {BuildingArt} from './BuildingArt';
 import {ResourceIcon} from './ResourceIcon';
@@ -15,6 +16,7 @@ const sections:{id:Section;label:string}[]=[
 ];
 
 export function GameManual({game,onClose}:{game:GameState;onClose:()=>void}){
+ if(game.rivers||game.merchantTrains||game.fishing||game.barbarianAttack||game.tradersTrade)return <TradersManual game={game} onClose={onClose}/>;
  if(game.citiesKnights)return <CitiesKnightsManual game={game} onClose={onClose}/>;
  const sea=!!game.expansion;
  const balance=resolveWonderBalance(game.wonderBalance);

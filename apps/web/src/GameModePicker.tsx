@@ -10,7 +10,7 @@ const modes:{id:ModeId;title:string;description:string;disabled?:boolean}[]=[
  {id:'classic',title:'Classic',description:'Build and trade on one island.'},
  {id:'seafarers',title:'Seafarers',description:'Explore fog-covered islands, pirate shores and wonders.'},
  {id:'citiesKnights',title:'Cities & Knights',description:'Develop cities, trade commodities and defend the island.'},
- {id:'tradersBarbarians',title:'Traders & Barbarians',description:DEV_TOOLS?'Experimental · Rivers of Catan':'In development',disabled:!DEV_TOOLS},
+ {id:'tradersBarbarians',title:'Traders & Barbarians',description:DEV_TOOLS?'Experimental · five scenarios':'In development',disabled:!DEV_TOOLS},
  {id:'explorersPirates',title:'Explorers & Pirates',description:DEV_TOOLS?'Experimental · five scenarios':'In development',disabled:!DEV_TOOLS}
 ];
 const islandWorld=generateWorld(42851,RULESET.world.defaultRadius,RULESET.generation);

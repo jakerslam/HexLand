@@ -5,6 +5,7 @@ import {createWorldFromTiles,type HexTile} from '@hexlands/world';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
 import {stepExpeditionAI} from '@hexlands/ai';
 import './exploration-test-table.css';
+import {BuildingUpgradePopup} from './BuildingUpgradePopup';
 import {ExpeditionManual} from './ExpeditionManual';
 import type {ExpeditionProfile} from './gameSaves';
 
@@ -74,6 +75,8 @@ export function ExplorationTestTable({onBack,initialState,onSave,profiles,initia
  saveHandler.current=onSave;
  const [saveStatus,setSaveStatus]=useState('');
  const [manualOpen,setManualOpen]=useState(false);
+ const [resultsDismissed,setResultsDismissed]=useState(false);
+ const leave=async()=>{if(playing){try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);}catch{setMessage('Unable to save game.');return;}}onBack();};
  const [controlsOpen,setControlsOpen]=useState(()=>window.innerWidth>760);
  useEffect(()=>{
   if(!playing)return;
@@ -237,10 +240,11 @@ export function ExplorationTestTable({onBack,initialState,onSave,profiles,initia
    }}}/></section>
   {playing&&<div className="expedition-hud">
    <strong>{names[state.scenario]}</strong><span>{pid==='p1'?'Your turn':'Opponent’s turn'} · {phaseLabels[state.phase]}</span>
+   {state.phase==='finished'&&<button onClick={()=>setResultsDismissed(false)}>Results</button>}
    <button onClick={()=>setControlsOpen(open=>!open)} aria-expanded={controlsOpen}>{controlsOpen?'Hide actions':'Show actions'}</button>
   </div>}
   <aside className="exploration-controls" hidden={playing&&!controlsOpen}>
-   <header><button onClick={async()=>{if(playing){try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);}catch{setMessage('Unable to save game.');return;}}onBack();}}>{playing?'Main menu':'Back'}</button><h2>{playing?names[state.scenario]:'Exploration test table'}</h2></header>
+   <header><button onClick={leave}>{playing?'Main menu':'Back'}</button><h2>{playing?names[state.scenario]:'Exploration test table'}</h2></header>
    {playing?<div className="exploration-ai-controls"><button onClick={async()=>{
     try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);setMessage('Game saved.');}catch{setMessage('Unable to save game.');}
    }}>Save game</button><button disabled={!replayRef.current} onClick={()=>{
@@ -317,6 +321,14 @@ export function ExplorationTestTable({onBack,initialState,onSave,profiles,initia
     state.phase!=='finished'&&<button disabled={playing&&(state.phase==='setup'||state.phase==='placePirate'||isTurnPhase&&targetKind!=='none')&&!filteredTargets.includes(target)} onClick={run}>{state.phase==='awaitRoll'?'Roll dice':state.phase==='setup'?'Place '+setup?.kind:state.phase==='placePirate'?'Place pirate':actionLabels[effectiveAction]}</button>}
    <p role="status">{message}</p>
   </aside>
+  {playing&&state.phase==='finished'&&!resultsDismissed&&<BuildingUpgradePopup title="Game results" onClose={()=>setResultsDismissed(true)}
+   footer={<><button onClick={()=>setResultsDismissed(true)}>View board</button><button onClick={leave}>Main menu</button></>}>
+   <h3>{profiles?.[state.players.indexOf(state.winnerId??'')]?.name??state.winnerId??'Player'} wins!</h3>
+   <p>{names[state.scenario]} · Round {state.turnNumber}</p>
+   <ol>{[...state.players].sort((a,b)=>expeditionVictoryPoints(state,b)-expeditionVictoryPoints(state,a)).map(p=><li key={p}>
+    {profiles?.[state.players.indexOf(p)]?.name??p} · {expeditionVictoryPoints(state,p)} VP
+   </li>)}</ol>
+  </BuildingUpgradePopup>}
   {manualOpen&&<ExpeditionManual scenario={state.scenario} onClose={()=>setManualOpen(false)}/>}
  </main>;
 }
