@@ -21,7 +21,7 @@ export function WarshipPreview({thumbnail=false}:{thumbnail?:boolean}){
   const move=(e:PointerEvent)=>{if(!dragging)return;model.group.rotation.z+=(e.clientX-lastX)*.012;lastX=e.clientX;renderer.render(scene,camera);};
   const up=()=>{dragging=false;};
   renderer.domElement.addEventListener('pointerdown',down);renderer.domElement.addEventListener('pointermove',move);renderer.domElement.addEventListener('pointerup',up);renderer.domElement.addEventListener('pointercancel',up);
-  return()=>{observer.disconnect();model.dispose();waterGeo.dispose();waterMat.dispose();renderer.dispose();renderer.domElement.remove();};
+  return()=>{observer.disconnect();model.dispose();waterGeo.dispose();waterMat.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();};
  },[]);
  return <div ref={host} style={{width:thumbnail?64:'100%',height:thumbnail?60:'100%',minHeight:thumbnail?0:240,flex:'none',overflow:'hidden',touchAction:'none'}} aria-label="Warship model preview. Drag to rotate." role="img"/>;
 }

@@ -18,7 +18,7 @@ export function RoadModelPreview({color,profile='cobblestone'}:{color:string;pro
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0,0);element.appendChild(renderer.domElement);
   const road={id:'preview',connectionId:previewConnection.id,ownerId:'preview'};
   const geometry=createRoadGeometry(previewWorld,{[road.id]:road},[{id:'preview',color}],ROAD_ART.width,{}, {},{[road.id]:road},true,profile);
-  if(!geometry){renderer.dispose();renderer.domElement.remove();return;}
+  if(!geometry){renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();return;}
   const material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,roughness:.9});
   const scene=new THREE.Scene(),mesh=new THREE.Mesh(geometry,material);scene.add(mesh);
   geometry.computeBoundingBox();const center=geometry.boundingBox!.getCenter(new THREE.Vector3());mesh.position.copy(center).multiplyScalar(-1);
@@ -31,7 +31,7 @@ export function RoadModelPreview({color,profile='cobblestone'}:{color:string;pro
   scene.add(new THREE.HemisphereLight(0xfff4dc,0x6d604b,2.1));
   const light=new THREE.DirectionalLight(0xfff1d7,2.5);light.position.set(-3,-4,7);scene.add(light);
   renderer.render(scene,camera);setReady(true);
-  return()=>{geometry.dispose();material.dispose();renderer.dispose();renderer.domElement.remove();};
+  return()=>{geometry.dispose();material.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();};
  },[color,profile]);
  return <div ref={host} className="building-model-preview building-model-preview-road model-viewport" style={{width:64,height:60,flex:'none'}} aria-hidden="true">{!ready&&<span className="model-viewport-fallback"><BuildingArt kind="road" size={42}/></span>}</div>;
 }
