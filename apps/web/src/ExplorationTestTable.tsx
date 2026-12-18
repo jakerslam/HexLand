@@ -1,3 +1,4 @@
+import {ExpeditionMatchSummary} from './MatchSummary';
 import {createSerialSaveQueue} from './serialSaveQueue';
 import {GameHudHeader} from './GameHudHeader';
 import {resolveWorldAction,type WorldActionDescriptor,type WorldTargetKind} from './worldInteraction';
@@ -484,10 +485,11 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
   {playing&&state.phase==='finished'&&!resultsDismissed&&<BuildingUpgradePopup title="Game results" onClose={()=>setResultsDismissed(true)}
    footer={<><button onClick={()=>setResultsDismissed(true)}>View board</button><button disabled={!replayRef.current} onClick={exportReplay}>Export replay</button>{onRematch&&<button onClick={rematch}>Rematch</button>}<button onClick={leave}>Main menu</button></>}>
    <h3>{profiles?.[state.players.indexOf(state.winnerId??'')]?.name??state.winnerId??'Player'} wins!</h3>
-   <p>{names[state.scenario]} · Round {state.turnNumber}</p>
+   <p>{names[state.scenario]} · Turn {state.turnNumber}</p>
    <ol>{[...state.players].sort((a,b)=>expeditionVictoryPoints(state,b)-expeditionVictoryPoints(state,a)).map(p=><li key={p}>
     {profiles?.[state.players.indexOf(p)]?.name??p} · {expeditionVictoryPoints(state,p)} VP
    </li>)}</ol>
+   <ExpeditionMatchSummary game={state}/>
   </BuildingUpgradePopup>}
   {manualOpen&&<ExpeditionManual scenario={state.scenario} onClose={()=>setManualOpen(false)}/>}
  </main>;
