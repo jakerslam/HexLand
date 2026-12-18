@@ -9,7 +9,7 @@ const modes:{id:ModeId;title:string;description:string;disabled?:boolean}[]=[
  {id:'classic',title:'Classic',description:'Standard game · Build and trade on one island.'},
  {id:'seafarers',title:'Seafarers',description:'Explore fog-covered islands, pirate shores and wonders.'},
  {id:'citiesKnights',title:'Cities & Knights',description:'Develop cities, trade commodities and defend the island.'},
- {id:'tradersBarbarians',title:'Traders & Barbarians',description:'Experimental · five scenarios'},
+ {id:'tradersBarbarians',title:'Traders & Barbarians',description:'Experimental scenarios'},
  {id:'explorersPirates',title:'Explorers & Pirates',description:'Experimental · five scenarios'}
 ];
 const modeDetails:Record<GameMode,{players:string;complexity:string;features:string}>= {
