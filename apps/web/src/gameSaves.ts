@@ -7,7 +7,7 @@ interface SaveDetails {
  name:string;
  updatedAt:number;
 }
-export interface ExpeditionProfile {name:string;color:string}
+export interface ExpeditionProfile {name:string;color:string;controller?:'human'|'ai'}
 export type GameSave=SaveDetails&(
  | {game:GameState; expedition?:never}
  | {expedition:ExpeditionState; expeditionProfiles?:ExpeditionProfile[]; expeditionReplay?:ExpeditionReplay; game?:never}

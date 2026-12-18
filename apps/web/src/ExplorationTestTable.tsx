@@ -130,7 +130,11 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const [tradeReceive,setTradeReceive]=useState<ExpeditionResource|'gold'>('brick');
  const [tradeGiveCount,setTradeGiveCount]=useState(1),[tradeReceiveCount,setTradeReceiveCount]=useState(1);
  const pid=state.pendingTrade?.to??(state.phase==='discard'?Object.keys(state.pendingDiscards)[0]!:state.activePlayerId);
- const {view,renderState,harborRotations}=usePreviewWorld(state,pid,profiles);
+ const isHuman=(id:string)=>profiles?.[state.players.indexOf(id)]?.controller
+  ?profiles[state.players.indexOf(id)]!.controller==='human':id==='p1';
+ const humanTurn=isHuman(pid);
+ const viewer=humanTurn?pid:state.players.find(isHuman)??'spectator';
+ const {view,renderState,harborRotations}=usePreviewWorld(state,viewer,profiles);
  const stressPaths=useMemo(()=>{
   if(!stressCount)return [];
   const sea=Object.values(view.board.routes).filter(r=>r.tiles.length===1||r.tiles.some(t=>view.board.known[t]?.terrainId==='lake'));
@@ -157,12 +161,12 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const renderedShips=stressCount?stressShips:Object.values(view.ships);
 
  useEffect(()=>{
-  if(!computerOpponents||pid==='p1'||state.phase==='finished')return;
+  if(!computerOpponents||humanTurn||state.phase==='finished')return;
   const timer=window.setTimeout(()=>{
    let next=state,steps=0;
    while(steps<80&&next.phase!=='finished'){
     const actor=next.pendingTrade?.to??(next.phase==='discard'?Object.keys(next.pendingDiscards)[0]:next.activePlayerId);
-    if(actor==='p1')break;
+    if(isHuman(actor))break;
     const result=stepExpeditionAI(next);
     if(result.error){setComputerOpponents(false);setMessage(result.error);break;}
     if(result.command)record(result.command);next=result.state;steps++;
@@ -170,12 +174,12 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    setState(next);setTarget('');if(steps)setMessage('Computer played.');
   },250);
   return ()=>window.clearTimeout(timer);
- },[computerOpponents,pid,state]);
+ },[computerOpponents,humanTurn,pid,state,profiles]);
  const reset=()=>{setState(createExplorationScenario(scenario,seed,players));setTarget('');setShip('');setCargo('');setMessage('New test table created.');};
  const submit=(command:ExpeditionCommand)=>{
   const result=dispatchExpedition(state,command);
   if(!result.ok){setMessage(result.reason);return;}
-  if(result.state.winnerId)playGameSound(result.state.winnerId==='p1'?'victory':'defeat');
+  if(result.state.winnerId)playGameSound(isHuman(result.state.winnerId)?'victory':'defeat');
   else if(command.type==='rollProduction'||command.type==='rollFish')playGameSound('dice');
   else if(command.type.startsWith('build')||command.type==='deploySettler')playGameSound('build');
   else if(command.type==='tradeResource'||command.type==='deliverCargo')playGameSound('trade');
@@ -236,7 +240,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  // The command depends on the selected action, cargo, ship, and victim.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[state,playing,targetKind,effectiveAction,selectedShip,selectedCargo,victim]);
- const hints=(state.phase==='setup'||playing&&pid==='p1')?filteredTargets.map(id=>({id,anchor:
+ const hints=(state.phase==='setup'||playing&&humanTurn)?filteredTargets.map(id=>({id,anchor:
   targetKind==='route'?{type:'connection' as const,connectionId:id}:targetKind==='node'?{type:'node' as const,nodeId:id}:{type:'tile' as const,tileId:id},
   radius:.22,color:'#ffe36c',pulse:false})): [];
  const run=()=>{
@@ -277,13 +281,13 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    }}}/></section>
   {playing&&<div className="expedition-hud">
    <strong>{names[state.scenario]}</strong>
-   {onSettings&&<button onClick={onSettings} aria-label="Settings">⚙</button>}<span>{pid==='p1'?'Your turn':'Opponent’s turn'} · {phaseLabels[state.phase]}</span>
+   {onSettings&&<button onClick={onSettings} aria-label="Settings">⚙</button>}<span>{humanTurn?'Your turn':'Computer’s turn'} · {phaseLabels[state.phase]}</span>
    {state.phase==='finished'&&<button onClick={()=>setResultsDismissed(false)}>Results</button>}
    <button onClick={()=>setControlsOpen(open=>!open)} aria-expanded={controlsOpen}>{controlsOpen?'Hide actions':'Show actions'}</button>
   </div>}
   <aside className="exploration-controls" hidden={playing&&!controlsOpen}>
    <header><button onClick={leave}>{playing?'Main menu':'Back'}</button><h2>{playing?names[state.scenario]:'Exploration test table'}</h2></header>
-   {playing?<div className="exploration-ai-controls"><button onClick={async()=>{
+   {(!playing||humanTurn)?<>{playing?<div className="exploration-ai-controls"><button onClick={async()=>{
     try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);setMessage('Game saved.');}catch{setMessage('Unable to save game.');}
    }}>Save game</button><button disabled={!replayRef.current} onClick={exportReplay}>Export replay</button><button onClick={()=>setManualOpen(true)}>Manual</button><small role="status">{saveStatus}</small></div>:<>
 
@@ -313,7 +317,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     <button disabled={state.phase==='finished'||state.phase==='setup'} onClick={()=>runComputer(true)}>Computer turn</button></div>
    </>}
    <hr/>
-   <b>{playing?(pid==='p1'?'Your turn':'Opponent’s turn'):pid} · {phaseLabels[state.phase]}</b>
+   <b>{playing?(humanTurn?'Your turn':'Computer’s turn'):pid} · {phaseLabels[state.phase]}</b>
    <p>{state.players.map((p,i)=>`${profiles?.[i]?.name??p}: ${expeditionVictoryPoints(state,p)} VP`).join(' · ')} / {EXPLORATION_SCENARIOS[state.scenario].victory}</p>
    {playing&&Object.entries(view.tracks).map(([mission,track])=><p key={mission}>{mission==='pirateLairs'?'Pirate lairs':mission==='fish'?'Fishing':'Spices'} · {track.markers[pid]?.steps??0} progress</p>)}
    <p>Gold {view.ownWallet?.gold} · {resources.map(r=>`${r} ${view.ownWallet?.resources[r]}`).join(' · ')}</p>
@@ -353,7 +357,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     options={[{value:'',label:'No theft'},...selectOptions(state.players.filter(p=>p!==pid))]}/>}
    {state.pendingTrade?null:state.phase==='discard'?<button onClick={()=>submit({type:'discard',playerId:Object.keys(state.pendingDiscards)[0]!,resources:discard})}>Discard</button>:
     state.phase!=='finished'&&<button disabled={playing&&(state.phase==='setup'||state.phase==='placePirate'||isTurnPhase&&targetKind!=='none')&&!filteredTargets.includes(target)} onClick={run}>{state.phase==='awaitRoll'?'Roll dice':state.phase==='setup'?'Place '+setup?.kind:state.phase==='placePirate'?'Place pirate':actionLabels[effectiveAction]}</button>}
-   <p role="status">{message}</p>
+   <p role="status">{message}</p></>:<p role="status">Computer is playing…</p>}
   </aside>
   {playing&&state.phase==='finished'&&!resultsDismissed&&<BuildingUpgradePopup title="Game results" onClose={()=>setResultsDismissed(true)}
    footer={<><button onClick={()=>setResultsDismissed(true)}>View board</button><button disabled={!replayRef.current} onClick={exportReplay}>Export replay</button>{onRematch&&<button onClick={rematch}>Rematch</button>}<button onClick={leave}>Main menu</button></>}>
