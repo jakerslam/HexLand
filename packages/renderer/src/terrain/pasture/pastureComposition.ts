@@ -36,7 +36,7 @@ export function composePasture(world:WorldGraph,tile:HexTile,options:{sheepDensi
  }
  const grassTarget=Math.round(1360*grassDensity);
  for(let index=0;index<grassTarget;index++){
-  const x=(random()*1.86-.93),y=(random()*1.58-.79);if(!pointInHex(x,y,.06))continue;
+  const x=random()*2-1,y=(random()*2-1)*Math.sqrt(3)/2;if(!pointInHex(x,y,0))continue;
   const scale=.72+random()*.66;grass.push({x:center.x+x,y:center.y+y,rotation:random()*Math.PI*2,scale,colorIndex:Math.floor(random()*4),faded:overlapsBuilding(x,y,scale*.065)});
  }
  const flowerTarget=Math.round(15*grassDensity);

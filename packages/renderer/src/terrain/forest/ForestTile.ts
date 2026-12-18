@@ -1,3 +1,4 @@
+import {createGrassTuftGeometry} from '../pasture/pastureModels';
 import {terrainSurfaceHeight} from '../terrainPlacement';
 import {sampleTerrainHeight,sampleTerrainInfluences,sampleGeologicalExposure,seededRandom} from '@hexlands/world';
 import * as THREE from 'three';
@@ -172,6 +173,20 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
  addDetails(createRockGeometry(),'terrain.gravel',FOREST_PALETTE.rock,makeItems('rock',undefined,.065),true,{vertexColors:true,map:null});
  addDetails(createBushGeometry(),'vegetation.bush-foliage','#ffffff',makeItems('bush',undefined,.115),true);
  addDetails(createLogGeometry(),'architecture.wood-planks','#ffffff',details.log.map(item=>({x:item.x,y:item.y,rotation:item.rotation,scale:new THREE.Vector3(item.size*.34,item.size*.22,item.size*.3),z:.08,faded:item.faded})),true,{vertexColors:true,map:null,side:THREE.DoubleSide});
+ // Match pasture density across the full hex, including shared edges.
+ const forestGrass:{x:number;y:number;rotation:number;scale:THREE.Vector3;faded:boolean}[]=[];
+ for(const tile of Object.values(world.tiles)){
+  if(tile.terrainId!=='forest'||options.gallery&&options.treeFocus)continue;
+  const random=seededRandom((world.seed^Math.imul(tile.q+101,73856093)^Math.imul(tile.r+103,19349663))>>>0);
+  const center=worldPosition(tile.q,tile.r);
+  for(let i=0;i<Math.round(1360*woodland.grassDensity);i++){
+   const x=random()*2-1,y=(random()*2-1)*Math.sqrt(3)/2;
+   if(Math.sqrt(3)*Math.abs(x)+Math.abs(y)>Math.sqrt(3))continue;
+   const scale=.72+random()*.66;
+   forestGrass.push({x:center.x+x,y:center.y+y,rotation:random()*Math.PI*2,scale:new THREE.Vector3(scale,scale,scale),faded:false});
+  }
+ }
+ addDetails(createGrassTuftGeometry('#527c3d'),'vegetation.grass-blades','#527c3d',forestGrass,false,{vertexColors:true,side:THREE.DoubleSide,map:null});
  addDetails(createGrassGeometry(),'vegetation.grass-blades',FOREST_PALETTE.fern,makeItems('grass',FOREST_PALETTE.fern),false,{vertexColors:true,side:THREE.DoubleSide});
  addDetails(createMushroomGeometry(),'vegetation.broadleaf-foliage','#ffffff',makeItems('mushroom'),false,{vertexColors:true,map:null});
  addDetails(createFernGeometry(),'vegetation.grass-blades',FOREST_PALETTE.fern,makeItems('fern',FOREST_PALETTE.fern),false,{vertexColors:true,side:THREE.DoubleSide});
