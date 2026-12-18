@@ -31,7 +31,9 @@ Run the new tests with `node --import tsx --test packages/engine/test/exploratio
 
 Open **New Game → Explorers & Pirates · Development prototype**, or **Studio & tools → Exploration Test Table**, in the development build. The hot-seat controls exercise the reducer against a read-only Three.js preview. The table supports computer opponents, local snapshots and consent-based player trades. The original Blender harbor is oriented toward adjacent water. Vessels interpolate between authoritative positions using the existing sailboat model. Harbor and ship presentation remain prototype quality. This entry is excluded from the alpha build. Desktop browser validation covered scenario selection and setup placements with the harbor model.
 
-![Combined scenario setup in the development test table](images/exploration-test-table.png)
+![Land Ho! setup with harbor models in the development test table](images/exploration-test-table.png)
+
+A [desktop browser recording](visuals/exploration/recordings/setup-and-turn.webm) shows setup and a computer turn. This is a prototype recording with software rendering. Mobile and full-match browser validation remain outstanding.
 
 ## Simulation evidence
 
