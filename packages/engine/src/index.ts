@@ -1353,7 +1353,8 @@ function resolveInvasion(state:GameState) {
   if(leaders.length===1)ck.defenderPoints[leaders[0]!.id]!++;
   else {
    const order=Array.from({length:state.players.length},(_,i)=>state.players[(state.activePlayerIndex+i)%state.players.length]!);
-   for(const p of order.filter(p=>leaders.includes(p)))ck.decisions.push({kind:'reward',playerId:p.id,tracks:[...DEVELOPMENT_TRACKS]});
+   const tracks=DEVELOPMENT_TRACKS.filter(track=>ck.decks[track].length>0);
+   if(tracks.length)for(const p of order.filter(p=>leaders.includes(p)))ck.decisions.push({kind:'reward',playerId:p.id,tracks:[...tracks]});
   }
  } else {
   const vulnerable=state.players.map(p=>({id:p.id,nodes:Object.values(state.structures).filter(s=>s.ownerId===p.id&&s.level===2&&!metropolisAt(state,s.nodeId)).map(s=>s.nodeId)})).filter(p=>p.nodes.length);
@@ -1757,7 +1758,15 @@ export function dispatch(state: GameState, command: GameCommand): CommandResult 
     const ck=next.citiesKnights!;ck.decisions.shift();
     if(command.type==='retreatKnight'&&decision.kind==='retreat'){decision.knight.nodeId=command.nodeId;ck.knights[decision.knight.id]=decision.knight;}
     if(command.type==='choosePillage'&&decision.kind==='pillage')pillageCity(next,command.nodeId);
-    if(command.type==='chooseReward')drawProgress(next,command.playerId,command.track);
+    if(command.type==='chooseReward'){
+     drawProgress(next,command.playerId,command.track);
+     // Earlier defenders may have taken the last card from a shared stack.
+     ck.decisions=ck.decisions.flatMap<CitiesDecision>(d=>{
+      if(d.kind!=='reward')return [d];
+      const tracks=d.tracks.filter(track=>ck.decks[track].length>0);
+      return tracks.length?[{...d,tracks}]:[];
+     });
+    }
     if(command.type==='discardProgress'){
      const hand=ck.hands[command.playerId]!,index=hand.findIndex(c=>c.id===command.cardId),card=hand.splice(index,1)[0]!;
      ck.decks[card.track].push(card);
