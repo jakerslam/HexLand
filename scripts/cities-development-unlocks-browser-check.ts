@@ -26,8 +26,11 @@ async function main(){
   await page.getByRole('button',{name:'Load',exact:true}).click();
   await page.getByRole('button',{name:'Build',exact:true}).click();
   await page.getByRole('button',{name:'Trade development'}).click();
+  await page.getByText('New on this upgrade').waitFor();
+  await page.getByText('Exchange two identical commodities for one other good.').first().waitFor();
   await page.getByRole('button',{name:'Upgrade to Merchant Guild'}).click();
   await page.getByRole('status').getByText(/Merchant Guild completed.*Exchange two identical commodities/).waitFor();
+  await page.getByText('Establish a metropolis on an available city.').waitFor();
   const location=page.getByRole('combobox',{name:'Metropolis location'});
   await location.click();
   const choices=page.getByRole('option');

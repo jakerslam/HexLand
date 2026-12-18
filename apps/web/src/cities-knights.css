@@ -97,3 +97,5 @@
 .build-drawer-items .build-tool:has(.development-build-art){height:auto;min-height:62px}
 .ck-panel>.ck-manual{min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 .ck-panel>.popup-topbar{flex-shrink:0}
+.ck-new-benefits{border:1px solid #a8b781;border-radius:8px;background:#e6ebd2;padding:9px 12px;margin:8px 0;color:#39472b}
+.ck-new-benefits ul{margin:4px 0 0;padding-left:20px}

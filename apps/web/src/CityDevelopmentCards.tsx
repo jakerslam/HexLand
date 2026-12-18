@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {CITY_IMPROVEMENT_RULEBOOK_NAMES,DEVELOPMENT_TRACKS,TRACK_INFO,cityImprovementArt,type DevelopmentTrack} from '@hexlands/content';
 import type {GameState,GameCommand} from '@hexlands/engine';
-import {developmentCardInfo,developmentCardPresentation} from './developmentCardInfo';
+import {developmentCardInfo,developmentCardPresentation,developmentUpgradeBenefits} from './developmentCardInfo';
 import {CommodityIcon} from './CitiesKnightsIcons';
 import {BuildingUpgradePopup,UpgradeComparison} from './BuildingUpgradePopup';
 import {StyledDropdown} from './StyledDropdown';
@@ -66,9 +66,7 @@ export function DevelopmentPopup({game,playerId,track,onCommand,onClose,readOnly
   setAnnouncement(`${info.currentName} completed · Level ${info.level}.${unlocked}${metropolis}`);
  },[info.level,info.currentName,metropolisOwner,playerId,track]);
  const selected=info.available.find(o=>o.command.nodeId===city)??info.available[0];
- const owner=game.citiesKnights!.metropolises[track];
- const nextLevel=info.level+1;
- const claimsMetropolis=nextLevel>=4&&(!owner||owner.ownerId!==playerId&&nextLevel===5&&game.citiesKnights!.improvements[owner.ownerId]![track]<5);
+ const {claimsMetropolis,benefits}=developmentUpgradeBenefits(game,playerId,track);
  const cityIds=info.options.map(o=>o.command.nodeId);
  const model=(level:number,name:string)=> <>{level?<img className="upgrade-art" src={cityImprovementArt(track,level)} alt=""/>:<span className="upgrade-empty-art" aria-hidden="true">—</span>}<b>{name}</b><small>{level?<LevelBadge level={level}/>:'Available to build'}</small>{level>0&&CITY_IMPROVEMENT_RULEBOOK_NAMES[track][level-1]!==name&&<small>Rulebook: {CITY_IMPROVEMENT_RULEBOOK_NAMES[track][level-1]}</small>}</>;
  return <BuildingUpgradePopup title={TRACK_INFO[track].label+' development'} onClose={onClose}
@@ -76,6 +74,7 @@ export function DevelopmentPopup({game,playerId,track,onCommand,onClose,readOnly
   <UpgradeComparison current={model(info.level,info.currentName??'No improvements')} next={info.cost?model(info.level+1,info.nextName!):undefined}/>
   <div className="ck-popup-details">
    {announcement&&<p className="ck-upgrade-announcement" role="status">{announcement}</p>}
+   {benefits.length>0&&<section className="ck-new-benefits"><b>New on this upgrade</b><ul>{benefits.map(benefit=><li key={benefit}>{benefit}</li>)}</ul></section>}
    <div className="ck-benefit-comparison">
     <section><b>Current benefits</b><DevelopmentBenefits track={track} level={info.level}/></section>
     {info.cost&&<section><b>After upgrade</b><DevelopmentBenefits track={track} level={info.level+1}/></section>}
