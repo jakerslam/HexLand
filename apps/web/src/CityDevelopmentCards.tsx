@@ -7,18 +7,18 @@ import {BuildingUpgradePopup,UpgradeComparison} from './BuildingUpgradePopup';
 import {StyledDropdown} from './StyledDropdown';
 import {cityLocationLabel} from './cityLocation';
 import {LevelBadge} from './LevelBadge';
+import {ConstructionTool} from './ConstructionTool';
 
 export function DevelopmentBuildCards({game,playerId,enabled,onOpen,showInventory=true}:{game:GameState;playerId:string;enabled:boolean;onOpen:(track:DevelopmentTrack)=>void;showInventory?:boolean}){
  return <>{DEVELOPMENT_TRACKS.map(track=>{
   const info=developmentCardInfo(game,playerId,track);
   const {restriction,status,unaffordable}=developmentCardPresentation(info,showInventory);
-  return <button key={track} className={'build-tool ck-build-tool '+(unaffordable?'unaffordable':'affordable')} disabled={!enabled} onClick={()=>onOpen(track)} aria-label={TRACK_INFO[track].label+' development'} aria-description={status} title={status}>
-   <img className="ck-build-art" src={cityImprovementArt(track,Math.max(1,info.level))} alt=""/>
-   <span className="build-tool-info ck-build-info"><span className="build-tool-label">{info.currentName??info.nextName??TRACK_INFO[track].label}</span>
-    <small className="ck-build-subtitle">{info.level?<><LevelBadge level={info.level}/> · {info.cost?`Next: ${info.nextName} (Lv ${info.level+1})`:'Complete'}</>:<>Unbuilt · Level 1</>}{showInventory&&restriction&&restriction!=='Complete'?` · ${restriction}`:''}</small>
-    {info.cost&&<span className="build-tool-costs" aria-hidden="true"><span className={'build-tool-cost '+(!showInventory||info.owned>=info.cost.amount?'ready':'missing')}><b>{info.cost.amount}</b><CommodityIcon good={info.commodity} size={24}/></span></span>}
-   </span>
-  </button>;
+  return <ConstructionTool key={track} label={info.currentName??info.nextName??TRACK_INFO[track].label}
+   art={<img className="development-build-art" src={cityImprovementArt(track,Math.max(1,info.level))} alt=""/>}
+   cost={{}} inventory={{}} unavailable={unaffordable} disabled={!enabled}
+   ariaLabel={TRACK_INFO[track].label+' development'} description={status} onClick={()=>onOpen(track)}
+   detail={<>{info.level?<><LevelBadge level={info.level}/> · {info.cost?`Next: ${info.nextName} (Lv ${info.level+1})`:'Complete'}</>:<>Unbuilt · Level 1</>}{showInventory&&restriction&&restriction!=='Complete'?` · ${restriction}`:''}</>}
+   costDisplay={info.cost?<span className={'build-tool-cost '+(!showInventory||info.owned>=info.cost.amount?'ready':'missing')}><b>{info.cost.amount}</b><CommodityIcon good={info.commodity} size={24}/></span>:<></>}/>;
  })}</>;
 }
 

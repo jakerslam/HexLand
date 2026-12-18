@@ -90,3 +90,8 @@
 .build-drawer-items .build-tool.ck-build-tool{height:auto;min-height:68px}
 .build-drawer-items .ck-build-tool>.ck-build-info{grid-template-rows:auto auto;align-content:center;row-gap:3px}
 .build-drawer-items .ck-build-tool>.ck-build-info>.ck-build-subtitle{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;overflow-wrap:anywhere}
+
+/* Development cards share the construction drawer's layout and cost treatment. */
+.build-drawer-items .build-tool>.development-build-art{grid-area:icon;box-sizing:border-box;width:58px;height:58px;object-fit:contain;border-radius:7px;background:#d6c49c}
+.build-drawer-items .build-tool-info>.build-tool-detail{grid-column:1;grid-row:2;align-self:start;min-width:0;color:#f2dfbc;font-size:11px;line-height:1.2;overflow-wrap:anywhere}
+.build-drawer-items .build-tool:has(.development-build-art){height:auto;min-height:62px}
