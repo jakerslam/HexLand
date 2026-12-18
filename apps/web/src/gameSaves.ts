@@ -9,7 +9,7 @@ interface SaveDetails {
 }
 export interface ExpeditionProfile {name:string;color:string;controller?:'human'|'ai'}
 export type GameSave=SaveDetails&(
- | {game:GameState; expedition?:never}
+ | {game:GameState; replayInitial?:GameState; replayPartial?:boolean; expedition?:never}
  | {expedition:ExpeditionState; expeditionProfiles?:ExpeditionProfile[]; expeditionReplay?:ExpeditionReplay; game?:never}
 );
 

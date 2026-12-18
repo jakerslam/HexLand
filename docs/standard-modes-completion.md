@@ -104,3 +104,18 @@ Reproduce with `bash scripts/run-standard-scenario-benchmarks.sh /tmp/hex-standa
 ### Progress-card no-effect regression
 
 The [100-game Cities & Knights regression](benchmarks/standard-completion/citiesKnights-no-benefit-regression.json) completed all games, averaging 34.82 rounds, with zero recorded accounting violations or invalid AI actions. This follows the no-benefit play and AI selection changes.
+
+### Standard match replays
+
+Classic, Seafarers, Cities & Knights and Traders & Barbarians saves now retain
+the initial state for deterministic command playback. Open a save's **Replay**
+button to step, seek or play its history. **Export replay** is available in
+in-game settings and on the victory screen. Import a JSON file from the Load
+Game screen. Exported replays contain private information for all players, so
+share them only with trusted recipients. Older saves remain loadable and begin
+a partial recording at the restored position. Explorers & Pirates retains its
+separate expedition replay format.
+
+Validation uses `scripts/standard-replay.test.ts` and
+`scripts/standard-replay-browser-check.ts` for serialization, rejection and
+desktop/mobile playback.
