@@ -814,3 +814,43 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 .settings-panel .settings-row>span{min-width:0;overflow-wrap:anywhere}
 .settings-panel .settings-row select,.settings-panel .settings-row input[type=range]{max-width:42%;flex-shrink:0}
 .setup-card{min-width:0;overflow-x:hidden}
+
+/* Shared popup surfaces and headers. Individual panels inherit these defaults. */
+:root{
+ --popup-surface:#f7eed9;
+ --popup-ink:#493d2c;
+ --popup-header-top:#66533d;
+ --popup-header-bottom:#493c2c;
+ --popup-border:#a99a7c;
+}
+.overlay>section[role="dialog"]{
+ background-color:var(--popup-surface);
+ color:var(--popup-ink);
+ border:1px solid var(--popup-border);
+}
+.popup-topbar{
+ background:linear-gradient(180deg,var(--popup-header-top),var(--popup-header-bottom) 82%);
+ color:#fff1d4;
+ flex-shrink:0;
+}
+.feedback-dialog .feedback-body textarea,.feedback-dialog .feedback-body select{
+ background:#fff8e8;color:var(--popup-ink);border-color:var(--popup-border)
+}
+
+/* Keep the drawer title and close button in place while its items scroll. */
+.build-drawer{
+ display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden;
+ background:var(--popup-surface);color:var(--popup-ink);border-color:var(--popup-border);
+}
+.build-drawer>.build-drawer-header{
+ flex:0 0 50px;height:50px;min-height:50px;margin:0;
+ border-radius:11px 0 0 0;
+}
+.build-drawer>.build-drawer-items{
+ min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+ padding:12px;scrollbar-width:thin;scrollbar-color:#a99a7c transparent;
+}
+@media(max-width:700px){
+ .build-drawer>.build-drawer-header{margin:0;border-radius:11px 11px 0 0}
+ .build-drawer>.build-drawer-items{padding:10px}
+}
