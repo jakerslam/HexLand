@@ -34,7 +34,8 @@ Additional scenario runs are recorded in the [benchmark directory](benchmarks/).
 - [Upgrade popups](https://github.com/jakerslam/HexLand/commit/5f5c021)
 - [Cross-mode compatibility](standard-mode-compatibility.md)
 - [Performance and visual limitations](phase2-validation.md)
+- [Expedition production-roll fix](https://github.com/jakerslam/HexLand/commit/918226a)
 
-Type checking, alpha build and the automated test suite passed locally. Desktop and landscape-emulated mobile browser checks covered selected setup and Cities & Knights upgrades. Complete human browser matches, physical-device performance, and independent rules verification remain open. See the rule index for per-rule status.
+Type checking, alpha build and the automated test suite passed locally. Desktop and landscape-emulated mobile browser checks covered selected setup and Cities & Knights upgrades. A fixed production build also passed expedition setup, first production roll, save, refresh and reload on both viewports. A projection regression test checks equal top-down hex edge lengths across phone and desktop aspect ratios. This does not establish the cause of the photographed visual distortion. Complete human browser matches, physical-device performance, and independent rules verification remain open. See the rule index for per-rule status.
 
 Protected deployment requires the existing workflow's GitHub environment credentials and activation variables. No unprotected deployment was made. The connected Vercel projects were inspected and the alpha project still has protection on all deployments. The current hosted alpha is an older revision. The [alpha workflow](../.github/workflows/alpha-artifact.yml) retains the required isolation and configuration checks.

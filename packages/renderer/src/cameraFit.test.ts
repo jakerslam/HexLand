@@ -1,9 +1,24 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {generateWorld} from '@hexlands/world';
-import {fittedWorldView,playableMapBounds,clampMapTarget} from './cameraFit';
+import * as THREE from 'three';
+import {fittedWorldView,playableMapBounds,clampMapTarget,setOrthographicViewport} from './cameraFit';
 
 const world=()=>generateWorld(42,2,{terrainCounts:{forest:4,farmland:4,mountain:3,clay:3,pasture:4,lake:1,desert:1},productivityWeights:{5:1}});
+test('top-down hex edges retain equal screen lengths across viewport sizes',()=>{
+ const w=world(),tile=Object.values(w.tiles)[0]!,cx=1.5*tile.q,cy=Math.sqrt(3)*(tile.r+tile.q/2);
+ const corners=Object.values(w.nodes).filter(n=>n.type==='vertex'&&n.adjacentTileIds.includes(tile.id)).sort((a,b)=>Math.atan2(a.y-cy,a.x-cx)-Math.atan2(b.y-cy,b.x-cx));
+ assert.equal(corners.length,6);
+ for(const [width,height] of [[844,390],[390,844],[1280,800],[1920,1080]] as const){
+  const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);
+  setOrthographicViewport(camera,width,height,0.3);
+  camera.position.set(0,0,30);camera.up.set(0,1,0);camera.lookAt(0,0,0);
+  camera.zoom=1.4;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  const points=corners.map(p=>new THREE.Vector3(p.x,p.y,0).project(camera));
+  const lengths=points.map((p,i)=>{const next=points[(i+1)%points.length]!;return Math.hypot((p.x-next.x)*width/2,(p.y-next.y)*height/2);});
+  assert.ok(Math.max(...lengths)-Math.min(...lengths)<1e-8);
+ }
+});
 test('map fit is centered and independent of rotation for top-down gameplay',()=>{
  const w=world(),a=fittedWorldView(w,900,420,0,0),b=fittedWorldView(w,900,420,0,90);
  assert.deepEqual(a,b);assert.ok(a.zoom>0);

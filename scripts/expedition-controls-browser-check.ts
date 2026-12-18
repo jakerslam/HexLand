@@ -36,6 +36,16 @@ async function main(){
    await roll.waitFor({timeout:60000});
    await roll.click();
    await roll.waitFor({state:'hidden',timeout:15000});
+   const actions=ui.locator('.exploration-controls');
+   if(!(await actions.isVisible()))await ui.getByRole('button',{name:'Show actions'}).click();
+   await ui.getByRole('button',{name:'Save game',exact:true}).click();
+   await ui.getByText('Game saved.',{exact:true}).waitFor();
+   const phase=await ui.locator('.expedition-hud').innerText();
+   await page.reload();
+   await ui.getByRole('button',{name:'Load Game',exact:true}).click();
+   await ui.getByRole('button',{name:'Load',exact:true}).click();
+   await ui.locator('.expedition-hud').waitFor({timeout:60000});
+   assert.equal(await ui.locator('.expedition-hud').innerText(),phase);
    assert.deepEqual(errors,[]);
    await page.close();
   }

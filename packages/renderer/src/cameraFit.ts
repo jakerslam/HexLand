@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import type {WorldGraph} from '@hexlands/world';
 
+/** Keep world units equally sized on both screen axes at every viewport size. */
+export function setOrthographicViewport(camera:THREE.OrthographicCamera,width:number,height:number,shift=0){
+ const aspect=Math.max(1,width)/Math.max(1,height);
+ camera.left=-8.5*aspect-shift;
+ camera.right=8.5*aspect-shift;
+ camera.top=8.5;
+ camera.bottom=-8.5;
+}
+
 /** Fit playable land and unexplored hexes, excluding the decorative open-ocean border. */
 export function fittedWorldView(world:WorldGraph,width:number,height:number,tiltDegrees:number,rotationDegrees:number,hiddenTileIds:readonly string[]=[],focusTileIds?:readonly string[]){
  const aspect=Math.max(.25,width/Math.max(1,height)),camera=new THREE.OrthographicCamera(-8.5*aspect,8.5*aspect,8.5,-8.5,.1,100),hidden=new Set(hiddenTileIds),allTiles=Object.values(world.tiles),requested=focusTileIds?new Set(focusTileIds):null,focusTiles=requested?allTiles.filter(tile=>requested.has(tile.id)):world.oceanTiles?allTiles.filter(tile=>tile.terrainId!=='lake'||hidden.has(tile.id)):allTiles,centers=(focusTiles.length?focusTiles:allTiles).map(tile=>({tile,x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)}));
