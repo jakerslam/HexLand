@@ -29,3 +29,14 @@ test('tilted and rotated panning remains bounded',()=>{
  const bounds=playableMapBounds(world()),a=clampMapTarget({x:999,y:999},bounds,2,1,.7,1.2);
  assert.ok(a.x<bounds.maxX+1&&a.y<bounds.maxY+1);
 });
+
+test('focus tiles frame the starting island without restricting map bounds',()=>{
+ const w=world();
+ const all=Object.keys(w.tiles);
+ const one=fittedWorldView(w,844,390,0,0,[],[all[0]!]);
+ const full=fittedWorldView(w,844,390,0,0);
+ assert.ok(one.zoom>full.zoom);
+ const tile=w.tiles[all[0]!]!;
+ assert.ok(Math.abs(one.x-1.5*tile.q)<.001);
+ assert.ok(playableMapBounds(w).maxX>playableMapBounds(w).minX);
+});

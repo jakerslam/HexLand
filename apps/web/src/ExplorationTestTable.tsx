@@ -227,7 +227,7 @@ export function ExplorationTestTable({onBack,initialState,onSave,profiles}:{
  const actions=state.phase==='tradeBuild'?buildActions:moveActions;
  const needsLocation=isTurnPhase&&['buildSettler','buildCrew','transfer','swap'].includes(effectiveAction);
  return <main className={`exploration-test-table ${playing?'expedition-play':''}`}>
-  <section className="exploration-map"><WorldView state={renderState} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onRenderStats={stressCount?setStressStats:undefined} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
+  <section className="exploration-map"><WorldView state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onRenderStats={stressCount?setStressStats:undefined} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
    site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} mode={state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:playing?0:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={false} showPortIndicators={false}
    onPick={(kind,id)=>{if(kind==='node'||kind==='connection'||kind==='tile'){
     if(playing&&!filteredTargets.includes(id)){setMessage('Choose a highlighted location for this action.');return;}

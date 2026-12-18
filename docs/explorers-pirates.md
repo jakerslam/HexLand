@@ -1,6 +1,6 @@
 # Explorers & Pirates development
 
-This is an internal engine foundation. The scenarios are **not available in the player menu**. The reducer and seeded layouts are covered by unit tests, but a full player-facing game-mode UI, AI, comprehensive browser validation and finished art remain outstanding. Do not interpret the scenario definitions as verified rules parity.
+The five scenarios are available as experimental games in the development build. The player interface includes legal-location highlighting, a manual, computer opponents and local saves. Private alpha remains gated pending broader browser and visual validation. Do not interpret the scenario definitions as verified rules parity.
 
 ## Rules and sources
 
@@ -27,9 +27,9 @@ The 2020 Spices scenario does not include the Pirate Lairs mission. Pirate ships
 
 Run the new tests with `node --import tsx --test packages/engine/test/exploration*.test.ts`. These tests exercise setup for three and four players, seeded layouts, discovery, cargo capacity, scoring, gold, pirate tribute and restoration of serialized state. They do not establish a complete playable mode.
 
-## Development test table
+## Development gameplay and test table
 
-Open **New Game → Explorers & Pirates · Development prototype**, or **Studio & tools → Exploration Test Table**, in the development build. The hot-seat controls exercise the reducer against a read-only Three.js preview. The table supports computer opponents, local snapshots and consent-based player trades. The original Blender harbor is oriented toward adjacent water. Vessels interpolate between authoritative positions using the existing sailboat model. Harbor and ship presentation remain prototype quality. This entry is excluded from the alpha build. Desktop browser validation covered scenario selection and setup placements with the harbor model.
+Open **New Game → Explorers & Pirates · Development prototype**, or **Studio & tools → Exploration Test Table**, in the development build. The game uses the expedition reducer with a read-only Three.js view, computer opponents, local saves and consent-based player trades. The separate test table provides scenario resets, snapshots and vessel stress controls. The original Blender harbor is oriented toward adjacent water. Vessels interpolate between authoritative positions using the existing sailboat model. Harbor and ship presentation remain prototype quality. This entry is excluded from the alpha build. Desktop browser validation covered scenario selection and setup placements with the harbor model.
 
 ![Land Ho! setup with harbor models in the development test table](images/exploration-test-table.png)
 
@@ -54,10 +54,10 @@ The development table includes a presentation-only stress test for 1, 5, 10, 25 
 ## Remaining work
 
 1. Verify frame geometry, terrain and token bags, Council docks and printed Land Ho! setup. Implement the two-player neutral pieces if supporting two players.
-2. Integrate the reducer with the main game lifecycle, standard save/replay format and production contextual UI. Add full game regression fixtures.
+2. Complete full-match desktop and mobile browser validation. Expedition saves use the shared save store; expedition replay integration remains outstanding.
 3. Improve the visibility-limited heuristic AI with multi-turn planning and additional scenario-specific strategy.
-4. Refine ship and mission animation, fog and sound. Add the player manual and dedicated studio controls. Validate in desktop and mobile browsers.
-5. Profile actual gameplay and validate the development deployment. Keep the private alpha mode hidden until genuinely playable.
+4. Refine ship and mission animation, fog and sound. The player manual and test table are available; dedicated studios remain outstanding.
+5. Profile actual gameplay and validate the development deployment. Keep the private alpha mode gated until the release checks pass.
 
 ## Cross-expansion compatibility
 
@@ -70,8 +70,8 @@ The development table includes a presentation-only stress test for 1, 5, 10, 25 
 | Cities, commodities, improvements, metropolises | Cities & Knights | Not used | Keep rules independent. |
 | Knights and barbarians | Cities & Knights | Crew and pirate mission | Distinct authority and presentation. |
 | Wonders | Seafarers | Not used | Independent objectives. |
-| Rivers, bridges, caravans | Traders & Barbarians absent in this checkout | Not used | Coordinate future transport interfaces when that mode lands. |
-| Fishing | No Traders & Barbarians mode in this checkout | Physical fish deliveries | Do not conflate with fish tokens. |
+| Rivers, bridges, caravans | Traders & Barbarians scenarios | Not used | Keep scenario-specific road and caravan rules separate. |
+| Fishing | Traders & Barbarians fish tokens | Physical fish deliveries | Do not conflate with fish tokens. |
 | Exploration | Seafarers fog | Regional shuffled tiles and discovery rewards | Reuse visual concepts with separate rules. |
 | Neutral settlements | Seafarers villages | Spice villages and friendship | Share presentation only until rules are reconciled. |
 | Missions | Scenario-specific Seafarers goals | Three progress tracks | Reuse progress concepts with explicit scenario scoring. |
