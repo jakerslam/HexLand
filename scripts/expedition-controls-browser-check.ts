@@ -14,11 +14,16 @@ async function main(){
    await ui.getByRole('combobox',{name:'Game mode'}).click();
    await ui.getByRole('option',{name:/^Explorers & Pirates/}).click();
    await ui.getByRole('button',{name:/Start Game/}).click();
+   await ui.getByRole('button',{name:'Choose location'}).click();
    const target=ui.getByRole('combobox',{name:'Target'});
    await target.click();
    const option=ui.getByRole('option',{name:'Location 1',exact:true});
    await option.click();
    assert.match(await target.innerText(),/Location 1/);
+   await ui.getByRole('button',{name:'Hide actions'}).click();
+   await ui.getByRole('button',{name:'Cancel',exact:true}).click();
+   await ui.getByRole('button',{name:'Choose location'}).click();
+   await target.click();await ui.getByRole('option',{name:'Location 1',exact:true}).click();
    await ui.getByRole('button',{name:/Place (settlement|harbor)/i}).click();
    for(let i=0;i<8;i++){
     console.log('setup',mobile,i);
@@ -40,12 +45,12 @@ async function main(){
    if(!(await actions.isVisible()))await ui.getByRole('button',{name:'Show actions'}).click();
    await ui.getByRole('button',{name:'Save game',exact:true}).click();
    await ui.getByText('Game saved.',{exact:true}).waitFor();
-   const phase=await ui.locator('.expedition-hud').innerText();
+   const phase=await ui.locator('.expedition-hud span').innerText();
    await page.reload();
    await ui.getByRole('button',{name:'Load Game',exact:true}).click();
    await ui.getByRole('button',{name:'Load',exact:true}).click();
    await ui.locator('.expedition-hud').waitFor({timeout:60000});
-   assert.equal(await ui.locator('.expedition-hud').innerText(),phase);
+   assert.equal(await ui.locator('.expedition-hud span').innerText(),phase);
    assert.deepEqual(errors,[]);
    await page.close();
   }

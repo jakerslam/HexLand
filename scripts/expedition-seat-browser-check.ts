@@ -16,6 +16,7 @@ async function main(){
   await second.click();
   assert.equal(await second.getAttribute('aria-checked'),'true');
   await page.getByRole('button',{name:/Start Game/}).click();
+  await page.getByRole('button',{name:'Choose location'}).click();
   const place=page.getByRole('button',{name:/^Place (settlement|harbor|ship|road)$/i});
   let sawSecond=false;
   for(let i=0;i<16;i++){

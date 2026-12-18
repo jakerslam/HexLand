@@ -107,7 +107,10 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
   catch{setMessage('Unable to save game.');}
  };
  const leave=async()=>{if(playing){try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);}catch{setMessage('Unable to save game.');return;}}onBack();};
- const [controlsOpen,setControlsOpen]=useState(()=>window.innerWidth>760);
+ const [controlsOpen,setControlsOpen]=useState(()=>!initialState&&window.innerWidth>760);
+ useEffect(()=>{
+  if(playing&&(state.phase==='discard'||state.phase==='placePirate'||state.pendingTrade))setControlsOpen(true);
+ },[playing,state.phase,state.pendingTrade]);
  useEffect(()=>{
   if(!playing)return;
   let cancelled=false;
@@ -292,7 +295,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
      setShip(found.id);setInspectedShipId(found.id);setSelectingShip(false);return;
     }
     if(playing&&!filteredTargets.includes(id)){setMessage('Choose a highlighted location for this action.');return;}
-    setTarget(id);setMessage('Location selected.');if(playing)setControlsOpen(true);
+    setTarget(id);setMessage('Location selected.');if(playing)setControlsOpen(false);
    }}}/></section>
   {playing&&<div className="expedition-hud">
    <strong>{names[state.scenario]}</strong>
@@ -301,6 +304,15 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    {humanTurn&&(state.phase==='tradeBuild'||state.phase==='movement')&&ownedShips.length>0&&
     <button onClick={()=>{setSelectingShip(v=>!v);setControlsOpen(false);}}>{selectingShip?'Cancel selection':'Inspect ships'}</button>}
    <button onClick={()=>setControlsOpen(open=>!open)} aria-expanded={controlsOpen}>{controlsOpen?'Hide actions':'Show actions'}</button>
+  </div>}
+  {playing&&humanTurn&&!controlsOpen&&state.phase!=='finished'&&<div className="expedition-context-bar" aria-label="Current action">
+   {state.phase==='awaitRoll'?<button onClick={()=>submit({type:'rollProduction',playerId:pid})}>Roll dice</button>:
+    state.phase==='setup'?<><span>{target?'Location selected':`Choose a highlighted location for your ${setup?.kind}.`}</span>
+     {target?<><button className="primary" onClick={run}>Place {setup?.kind}</button><button onClick={()=>setTarget('')}>Cancel</button></>:
+      <button onClick={()=>setControlsOpen(true)}>Choose location</button>}</>:
+    isTurnPhase&&target?<><span>Location selected</span><button className="primary" onClick={run}>{actionLabels[effectiveAction]}</button><button onClick={()=>setTarget('')}>Cancel</button></>:
+    state.phase==='tradeBuild'?<button onClick={()=>submit({type:'beginMovement',playerId:pid})}>Begin movement</button>:
+    state.phase==='movement'?<button onClick={()=>submit({type:'endTurn',playerId:pid})}>End turn</button>:null}
   </div>}
   {playing&&selectingShip&&<aside className="expedition-ship-picker" aria-label="Choose a ship">
    <b>Choose a highlighted ship</b>
