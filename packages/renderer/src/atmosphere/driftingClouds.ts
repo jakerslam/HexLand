@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {sampleTerrainHeight,type WorldGraph} from '@hexlands/world';
+import {sampleTerrainHeight,type WorldGraph,type AtmosphericState} from '@hexlands/world';
 
 /** Cloud center height above sea level, in board world units. */
 export const CLOUD_ALTITUDE={mean:2.125,variation:.325} as const;
@@ -84,12 +84,14 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
  const projected=new THREE.Vector3();
  const daylight=new THREE.Color('#ffffff'),nightlight=new THREE.Color('#7189b4'),stormlight=new THREE.Color('#596575'),cloudTint=new THREE.Color();
  return {
-  update(dt:number,wind:number,strength:number,camera:THREE.Camera,pointer:{x:number;y:number}|null,viewportWidth:number,viewportHeight:number,paused:boolean,night=0,sun:{x:number;y:number;z:number}={x:0,y:0,z:1},cover=1,stormDarkness=0){
+  update(dt:number,wind:number,strength:number,camera:THREE.Camera,pointer:{x:number;y:number}|null,viewportWidth:number,viewportHeight:number,paused:boolean,night=0,sun:{x:number;y:number;z:number}={x:0,y:0,z:1},cover=1,stormDarkness=0,sample?:(x:number,y:number)=>AtmosphericState){
    camera.updateMatrixWorld();
    const darkness=THREE.MathUtils.clamp(night,0,1);
    cloudTint.copy(daylight).lerp(stormlight,stormDarkness).lerp(nightlight,darkness*.65);
    const px=pointer?pointer.x/Math.max(1,viewportWidth)*2-1:Infinity,py=pointer?1-pointer.y/Math.max(1,viewportHeight)*2:Infinity;
    for(const [cloudIndex,cloud] of clouds.entries()){
+    const local=sample?.(cloud.x,cloud.y),localCover=local?.cloudCoverage??cover;
+    if(local)cloudTint.copy(daylight).lerp(stormlight,local.cloudDarkness).lerp(nightlight,darkness*.65);
     if(!paused){
      const speed=Math.max(0,strength)*.27;
      cloud.x+=Math.cos(wind)*speed*dt;cloud.y+=Math.sin(wind)*speed*dt;
@@ -108,7 +110,7 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
       hover=Math.max(hover,cloudHoverStrength(px,py,projected.x,projected.y,rx,ry));
      }
     }
-    const visibility=cover<=0?0:THREE.MathUtils.smoothstep(cover,(cloudIndex/clouds.length)*.82,Math.min(1,(cloudIndex/clouds.length)*.82+.18));
+    const visibility=localCover<=0?0:THREE.MathUtils.smoothstep(localCover,(cloudIndex/clouds.length)*.82,Math.min(1,(cloudIndex/clouds.length)*.82+.18));
     const target=visibility*(1-.88*hover);
     cloud.opacity=THREE.MathUtils.damp(cloud.opacity,target,14,Math.min(.1,dt));
     const offset=cloudShadowOffset(cloud.z,sun),sx=cloud.x+offset.x,sy=cloud.y+offset.y;

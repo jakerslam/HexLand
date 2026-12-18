@@ -84,3 +84,4 @@ export * from './islandLayout';
 export * from './explicitWorld';
 
 export * from './weather';
+export * from './atmosphere';

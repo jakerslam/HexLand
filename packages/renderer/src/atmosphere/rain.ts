@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {seededRandom,type WorldGraph} from '@hexlands/world';
 
 /** World-space streaks wrap above the board and never participate in picking. */
-export function createRain(scene:THREE.Scene,world:WorldGraph){
+export function createRain(scene:THREE.Scene,world:WorldGraph,field?:{texture:THREE.DataTexture;bounds:THREE.Vector4}){
  const tiles=Object.values(world.tiles),xs=tiles.map(t=>1.5*t.q),ys=tiles.map(t=>Math.sqrt(3)*(t.r+t.q/2));
  const minX=Math.min(...xs)-3,minY=Math.min(...ys)-3,width=Math.max(...xs)-minX+3,height=Math.max(...ys)-minY+3;
  const random=seededRandom(world.seed^0x581a7),count=650;
@@ -15,24 +15,34 @@ export function createRain(scene:THREE.Scene,world:WorldGraph){
  geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
  geometry.setAttribute('tail',new THREE.BufferAttribute(seeds,1));
  const material=new THREE.ShaderMaterial({
-  uniforms:{uTime:{value:0},uWind:{value:new THREE.Vector2()},uBounds:{value:new THREE.Vector4(minX,minY,width,height)},uRain:{value:0}},
+  uniforms:{uTime:{value:0},uWind:{value:new THREE.Vector2()},uBounds:{value:new THREE.Vector4(minX,minY,width,height)},uRain:{value:0},
+   uField:{value:field?.texture??null},uFieldBounds:{value:field?.bounds??new THREE.Vector4(minX,minY,width,height)},uUseField:{value:field?1:0}},
   transparent:true,depthWrite:false,
   vertexShader:`
    attribute float tail;
-   uniform float uTime, uRain;
+   uniform float uTime, uRain, uUseField;
+   uniform sampler2D uField;
+   uniform vec4 uFieldBounds;
    uniform vec2 uWind;
    uniform vec4 uBounds;
-   varying float alpha;
+   varying float alpha, snow;
    void main(){
-    float speed=.75+tail*.3;
+    vec2 origin=position.xy*uBounds.zw+uBounds.xy;
+    vec4 initial=texture2D(uField,clamp((origin-uFieldBounds.xy)/uFieldBounds.zw,0.0,1.0));
+    snow=uUseField>.5?initial.a:0.0;
+    float snowMix=smoothstep(.01,.15,snow);
+    float speed=(.75+tail*.3)*mix(1.0,.24,snowMix);
     float z=mod(position.z*8.0-uTime*5.0*speed,8.0);
-    vec2 xy=mod(position.xy*uBounds.zw+uWind*(8.0-z)*.35+uWind*uTime*.55,uBounds.zw)+uBounds.xy;
+    vec2 drift=vec2(sin(uTime*.8+position.z*23.0),cos(uTime*.6+position.x*19.0))*.28*snowMix;
+    vec2 xy=mod(position.xy*uBounds.zw+uWind*(8.0-z)*.35+uWind*uTime*.55+drift,uBounds.zw)+uBounds.xy;
     vec3 p=vec3(xy,z);
-    if(tail>0.0)p+=vec3(uWind*.045,.19)*speed;
-    alpha=uRain*.42*smoothstep(0.0,.5,z)*(1.0-smoothstep(6.8,8.0,z));
+    if(tail>0.0)p+=vec3(uWind*.045,.19)*speed*mix(1.0,.5,snowMix);
+    vec4 local=texture2D(uField,clamp((xy-uFieldBounds.xy)/uFieldBounds.zw,0.0,1.0));
+    float localRain=uUseField>.5?local.r+local.a:uRain;
+    alpha=localRain*mix(.42,.8,snowMix)*smoothstep(0.0,.5,z)*(1.0-smoothstep(6.8,8.0,z));
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0);
    }`,
-  fragmentShader:`varying float alpha;void main(){gl_FragColor=vec4(.72,.83,.91,alpha);}`
+  fragmentShader:`varying float alpha, snow;void main(){gl_FragColor=vec4(mix(vec3(.72,.83,.91),vec3(.97,.98,1.0),smoothstep(.01,.15,snow)),alpha);}`
  });
  const lines=new THREE.LineSegments(geometry,material);lines.name='WeatherRain';lines.frustumCulled=false;lines.raycast=()=>{};lines.renderOrder=24;scene.add(lines);
  return {update(time:number,rain:number,wind:number,strength:number){
