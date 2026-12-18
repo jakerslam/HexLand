@@ -2,7 +2,6 @@ import {useEffect,useRef,useState} from 'react';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {BuildingArt} from './BuildingArt';
-import {useCompactPreview} from './useCompactPreview';
 
 /** Small, static render of the same GLB used by the board renderer. */
 function DesktopBuildingModelPreview({kind,color,size=148,height=126,pastureBackground=false,modelScale=1.35,modelUrl}:{kind:'village'|'city'|'ship';color:string;size?:number;height?:number;pastureBackground?:boolean;modelScale?:number;modelUrl?:string}){
@@ -12,7 +11,10 @@ function DesktopBuildingModelPreview({kind,color,size=148,height=126,pastureBack
   const element=host.current;if(!element)return;
   setStatus('loading');
   let disposed=false,model:THREE.Group|undefined;
-  const width=size,renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
+  const width=size;
+  let renderer:THREE.WebGLRenderer;
+  try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});}
+  catch{setStatus('fallback');return;}
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(width,height,false);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.setClearColor(0x000000,0);element.appendChild(renderer.domElement);
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(32,width/height,.01,100);camera.up.set(0,0,1);camera.position.set(1.6,-2.2,1.6);scene.add(new THREE.HemisphereLight(0xfff4dc,0x6d604b,2.1));const key=new THREE.DirectionalLight(0xfff1d7,2.5);key.position.set(-3,-4,7);scene.add(key);const fill=new THREE.DirectionalLight(0xb4d4ff,.75);fill.position.set(4,2,3);scene.add(fill);
   const loader=new GLTFLoader();loader.load(modelUrl??(kind==='ship'?'/assets/ships/hexland-sail-ship.glb?revision=1':`/assets/buildings/hexland-${kind}.glb`),gltf=>{
@@ -27,8 +29,5 @@ function DesktopBuildingModelPreview({kind,color,size=148,height=126,pastureBack
 }
 
 export function BuildingModelPreview(props:Parameters<typeof DesktopBuildingModelPreview>[0]){
- const compact=useCompactPreview();
- if(!compact)return <DesktopBuildingModelPreview {...props}/>;
- const {kind,size=148,height=126}=props;
- return <div className="building-model-preview model-viewport" style={{width:size,height,flex:'none'}} aria-hidden="true"><BuildingArt kind={kind==='village'?'settlement':kind==='ship'?'road':'city'} size={Math.round(Math.min(size,height)*.72)}/></div>;
+ return <DesktopBuildingModelPreview {...props}/>;
 }

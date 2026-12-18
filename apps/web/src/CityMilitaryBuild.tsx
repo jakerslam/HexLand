@@ -29,7 +29,7 @@ export function MilitaryBuildCards({game,playerId,enabled,onOpen}:{game:GameStat
   const tiers=[1,2,3].map(tier=>knights.filter(k=>k.strength===tier).length);
   const action=available?.command.type==='activateKnight'?'Activate':available?.command.type==='promoteKnight'?'Promote':'Recruit';
   return <button className={'build-tool ck-military-tool '+(available?'affordable':'unaffordable')} key={kind} disabled={!enabled} onClick={()=>onOpen(kind)}>
-   <MilitarySymbol kind={kind}/><span className="ck-build-tool-name"><b>{kind==='wall'?'City wall':'Knights'}</b>
+   {kind==='knight'?<BuildingModelPreview kind="city" color={player.color} modelUrl="/assets/cities-knights/models/rider-tier-1.glb" size={45} height={45}/>:<MilitarySymbol kind={kind}/>}<span className="ck-build-tool-name"><b>{kind==='wall'?'City wall':'Knights'}</b>
     <small>{restriction??(kind==='wall'?`Fortifications · ${wallCount}/3`:`Basic ${tiers[0]} · Strong ${tiers[1]} · Mighty ${tiers[2]}`)}</small>
     {!restriction&&<small>{available?(kind==='wall'?'Fortify city':action+' knight'):options.length?'Resources needed':'No eligible location'}</small>}
    </span><span className="build-tool-costs" aria-label="Required resources">{RESOURCE_IDS.filter(r=>(cost[r]??0)>0).map(r=><span key={r} className={'build-tool-cost '+(player.resources[r]>=(cost[r]??0)?'ready':'missing')}><b>{cost[r]}</b><ResourceIcon resource={r} size={20}/></span>)}</span>

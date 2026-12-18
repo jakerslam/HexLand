@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import {generateWorld} from '@hexlands/world';
 import {createRoadGeometry,ROAD_ART,type RoadProfileId} from '@hexlands/renderer';
 import {BuildingArt} from './BuildingArt';
-import {useCompactPreview} from './useCompactPreview';
 
 const previewWorld=generateWorld(17,0,{terrainCounts:{pasture:1},productivityWeights:{5:1}});
 const previewConnection=Object.values(previewWorld.connections).find(edge=>edge.kind==='perimeter')!;
@@ -38,6 +37,5 @@ function DesktopRoadModelPreview({color,profile='cobblestone'}:{color:string;pro
 }
 
 export function RoadModelPreview(props:Parameters<typeof DesktopRoadModelPreview>[0]){
- const compact=useCompactPreview();
- return compact?<div className="building-model-preview model-viewport" style={{width:64,height:60,flex:'none'}} aria-hidden="true"><BuildingArt kind="road" size={42}/></div>:<DesktopRoadModelPreview {...props}/>;
+ return <DesktopRoadModelPreview {...props}/>;
 }
