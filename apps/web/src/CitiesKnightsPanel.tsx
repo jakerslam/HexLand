@@ -22,7 +22,18 @@ function label(c:GameCommand):string {
  if(c.type==='improveCity')return `${title(c.track)} · ${c.nodeId??''}`;
  if(c.type==='harborGoods')return title(c.commodity);
  if(c.type==='bankTradeGoods')return `${c.give} → ${c.receive}`;
- if(c.type==='playProgress')return c.choices.targetPlayerId?'Player '+c.choices.targetPlayerId.replace(/^p/,''):JSON.stringify(c.choices).replace(/[{}"]/g,'');
+ if(c.type==='playProgress'){
+  const choice=c.choices;
+  if(choice.targetPlayerId)return 'Player '+choice.targetPlayerId.replace(/^p/,'');
+  if(choice.dice)return 'Roll '+choice.dice.join(' + ');
+  if(choice.good)return title(choice.good);
+  if(choice.nodeId)return 'Intersection '+choice.nodeId;
+  if(choice.tileIds?.length)return 'Hex '+choice.tileIds.join(' and ');
+  if(choice.connectionIds?.length)return 'Road '+choice.connectionIds.join(' and ');
+  if(choice.knightIds?.length)return 'Knight '+choice.knightIds.join(' and ');
+  if(choice.track)return title(choice.track);
+  return 'Apply card effect';
+ }
  if(c.type==='chooseReward')return title(c.track);
  if(c.type==='discardProgress')return c.cardId.split(':')[2]??c.cardId;
  return title(c.type);
@@ -39,7 +50,8 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  const player=game.players.find(p=>p.id===playerId)!;
  const selected=ck.hands[playerId]?.find(c=>c.id===cardId);
  const options=useMemo(()=>selected?progressOptions(game,playerId,selected):[],[game,playerId,selected]);
- const chosen=choice!==''?options[Number(choice)]:undefined;
+ const automaticEffect=options.length===1&&options[0]?.type==='playProgress'&&Object.keys(options[0].choices).length===0;
+ const chosen=automaticEffect?options[0]:choice!==''?options[Number(choice)]:undefined;
  const extended=chosen?.type==='playProgress'&&selected&&['roadBuilding','smithing','diplomacy'].includes(selected.type);
  const extraOptions=useMemo(()=>{
   if(!extended||chosen?.type!=='playProgress'||!selected)return [];
@@ -89,7 +101,7 @@ export function CitiesKnightsPanel({game,playerId,open,onClose,onCommand,initial
  <button onClick={()=>setUpgradeTrack(track)}>View upgrade</button></article>})}</div>}
  {tab==='knights'&&<><p>Recruit on a connected intersection. Activate before moving on a later turn.</p><div className="ck-list">{group.map((c,i)=><button key={i} onClick={()=>run(c)}>{label(c)}</button>)}</div></>}
  {tab==='cards'&&<><div className="ck-cards">{ck.hands[playerId]!.map(c=><button key={c.id} className={cardId===c.id?'active':''} onClick={()=>{setCardId(c.id);setChoice('');setExtra('');}}><CardArt track={c.track}/><small>{title(c.track)}</small><b>{title(c.type)}</b></button>)}</div>
- {selected&&<><p>{PROGRESS_INFO[selected.type]}</p><p>{selected.type==='espionage'||selected.type==='guildDues'?'Choose a player. Their cards appear after you play this card.':'Choose a valid effect target.'}</p><select value={choice} onChange={e=>{setChoice(e.target.value);setExtra('');}}><option value="">Select an effect</option>{options.map((c,i)=><option key={i} value={String(i)}>{selected.type==='commercialHarbor'?'Activate for this turn':c.type==='playProgress'&&c.choices.targetPlayerId?game.players.find(p=>p.id===c.choices.targetPlayerId)?.name??label(c):label(c)}</option>)}</select>
+ {selected&&<><p>{PROGRESS_INFO[selected.type]}</p>{!automaticEffect&&<><p>{selected.type==='espionage'||selected.type==='guildDues'?'Choose a player. Their cards appear after you play this card.':'Choose a valid effect target.'}</p><select value={choice} onChange={e=>{setChoice(e.target.value);setExtra('');}}><option value="">Select an effect</option>{options.map((c,i)=><option key={i} value={String(i)}>{selected.type==='commercialHarbor'?'Activate for this turn':c.type==='playProgress'&&c.choices.targetPlayerId?game.players.find(p=>p.id===c.choices.targetPlayerId)?.name??label(c):label(c)}</option>)}</select></>}
  {extended&&extraOptions.length>0&&<select aria-label="Optional second selection" value={extra} onChange={e=>setExtra(e.target.value)}><option value="">No second selection</option>{extraOptions.map(id=><option key={id} value={id}>{id}</option>)}</select>}
 
  <button disabled={!chosen} onClick={()=>{if(!chosen)return;let command=chosen;if(extra&&extended&&chosen.type==='playProgress'){command={...chosen,choices:selected.type==='smithing'?{...chosen.choices,knightIds:[...chosen.choices.knightIds!,extra]}:{...chosen.choices,connectionIds:[...chosen.choices.connectionIds!,extra]}};}run(command);if(selected.type==='commercialHarbor')setTab('trade');setCardId('');setExtra('');}}>Play card</button>
