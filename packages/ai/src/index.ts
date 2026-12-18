@@ -522,3 +522,5 @@ export function playAiTurn(state: GameState, limit = 8, onDiagnostic?: (event: A
   }
   return resolveAiDiscards(next);
 }
+
+export {rankExpeditionActions,stepExpeditionAI} from './exploration';

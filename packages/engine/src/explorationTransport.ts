@@ -23,6 +23,8 @@ export interface ExpeditionSetup {
 }
 export type ExpeditionResource = Exclude<ResourceId,'water'>;
 export interface ExpeditionWallet { resources:Record<ExpeditionResource,number>; gold:number }
+export type ExpeditionTradeBundle=Partial<Record<ExpeditionResource|'gold',number>>;
+export interface ExpeditionTrade {from:string;to:string;give:ExpeditionTradeBundle;receive:ExpeditionTradeBundle}
 type Route = {id:string; ends:[string,string]; tiles:string[]};
 type Corner = {id:string; tiles:string[]};
 export interface ExplorationBoard {
@@ -44,7 +46,7 @@ export interface ExpeditionState {
   councilDockNodeIds:string[]; turnNumber:number; randomSeed:number; randomIndex:number;
   fishRolled:boolean; fastGoldUsed:number; pirateTileId?:string; pirateOwnerId?:string;
   pirateSeaTileIds:string[]; pendingDiscards:Record<string,number>; lastDice?:[number,number];
-  nextId:number;
+  pendingTrade?:ExpeditionTrade; nextId:number;
 }
 export type ExpeditionCommand =
  | {type:'setupPlace';playerId:string;kind:'harbor'|'settlement'|'road'|'ship';targetId:string}
@@ -58,6 +60,9 @@ export type ExpeditionCommand =
  | {type:'boost';playerId:string;shipId:string}
  | {type:'transfer';playerId:string;cargoId:string;to:CargoLocation}
  | {type:'swap';playerId:string;shipId:string;harborId:string}
+ | {type:'offerTrade';playerId:string;to:string;give:ExpeditionTradeBundle;receive:ExpeditionTradeBundle}
+ | {type:'respondTrade';playerId:string;accept:boolean}
+ | {type:'cancelTrade';playerId:string}
  | {type:'buyResource';playerId:string;resource:ExpeditionResource}
  | {type:'tradeResource';playerId:string;give:ExpeditionResource;receive:ExpeditionResource|'gold'}
  | {type:'fastGold';playerId:string;give:ExpeditionResource}
@@ -138,7 +143,7 @@ export function explorationView(s:ExpeditionState,viewerId:string){
   const visibleSites=Object.fromEntries(Object.entries(sites).filter(([id])=>!!s.board.known[id]).map(([id,site])=>{
     if(site.kind==='lair'&&!site.resolved){const {number:_,...visible}=site;return [id,visible];}
     return [id,site];
-  }));
+  })) as Record<string, Exclude<ExplorationSite,{kind:'lair'}>|Omit<Extract<ExplorationSite,{kind:'lair'}>,'number'> & {number?:number}>;
   return structuredClone({...rest,pirateSeaTileIds:pirateSeaTileIds.filter(id=>s.board.known[id]?.terrainId==='lake'),sites:visibleSites,
     ownWallet:wallets[viewerId],board:{...publicBoard,unknownTileIds:Object.keys(concealed)}});
 }
@@ -357,7 +362,13 @@ export function dispatchExpedition(state:ExpeditionState,command:ExpeditionComma
   {ok:true;state:ExpeditionState}|{ok:false;reason:string}{
   try{
     insist(state.phase!=='finished','This game has ended.');
-    insist(command.type==='discard'?!!state.pendingDiscards[command.playerId]:command.playerId===state.activePlayerId,'It is not your turn.');
+    if(state.pendingTrade){
+      insist(command.type==='respondTrade'&&command.playerId===state.pendingTrade.to||
+        command.type==='cancelTrade'&&command.playerId===state.pendingTrade.from,'Resolve the pending trade first.');
+    }else{
+      insist(command.type!=='respondTrade'&&command.type!=='cancelTrade','No trade is pending.');
+      insist(command.type==='discard'?!!state.pendingDiscards[command.playerId]:command.playerId===state.activePlayerId,'It is not your turn.');
+    }
     const s=structuredClone(state),id=command.playerId;
     const shipFor=(shipId:string)=>{const ship=s.ships[shipId];insist(ship?.ownerId===id,'Choose your ship.');return ship!;};
     const build=()=>insist(s.phase==='tradeBuild','Build during the trade and build phase.');
@@ -401,6 +412,33 @@ export function dispatchExpedition(state:ExpeditionState,command:ExpeditionComma
         break;
       }
       case 'beginMovement': build();s.phase='movement';break;
+      case 'offerTrade':{
+        build();insist(s.players.includes(command.to)&&command.to!==id,'Choose another player.');
+        const keys=[...resources,'gold'] as const;
+        const valid=(bundle:ExpeditionTradeBundle)=>Object.entries(bundle).every(([key,n])=>
+          keys.includes(key as typeof keys[number])&&Number.isInteger(n)&&n>=0)&&Object.values(bundle).some(n=>n!>0);
+        insist(valid(command.give)&&valid(command.receive),'Enter valid trade quantities.');
+        insist(keys.every(k=>!(command.give[k]&&command.receive[k])),'A trade cannot exchange the same good both ways.');
+        const count=(p:string,k:typeof keys[number])=>k==='gold'?s.wallets[p]!.gold:s.wallets[p]!.resources[k];
+        insist(keys.every(k=>count(id,k)>=(command.give[k]??0)),'You cannot afford this offer.');
+        s.pendingTrade={from:id,to:command.to,give:structuredClone(command.give),receive:structuredClone(command.receive)};break;
+      }
+      case 'respondTrade':{
+        const trade=s.pendingTrade;insist(!!trade&&trade.to===id,'No offer for this player.');
+        if(command.accept){
+          const keys=[...resources,'gold'] as const;
+          const count=(p:string,k:typeof keys[number])=>k==='gold'?s.wallets[p]!.gold:s.wallets[p]!.resources[k];
+          insist(keys.every(k=>count(trade!.from,k)>=(trade!.give[k]??0)&&count(trade!.to,k)>=(trade!.receive[k]??0)),
+            'A player cannot afford this trade.');
+          for(const k of keys){
+            const delta=(trade!.give[k]??0)-(trade!.receive[k]??0);
+            if(k==='gold'){s.wallets[trade!.from]!.gold-=delta;s.wallets[trade!.to]!.gold+=delta;}
+            else {s.wallets[trade!.from]!.resources[k]-=delta;s.wallets[trade!.to]!.resources[k]+=delta;}
+          }
+        }
+        delete s.pendingTrade;break;
+      }
+      case 'cancelTrade':delete s.pendingTrade;break;
       case 'buyResource':{
         build();insist(resources.includes(command.resource),'Choose a resource.');
         insist(s.goldPurchases<2,'You may buy only two resources with gold per turn.');

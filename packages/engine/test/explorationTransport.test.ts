@@ -1,3 +1,4 @@
+import {createExplorationScenario} from '../src/explorationScenarios';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateWorld, seededRandom, type HexTile } from '@hexlands/world';
@@ -181,4 +182,35 @@ test('spice friendship provides immediate Fast Gold and consumes one sack',()=>{
  s=run(s,{type:'endTurn',playerId:'p1'});s.phase='tradeBuild';s.activePlayerId='p1';
  const before=s.wallets.p1!.gold;s=run(s,{type:'fastGold',playerId:'p1',give:'wood'});
  assert.equal(s.wallets.p1!.gold,before+1);reject(s,{type:'fastGold',playerId:'p1',give:'wood'});
+});
+
+test('player trades require consent and preserve resources and gold',()=>{
+ const initial=createExplorationScenario('landHo',1,['a','b','c']);
+ initial.phase='tradeBuild';initial.activePlayerId='a';
+ initial.wallets.b!.resources.wood=1;initial.resourceSupply.wood--;
+ const offer=dispatchExpedition(initial,{type:'offerTrade',playerId:'a',to:'b',give:{gold:1},receive:{wood:1}});
+ assert.equal(offer.ok,true);if(!offer.ok)return;
+ assert.equal(offer.state.wallets.a!.gold,2);
+ assert.equal(dispatchExpedition(offer.state,{type:'endTurn',playerId:'a'}).ok,false);
+ assert.equal(dispatchExpedition(offer.state,{type:'respondTrade',playerId:'c',accept:true}).ok,false);
+ const result=dispatchExpedition(offer.state,{type:'respondTrade',playerId:'b',accept:true});
+ assert.equal(result.ok,true);if(!result.ok)return;
+ assert.equal(result.state.wallets.a!.resources.wood,1);assert.equal(result.state.wallets.b!.gold,3);
+ assert.equal(result.state.wallets.b!.resources.wood,0);assert.equal(result.state.pendingTrade,undefined);
+ assert.equal(initial.wallets.b!.resources.wood,1);
+});
+
+test('unaffordable and invalid trade offers cannot mutate wallets',()=>{
+ const initial=createExplorationScenario('landHo',2,['a','b','c']);
+ initial.phase='tradeBuild';initial.activePlayerId='a';
+ for(const command of [
+  {type:'offerTrade' as const,playerId:'a',to:'b',give:{wood:1},receive:{gold:1}},
+  {type:'offerTrade' as const,playerId:'a',to:'b',give:{gold:1},receive:{gold:1}},
+  {type:'offerTrade' as const,playerId:'a',to:'b',give:{gold:-1},receive:{wood:1}}
+ ])assert.equal(dispatchExpedition(initial,command).ok,false);
+ const offer=dispatchExpedition(initial,{type:'offerTrade',playerId:'a',to:'b',give:{gold:1},receive:{wood:1}});
+ assert.ok(offer.ok);if(!offer.ok)return;
+ assert.equal(dispatchExpedition(offer.state,{type:'respondTrade',playerId:'b',accept:true}).ok,false);
+ const rejected=dispatchExpedition(offer.state,{type:'respondTrade',playerId:'b',accept:false});
+ assert.ok(rejected.ok);if(rejected.ok)assert.deepEqual(rejected.state.wallets,initial.wallets);
 });

@@ -1,0 +1,15 @@
+{
+  "family": "exploration",
+  "provenance": "Original HexLand procedural Blender artwork",
+  "assets": {
+    "expedition-harbor": {
+      "source": "assets/blender/exploration/harbor.blend",
+      "runtime": "apps/web/public/assets/exploration/harbor.glb",
+      "generator": "scripts/blender/build-exploration-harbor.py",
+      "origin": "Harbor intersection",
+      "forward": "Blender -Y toward water",
+      "ownershipMaterial": "Ownership cloth",
+      "license": "Project original"
+    }
+  }
+}

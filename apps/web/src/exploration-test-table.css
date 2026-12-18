@@ -8,3 +8,7 @@
 .exploration-controls button,.exploration-controls select,.exploration-controls input{min-width:0;padding:7px;border:1px solid #847557;border-radius:5px;background:#34474d;color:#fff0d5}
 .exploration-controls button{cursor:pointer}
 @media(max-width:700px){.exploration-test-table{grid-template-columns:1fr;grid-template-rows:minmax(35vh,1fr) minmax(0,45vh)}}
+
+.exploration-controls .exploration-computer-toggle{flex-direction:row;align-items:center}
+.exploration-computer-toggle input{width:auto;accent-color:#cba75a}
+.exploration-ai-controls{display:flex;gap:5px;flex-wrap:wrap}

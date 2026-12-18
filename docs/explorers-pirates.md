@@ -29,16 +29,24 @@ Run the new tests with `node --import tsx --test packages/engine/test/exploratio
 
 ## Development test table
 
-Open **Studio & tools → Exploration test table** in the development build. The hot-seat controls exercise the reducer against a read-only Three.js preview. Temporary city and route markers stand in for harbors and movable ships. This entry is excluded from the alpha build. Desktop browser validation covered scenario selection and a setup placement.
+Open **New Game → Explorers & Pirates · Development prototype**, or **Studio & tools → Exploration Test Table**, in the development build. The hot-seat controls exercise the reducer against a read-only Three.js preview. The table supports computer opponents, local snapshots and consent-based player trades. The original Blender harbor is oriented toward adjacent water. Vessels interpolate between authoritative positions using the existing sailboat model. Harbor and ship presentation remain prototype quality. This entry is excluded from the alpha build. Desktop browser validation covered scenario selection and setup placements with the harbor model.
 
 ![Combined scenario setup in the development test table](images/exploration-test-table.png)
+
+## Simulation evidence
+
+Run `node --import tsx apps/simulator/src/exploration.ts 100 1` for seeds 1–100 with three players per scenario. The heuristic AI uses the player projection and submits commands through the authoritative reducer. The initial policy stalled on cargo pickup, so the policy now routes empty ships toward stored cargo and reserves resources for useful purchases.
+
+The final batch completed 100 of 100 games in each scenario, with no resource conservation violations. Average turns were 25.77 for Land Ho!, 46.85 for Pirate Lairs, 55.87 for Fish for Catan, 55.53 for Spices for Catan and 65.77 for Explorers & Pirates. The full action counts and results are in [the simulation report](explorers-pirates-simulations.jsonl). Simulation success does not establish official rules parity.
+
+The original harbor source is `assets/blender/exploration/harbor.blend`, exported to `apps/web/public/assets/exploration/harbor.glb` by `scripts/blender/build-exploration-harbor.py`. It uses original geometry and materials and has no third-party dependencies.
 
 ## Remaining work
 
 1. Verify frame geometry, terrain and token bags, Council docks and printed Land Ho! setup. Implement the two-player neutral pieces if supporting two players.
-2. Integrate the reducer with the main game lifecycle, save/replay format, player trades, contextual UI and legal-action enumeration. Add full game regression fixtures.
-3. Implement visibility-limited AI with multi-turn planning. Run the requested simulation batches and investigate stalls.
-4. Integrate persistent ship animation, harbor and mission assets, fog, sound, manual and studio controls. Validate in desktop and mobile browsers.
+2. Integrate the reducer with the main game lifecycle, standard save/replay format and production contextual UI. Add full game regression fixtures.
+3. Improve the visibility-limited heuristic AI with multi-turn planning and additional scenario-specific strategy.
+4. Refine ship animation and integrate mission assets, fog, sound, manual and dedicated studio controls. Validate in desktop and mobile browsers.
 5. Profile actual gameplay and validate the development deployment. Keep the private alpha mode hidden until genuinely playable.
 
 ## Cross-expansion compatibility
