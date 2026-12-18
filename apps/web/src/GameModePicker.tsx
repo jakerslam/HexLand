@@ -1,17 +1,20 @@
+import {StyledDropdown} from './StyledDropdown';
+import {DEV_TOOLS} from './buildInfo';
 import {generateWorld,axialToWorld,type TerrainId} from '@hexlands/world';
 import {ISLAND_CROSSING,RULESET,createSeafarersWorldGeneration} from '@hexlands/content';
 
-export type GameMode='classic'|'seafarers'|'citiesKnights';
-const modes:{id:GameMode;title:string;description:string}[]=[
+export type GameMode='classic'|'seafarers'|'citiesKnights'|'explorersPirates';
+type ModeId=GameMode|'tradersBarbarians';
+const modes:{id:ModeId;title:string;description:string;disabled?:boolean}[]=[
  {id:'classic',title:'Classic',description:'Build and trade on one island.'},
  {id:'seafarers',title:'Seafarers',description:'Explore fog-covered islands, pirate shores and wonders.'},
- {id:'citiesKnights',title:'Cities & Knights',description:'Develop cities, trade commodities and defend the island.'}
+ {id:'citiesKnights',title:'Cities & Knights',description:'Develop cities, trade commodities and defend the island.'},
+ {id:'tradersBarbarians',title:'Traders & Barbarians',description:'Planned · unavailable',disabled:true},
+ {id:'explorersPirates',title:'Explorers & Pirates',description:DEV_TOOLS?'Development prototype · five scenarios':'Development prototype · unavailable',disabled:!DEV_TOOLS}
 ];
-const worlds={
- classic:generateWorld(42851,RULESET.world.defaultRadius,RULESET.generation),
- citiesKnights:generateWorld(42851,RULESET.world.defaultRadius,RULESET.generation),
- seafarers:generateWorld(42851,ISLAND_CROSSING.radius,createSeafarersWorldGeneration(42851).generation)
-};
+const islandWorld=generateWorld(42851,RULESET.world.defaultRadius,RULESET.generation);
+const maritimeWorld=generateWorld(42851,ISLAND_CROSSING.radius,createSeafarersWorldGeneration(42851).generation);
+const worlds={classic:islandWorld,citiesKnights:islandWorld,seafarers:maritimeWorld,explorersPirates:maritimeWorld};
 const colors:Record<TerrainId,string>={forest:'#548348',farmland:'#dbb653',mountain:'#84919a',clay:'#bd7955',pasture:'#9bb660',desert:'#d4ae70',lake:'#397fa4'};
 const hex=(x:number,y:number,r:number)=>Array.from({length:6},(_,i)=>{const a=i*Math.PI/3;return `${x+r*Math.cos(a)},${y+r*Math.sin(a)}`;}).join(' ');
 function TerrainMark({terrain}:{terrain:TerrainId}){
@@ -33,7 +36,7 @@ function ModeMap({mode}:{mode:GameMode}){
   const p=axialToWorld(q,r);ocean.push(<polygon key={`${q},${r}`} points={hex(p.x,-p.y,1)} fill="#397fa4" stroke="#397fa4" strokeWidth=".04"/>);
  }
  const shipTiles=Object.values(world.tiles).filter(tile=>tile.terrainId==='lake').slice(0,3);
- return <svg viewBox={`${-extent} ${-extent*.76} ${extent*2} ${extent*1.52}`} role="img" aria-label={mode!=='seafarers'?'Preview of a single island board':'Preview of islands surrounded by sea'}>
+ return <svg viewBox={`${-extent} ${-extent*.76} ${extent*2} ${extent*1.52}`} role="img" aria-label={mode==='seafarers'||mode==='explorersPirates'?'Illustrative maritime board preview':'Preview of a single island board'}>
   <g>{ocean}</g>
   {Object.values(world.tiles).map(tile=>{
    const p=axialToWorld(tile.q,tile.r);
@@ -43,15 +46,19 @@ function ModeMap({mode}:{mode:GameMode}){
     {tile.numberToken&&<g transform="translate(0 .48)"><circle r=".18" fill="#f0dfaf"/><text textAnchor="middle" dominantBaseline="central" fontSize=".22" fontWeight="bold" fill={tile.numberToken===6||tile.numberToken===8?'#a74635':'#4a3c29'}>{tile.numberToken}</text></g>}
    </g>;
   })}
-  {mode==='seafarers'&&shipTiles.map(tile=>{const p=axialToWorld(tile.q,tile.r);return <g key={tile.id} transform={`translate(${p.x} ${-p.y})`}><path d="M-.34 .17h.68l-.14 .16h-.4z" fill="#735035"/><path d="M0-.44v.58h-.32zM.06-.32l.25 .44H.06z" fill="#f2dfb7"/></g>})}
+  {(mode==='seafarers'||mode==='explorersPirates')&&shipTiles.map(tile=>{const p=axialToWorld(tile.q,tile.r);return <g key={tile.id} transform={`translate(${p.x} ${-p.y})`}><path d="M-.34 .17h.68l-.14 .16h-.4z" fill="#735035"/><path d="M0-.44v.58h-.32zM.06-.32l.25 .44H.06z" fill="#f2dfb7"/></g>})}
  </svg>;
 }
 export function GameModePicker({value,onChange}:{value:GameMode;onChange:(mode:GameMode)=>void}){
- return <fieldset className="game-mode-picker"><legend>Game mode</legend><div className="game-mode-options">
-  {modes.map(mode=><label key={mode.id} className={value===mode.id?'selected':''}>
-   <input type="radio" name="game-mode" value={mode.id} checked={value===mode.id} onChange={()=>onChange(mode.id)}/>
-   <span className="game-mode-map"><ModeMap mode={mode.id}/></span>
-   <b>{mode.title}{mode.id!=='classic'&&<em className="mode-experimental"> · Experimental</em>}</b><small>{mode.description}</small>
-  </label>)}
- </div></fieldset>;
+ const current=modes.find(mode=>mode.id===value)!;
+ return <fieldset className="game-mode-picker"><legend>Game mode</legend>
+  <StyledDropdown<ModeId> label="Game mode" value={value}
+   options={modes.map(mode=>({value:mode.id,label:mode.title,description:mode.description,disabled:mode.disabled}))}
+   onChange={id=>{if(id!=='tradersBarbarians')onChange(id);}}/>
+  <div className="game-mode-preview">
+   <span className="game-mode-map"><ModeMap mode={value}/></span>
+   <b>{current.title}{value!=='classic'&&<em className="mode-experimental"> · Experimental</em>}</b>
+   <small>{current.description}</small>
+  </div>
+ </fieldset>;
 }

@@ -1,3 +1,4 @@
+import {StyledDropdown} from './StyledDropdown';
 import {SEAFARERS_PRESETS,seafarersPresetModules,validateSeafarersModules,type SeafarersModules,type SeafarersPreset} from '@hexlands/content';
 const labels:Record<keyof SeafarersModules,string>={
  maritime:'Maritime construction',shipRelocation:'Ship relocation',overseasRewards:'Overseas rewards',
@@ -14,9 +15,9 @@ export function SeafarersSetup({preset,modules,onChange}:{preset:SeafarersPreset
   onChange('custom',next);
  }
  return <fieldset className="seafarers-setup"><legend>Seafarers scenario</legend>
-  <select aria-label="Seafarers scenario" value={preset} onChange={e=>{const p=e.target.value as SeafarersPreset;onChange(p,p==='custom'?modules:seafarersPresetModules(p));}}>
-   {Object.entries(SEAFARERS_PRESETS).map(([id,p])=><option key={id} value={id}>{p.label}</option>)}<option value="custom">Custom</option>
-  </select>
+  <StyledDropdown<SeafarersPreset> label="Seafarers scenario" value={preset}
+   options={[...Object.entries(SEAFARERS_PRESETS).map(([id,p])=>({value:id as SeafarersPreset,label:p.label})),{value:'custom',label:'Custom'}]}
+   onChange={p=>onChange(p,p==='custom'?modules:seafarersPresetModules(p))}/>
   {preset==='custom'&&<div className="seafarers-module-list">
    {(Object.keys(labels) as (keyof SeafarersModules)[]).map(key=><label key={key}><input type="checkbox" checked={modules[key]} onChange={e=>toggle(key,e.target.checked)}/>{labels[key]}</label>)}
    <small>Relocation and cloth require ships. Cloth also requires neutral villages. Custom configurations use the standard 14-point victory.</small>
