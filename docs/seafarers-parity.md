@@ -21,7 +21,7 @@ The [official rulebook](https://www.catan.com/sites/default/files/2025-03/CN3083
 
 | Official scenario | HexLand coverage |
 | --- | --- |
-| Heading for New Shores | Maritime preset, adapted geography and scoring. |
+| Heading for New Shores | Fixed land layout, number tokens, ports and starting markers from the 2025 diagram. Surrounding frame water is represented as sea cells. Overseas scoring is implemented. |
 | The Four Islands | Procedural overseas rewards; exact fixed map and bonuses pending. |
 | The Fog Islands | Exploration preset; exact setup and rewards differ. |
 | Through the Desert | Exact map and land bonus rules pending. |
