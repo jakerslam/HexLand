@@ -16,3 +16,32 @@ export function fittedWorldView(world:WorldGraph,width:number,height:number,tilt
  return{x,y,zoom};
 }
 
+
+export type MapBounds={minX:number;maxX:number;minY:number;maxY:number};
+
+/** Bounds of visible land and unexplored hexes, including their coastlines. */
+export function playableMapBounds(world:WorldGraph,hiddenTileIds:readonly string[]=[]):MapBounds{
+ const hidden=new Set(hiddenTileIds),all=Object.values(world.tiles);
+ const visible=world.oceanTiles?all.filter(t=>t.terrainId!=='lake'||hidden.has(t.id)):all;
+ const tiles=visible.length?visible:all;
+ let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+ for(const tile of tiles){
+  const x=1.5*tile.q,y=Math.sqrt(3)*(tile.r+tile.q/2);
+  minX=Math.min(minX,x-1.08);maxX=Math.max(maxX,x+1.08);
+  minY=Math.min(minY,y-Math.sqrt(3)/2*1.08);maxY=Math.max(maxY,y+Math.sqrt(3)/2*1.08);
+ }
+ return tiles.length?{minX,maxX,minY,maxY}:{minX:0,maxX:0,minY:0,maxY:0};
+}
+
+/** Keep the viewport on the board, with a small margin around its coast. */
+export function clampMapTarget(target:{x:number;y:number},bounds:MapBounds,halfWidth:number,halfHeight:number,tilt:number,rotation:number,padding=1){
+ const topDown=tilt<Math.PI/360,angle=topDown?0:rotation,cos=Math.cos(angle),sin=Math.sin(angle);
+ const groundHeight=halfHeight/Math.max(.25,Math.cos(tilt));
+ const extentX=Math.abs(cos)*halfWidth+Math.abs(sin)*groundHeight;
+ const extentY=Math.abs(sin)*halfWidth+Math.abs(cos)*groundHeight;
+ const limit=(value:number,min:number,max:number,extent:number)=>{
+  const low=min-padding+extent,high=max+padding-extent;
+  return low>high?(min+max)/2:THREE.MathUtils.clamp(value,low,high);
+ };
+ return{x:limit(target.x,bounds.minX,bounds.maxX,extentX),y:limit(target.y,bounds.minY,bounds.maxY,extentY)};
+}
