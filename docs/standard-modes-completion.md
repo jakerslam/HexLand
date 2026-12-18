@@ -35,6 +35,8 @@ Pillaged cities without an available settlement piece now score and produce as s
 
 The [post-restoration-fix simulation](benchmarks/standard-completion/citiesKnights-ruin-regression.json) completed 100/100 games with zero accounting violations, averaging 34.83 rounds.
 
+The reserved city piece is displayed on its side when pillaged. [Desktop detail](visuals/cities-knights/pillaged-city/detail-desktop.png) · [Desktop board](visuals/cities-knights/pillaged-city/board-desktop.png) · [Mobile](visuals/cities-knights/pillaged-city/board-mobile.png). The browser fixture is synthetic and does not establish human playtest quality.
+
 ## Delivery and verification
 
 - [Victory timing fix](https://github.com/jakerslam/HexLand/commit/2221fd6)
