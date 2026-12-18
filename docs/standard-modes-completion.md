@@ -33,6 +33,8 @@ The [Alchemy regression run](benchmarks/standard-completion/citiesKnights-alchem
 
 Pillaged cities without an available settlement piece now score and produce as settlements, cannot fund developments, and can be restored for free before other city upgrades. The [regression fixture](../packages/engine/test/citiesKnights.test.ts) covers scoring, production, restoration and Medicine restrictions. This follows the [2025 rulebook](https://www.catan.com/sites/default/files/2025-03/CN3087%20CATAN%E2%80%93Cities%26Knights_%20Rulebook.pdf#page=11).
 
+The [post-restoration-fix simulation](benchmarks/standard-completion/citiesKnights-ruin-regression.json) completed 100/100 games with zero accounting violations, averaging 34.83 rounds.
+
 ## Delivery and verification
 
 - [Victory timing fix](https://github.com/jakerslam/HexLand/commit/2221fd6)
