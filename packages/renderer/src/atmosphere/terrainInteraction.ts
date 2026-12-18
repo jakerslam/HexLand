@@ -1,37 +1,48 @@
 import * as THREE from 'three';
 
-/** Short-lived, world-space disturbances shared by vegetation and water. */
+type Sample={x:number;y:number;time:number;strength:number};
+
+/** Short-lived world-space vegetation, drag wakes and tap ripples. */
 export class TerrainInteraction {
  readonly vegetation={value:new THREE.Vector4()};
- readonly water={value:Array.from({length:6},()=>new THREE.Vector4())};
- private samples:{x:number;y:number;time:number;strength:number}[]=[];
+ readonly water={value:Array.from({length:12},()=>new THREE.Vector4())};
+ readonly ripples={value:Array.from({length:4},()=>new THREE.Vector4())};
+ private latest:Sample|undefined;
  private direction=new THREE.Vector2();
- private lastTime=-Infinity;
- private lastX=0;
- private lastY=0;
- move(x:number,y:number,dx:number,dy:number,time:number){
+ private wakes:Sample[]=[];
+ private taps:{x:number;y:number;time:number}[]=[];
+
+ move(x:number,y:number,dx:number,dy:number,time:number,dragging=false){
   const length=Math.hypot(dx,dy);
   if(!Number.isFinite(length)||length<.002)return;
   this.direction.set(dx/length,dy/length);
   const strength=Math.min(1,length/.075);
-  const distance=Math.hypot(x-this.lastX,y-this.lastY);
-  if(time-this.lastTime>.16||distance>.085){
-   this.samples.unshift({x,y,time,strength});
-   if(this.samples.length>this.water.value.length)this.samples.pop();
-   this.lastX=x;this.lastY=y;this.lastTime=time;
-  }else if(this.samples[0]){
-   Object.assign(this.samples[0],{x,y,time,strength});
-  }
+  this.latest={x,y,time,strength};
+  if(!dragging)return;
+  const last=this.wakes[0];
+  if(!last||time-last.time>.16||Math.hypot(x-last.x,y-last.y)>.10){
+   this.wakes.unshift({x,y,time,strength});
+   if(this.wakes.length>this.water.value.length)this.wakes.pop();
+  }else Object.assign(last,{x,y,time,strength});
+ }
+ tap(x:number,y:number,time:number){
+  this.taps.unshift({x,y,time});
+  if(this.taps.length>this.ripples.value.length)this.taps.pop();
  }
  update(time:number,enabled=true){
-  const latest=this.samples[0],fade=enabled&&latest?Math.max(0,1-(time-latest.time)/.48):0;
+  const latest=this.latest,fade=enabled&&latest?Math.max(0,1-(time-latest.time)/.48):0;
   if(latest)this.vegetation.value.set(latest.x,latest.y,this.direction.x*latest.strength*fade,this.direction.y*latest.strength*fade);
   else this.vegetation.value.set(0,0,0,0);
   for(let i=0;i<this.water.value.length;i++){
-   const sample=this.samples[i],age=sample?Math.max(0,time-sample.time):1;
-   this.water.value[i]!.set(sample?.x??0,sample?.y??0,enabled&&sample?sample.strength*Math.max(0,1-age/1.2):0,age);
+   const sample=this.wakes[i],age=sample?Math.max(0,time-sample.time):2;
+   this.water.value[i]!.set(sample?.x??0,sample?.y??0,enabled&&sample?sample.strength*Math.max(0,1-age/1.3):0,age);
   }
-  if(this.samples.length&&time-this.samples[this.samples.length-1]!.time>1.2)this.samples=this.samples.filter(s=>time-s.time<=1.2);
+  for(let i=0;i<this.ripples.value.length;i++){
+   const tap=this.taps[i],age=tap?Math.max(0,time-tap.time):2;
+   this.ripples.value[i]!.set(tap?.x??0,tap?.y??0,enabled?Math.max(0,1-age/1.5):0,age);
+  }
+  this.wakes=this.wakes.filter(s=>time-s.time<=1.3);
+  this.taps=this.taps.filter(s=>time-s.time<=1.5);
  }
- clear(){this.samples=[];this.lastTime=-Infinity;this.update(0,false);}
+ clear(){this.latest=undefined;this.wakes=[];this.taps=[];this.update(0,false);}
 }

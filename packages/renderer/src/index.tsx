@@ -1162,12 +1162,16 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
   let lastHoverTile:string|null=null;
   const reportTileHover=(id:string|null)=>{if(id!==lastHoverTile){lastHoverTile=id;tileHoverCallbackRef.current?.(id);}};
   const interactionRay=new THREE.Raycaster(),interactionNdc=new THREE.Vector2(),interactionPlane=new THREE.Plane(new THREE.Vector3(0,0,1),0),interactionFrom=new THREE.Vector3(),interactionTo=new THREE.Vector3();
-  let interactionPointer:{id:number;x:number;y:number}|null=null,lastTileInteraction=-Infinity;
-  const interactionDown=(event:PointerEvent)=>{if(event.isPrimary)interactionPointer={id:event.pointerId,x:event.clientX,y:event.clientY};};
+  let interactionPointer:{id:number;x:number;y:number}|null=null,interactionPress:{id:number;x:number;y:number;moved:boolean}|null=null,lastTileInteraction=-Infinity;
+  const interactionDown=(event:PointerEvent)=>{if(event.isPrimary&&event.button===0){
+   interactionPointer={id:event.pointerId,x:event.clientX,y:event.clientY};
+   interactionPress={...interactionPointer,moved:false};
+  }};
   const interactionMove=(event:PointerEvent)=>{
    if(!event.isPrimary)return;
    if(event.pointerType==='touch'&&!event.buttons)return;
    const previous=interactionPointer,rect=renderer.domElement.getBoundingClientRect();
+   if(interactionPress?.id===event.pointerId&&Math.hypot(event.clientX-interactionPress.x,event.clientY-interactionPress.y)>6)interactionPress.moved=true;
    interactionPointer={id:event.pointerId,x:event.clientX,y:event.clientY};
    if(!previous||previous.id!==event.pointerId)return;
    const project=(x:number,y:number,out:THREE.Vector3)=>{
@@ -1185,7 +1189,18 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
     }
    }
   };
-  const interactionEnd=(event:PointerEvent)=>{if(event.pointerType==='touch'||event.type==='pointerleave'||event.type==='pointercancel')interactionPointer=null;};
+  const interactionEnd=(event:PointerEvent)=>{
+   if(interactionPress?.id===event.pointerId){
+    if(event.type==='pointerup'&&!interactionPress.moved&&!animationPausedRef.current&&!motionPreference.matches&&!environmentRef.current.config.reducedMotion){
+     const rect=renderer.domElement.getBoundingClientRect();
+     interactionNdc.set((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
+     interactionRay.setFromCamera(interactionNdc,camera);
+     if(interactionRay.ray.intersectPlane(interactionPlane,interactionTo))terrainInteraction.tap(interactionTo.x,interactionTo.y,performance.now()/1000);
+    }
+    interactionPress=null;
+   }
+   if(event.pointerType==='touch'||event.type==='pointerleave'||event.type==='pointercancel')interactionPointer=null;
+  };
   renderer.domElement.addEventListener('pointerdown',interactionDown,true);
   renderer.domElement.addEventListener('pointermove',interactionMove,true);
   for(const type of ['pointerup','pointerleave','pointercancel'] as const)renderer.domElement.addEventListener(type,interactionEnd,true);
@@ -1431,7 +1446,7 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
   const windIntensity=envControl.enabled?env.windIntensity:oceanSettings.windIntensity;
   const motionEnabled=!animationPausedRef.current&&!motionPreference.matches&&!environmentRef.current.config.reducedMotion;
   terrainInteraction.update(now/1000,motionEnabled);
-  oceanSurface?.setPointerWakes(terrainInteraction.water.value);
+  oceanSurface?.setPointerWakes(terrainInteraction.water.value,terrainInteraction.ripples.value);
   desertDust.update(environmentClock.time,windTravelDirection,motionEnabled?windIntensity:0);
   driftingClouds?.update(delta,windTravelDirection,windIntensity,camera,pointerPositionRef.current,root.clientWidth,root.clientHeight,animationPausedRef.current||motionPreference.matches,lightingMode==='dayNight'?THREE.MathUtils.clamp(1-env.sunIntensity/1.65,0,1):0,sun.position,weatherVisual.cover,weatherVisual.darkness,sampleWeather);
   rainPresentation?.update(environmentClock.time,weatherField?(weatherField.hasPrecipitation?1:0):weatherVisual.rain,windTravelDirection,weatherWind);
