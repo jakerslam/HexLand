@@ -180,22 +180,27 @@ void main(){
  float filament=sin(dot(vWorld.xy,wind)*5.8-uTime*.8+noise21(vWorld.xy*.9)*2.5+wave.x*15.0);
  float crest=smoothstep(.94,.999,filament)*smoothstep(.52,.82,noise21(vWorld.xy*1.8+wind*uTime*.05));
  base+=vec3(.006,.014,.017)*crest*detail*shoreDetail;
- // Sparse, short wavelets in continuous world space. Each mark stays inside
- // its cell, so there are no seams or hex-shaped texture boundaries.
- vec2 waveletSpace=vec2(dot(vWorld.xy,crossWind),dot(vWorld.xy,wind)-uTime*.12);
- vec2 cell=floor(waveletSpace/vec2(1.25,.85));
- vec2 local=fract(waveletSpace/vec2(1.25,.85))-.5;
+ // Short wavelets stay in world-space cells and grow and fade independently.
+ // Halving the cell area doubles their density without changing ocean physics.
+ vec2 waveletSpace=vec2(dot(vWorld.xy,crossWind),dot(vWorld.xy,wind));
+ vec2 cellSize=vec2(.88,.60);
+ vec2 cell=floor(waveletSpace/cellSize);
+ vec2 local=fract(waveletSpace/cellSize)-.5;
  float seed=hash21(cell);
  vec2 shift=vec2(hash21(cell+13.7),hash21(cell+41.3))-.5;
- local-=shift*vec2(.32,.36);
- float span=mix(.12,.29,seed);
+ float lifetime=3.0+hash21(cell+7.8)*4.0;
+ float life=fract(uTime/lifetime+hash21(cell+23.1));
+ float born=smoothstep(0.0,.23,life)*(1.0-smoothstep(.60,1.0,life));
+ local-=shift*vec2(.32,.30);
+ local.y-=(life-.5)*.12;
+ float span=mix(.12,.29,seed)*mix(.65,1.0,born);
  float taper=1.0-smoothstep(span*.55,span,abs(local.x));
  float curve=local.y-.035*cos(local.x/span*2.0+seed*3.0);
  float aa=max(fwidth(curve),.004);
  float stroke=(1.0-smoothstep(.009,.009+aa,abs(curve)))*taper;
- float shimmer=.65+.35*sin(uTime*.8+seed*18.0);
+ float shimmer=.82+.18*sin(uTime*.8+seed*18.0);
  float waveletDetail=1.0-smoothstep(.025,.12,length(fwidth(vWorld.xy)));
- base=mix(base,base+vec3(.10,.16,.17),stroke*shimmer*waveletDetail*step(.28,seed)*.42*shoreDetail);
+ base=mix(base,base+vec3(.10,.16,.17),stroke*born*shimmer*waveletDetail*step(.28,seed)*.42*shoreDetail);
 
  vec2 cp=vWorld.xy*2.8+vec2(noise21(vWorld.xy*1.8),noise21(vWorld.xy*1.8+12.3))*1.8;
  float caustic=pow(max(0.0,1.0-abs(sin(cp.x*2.1+uTime*.45)*sin(cp.y*2.4-uTime*.38))),12.0);
