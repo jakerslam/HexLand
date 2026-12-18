@@ -65,8 +65,8 @@ function usePreviewWorld(state:ExpeditionState,viewerId:string,profiles?:Expedit
  return {view,renderState,harborRotations};
 }
 
-export function ExplorationTestTable({onBack,onSettings,onStateChange,settings,initialState,onSave,profiles,initialReplay}:{
- onBack:()=>void;onSettings?:()=>void;onStateChange?:(state:ExpeditionState)=>void;settings?:UserSettings;profiles?:ExpeditionProfile[];initialReplay?:ExpeditionReplay;initialState?:ExpeditionState;onSave?:(state:ExpeditionState,replay?:ExpeditionReplay)=>Promise<void>;
+export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,settings,initialState,onSave,profiles,initialReplay}:{
+ onBack:()=>void;onRematch?:()=>void;onSettings?:()=>void;onStateChange?:(state:ExpeditionState)=>void;settings?:UserSettings;profiles?:ExpeditionProfile[];initialReplay?:ExpeditionReplay;initialState?:ExpeditionState;onSave?:(state:ExpeditionState,replay?:ExpeditionReplay)=>Promise<void>;
 }){
  const playing=!!initialState;
  const [scenario,setScenario]=useState<ExplorationScenario>(initialState?.scenario??'landHo'),[seed,setSeed]=useState(42);
@@ -79,6 +79,16 @@ export function ExplorationTestTable({onBack,onSettings,onStateChange,settings,i
  const [saveStatus,setSaveStatus]=useState('');
  const [manualOpen,setManualOpen]=useState(false);
  const [resultsDismissed,setResultsDismissed]=useState(false);
+ const exportReplay=()=>{
+  if(!replayRef.current)return;
+  const url=URL.createObjectURL(new Blob([JSON.stringify(replayRef.current)],{type:'application/json'}));
+  const link=document.createElement('a');link.href=url;link.download='hexland-expedition-replay.json';link.click();
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+ const rematch=async()=>{
+  try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);onRematch?.();}
+  catch{setMessage('Unable to save game.');}
+ };
  const leave=async()=>{if(playing){try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);}catch{setMessage('Unable to save game.');return;}}onBack();};
  const [controlsOpen,setControlsOpen]=useState(()=>window.innerWidth>760);
  useEffect(()=>{
@@ -257,11 +267,7 @@ export function ExplorationTestTable({onBack,onSettings,onStateChange,settings,i
    <header><button onClick={leave}>{playing?'Main menu':'Back'}</button><h2>{playing?names[state.scenario]:'Exploration test table'}</h2></header>
    {playing?<div className="exploration-ai-controls"><button onClick={async()=>{
     try{await onSave?.(state,replayRef.current?structuredClone(replayRef.current):undefined);setMessage('Game saved.');}catch{setMessage('Unable to save game.');}
-   }}>Save game</button><button disabled={!replayRef.current} onClick={()=>{
-    if(!replayRef.current)return;
-    const url=URL.createObjectURL(new Blob([JSON.stringify(replayRef.current)],{type:'application/json'}));
-    const link=document.createElement('a');link.href=url;link.download='hexland-expedition-replay.json';link.click();URL.revokeObjectURL(url);
-   }}>Export replay</button><button onClick={()=>setManualOpen(true)}>Manual</button><small role="status">{saveStatus}</small></div>:<>
+   }}>Save game</button><button disabled={!replayRef.current} onClick={exportReplay}>Export replay</button><button onClick={()=>setManualOpen(true)}>Manual</button><small role="status">{saveStatus}</small></div>:<>
 
    <p>Development prototype. Select a scenario and place pieces on the map.</p>
    <label>Scenario<select value={scenario} onChange={e=>setScenario(e.target.value as ExplorationScenario)}>
@@ -332,7 +338,7 @@ export function ExplorationTestTable({onBack,onSettings,onStateChange,settings,i
    <p role="status">{message}</p>
   </aside>
   {playing&&state.phase==='finished'&&!resultsDismissed&&<BuildingUpgradePopup title="Game results" onClose={()=>setResultsDismissed(true)}
-   footer={<><button onClick={()=>setResultsDismissed(true)}>View board</button><button onClick={leave}>Main menu</button></>}>
+   footer={<><button onClick={()=>setResultsDismissed(true)}>View board</button><button disabled={!replayRef.current} onClick={exportReplay}>Export replay</button>{onRematch&&<button onClick={rematch}>Rematch</button>}<button onClick={leave}>Main menu</button></>}>
    <h3>{profiles?.[state.players.indexOf(state.winnerId??'')]?.name??state.winnerId??'Player'} wins!</h3>
    <p>{names[state.scenario]} · Round {state.turnNumber}</p>
    <ol>{[...state.players].sort((a,b)=>expeditionVictoryPoints(state,b)-expeditionVictoryPoints(state,a)).map(p=><li key={p}>
