@@ -1,5 +1,5 @@
 """Original Cities & Knights architecture. Blender -b -P scripts/blender/build-cities-architecture.py."""
-import sys,math,json
+import sys,math,json,os
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from monumental_common import *
@@ -292,11 +292,29 @@ def metropolis(track):
         hall(-.05,.11,.08,.51,.32,.39,accent,1)
         for x in [-.27,.27]:
             hall(x,-.13,.08,.16,.26,.25,accent)
-        for x in [-.17,.02,.20]:
-            cone('Exchange arcade column',(x,-.16,.25),.026,.021,.31,light,10)
-        box('Covered exchange gallery',(0,-.16,.43),(.51,.19,.06),brass)
-        cone('Guild cupola base',(-.08,.10,.73),.15,.15,.09,stone,12)
-        dome(-.08,.10,.75,.15,ochre)
+        # A continuous arcaded trading gallery faces the commercial court.
+        for x in [-.20,-.065,.07,.205]:
+            cone('Exchange column base',(x,-.23,.16),.034,.029,.07,stone,10)
+            cone('Exchange column',(x,-.23,.28),.025,.020,.20,light,10)
+            cone('Exchange capital',(x,-.23,.385),.032,.034,.045,brass,10)
+        for x in [-.1325,.0025,.1375]:arch(x,-.23,.39,.046,.016,.10,stone)
+        box('Exchange gallery cornice',(0,-.22,.465),(.51,.18,.05),light)
+        # Open timber lantern and hipped market roof distinguish the guild hall
+        # from the domed scientific landmarks.
+        cone('Market lantern footing',(-.08,.10,.75),.12,.12,.045,stone,8)
+        for i in range(8):
+            a=math.tau*i/8
+            cone('Lantern post',(-.08+.085*math.cos(a),.10+.085*math.sin(a),.82),.012,.012,.12,trim,7)
+        cone('Hipped guild roof',(-.08,.10,.92),.145,.045,.13,ochre,8)
+        cone('Guild roof finial',(-.08,.10,1.00),.025,.006,.05,brass,8)
+        for x in [-.23,.23]:
+            for xx in [x-.075,x+.075]:
+                rod('Market awning post',(xx,-.35,.13),(xx,-.35,.34),.012,trim)
+            for stripe in range(5):
+                xa=x-.085+stripe*.034;xb=xa+.034
+                poly('Woven market canopy',[(xa,-.36,.34),(xb,-.36,.34),(xb,-.21,.40),(xa,-.21,.40),
+                    (xa,-.36,.31),(xb,-.36,.31)],[(0,1,2,3),(4,5,1,0)],ochre if stripe%2==0 else plaster)
+            box('Merchant counter',(x,-.30,.20),(.15,.08,.09),wood)
         for x in [-.22,.22]:
             box('Cargo pallet',(x,-.27,.15),(.14,.11,.08),wood)
     elif track=='politics':
@@ -692,7 +710,8 @@ for c in collections.values():
     c.hide_viewport=c.name!='metropolis-trade';c.hide_render=c.name!='metropolis-trade'
 scene['asset_family']='Cities and Knights architecture';scene['license']='Original HexLand artwork'
 bpy.ops.wm.save_as_mainfile(filepath=str(SRC/'architecture-master.blend'))
-manifest={}
+selected_exports={name for name in os.environ.get('HEX_CITIES_EXPORT_ONLY','').split(',') if name}
+manifest=json.loads((ROOT/'assets/metadata/cities-architecture-exports.json').read_text()) if selected_exports else {}
 def export_collection(name,c,low=False):
     destination=OUT/'lod1' if low else OUT
     destination.mkdir(parents=True,exist_ok=True)
@@ -749,6 +768,7 @@ def export_collection(name,c,low=False):
     bpy.data.collections.remove(exportcol)
 
 for name,c in collections.items():
+    if selected_exports and name not in selected_exports:continue
     export_collection(name,c)
     manifest[name]={'runtime':str((OUT/(name+'.glb')).relative_to(ROOT)),'source':str((SRC/'architecture-master.blend').relative_to(ROOT)),'collection':name}
     if name=='city-walls' or name.startswith(('metropolis-','trade-','politics-','science-','wall-','barbarian-')) or name in ['merchant-camp','handcart','merchant-cart','covered-wagon','cargo-wagon','carriage']:

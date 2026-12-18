@@ -71,6 +71,8 @@ The [reproduction script](../scripts/standard-browser-matches.ts) uses a running
 
 ### Additional Cities & Knights interaction validation
 
+The Trade Metropolis now uses an arcaded exchange, striped market canopies and an open roof lantern. Its editable collection, full and distant runtime exports were regenerated. [Matched before](visuals/phase2/trade-metropolis-before.png) · [After](visuals/phase2/trade-metropolis-after.png) · [Runtime with city](visuals/phase2/trade-metropolis-runtime.png). The source can be rebuilt selectively with `HEX_CITIES_EXPORT_ONLY=metropolis-trade` when running `scripts/blender/build-cities-architecture.py` in Blender.
+
 Deserter now preserves the readiness of a transferred active knight. Espionage can be declined after inspection, and multiple Merchant Fleet cards retain their respective trade benefits. Commercial Harbor offers can be made later in the same turn, once per opponent. The [100-game Harbor regression](benchmarks/standard-completion/citiesKnights-harbor-regression.json) completed all games, averaging 38.81 rounds. These focused fixtures follow the [2025 rulebook](https://www.catan.com/sites/default/files/2025-03/CN3087%20CATAN%E2%80%93Cities%26Knights_%20Rulebook.pdf) and [official FAQ](https://www.catan.com/faq/cities-knights). Independent parity review remains open.
 
 ### Expedition ship inspection and Taxation
