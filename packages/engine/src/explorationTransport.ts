@@ -152,8 +152,17 @@ export function explorationView(s:ExpeditionState,viewerId:string){
     if(site.kind==='lair'&&!site.resolved){const {number:_,...visible}=site;return [id,visible];}
     return [id,site];
   })) as Record<string, Exclude<ExplorationSite,{kind:'lair'}>|Omit<Extract<ExplorationSite,{kind:'lair'}>,'number'> & {number?:number}>;
-  return structuredClone({...rest,pirateSeaTileIds:pirateSeaTileIds.filter(id=>s.board.known[id]?.terrainId==='lake'),sites:visibleSites,
+  const visiblePirateTiles=pirateSeaTileIds.filter(id=>s.board.known[id]?.terrainId==='lake');
+  const pirateVictimsByTile=Object.fromEntries(visiblePirateTiles.map(id=>[id,expeditionPirateVictims(s,id,viewerId)]));
+  return structuredClone({...rest,pirateSeaTileIds:visiblePirateTiles,pirateVictimsByTile,sites:visibleSites,
     ownWallet:wallets[viewerId],board:{...publicBoard,unknownTileIds:Object.keys(concealed)}});
+}
+/** Eligible owners are public through ship positions and whether they hold
+ * any cards or gold. The contents of their hands remain private. */
+export function expeditionPirateVictims(s:ExpeditionState,tileId:string,playerId:string):string[]{
+  return s.players.filter(p=>p!==playerId&&Object.values(s.ships).some(ship=>
+    ship.ownerId===p&&s.board.routes[ship.routeId]?.tiles.includes(tileId))&&
+    (s.wallets[p]!.gold>0||resources.some(r=>s.wallets[p]!.resources[r]>0)));
 }
 export function createExpeditionState(input:{scenario:ExplorationScenario;board:ExplorationBoard;players:string[];
   wallets:Record<string,ExpeditionWallet>;goldSupply:number;resourceSupply?:Record<ExpeditionResource,number>;ships?:ExpeditionShip[];harbors?:ExpeditionHarbor[];
@@ -234,14 +243,13 @@ function afterDiscards(s:ExpeditionState){
 function piratePlacement(s:ExpeditionState,tileId:string,victimId?:string){
   insist(s.pirateSeaTileIds.includes(tileId)&&s.board.known[tileId]?.terrainId==='lake','Choose an allowed sea hex.');
   insist(s.pirateOwnerId!==s.activePlayerId||s.pirateTileId!==tileId,'Move the pirate to another hex.');
-  const victims=s.players.filter(p=>p!==s.activePlayerId&&Object.values(s.ships).some(ship=>
-    ship.ownerId===p&&s.board.routes[ship.routeId]?.tiles.includes(tileId))&&
-    (s.wallets[p]!.gold>0||resources.some(r=>s.wallets[p]!.resources[r]>0)));
+  const victims=expeditionPirateVictims(s,tileId,s.activePlayerId);
   if(victimId)insist(victims.includes(victimId),'Choose an eligible opponent.');
   s.pirateTileId=tileId;s.pirateOwnerId=s.activePlayerId;
   const site=s.sites[tileId];if(site?.kind==='fish')site.haul=false;
-  if(!victimId)return;
-  const wallet=s.wallets[victimId]!,cards=resources.flatMap(r=>Array<ExpeditionResource>(wallet.resources[r]).fill(r));
+  insist(victims.length<2||!!victimId,'Choose an eligible opponent.');
+  const victim=victimId??victims[0];if(!victim)return;
+  const wallet=s.wallets[victim]!,cards=resources.flatMap(r=>Array<ExpeditionResource>(wallet.resources[r]).fill(r));
   if(cards.length){
     const card=cards[Math.floor(seededRandom((s.randomSeed+s.randomIndex++)>>>0)()*cards.length)]!;
     wallet.resources[card]--;s.wallets[s.activePlayerId]!.resources[card]++;

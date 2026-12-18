@@ -47,7 +47,8 @@ export function rankExpeditionActions(view:View,setupTargets:string[]=[],playerI
   }
   if(!remaining&&view.pendingDiscards[id])add({type:'discard',resources:bundle},1);
  }else if(view.phase==='placePirate'){
-  for(const tileId of view.pirateSeaTileIds)if(tileId!==view.pirateTileId)add({type:'placePirate',tileId},0);
+  for(const tileId of view.pirateSeaTileIds)if(tileId!==view.pirateTileId)
+   add({type:'placePirate',tileId,victimId:view.pirateVictimsByTile[tileId]?.[0]},0);
  }else if(view.phase==='tradeBuild'&&wallet){
   const can=(cost:Partial<Record<ExpeditionResource,number>>)=>resources.every(r=>wallet.resources[r]>=(cost[r]??0));
   const coastal=(node:string)=>board.corners[node]?.tiles.some(t=>board.known[t]?.terrainId==='lake')||

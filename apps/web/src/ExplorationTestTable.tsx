@@ -213,9 +213,11 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const selectedLocation:CargoLocation={kind:location,id:locationId||(location==='ship'?selectedShip:ownedHarbors[0]?.id??'')};
  const constructionCost=state.phase==='tradeBuild'?constructionCosts[effectiveAction]:undefined;
  const missingCost=constructionCost?resources.filter(r=>(constructionCost[r]??0)>(view.ownWallet?.resources[r]??0)):[];
- const targetCommand=(id:string):ExpeditionCommand|undefined=>{
+ const targetCommand=(id:string,preview=false):ExpeditionCommand|undefined=>{
+  const eligible=view.pirateVictimsByTile[id]??[];
+  const selectedVictim=eligible.includes(victim)?victim:preview?eligible[0]:undefined;
   if(state.phase==='setup'&&setup)return {type:'setupPlace',playerId:pid,kind:setup.kind,targetId:id};
-  if(state.phase==='placePirate')return {type:'placePirate',playerId:pid,tileId:id,victimId:victim||undefined};
+  if(state.phase==='placePirate')return {type:'placePirate',playerId:pid,tileId:id,victimId:selectedVictim};
   const playerId=pid;
   switch(effectiveAction){
    case 'move':return {type:'move',playerId,shipId:selectedShip,routeId:id};
@@ -224,7 +226,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    case 'deploySettler':return {type:'deploySettler',playerId,shipId:selectedShip,nodeId:id};
    case 'placeCrew':return {type:'placeCrew',playerId,cargoId:selectedCargo,tileId:id};
    case 'recoverCrew':case 'catchFish':return {type:effectiveAction,playerId,shipId:selectedShip,tileId:id};
-   case 'chasePirate':return {type:'chasePirate',playerId,shipId:selectedShip,tileId:id,victimId:victim||undefined};
+   case 'chasePirate':return {type:'chasePirate',playerId,shipId:selectedShip,tileId:id,victimId:selectedVictim};
   }
  };
  const placement:WorldActionDescriptor<ExpeditionCommand>|undefined=playing&&(
@@ -247,7 +249,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    candidates=candidates.filter(id=>view.board.routes[id]!.ends.some(n=>ends.includes(n)));
   }
   if(!playing)return candidates;
-  return candidates.filter(id=>{const command=targetCommand(id);return !!command&&dispatchExpedition(state,command).ok;});
+  return candidates.filter(id=>{const command=targetCommand(id,true);return !!command&&dispatchExpedition(state,command).ok;});
  // The command depends on the selected action, cargo, ship, and victim.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[state,playing,targetKind,effectiveAction,selectedShip,selectedCargo,victim]);
@@ -446,7 +448,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    }}
     options={[{value:'',label:filteredTargets.length?'Choose a highlighted location':'No legal locations',disabled:true},...filteredTargets.map((id,index)=>({value:id,label:playing?'Location '+(index+1):id}))]}/>}
    {(state.phase==='placePirate'||effectiveAction==='chasePirate'&&state.phase==='movement')&&<ExpeditionSelect label="Steal from" value={victim} onChange={setVictim}
-    options={[{value:'',label:'No theft'},...selectOptions(state.players.filter(p=>p!==pid))]}/>}
+    options={[{value:'',label:'Choose opponent if needed'},...selectOptions(view.pirateVictimsByTile[target]??[])]}/>}
    {state.pendingTrade||placement?null:state.phase==='discard'?<button onClick={()=>submit({type:'discard',playerId:Object.keys(state.pendingDiscards)[0]!,resources:discard})}>Discard</button>:
     state.phase!=='finished'&&<button disabled={playing&&(state.phase==='setup'||state.phase==='placePirate'||isTurnPhase&&targetKind!=='none')&&!filteredTargets.includes(target)} onClick={run}>{state.phase==='awaitRoll'?'Roll dice':state.phase==='setup'?'Place '+setup?.kind:state.phase==='placePirate'?'Place pirate':actionLabels[effectiveAction]}</button>}
    <p role="status">{message}</p></>:<p role="status">Computer is playing…</p>}

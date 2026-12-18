@@ -146,6 +146,22 @@ test('seven requires discards before pirate placement and keeps gold out of hand
  s=run(s,{type:'placePirate',playerId:'p1',tileId:s.pirateSeaTileIds[0]!});
  assert.equal(s.phase,'tradeBuild');assert.equal(s.pirateOwnerId,'p1');
 });
+test('pirate placement steals from an eligible opponent and requires a choice when tied',()=>{
+ const {state}=fixture();
+ const route=Object.values(state.board.routes).find(r=>r.id!==state.ships.s1!.routeId&&
+  r.tiles.some(t=>state.board.known[t]?.terrainId==='lake'))!;
+ const tile=route.tiles.find(t=>state.board.known[t]?.terrainId==='lake')!;
+ state.phase='placePirate';state.pirateSeaTileIds=[tile];
+ state.ships.s2={id:'s2',ownerId:'p2',routeId:route.id,moved:0,boosted:false,stopped:false};
+ const single=run(state,{type:'placePirate',playerId:'p1',tileId:tile});
+ assert.equal(Object.values(single.wallets.p1!.resources).reduce((n,v)=>n+v,0),26);
+ assert.deepEqual(explorationView(state,'p1').pirateVictimsByTile[tile],['p2']);
+ state.ships.s3={id:'s3',ownerId:'p3',routeId:route.id,moved:0,boosted:false,stopped:false};
+ reject(state,{type:'placePirate',playerId:'p1',tileId:tile});
+ const chosen=run(state,{type:'placePirate',playerId:'p1',tileId:tile,victimId:'p3'});
+ assert.equal(Object.values(chosen.wallets.p3!.resources).reduce((n,v)=>n+v,0),24);
+ assert.deepEqual(chosen.wallets.p2,state.wallets.p2);
+});
 test('pirate tribute is paid once per ship per turn',()=>{
  const {state,to,from}=fixture();state.scenario='fish';
  const tile=state.board.routes[to]!.tiles.find(t=>state.board.known[t]?.terrainId==='lake');

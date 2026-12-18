@@ -152,6 +152,12 @@ EP-13 · Spices for Catan | Deliver spice and apply friendship advantages | [exp
 EP-14 · Explorers & Pirates | Combine mission scoring and reach scenario victory target | [explorationMissions.ts](../packages/engine/src/explorationMissions.ts), [explorationTransport.ts](../packages/engine/src/explorationTransport.ts) | [explorationTransport.test.ts](../packages/engine/test/explorationTransport.test.ts) | — | Implemented, unverified
 EP-15 · All | Replay valid commands and reject invalid actions atomically | [explorationTransport.ts](../packages/engine/src/explorationTransport.ts) | [explorationTransport.test.ts](../packages/engine/test/explorationTransport.test.ts) | — | Verified
 
+Pirate placement requires an eligible victim when one exists. A single victim is
+selected automatically; multiple victims require a choice. The player view
+exposes eligible owners and ship locations without revealing resource types.
+The [2025 mission guide](https://www.catan.com/sites/default/files/2025-04/CN3085%20CATAN%20%E2%80%93%20E%26P%20Missions.pdf)
+describes the placement and theft sequence on page 10.
+
 ## Validation evidence and remaining work
 
 - [Seafarers parity](seafarers-parity.md), [Cities & Knights parity](cities-knights-parity.md), [Traders & Barbarians reports](traders-barbarians-readiness.md), [Explorers & Pirates report](explorers-pirates.md).
