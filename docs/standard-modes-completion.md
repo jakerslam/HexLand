@@ -100,3 +100,7 @@ City development upgrades now keep the comparison open and confirm the authorita
 The [scenario summary](benchmarks/standard-scenarios/summary.json) records 100 deterministic attempts per supported Seafarers, Traders & Barbarians and Explorers & Pirates scenario. All 1,900 attempts completed with zero recorded accounting violations. The Seafarers and Traders & Barbarians runs used four AI players, including player-selected ports for New World. Expedition runs used three AI players and additionally checked cargo ownership, capacity, gold and movement. Per-seed reports are in the same directory.
 
 Reproduce with `bash scripts/run-standard-scenario-benchmarks.sh /tmp/hex-standard-runs` followed by `python3 scripts/collect-standard-scenario-reports.py /tmp/hex-standard-runs`. These simulations validate completion under the tested configurations. They do not establish independent official-rule parity or replace human playtesting.
+
+### Progress-card no-effect regression
+
+The [100-game Cities & Knights regression](benchmarks/standard-completion/citiesKnights-no-benefit-regression.json) completed all games, averaging 34.82 rounds, with zero recorded accounting violations or invalid AI actions. This follows the no-benefit play and AI selection changes.

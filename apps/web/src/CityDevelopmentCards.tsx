@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {CITY_IMPROVEMENT_NAMES,CITY_IMPROVEMENT_RULEBOOK_NAMES,DEVELOPMENT_TRACKS,TRACK_COMMODITY,TRACK_INFO,cityImprovementArt,type DevelopmentTrack} from '@hexlands/content';
+import {CITY_IMPROVEMENT_RULEBOOK_NAMES,DEVELOPMENT_TRACKS,TRACK_INFO,cityImprovementArt,type DevelopmentTrack} from '@hexlands/content';
 import type {GameState,GameCommand} from '@hexlands/engine';
 import {developmentCardInfo,developmentCardPresentation} from './developmentCardInfo';
 import {CommodityIcon} from './CitiesKnightsIcons';
