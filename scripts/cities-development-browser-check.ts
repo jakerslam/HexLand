@@ -17,7 +17,9 @@ async function main(){
  game.citiesKnights!.commodities.p1!.cloth=5;game.citiesKnights!.commodityBank.cloth-=5;
  try{
   for(const [name,viewport,mobile] of [['desktop',{width:1280,height:800},false],['mobile',{width:844,height:390},true]] as const){
-   const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile});
+   const record=process.env.HEX_RECORD_UPGRADE==='1'&&!mobile;
+   const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile,...(record?{recordVideo:{dir:'/tmp/hex-upgrade-video',size:viewport}}:{})});
+   const video=page.video();
    const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(({game})=>{
     localStorage.setItem('hexlands-save',JSON.stringify(game));
@@ -45,10 +47,12 @@ async function main(){
    assert.equal(await ui.getByText('After upgrade').count(),1);
    const size=await (mobile?page.frames()[1]!:page).evaluate(()=>[innerWidth,document.documentElement.scrollWidth]);assert.equal(size[0],size[1]);
    await page.screenshot({path:out+'/ck-upgrade-'+name+'.png'});
+   if(record)await page.waitForTimeout(1000);
    await ui.getByRole('button',{name:'Upgrade to Market'}).click();
    await ui.getByRole('status').getByText(/Market completed · Level 1/).waitFor();
    await ui.getByRole('button',{name:'Upgrade to Trading House'}).waitFor();
    await page.screenshot({path:out+'/ck-upgrade-completed-'+name+'.png'});
+   if(record)await page.waitForTimeout(1200);
    await ui.getByRole('button',{name:'Close upgrade popup'}).click();
    await page.waitForTimeout(1200);
    await page.screenshot({path:out+'/ck-development-world-'+name+'.png'});
@@ -80,6 +84,7 @@ async function main(){
    await ui.getByText('You need two brick.',{exact:true}).waitFor();
    assert.deepEqual(errors,[]);
    await page.close();
+   if(video)await video.saveAs('docs/visuals/cities-knights/build-interface/upgrade-interaction.webm');
   }
  }finally{await browser.close();}
 }
