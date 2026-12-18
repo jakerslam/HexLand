@@ -25,6 +25,12 @@ async function main(){
   await page.getByRole('button',{name:'Build',exact:true}).click();
   await page.getByRole('button',{name:/Build Road/i}).waitFor({timeout:90000});
   assert.deepEqual(errors,[]);
+  const animated=await browser.newPage({viewport:{width:1100,height:760}});
+  await animated.addInitScript(()=>localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:false,graphicsQuality:'low',soundEffects:false,music:false})));
+  await animated.goto(process.env.HEX_URL??'http://127.0.0.1:4196/');
+  await animated.locator('.menu-showcase .world-view:not(.world-view--loading) canvas').waitFor({timeout:90000});
+  await animated.getByRole('button',{name:'New Game',exact:true}).click();
+  await animated.close();
  }finally{await browser.close();}
 }
 void main();

@@ -1,3 +1,4 @@
+import {expeditionInvariantFailure} from './expeditionInvariants';
 import {createExplorationScenario,EXPLORATION_SCENARIOS,expeditionVictoryPoints,type ExplorationScenario} from '@hexlands/engine';
 import {stepExpeditionAI} from '@hexlands/ai';
 
@@ -17,11 +18,8 @@ for(const scenario of scenarios){
    const result=stepExpeditionAI(state);
    if(result.error||!result.command){error=result.error??'No command';break;}
    state=result.state;actions[result.command.type]=(actions[result.command.type]??0)+1;
-   for(const r of ['wood','brick','ore','wheat','wool'] as const){
-    const total=state.resourceSupply[r]+state.players.reduce((n,p)=>n+state.wallets[p]!.resources[r],0);
-    if(total!==19){violations++;error='Resource conservation';break;}
-   }
-   if(error)break;
+   error=expeditionInvariantFailure(state);
+   if(error){violations++;break;}
   }
   turns+=state.turnNumber;
   if(state.winnerId){completed++;wins[state.winnerId]=(wins[state.winnerId]??0)+1;}
