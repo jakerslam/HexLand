@@ -399,6 +399,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     <button onClick={()=>submit({type:'offerTrade',playerId:pid,to:tradeTo!==pid?tradeTo:state.players.find(p=>p!==pid)!,
      give:{[tradeGive]:tradeGiveCount},receive:{[tradeReceive]:tradeReceiveCount}})}>Offer trade</button></details>}
    {state.phase==='setup'&&<p>Place your {setup?.kind} on the map or select a target below.</p>}
+   {placement&&state.phase==='tradeBuild'&&<p>Select a highlighted location on the map or choose a target below.</p>}
    {playing&&state.phase==='tradeBuild'&&<div className="expedition-build-cards" aria-label="Construction">
     <b>Build</b>
     {sharedBuildActions.map(build=>{
@@ -446,7 +447,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     options={[{value:'',label:filteredTargets.length?'Choose a highlighted location':'No legal locations',disabled:true},...filteredTargets.map((id,index)=>({value:id,label:playing?'Location '+(index+1):id}))]}/>}
    {(state.phase==='placePirate'||effectiveAction==='chasePirate'&&state.phase==='movement')&&<ExpeditionSelect label="Steal from" value={victim} onChange={setVictim}
     options={[{value:'',label:'No theft'},...selectOptions(state.players.filter(p=>p!==pid))]}/>}
-   {state.pendingTrade?null:state.phase==='discard'?<button onClick={()=>submit({type:'discard',playerId:Object.keys(state.pendingDiscards)[0]!,resources:discard})}>Discard</button>:
+   {state.pendingTrade||placement?null:state.phase==='discard'?<button onClick={()=>submit({type:'discard',playerId:Object.keys(state.pendingDiscards)[0]!,resources:discard})}>Discard</button>:
     state.phase!=='finished'&&<button disabled={playing&&(state.phase==='setup'||state.phase==='placePirate'||isTurnPhase&&targetKind!=='none')&&!filteredTargets.includes(target)} onClick={run}>{state.phase==='awaitRoll'?'Roll dice':state.phase==='setup'?'Place '+setup?.kind:state.phase==='placePirate'?'Place pirate':actionLabels[effectiveAction]}</button>}
    <p role="status">{message}</p></>:<p role="status">Computer is playing…</p>}
   </GameBuildDrawer>

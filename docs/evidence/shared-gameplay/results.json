@@ -1,0 +1,52 @@
+[
+  {
+    "mode": "classic",
+    "viewport": "desktop",
+    "resources": 5
+  },
+  {
+    "mode": "seafarers",
+    "viewport": "desktop",
+    "resources": 5
+  },
+  {
+    "mode": "cities-knights",
+    "viewport": "desktop",
+    "resources": 5
+  },
+  {
+    "mode": "traders-barbarians",
+    "viewport": "desktop",
+    "resources": 5
+  },
+  {
+    "mode": "explorers-pirates",
+    "viewport": "desktop",
+    "resources": 6
+  },
+  {
+    "mode": "classic",
+    "viewport": "mobile",
+    "resources": 5
+  },
+  {
+    "mode": "seafarers",
+    "viewport": "mobile",
+    "resources": 5
+  },
+  {
+    "mode": "cities-knights",
+    "viewport": "mobile",
+    "resources": 5
+  },
+  {
+    "mode": "traders-barbarians",
+    "viewport": "mobile",
+    "resources": 5
+  },
+  {
+    "mode": "explorers-pirates",
+    "viewport": "mobile",
+    "resources": 6
+  }
+]
