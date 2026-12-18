@@ -226,3 +226,16 @@ keeps its close control visible while scrolling. [Desktop](evidence/cities-manua
 Expedition results include a public score breakdown for settlements, harbors
 and missions. The [score fixture](../packages/engine/test/expeditionScore.test.ts)
 checks agreement with the victory calculation.
+
+### City inspection and defender rewards
+
+City details can be opened for any player's city during inspection. Opposing
+cities and views outside the active action phase are read-only and omit private
+commodity inventories. The [browser check](../scripts/city-inspection-browser-check.ts)
+covers desktop and landscape touch emulation.
+
+When tied defenders choose progress cards, exhausted stacks are now excluded.
+If an earlier defender takes the last available card, remaining empty choices
+are removed and play resumes. The [regression fixture](../packages/engine/test/defenderRewards.test.ts)
+covers the shared last-card case. This is an automated edge-case check, and
+physical tabletop verification remains outstanding.
