@@ -9,6 +9,19 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
  group.name='Rivers of Catan';
  const bank=new THREE.MeshStandardMaterial({color:'#87b9ae',roughness:.84,side:THREE.DoubleSide});
  const water=new THREE.MeshStandardMaterial({color:'#398eaa',roughness:.29,metalness:.08,side:THREE.DoubleSide});
+ const flowTime={value:0};
+ water.onBeforeCompile=shader=>{
+  shader.uniforms.riverTime=flowTime;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 riverUv;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nriverUv=uv;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float riverTime; varying vec2 riverUv;')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+    float ripple=sin(riverUv.x*32.0-riverTime*2.0+sin(riverUv.y*8.0));
+    float glimmer=smoothstep(.83,1.0,ripple)*sin(riverUv.y*3.14159);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.49,.76,.77),glimmer*.32);
+   `);
+ };
+ water.customProgramCacheKey=()=> 'hexland-river-current';
  materials.push(bank,water);
  for(const course of courses){
   const points=course.map(id=>{const t=world.tiles[id]!;const p=axialToWorld(t.q,t.r);return new THREE.Vector3(p.x,p.y,0);});
@@ -23,7 +36,7 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
   const curve=new THREE.CatmullRomCurve3(meander);
   const samples=course.length*18;
   for(const [width,offset,material] of [[.24,.032,bank],[.17,.047,water]] as const){
-   const vertices:number[]=[],indices:number[]=[];
+   const vertices:number[]=[],indices:number[]=[],uvs:number[]=[];
    for(let i=0;i<=samples;i++){
     const t=i/samples,p=curve.getPoint(t),d=curve.getTangent(t);
     const tileId=course.reduce((best,id)=>{
@@ -34,14 +47,15 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
     for(const sign of [-1,1]){
      const x=p.x-sign*d.y*w,y=p.y+sign*d.x*w;
      vertices.push(x,y,height(x,y,tileId)+offset);
+     uvs.push(t*course.length,sign<0?0:1);
     }
     if(i<samples){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
    }
-   const geometry=new THREE.BufferGeometry();geometry.setIndex(indices);geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
+   const geometry=new THREE.BufferGeometry();geometry.setIndex(indices);geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();
    geometries.push(geometry);const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;group.add(mesh);
   }
  }
- return {group,geometries,materials};
+ return {group,geometries,materials,update(time:number){flowTime.value=time;}};
 }
 
 export function createBridgePresentation(world:WorldGraph,connectionId:string,

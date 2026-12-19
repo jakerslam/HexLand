@@ -1,0 +1,91 @@
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import type {GameState} from '@hexlands/engine';
+import {logicalTerrainAt,sampleTerrainHeight} from '@hexlands/world';
+import {terrainSurfaceHeight} from '../terrain/terrainPlacement';
+
+function hash(value:string){let h=2166136261;for(const c of value)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
+function box(x:number,y:number,z:number,a:number,b:number,c:number){
+ return new THREE.BoxGeometry(a,b,c).translate(x,y,z);
+}
+function barrelPart(radius:number,height:number,z:number){
+ return new THREE.CylinderGeometry(radius*.9,radius,height,10).rotateX(Math.PI/2).translate(0,0,z);
+}
+/** Deterministic, non-interactive props placed clear of roads and neighboring buildings. */
+export function createSettlementDetails(scene:THREE.Scene){
+ const wood=mergeGeometries([
+  box(0,0,.055,.11,.11,.11),
+  ...[-.045,0,.045].map(x=>box(x,-.058,.055,.032,.012,.095)),
+  ...[-.047,.047].map(z=>box(0,-.067,.055+z,.12,.015,.014))
+ ])!;
+ const barrel=mergeGeometries([barrelPart(.047,.035,.018),barrelPart(.055,.055,.06),barrelPart(.047,.035,.105)])!;
+ const rings=mergeGeometries([barrelPart(.054,.009,.04),barrelPart(.054,.009,.085)])!;
+ const painted=(geometry:THREE.BufferGeometry,color:string)=>{
+  if(geometry.index)geometry=geometry.toNonIndexed();
+  const c=new THREE.Color(color),count=geometry.getAttribute('position').count;
+  const values=new Float32Array(count*3);
+  for(let i=0;i<count;i++){values[i*3]=c.r;values[i*3+1]=c.g;values[i*3+2]=c.b;}
+  geometry.setAttribute('color',new THREE.BufferAttribute(values,3));return geometry;
+ };
+ const bench=mergeGeometries([
+  ...[-.12,.12].map(x=>painted(box(x,0,.045,.035,.065,.09),'#84623c')),
+  ...[-.035,.035].map(y=>painted(box(0,y,.10,.32,.06,.025),'#b58b53'))
+ ])!;
+ const planter=mergeGeometries([
+  painted(box(0,0,.035,.23,.09,.07),'#84623c'),
+  ...Array.from({length:5},(_,i)=>painted(new THREE.IcosahedronGeometry(.027,0).translate(-.085+i*.043,0,.09),'#648142')),
+  ...Array.from({length:5},(_,i)=>painted(new THREE.IcosahedronGeometry(.014,0).translate(-.085+i*.043,0,.12+Math.sin(i*2)*.008),'#d5a456'))
+ ])!;
+ const materials=[new THREE.MeshStandardMaterial({color:'#a17849',roughness:.9}),new THREE.MeshStandardMaterial({color:'#84623c',roughness:.88}),new THREE.MeshStandardMaterial({color:'#52483b',roughness:.65,metalness:.25})];
+ materials.push(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}));
+ const meshes=[wood,barrel,rings,bench,planter].map((geometry,i)=>{
+  const mesh=new THREE.InstancedMesh(geometry,materials[i]!,256);
+  mesh.count=0;mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.raycast=()=>{};scene.add(mesh);return mesh;
+ });
+ const dummy=new THREE.Object3D();
+ const sync=(state:GameState)=>{
+  const structures=Object.values(state.structures),roads=Object.keys(state.roads).map(id=>state.world.connections[id]).filter(Boolean);
+  let crates=0,barrels=0,benches=0,planters=0;
+  const place=(mesh:THREE.InstancedMesh,index:number,x:number,y:number,z:number,angle:number)=>{
+   dummy.position.set(x,y,z);dummy.rotation.set(0,0,angle);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
+  };
+  for(const structure of structures){
+   const node=state.world.nodes[structure.nodeId];if(!node)continue;
+   const seed=hash(node.id),radius=structure.level===2?.57:.44;
+   for(let attempt=0;attempt<6;attempt++){
+    const angle=(seed/4294967296+attempt/6)*Math.PI*2;
+    const x=node.x+Math.cos(angle)*radius,y=node.y+Math.sin(angle)*radius;
+    if(structures.some(s=>s!==structure&&Math.hypot((state.world.nodes[s.nodeId]?.x??Infinity)-x,(state.world.nodes[s.nodeId]?.y??Infinity)-y)<.48))continue;
+    if(roads.some(road=>{
+     if(!road)return false;
+     const a=state.world.nodes[road.fromNodeId],b=state.world.nodes[road.toNodeId];if(!a||!b)return false;
+     const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy)));
+     return Math.hypot(x-a.x-t*dx,y-a.y-t*dy)<.18;
+    }))continue;
+    const tile=logicalTerrainAt(state.world,x,y);
+    const z=tile?terrainSurfaceHeight(state.world,x,y,[tile.id]):sampleTerrainHeight(state.world,x,y);
+    if(crates<256)place(meshes[0]!,crates++,x,y,z+.012,angle);
+    if(structure.level===2&&barrels<256){
+     const bx=x+Math.cos(angle+Math.PI/2)*.13,by=y+Math.sin(angle+Math.PI/2)*.13;
+     place(meshes[1]!,barrels,bx,by,z+.012,angle);place(meshes[2]!,barrels++,bx,by,z+.012,angle);
+    }
+    if(structure.level===2){
+     const px=node.x+Math.cos(angle+.48)*radius,py=node.y+Math.sin(angle+.48)*radius;
+     const clear=!structures.some(s=>s!==structure&&Math.hypot((state.world.nodes[s.nodeId]?.x??Infinity)-px,(state.world.nodes[s.nodeId]?.y??Infinity)-py)<.48)&&!roads.some(road=>{
+      if(!road)return false;
+      const a=state.world.nodes[road.fromNodeId],b=state.world.nodes[road.toNodeId];if(!a||!b)return false;
+      const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((px-a.x)*dx+(py-a.y)*dy)/(dx*dx+dy*dy)));
+      return Math.hypot(px-a.x-t*dx,py-a.y-t*dy)<.18;
+     });
+     const ptile=logicalTerrainAt(state.world,px,py);
+     const pz=(ptile?terrainSurfaceHeight(state.world,px,py,[ptile.id]):sampleTerrainHeight(state.world,px,py))+.012;
+     if(clear&&seed%2&&benches<256)place(meshes[3]!,benches++,px,py,pz,angle);
+     else if(clear&&planters<256)place(meshes[4]!,planters++,px,py,pz,angle);
+    }
+    break;
+   }
+  }
+  [crates,barrels,barrels,benches,planters].forEach((count,i)=>{meshes[i]!.count=count;meshes[i]!.instanceMatrix.needsUpdate=true;});
+ };
+ return {sync,dispose(){for(const mesh of meshes){mesh.removeFromParent();mesh.dispose();mesh.geometry.dispose();}for(const material of materials)material.dispose();}};
+}

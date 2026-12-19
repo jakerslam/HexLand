@@ -1,0 +1,52 @@
+import {chromium} from 'playwright';
+import {createGame} from '../packages/engine/src/index.ts';
+import {playAiTurn} from '../packages/ai/src/index.ts';
+import {mkdirSync,writeFileSync} from 'node:fs';
+
+const minutes=Number(process.env.AMBIENT_MINUTES??30);
+if(!Number.isFinite(minutes)||minutes<=0)throw Error('AMBIENT_MINUTES must be positive');
+const output=process.env.LIVING_WORLD_EVIDENCE??'/tmp/hexland-world-endurance';
+mkdirSync(output,{recursive:true});
+let game=createGame({seed:42851,ruleset:'tradersBarbarians',tradersScenario:'rivers',
+ players:[1,2,3].map(n=>({name:'Player '+n,controller:'ai',strategy:'strong'}))});
+for(let i=0;i<100&&Object.keys(game.structures).length<8;i++){
+ const next=playAiTurn(game,12);if(next===game)break;game=next;
+}
+game.players[0].controller='human';
+const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--enable-unsafe-swiftshader']});
+const errors=[],samples=[];
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:800}});
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(({game})=>{
+  localStorage.setItem('hexlands-save',JSON.stringify(game));
+  localStorage.setItem('hexlands-settings',JSON.stringify({graphicsQuality:'low',music:false,soundEffects:false,ambienceEnabled:false}));
+ },{game});
+ await page.goto(process.env.HEX_URL??'http://127.0.0.1:4191/');
+ await page.getByRole('button',{name:'Load Game'}).click();
+ await page.getByRole('button',{name:'Load',exact:true}).click();
+ await page.locator('.world-view:not(.world-view--loading) canvas').waitFor({timeout:90000});
+ await page.getByRole('button',{name:'Settings'}).click();
+ await page.getByRole('button',{name:'Enter ambient view'}).click();
+ const cdp=await page.context().newCDPSession(page);await cdp.send('Performance.enable');
+ await page.evaluate(()=>{
+  window.__ambientFrames={last:0,intervals:[]};
+  function tick(t){const f=window.__ambientFrames;if(f.last)f.intervals.push(t-f.last);f.last=t;requestAnimationFrame(tick);}
+  requestAnimationFrame(tick);
+ });
+ const started=Date.now(),duration=minutes*60000;
+ do{
+  await page.waitForTimeout(Math.min(30000,Math.max(1000,duration-(Date.now()-started))));
+  const intervals=await page.evaluate(()=>window.__ambientFrames.intervals.splice(0));
+  const sorted=intervals.slice().sort((a,b)=>a-b),pct=n=>sorted[Math.min(sorted.length-1,Math.floor(sorted.length*n))]??null;
+  const {metrics}=await cdp.send('Performance.getMetrics');
+  const dom=await cdp.send('Memory.getDOMCounters');
+  samples.push({seconds:(Date.now()-started)/1000,frames:intervals.length,
+   fps:intervals.length?1000*intervals.length/intervals.reduce((a,b)=>a+b,0):null,
+   p50:pct(.5),p95:pct(.95),p99:pct(.99),heapBytes:metrics.find(m=>m.name==='JSHeapUsedSize')?.value,dom});
+  writeFileSync(output+'/report.json',JSON.stringify({method:'Headless Chromium, software graphics, low preset; no physical GPU or audio measurements',minutes,samples,errors},null,2));
+ }while(Date.now()-started<duration);
+ await page.getByRole('button',{name:'Return to game'}).click();
+ console.log('Ambient endurance completed',samples.length,'samples');
+ if(errors.length)process.exitCode=1;
+}finally{await browser.close();}

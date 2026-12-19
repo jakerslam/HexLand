@@ -287,10 +287,15 @@ export function createOceanSurface(world:WorldGraph,input:OceanSettings=DEFAULT_
  `,fragmentShader:`
  uniform sampler2D uCoast;uniform vec4 uBounds;uniform float uTime,uRefraction,uAmplitude,uLength,uSpeed,uSteepness,uDirection,uWaveCount;varying vec2 p;
 ${WAVE_GLSL.replace("uniform float uTime, uAmplitude, uLength, uSpeed, uSteepness, uDirection, uWaveCount;","")}
- void main(){vec2 uv=(p-uBounds.xy)/uBounds.zw;float d=texture2D(uCoast,clamp(uv,0.0,1.0)).r;
+ void main(){vec2 uv=(p-uBounds.xy)/uBounds.zw;vec3 coast=texture2D(uCoast,clamp(uv,0.0,1.0)).rgb;float d=coast.r;
  vec2 refracted=p+oceanWave(p).yz*uRefraction*.12;
  float grain=sin(refracted.x*17.0+sin(refracted.y*8.0))*sin(refracted.y*19.0)*.015;
- vec3 sand=vec3(.38,.31,.16)+grain;gl_FragColor=vec4(mix(sand,vec3(.015,.07,.12),smoothstep(.04,.55,d)),1.0);
+ float beds=sin(refracted.x*2.3+sin(refracted.y*1.9))*cos(refracted.y*2.7-refracted.x*.7);
+ float ridges=sin(refracted.y*11.0+sin(refracted.x*3.0)*2.0);
+ vec3 sand=vec3(.38,.31,.16)+grain+vec3(.035,.027,.012)*beds+vec3(.009,.008,.004)*ridges;
+ vec3 stone=vec3(.19,.22,.20)+grain+vec3(.035)*beds;
+ vec3 bottom=mix(sand,stone,coast.g*smoothstep(-.8,.2,beds));
+ gl_FragColor=vec4(mix(bottom,vec3(.015,.07,.12),smoothstep(.04,.55,d)),1.0);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`});

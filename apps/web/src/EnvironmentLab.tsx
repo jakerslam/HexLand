@@ -1,6 +1,6 @@
 import {generateElevation} from '@hexlands/world';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {WEATHER_IDS,WEATHER_CONFIGS,type WeatherMode,ENVIRONMENT_DEFAULTS,environmentPreset,normalizeEnvironment,sampleEnvironment,sampleAtmosphere,type EnvironmentConfig,type EnvironmentPreset,type EnvironmentalSample,type GraphicsPreset} from '@hexlands/world';
+import {LIGHTING_SCENES,type LightingScene,WEATHER_IDS,WEATHER_CONFIGS,type WeatherMode,ENVIRONMENT_DEFAULTS,environmentPreset,normalizeEnvironment,sampleEnvironment,sampleAtmosphere,type EnvironmentConfig,type EnvironmentPreset,type EnvironmentalSample,type GraphicsPreset} from '@hexlands/world';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
 import {createOceanScene} from './OceanLab';
 import {createFlagshipScene} from './flagshipScene';
@@ -95,6 +95,11 @@ export function EnvironmentLab({onBack}:{onBack:()=>void}){
  <aside><h2>Environment</h2><label>Scene<select value={scene} onChange={e=>setScene(e.target.value as typeof scene)}>{SCENES.map(s=><option key={s}>{s}</option>)}</select></label>
  <label>Graphics quality<select value={labQuality} onChange={e=>setLabQuality(e.target.value as typeof labQuality)}>{(['custom','low','medium','high','ultra'] as const).map(q=><option key={q}>{q}</option>)}</select></label>
  <label>Preset<select value={config.preset} onChange={e=>setConfig(environmentPreset(e.target.value as EnvironmentPreset))}>{PRESETS.map(p=><option key={p}>{p}</option>)}</select></label>
+ <label>Lighting scene<select value={config.lightingScene} onChange={e=>{
+  const lightingScene=e.target.value as LightingScene;
+  const weatherMode=lightingScene==='storm'?'rainstorm':lightingScene==='rainfall'?'rainfall':lightingScene==='overcast'?'overcast':lightingScene==='live'?'daily':'clear';
+  update({lightingScene,weatherMode});
+ }}>{LIGHTING_SCENES.map(scene=><option key={scene} value={scene}>{scene}</option>)}</select></label>
  <label>Weather<select value={config.weatherMode} onChange={e=>update({weatherMode:e.target.value as WeatherMode})}><option value="daily">Daily weather</option>{WEATHER_IDS.map(id=><option key={id} value={id}>{WEATHER_CONFIGS[id].label}</option>)}</select></label>
  <details><summary>Atmospheric field inspection</summary>
  {(['x','y'] as const).map(axis=><label key={axis}>World {axis}<input type="number" step=".5" value={probe[axis]} onChange={e=>setProbe({...probe,[axis]:Number(e.target.value)})}/></label>)}

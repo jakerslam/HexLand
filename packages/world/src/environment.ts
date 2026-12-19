@@ -2,7 +2,13 @@ import {WEATHER_IDS,type WeatherMode} from './weather';
 import {bearingVector,normalizeBearing,oppositeBearing,signedBearingDifference,type Point2} from './orientation';
 
 export type EnvironmentPreset='living'|'calm'|'breezy'|'golden'|'inspection';
+export const LIGHTING_SCENES=['live','morning','midday','overcast','rainfall','golden','twilight','night','storm'] as const;
+export type LightingScene=typeof LIGHTING_SCENES[number];
+export const LIGHTING_SCENE_PHASE:Record<Exclude<LightingScene,'live'>,number>={
+ morning:.32,midday:.5,overcast:.62,rainfall:.6,golden:.68,twilight:.72,night:0,storm:.63
+};
 export interface EnvironmentConfig {
+ lightingScene:LightingScene;
  weatherMode:WeatherMode; preset:EnvironmentPreset; dynamicSun:boolean; dynamicWind:boolean; reducedMotion:boolean;
  lightningIntensity:number; thunderVolume:number;
  sunPower:number; ambientPower:number; warmth:number; shadowStrength:number; shadowHz:number; shadowResolution:number;
@@ -10,7 +16,7 @@ export interface EnvironmentConfig {
  windOrigin:number; prevailingWind:number; minWind:number; maxWind:number; variation:number; changeSeconds:number; intensitySeconds:number; maxTurnRate:number;
  gustSeconds:number; gustInterval:number; gustStrength:number; calmProbability:number; calmSeconds:number; seed:number;
 }
-export const ENVIRONMENT_DEFAULTS:EnvironmentConfig={weatherMode:'daily',preset:'living',dynamicSun:true,dynamicWind:true,reducedMotion:false,lightningIntensity:1,thunderVolume:1,sunPower:1,ambientPower:1,warmth:1,shadowStrength:.32,shadowHz:10,shadowResolution:2048,speed:1,cycleSeconds:900,solarStart:135,solarElevation:50,minElevation:28,maxElevation:72,rotation:1,windOrigin:242,prevailingWind:242,minWind:.35,maxWind:1,variation:55,changeSeconds:75,intensitySeconds:50,maxTurnRate:2,gustSeconds:9,gustInterval:48,gustStrength:.22,calmProbability:.14,calmSeconds:20,seed:42851};
+export const ENVIRONMENT_DEFAULTS:EnvironmentConfig={lightingScene:'live',weatherMode:'daily',preset:'living',dynamicSun:true,dynamicWind:true,reducedMotion:false,lightningIntensity:1,thunderVolume:1,sunPower:1,ambientPower:1,warmth:1,shadowStrength:.32,shadowHz:10,shadowResolution:2048,speed:1,cycleSeconds:900,solarStart:135,solarElevation:50,minElevation:28,maxElevation:72,rotation:1,windOrigin:242,prevailingWind:242,minWind:.35,maxWind:1,variation:55,changeSeconds:75,intensitySeconds:50,maxTurnRate:2,gustSeconds:9,gustInterval:48,gustStrength:.22,calmProbability:.14,calmSeconds:20,seed:42851};
 export const ENVIRONMENT_PRESETS:Record<EnvironmentPreset,Partial<EnvironmentConfig>>={
  living:{},calm:{dynamicSun:false,dynamicWind:false,solarStart:315,solarElevation:55,minWind:.2,maxWind:.2,windOrigin:62},
  breezy:{windOrigin:135,prevailingWind:135,minWind:.7,maxWind:1,gustStrength:.3},
@@ -21,7 +27,7 @@ export function environmentPreset(preset:EnvironmentPreset):EnvironmentConfig{re
 export function normalizeEnvironment(raw:Partial<EnvironmentConfig>={}):EnvironmentConfig{
  const d=ENVIRONMENT_DEFAULTS,c={...d,...raw},num=(v:number,f:number,min:number,max:number)=>Number.isFinite(v)?Math.max(min,Math.min(max,v)):f;
  const minElevation=num(c.minElevation,d.minElevation,5,85),minWind=num(c.minWind,d.minWind,0,2);
- return {...c,weatherMode:c.weatherMode==='daily'||WEATHER_IDS.includes(c.weatherMode as never)?c.weatherMode:'daily',preset:c.preset in ENVIRONMENT_PRESETS?c.preset:'living',dynamicSun:!!c.dynamicSun,dynamicWind:!!c.dynamicWind,reducedMotion:!!c.reducedMotion,
+ return {...c,lightingScene:LIGHTING_SCENES.includes(c.lightingScene)?c.lightingScene:'live',weatherMode:c.weatherMode==='daily'||WEATHER_IDS.includes(c.weatherMode as never)?c.weatherMode:'daily',preset:c.preset in ENVIRONMENT_PRESETS?c.preset:'living',dynamicSun:!!c.dynamicSun,dynamicWind:!!c.dynamicWind,reducedMotion:!!c.reducedMotion,
  lightningIntensity:num(c.lightningIntensity,1,0,1),thunderVolume:num(c.thunderVolume,1,0,1),
  sunPower:num(c.sunPower,1,0,3),ambientPower:num(c.ambientPower,1,0,3),warmth:num(c.warmth,1,0,2),shadowStrength:num(c.shadowStrength,.32,0,1),shadowHz:num(c.shadowHz,10,1,30),shadowResolution:[1024,2048,3072].includes(c.shadowResolution)?c.shadowResolution:2048,
  speed:num(c.speed,1,0,20),cycleSeconds:num(c.cycleSeconds,900,30,86400),solarStart:normalizeBearing(num(c.solarStart,315,-36000,36000)),solarElevation:num(c.solarElevation,48,5,85),minElevation,maxElevation:num(c.maxElevation,72,minElevation,85),rotation:c.rotation===-1?-1:1,

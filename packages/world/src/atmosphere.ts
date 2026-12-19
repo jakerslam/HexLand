@@ -62,6 +62,6 @@ export function sampleAtmosphere(seed:number,position:AtmospherePosition,days:nu
   cloudDarkness:clamp(mix(current.config.cloudDarkness,next.config.cloudDarkness,transition)+(localCover-cover)*.5),
   precipitation:precipitationIntensity<.01?'none':temperature<0?'snow':'rain',
   precipitationIntensity,visibility:clamp(1-precipitationIntensity*.42-localCover*.12),
-  stormIntensity:precipitationIntensity,surfaceMoisture:precipitationIntensity,
+  stormIntensity:mode==='rainfall'?0:precipitationIntensity,surfaceMoisture:precipitationIntensity,
   snowAccumulation:temperature<0?precipitationIntensity:0};
 }

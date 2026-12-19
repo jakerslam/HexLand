@@ -1,5 +1,5 @@
 /** Daily visual weather is derived from the world seed and simulation day. */
-export const WEATHER_IDS=['clear','slightlyCloudy','overcast','rainstorm'] as const;
+export const WEATHER_IDS=['clear','slightlyCloudy','overcast','rainfall','rainstorm'] as const;
 export type WeatherId=typeof WEATHER_IDS[number];
 export type WeatherMode='daily'|WeatherId;
 export interface WeatherConfig {
@@ -9,6 +9,7 @@ export const WEATHER_CONFIGS:Record<WeatherId,WeatherConfig>={
  clear:{label:'Clear',cloudCover:0,cloudDarkness:0,rain:0,windMin:.18,windMax:.48},
  slightlyCloudy:{label:'Slightly cloudy',cloudCover:.28,cloudDarkness:.04,rain:0,windMin:.35,windMax:.72},
  overcast:{label:'Overcast',cloudCover:.82,cloudDarkness:.56,rain:0,windMin:.48,windMax:.95},
+ rainfall:{label:'Gentle rainfall',cloudCover:.78,cloudDarkness:.38,rain:.36,windMin:.35,windMax:.7},
  rainstorm:{label:'Rainstorm',cloudCover:1,cloudDarkness:.88,rain:1,windMin:.85,windMax:1.35}
 };
 function weatherHash(seed:number,day:number){

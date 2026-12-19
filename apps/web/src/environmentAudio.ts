@@ -1,9 +1,9 @@
 /** Original, quiet procedural ambience. All nodes share one context and noise buffer. */
-type EnvironmentMix={woodland:number;coast:number;settlement:number;night:number};
+type EnvironmentMix={woodland:number;coast:number;settlement:number;night:number;river?:number};
 let context:AudioContext|undefined;
 let enabled=false,volume=.5,sceneActive=false;
 let mix:EnvironmentMix={woodland:0,coast:0,settlement:0,night:0};
-let layers:{wind:GainNode;coast:GainNode;woodland:GainNode;settlement:GainNode}|undefined;
+let layers:{wind:GainNode;coast:GainNode;woodland:GainNode;settlement:GainNode;river:GainNode}|undefined;
 let birdsTimer:number|undefined,bird:HTMLAudioElement|undefined,suspendTimer:number|undefined;
 let rainTrack:HTMLAudioElement|undefined,rainFade:number|undefined,rainTarget=0;
 let gullTimer:number|undefined,gull:HTMLAudioElement|undefined,seafaring=false;
@@ -117,7 +117,7 @@ function apply(){
  const t=context.currentTime;
  const target=enabled&&sceneActive?volume:0;
  for(const [key,gain] of Object.entries(layers)){
-  const level=key==='wind'?.018:key==='coast'?.034*mix.coast:key==='woodland'?.012*mix.woodland:.009*mix.settlement;
+  const level=key==='wind'?.018:key==='coast'?.034*mix.coast:key==='woodland'?.012*mix.woodland:key==='river'?.025*(mix.river??0):.009*mix.settlement;
   gain.gain.setTargetAtTime(target*level,t,.8);
  }
 }
@@ -135,7 +135,7 @@ function initialize(){
     source.buffer=buffer;source.loop=true;filter.type='bandpass';filter.frequency.value=frequency;filter.Q.value=q;gain.gain.value=0;
     source.connect(filter);filter.connect(gain);gain.connect(context!.destination);source.start();return gain;
    };
-   layers={wind:layer(340,.55),coast:layer(650,.45),woodland:layer(1100,1.1),settlement:layer(180,1.8)};
+   layers={wind:layer(340,.55),coast:layer(650,.45),woodland:layer(1100,1.1),settlement:layer(180,1.8),river:layer(1250,.6)};
   }catch{context=undefined;layers=undefined;return;}
  }
  if(context.state==='suspended')void context.resume().catch(()=>{});
