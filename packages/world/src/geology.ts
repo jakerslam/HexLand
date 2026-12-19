@@ -2,11 +2,11 @@ import type {WorldGraph} from './index';
 
 export interface GeologicalProfile {elevation:number;ridge:number;frequency:number;roughness:number;direction:number;foothills:number}
 export interface GeologicalConfig {
- version:1;enabled:boolean;connectivity:number;mixed:number;blend:number;
+ version:1;enabled:boolean;mode?:'original'|'continuous'|'connected';connectivity:number;mixed:number;blend:number;
  mountain:GeologicalProfile;clay:GeologicalProfile;
 }
 export const DEFAULT_GEOLOGY:GeologicalConfig={
- version:1,enabled:true,connectivity:.85,mixed:.8,blend:.8,
+ version:1,enabled:true,mode:'connected',connectivity:.85,mixed:.8,blend:.8,
  mountain:{elevation:1.55,ridge:.88,frequency:.85,roughness:.58,direction:32,foothills:1},
  clay:{elevation:.48,ridge:.58,frequency:.72,roughness:.28,direction:48,foothills:1}
 };
@@ -33,7 +33,10 @@ function neighbors(world:WorldGraph,q:number,r:number){
 /** A compact world-space kernel joins neighboring formations. All surface users
  * sample this same field, including points on either side of a logical edge. */
 export function sampleGeologicalRelief(world:WorldGraph,x:number,y:number){
- const c=world.geology??DEFAULT_GEOLOGY;if(!c.enabled)return 0;
+ const c=world.geology;
+ // Existing games and saves retain their approved detailed geological meshes.
+ if(!c||!c.enabled||c.mode==='original')return 0;
+ if(c.mode!=='continuous')return sampleGeologicalConnections(world,x,y,c);
  const q=Math.round(2*x/3),r=Math.round(y/Math.sqrt(3)-x/3);
  const radius=1.08+clamp(c.connectivity,0,1)*.58+clamp(c.blend,0,1)*.22;
  let mountain=0,clay=0,water=0,total=0;
@@ -80,4 +83,50 @@ export function sampleGeologicalRelief(world:WorldGraph,x:number,y:number){
  const exponent=(foothills:number)=>Math.max(.45,1.7-clamp(foothills,0,1)*.65+(.9-mix)*.45);
  const m=Math.pow(mountain,exponent(c.mountain.foothills)),k=Math.pow(clay,exponent(c.clay.foothills));
  return ((m?m*field(c.mountain,0x61a3,false):0)+(k?k*field(c.clay,0x9b21,true):0))*(1-smooth((water-.4)/.55));
+}
+
+type ConnectionRidge={x:number;y:number;nx:number;ny:number;kind:'mountain'|'clay';mixed:boolean;phase:number};
+const ridgeFields=new WeakMap<WorldGraph,Map<string,ConnectionRidge[]>>();
+function connectionRidges(world:WorldGraph){
+ const cached=ridgeFields.get(world);if(cached)return cached;
+ const ridges:ConnectionRidge[]=[];
+ const directions=[[1,0],[0,1],[1,-1]] as const;
+ for(const tile of Object.values(world.tiles)){
+  if(tile.terrainId!=='mountain'&&tile.terrainId!=='clay')continue;
+  for(const [dq,dr] of directions){
+   const other=world.tiles[`${tile.q+dq},${tile.r+dr}`];
+   if(!other||(other.terrainId!=='mountain'&&other.terrainId!=='clay'))continue;
+   const ax=1.5*tile.q,ay=Math.sqrt(3)*(tile.r+tile.q/2);
+   const dx=1.5*dq,dy=Math.sqrt(3)*(dr+dq/2),length=Math.sqrt(dx*dx+dy*dy);
+   ridges.push({x:ax+dx/2,y:ay+dy/2,nx:dx/length,ny:dy/length,kind:tile.terrainId,mixed:tile.terrainId!==other.terrainId,phase:hash(world.seed,tile.q,tile.r)*Math.PI*2});
+  }
+ }
+ const buckets=new Map<string,ConnectionRidge[]>();
+ for(const ridge of ridges){
+  for(let bx=Math.floor((ridge.x-1.5)/2);bx<=Math.floor((ridge.x+1.5)/2);bx++)
+   for(let by=Math.floor((ridge.y-1.5)/2);by<=Math.floor((ridge.y+1.5)/2);by++){
+    const key=bx+','+by,list=buckets.get(key)??[];list.push(ridge);buckets.set(key,list);
+   }
+ }
+ ridgeFields.set(world,buckets);return buckets;
+}
+/** Local saddles connect approved meshes across shared edges. Isolated tiles
+ * have no connection field and retain their original relief unchanged. */
+function sampleGeologicalConnections(world:WorldGraph,x:number,y:number,c:GeologicalConfig){
+ let height=0;
+ for(const r of connectionRidges(world).get(Math.floor(x/2)+','+Math.floor(y/2))??[]){
+  const dx=x-r.x,dy=y-r.y;
+  if(Math.abs(dx)>1.5||Math.abs(dy)>1.5)continue;
+  const strength=clamp(r.mixed?c.mixed:c.connectivity,0,1);
+  if(!strength)continue;
+  const along=(dx*r.nx+dy*r.ny)/(1.04+clamp(c.blend,0,1)*.22);
+  const across=(-dx*r.ny+dy*r.nx)/(.34+clamp(c.blend,0,1)*.22);
+  const d=Math.sqrt(along*along+across*across);
+  if(d>=1)continue;
+  const crest=Math.pow(1-d,.82);
+  const grain=1+.11*Math.sin(x*13+y*9+r.phase)+.06*Math.sin(x*23-y*17);
+  const amplitude=r.mixed?.13:r.kind==='mountain'?.36:.15;
+  height=Math.max(height,amplitude*strength*crest*grain);
+ }
+ return height;
 }

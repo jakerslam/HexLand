@@ -1,11 +1,11 @@
 import {useMemo,useRef,useState} from 'react';
 import {createGame} from '@hexlands/engine';
-import {DEFAULT_ELEVATION,generateElevation,TERRAIN_TRANSITION_PRESETS,sampleTerrainInfluences,sampleTerrainHeight,sampleTerrainSlope,sampleTerrainCurvature,getTerrainBoundaryDistance,sampleVegetationSuitability,sampleGeologicalExposure,logicalTerrainAt,DEFAULT_GEOLOGY,type GeologicalConfig,type TerrainTransitionSettings,type ElevationConfig,type TerrainId} from '@hexlands/world';
+import {DEFAULT_ELEVATION,generateElevation,TERRAIN_TRANSITION_PRESETS,sampleTerrainInfluences,sampleTerrainHeight,sampleTerrainSlope,sampleTerrainCurvature,getTerrainBoundaryDistance,sampleVegetationSuitability,sampleGeologicalExposure,logicalTerrainAt,DEFAULT_GEOLOGY,ENVIRONMENT_DEFAULTS,type GeologicalConfig,type TerrainTransitionSettings,type ElevationConfig,type TerrainId} from '@hexlands/world';
 import {WorldView,type TerrainDiagnostic,type ForestRenderStats} from '@hexlands/renderer';
 import {setPreviewTerrain} from './galleryWorld';
 import './terrain-studio.css';
 
-const SCENES=['Flagship coast','Flat lowland','Rolling pasture','Agricultural valley','Elevated forest','Foothills','Mountain range','Two mountain hexes','Three mountain hexes','Mountain valley with settlements','Mountain pass','Clay hills','Terracotta cliffs','Mountain to clay','River valley','Forested foothills','Coastal lowland','Coastal cliffs','Inland lake','Multiple islands','Classic board','Stress board'] as const;
+const SCENES=['Flagship coast','Flat lowland','Rolling pasture','Agricultural valley','Elevated forest','Foothills','Mountain range','Single mountain hex','Two mountain hexes','Three mountain hexes','Mountain valley with settlements','Mountain pass','Clay hills','Terracotta cliffs','Mountain to clay','River valley','Forested foothills','Coastal lowland','Coastal cliffs','Inland lake','Multiple islands','Classic board','Stress board'] as const;
 type Scene=typeof SCENES[number];
 type TerrainPreset={seed:number;config:ElevationConfig;scene:Scene;peakScale:number;clayScale:number;borders:boolean;camera:{tilt:number;rotation:number;zoom:number};transitions?:TerrainTransitionSettings;geology?:GeologicalConfig};
 const TERRAINS:TerrainId[]=['farmland','pasture','forest','clay','mountain','desert','lake'];
@@ -21,6 +21,7 @@ function terrainScene(scene:Scene,seed:number,config:ElevationConfig){
     case 'Rolling pasture':terrain='pasture';break;
     case 'Elevated forest':terrain='forest';break;
     case 'Mountain range':terrain='mountain';break;
+    case 'Single mountain hex':terrain=tile.id==='0,0'?'mountain':'pasture';break;
     case 'Two mountain hexes':terrain=['0,0','1,0'].includes(tile.id)?'mountain':'pasture';break;
     case 'Three mountain hexes':terrain=['0,0','1,0','0,1'].includes(tile.id)?'mountain':'pasture';break;
     case 'Mountain valley with settlements':case 'River valley':terrain=Math.abs(x)<1.15?'farmland':'mountain';break;
@@ -125,6 +126,7 @@ export function TerrainStudio({onBack}:{onBack:()=>void}){
  return <main className="terrain-studio">
   <header><button onClick={onBack}>‹ Art Studio</button><strong>Terrain Studio</strong><span>Production terrain surface</span><button onClick={()=>setPaused(!paused)}>{paused?'Resume':'Pause'}</button></header>
   <section className="terrain-stage"><WorldView state={game} mode="inspect" onPick={()=>{}} showCompass={false} showPortIndicators={false} showPlacementOptions={false}
+   environmentOptions={{...ENVIRONMENT_DEFAULTS,weatherMode:'clear',lightingScene:'midday'}} environmentPaused worldLighting="fixed"
    forestOptions={{gallery:true,zoom,cameraTilt:tilt,cameraRotation:rotation,showBoundaries:borders,showProductivity:false}}
    mountainOptions={{peakScale}} clayOptions={{reliefScale:clayScale}} terrainTransitions={transitions} onTerrainInspect={setInspection}
    oceanLab oceanLabVessels={2} terrainDiagnostic={diagnostic==='off'?undefined:diagnostic} terrainContourInterval={contourInterval} animationPaused={paused} onCanvas={c=>canvas.current=c} onCapture={c=>capture.current=c} onRenderStats={setStats}/></section>
@@ -133,9 +135,10 @@ export function TerrainStudio({onBack}:{onBack:()=>void}){
    <label>World seed<input type="number" value={seed} onChange={e=>setSeed(Math.trunc(+e.target.value))}/></label>
    <label>Elevation seed<input type="number" value={draft.seed} onChange={e=>patch('seed',Math.trunc(+e.target.value))}/></label>
    <details open><summary>Geological formations</summary>
+    <label>Formation renderer<select value={geologyDraft.mode??'connected'} onChange={e=>{const mode=e.target.value as GeologicalConfig['mode'];setGeologyDraft(g=>({...g,mode}));setGeologyApplied(g=>({...g,mode,enabled:true}));}}><option value="original">Original detailed</option><option value="continuous">Continuous smooth</option><option value="connected">Connected detailed</option></select></label>
     <label>Connected formations<input type="checkbox" checked={geologyDraft.enabled} onChange={e=>setGeologyDraft(g=>({...g,enabled:e.target.checked}))}/></label>
     {(['connectivity','mixed','blend'] as const).map(key=>range(key,geologyDraft[key],0,1,.05,n=>setGeologyDraft(g=>({...g,[key]:n}))))}
-    {(['mountain','clay'] as const).map(kind=><details key={kind}><summary>{kind==='mountain'?'Mountain':'Clay'} profile</summary>
+    {geologyDraft.mode==='continuous'&&(['mountain','clay'] as const).map(kind=><details key={kind}><summary>{kind==='mountain'?'Mountain':'Clay'} profile</summary>
      {(['elevation','ridge','frequency','roughness','direction','foothills'] as const).map(key=>range(key,geologyDraft[kind][key],key==='frequency'?.2:0,key==='direction'?360:key==='elevation'?2:key==='frequency'?2:1,key==='direction'?1:.05,n=>setGeologyDraft(g=>({...g,[kind]:{...g[kind],[key]:n}}))))}
     </details>)}
    </details>

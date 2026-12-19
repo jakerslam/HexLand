@@ -13,7 +13,7 @@ function tileCenter(q:number,r:number){return{x:1.5*q,y:Math.sqrt(3)*(r+q/2)};}
 
 /** Samples the deterministic surface fields used to build mountain and clay meshes. */
 export function terrainSurfaceHeight(world:WorldGraph,x:number,y:number,tileIds:string[],_structures:Record<string,Structure>={},options:TerrainPlacementOptions={}):number{
- if(world.geology?.enabled!==false)return sampleTerrainHeight(world,x,y);
+ if(world.geology?.enabled&&world.geology.mode==='continuous')return sampleTerrainHeight(world,x,y);
  let height=.025;
  for(const tileId of tileIds){
   const tile=world.tiles[tileId];if(!tile)continue;

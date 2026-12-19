@@ -27,20 +27,18 @@ export function createTerrainPigmentSampler(world:WorldGraph,overrides:MaterialS
   c.lerp(clay,smooth(.22,.85,slope)*w.clay*.18);
   c.lerp(forestSoil,w.forest*(1-smooth(.25,.8,slope))*(.07+.13*noise));
   c.lerp(wetSand,w.desert*Math.min(1,w.lake*3)*.32);
-  // Sediment bands follow the shared elevation field across logical edges.
-  if(w.clay>.01){
-   const z=sampleTerrainHeight(world,x,y),band=Math.sin(z*48+x*.9-y*.55+Math.sin(y*1.3)*.7);
-   c.multiplyScalar(1+w.clay*band*.19);
-  }
-  if(w.mountain>.01){
-   const z=sampleTerrainHeight(world,x,y);
-   const strata=Math.sin(z*27+x*1.4-y*.8+Math.sin(y*2)*.8);
-   const chips=vegetationNoise(world.seed+119,x*5.1,y*5.1)-.5;
-   const cliff=smooth(.45,1.65,slope);
-   c.lerp(cliffStone,w.mountain*cliff*.42);
-   c.multiplyScalar(1+w.mountain*(strata*.14+chips*.45));
-   const summit=smooth(1.35,2.1,z+chips*.22);
-   c.lerp(highStone,w.mountain*summit*.72);
+  if(world.geology?.enabled&&world.geology.mode==='continuous'){
+   if(w.clay>.01){
+    const z=sampleTerrainHeight(world,x,y),band=Math.sin(z*48+x*.9-y*.55+Math.sin(y*1.3)*.7);
+    c.multiplyScalar(1+w.clay*band*.19);
+   }
+   if(w.mountain>.01){
+    const z=sampleTerrainHeight(world,x,y),strata=Math.sin(z*27+x*1.4-y*.8+Math.sin(y*2)*.8);
+    const chips=vegetationNoise(world.seed+119,x*5.1,y*5.1)-.5;
+    c.lerp(cliffStone,w.mountain*smooth(.45,1.65,slope)*.42);
+    c.multiplyScalar(1+w.mountain*(strata*.14+chips*.45));
+    c.lerp(highStone,w.mountain*smooth(1.35,2.1,z+chips*.22)*.72);
+   }
   }
   const detail=.95+.08*vegetationNoise(world.seed+51,x*1.6,y*1.6);
   color={r:c.r*detail,g:c.g*detail,b:c.b*detail};cache.set(key,color);return color;
