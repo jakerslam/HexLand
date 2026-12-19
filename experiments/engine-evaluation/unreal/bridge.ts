@@ -7,10 +7,16 @@ import {makeInteractiveFixture} from '../src/fixture';
 
 const sessions = new Map<string,GameState>();
 function snapshot(state:GameState) {
- return Object.values(state.structures).map(s=>{
+ const structures=Object.values(state.structures).map(s=>{
   const n=state.world.nodes[s.nodeId]!;
   return {...s,x:n.x,y:n.y,z:terrainSurfaceHeight(state.world,n.x,n.y,n.adjacentTileIds)};
  });
+ const roads=Object.values(state.roads).map(r=>{
+  const e=state.world.connections[r.connectionId]!,a=state.world.nodes[e.fromNodeId]!,b=state.world.nodes[e.toNodeId]!;
+  return {...r,from:[a.x,a.y,terrainSurfaceHeight(state.world,a.x,a.y,a.adjacentTileIds)],
+   to:[b.x,b.y,terrainSurfaceHeight(state.world,b.x,b.y,b.adjacentTileIds)]};
+ });
+ return {structures,roads};
 }
 const server=createServer(async(req,res)=>{
  const reply=(status:number,data:unknown)=>{
@@ -28,21 +34,22 @@ const server=createServer(async(req,res)=>{
    if(sessions.size>=16)sessions.delete(sessions.keys().next().value!);
    const state=makeInteractiveFixture(3,seed),id=randomUUID();
    sessions.set(id,state);
-   reply(200,{id,seed,structures:snapshot(state)});return;
+   reply(200,{id,seed,...snapshot(state)});return;
   }
   const state=sessions.get(input.id);
   if(!state){reply(404,{error:'Unknown session'});return;}
   const playerId=state.players[0]!.id;
+  if(req.url==='/snapshot'){reply(200,snapshot(state));return;}
   if(req.url==='/actions'){
-   reply(200,{actions:legalActions(state).filter(a=>a.playerId===playerId&&a.type==='upgrade')});return;
+   reply(200,{actions:legalActions(state).filter(a=>a.playerId===playerId&&['upgrade','buildSettlement','buildRoad'].includes(a.type))});return;
   }
   if(req.url==='/command'){
    const command=input.command as GameCommand;
-   if(!command||command.playerId!==playerId||command.type!=='upgrade'){reply(400,{error:'Unsupported command'});return;}
+   if(!command||command.playerId!==playerId||!['upgrade','buildSettlement','buildRoad'].includes(command.type)){reply(400,{error:'Unsupported command'});return;}
    const result=dispatch(state,command);
    if(!result.ok){reply(400,{error:result.reason});return;}
    sessions.set(input.id,result.state);
-   reply(200,{structures:snapshot(result.state)});return;
+   reply(200,snapshot(result.state));return;
   }
   reply(404,{error:'Unknown route'});
  }catch{reply(400,{error:'Invalid request'});}
