@@ -41,3 +41,32 @@ test('default saddles follow connected regions and leave isolated tiles untouche
  const isolated=make();isolated.tiles['0,0']!.terrainId='mountain';
  assert.equal(sampleGeologicalRelief(isolated,0,0),0);
 });
+test('saddles remain continuous across a three-hex range and a mixed board',()=>{
+ const w=make();
+ const layout:Record<string,'mountain'|'clay'|'pasture'>={'0,0':'mountain','1,0':'mountain','0,1':'mountain','-1,1':'clay','-1,0':'clay','0,-1':'pasture'};
+ for(const [id,kind] of Object.entries(layout))w.tiles[id]!.terrainId=kind;
+ for(const [x,y] of [[.75,Math.sqrt(3)/4],[0,Math.sqrt(3)/2],[-.75,Math.sqrt(3)/4]]){
+  const left=sampleTerrainHeight(w,x!-1e-5,y!),right=sampleTerrainHeight(w,x!+1e-5,y!);
+  assert.ok(Number.isFinite(left)&&Number.isFinite(right));
+  assert.ok(Math.abs(left-right)<.002);
+ }
+});
+test('single, paired, clustered and mixed formations preserve finite shared-edge samples',()=>{
+ const scenes=[
+  {'0,0':'mountain'},
+  {'0,0':'mountain','1,0':'mountain'},
+  {'0,0':'mountain','1,0':'mountain','0,1':'mountain'},
+  {'0,0':'mountain','1,0':'mountain','0,1':'mountain','-1,1':'mountain','-1,0':'mountain'},
+  {'0,0':'clay','1,0':'clay','0,1':'clay'},
+  {'0,0':'mountain','1,0':'clay','0,1':'forest','-1,1':'pasture'}
+ ] as const;
+ for(const layout of scenes){
+  const w=make();
+  for(const [id,kind] of Object.entries(layout))w.tiles[id]!.terrainId=kind;
+  for(const [x,y] of [[.75,Math.sqrt(3)/4],[0,Math.sqrt(3)/2],[-.75,Math.sqrt(3)/4]]){
+   const a=sampleTerrainHeight(w,x!-1e-5,y!),b=sampleTerrainHeight(w,x!+1e-5,y!);
+   assert.ok(Number.isFinite(a)&&Number.isFinite(b));
+   assert.ok(Math.abs(a-b)<.002);
+  }
+ }
+});
