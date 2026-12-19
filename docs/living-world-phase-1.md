@@ -260,3 +260,12 @@ This reduces duplicate material objects while keeping ownership tint and
 staggered city upgrades independent. The material-sharing regression test and
 desktop/mobile city inspection passed against the production preview. Frame-rate
 impact has not been measured separately.
+
+## Blocked farmland activity
+
+Field workers pause when the robber blocks production. One worker remains
+watching the field while the others recede, and activity returns smoothly when
+the robber leaves. Commuters retain their road journeys. Concealed fields never
+show their workers. Reduced motion applies the change immediately. Unit tests
+cover these transitions, and a blocked-field production preview loaded in
+Chromium without browser errors.
