@@ -1435,7 +1435,7 @@ export function WorldView({state,mode,ambientOceanFish=false,productionEvents,ex
    const previousState=runtimeState,previousEventCount=runtimeState.events.length;
    merchantTrains?.sync(nextState);attackPresentation?.sync(nextState);tradePresentation?.sync(nextState);
    const oldRobberId=runtimeState.robberTileId,oldStructureSignature=JSON.stringify(Object.values(runtimeState.structures).map(item=>[item.nodeId,item.ownerId,item.level]));runtimeState=nextState;concealedProductionTiles=new Set(Object.keys(nextState.expansion?.fogTiles??{}));pierWater?.sync(nextState.ports,concealedProductionTiles);navigableWater.docks=aquaticDockIndex(nextState.world,nextState.ports,concealedProductionTiles);runtimeMode=nextMode;citiesPresentation.sync(nextState);
-   if(showInfrastructure&&(previousState.roads!==nextState.roads||oldStructureSignature!==JSON.stringify(Object.values(nextState.structures).map(item=>[item.nodeId,item.ownerId,item.level]))))settlementDetails.sync(nextState);
+   if(showInfrastructure&&(previousState.roads!==nextState.roads||Object.keys(previousState.expansion?.fogTiles??{}).join('|')!==Object.keys(nextState.expansion?.fogTiles??{}).join('|')||oldStructureSignature!==JSON.stringify(Object.values(nextState.structures).map(item=>[item.nodeId,item.ownerId,item.level]))))settlementDetails.sync(nextState);
    if(!motionPreference.matches&&!environmentRef.current.config.reducedMotion&&!animationPausedRef.current){
     const events=nextState.events.slice(previousEventCount),time=performance.now()/1000;
     economicActors.enqueue(nextState,events,time);
