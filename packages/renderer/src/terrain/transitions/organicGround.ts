@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {sampleTerrainInfluences,sampleTerrainSlope,sampleTerrainCurvature,sampleTerrainHeight,sampleGeologicalRelief,terrainSurfaceWeights,TERRAIN_IDS,TERRAIN_TRANSITION_PRESETS,type TerrainTransitionSettings,type TerrainId,type WorldGraph} from '@hexlands/world';
 import {MATERIAL_DEFINITIONS,type MaterialId,type MaterialSettingsById,type MaterialRuntime} from '../../materials/materialRegistry';
 import {vegetationNoise} from '../forest/vegetationPlacement';
-import {foothillGrass} from '../mountain/foothillGrass';
+import {foothillGrass,foothillTurfColor} from '../mountain/foothillGrass';
 
 const ids:Record<TerrainId,MaterialId>={forest:'terrain.forest-soil',farmland:'terrain.agricultural-soil',pasture:'terrain.grass',clay:'terrain.clay',mountain:'terrain.mountain-rock',desert:'terrain.desert-sand',lake:'water.deep'};
 
@@ -16,7 +16,7 @@ function createSurfaceField(world:WorldGraph,settings:TerrainTransitionSettings)
 }
 export function createTerrainPigmentSampler(world:WorldGraph,overrides:MaterialSettingsById={},settings:TerrainTransitionSettings=TERRAIN_TRANSITION_PRESETS.classic,field=createSurfaceField(world,settings)){
  const palette=Object.fromEntries(TERRAIN_IDS.map(id=>[id,new THREE.Color(overrides[ids[id]]?.tint??MATERIAL_DEFINITIONS[ids[id]].baseColor)])) as Record<TerrainId,THREE.Color>;
- const exposedRock=palette.mountain,clay=palette.clay,wetSand=new THREE.Color('#a49370'),forestSoil=new THREE.Color('#665237'),highStone=new THREE.Color('#c8c5b6'),cliffStone=new THREE.Color('#545e61');
+ const exposedRock=palette.mountain,clay=palette.clay,wetSand=new THREE.Color('#a49370'),forestSoil=new THREE.Color('#665237'),highStone=new THREE.Color('#c8c5b6'),cliffStone=new THREE.Color('#545e61'),foothillTurf=foothillTurfColor();
  const cache=new Map<string,{r:number;g:number;b:number}>();
  const colorAt=(x:number,y:number)=>{
   const key=`${Math.round(x*10000)},${Math.round(y*10000)}`;let color=cache.get(key);if(color)return color;
@@ -43,8 +43,8 @@ export function createTerrainPigmentSampler(world:WorldGraph,overrides:MaterialS
   }
   if(w.mountain>.001){
    const grass=foothillGrass(sampleGeologicalRelief(world,x,y),slope);
-   const turf=palette.pasture.clone().multiplyScalar(.88+.16*noise);
-   c.lerp(turf,w.mountain*grass*.92);
+   const turf=foothillTurf.clone().multiplyScalar(.88+.16*noise);
+   c.lerp(turf,w.mountain*grass*.98);
   }
   const detail=.95+.08*vegetationNoise(world.seed+51,x*1.6,y*1.6);
   color={r:c.r*detail,g:c.g*detail,b:c.b*detail};cache.set(key,color);return color;

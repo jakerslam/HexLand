@@ -34,8 +34,13 @@ try{
   await page.getByRole('button',{name:'World tour'}).click();
   await page.waitForTimeout(1200);
   await page.getByRole('button',{name:'Stop tour'}).click();
-  const follow=page.getByLabel('Follow a character or vessel');
-  if(await follow.count()){await follow.selectOption({index:1});await page.waitForTimeout(500);await follow.selectOption('');}
+  const follow=page.getByLabel('Follow a character or vehicle');
+  await follow.waitFor({state:'visible',timeout:90000});
+  await follow.locator('option').filter({hasText:'Settlement resident'}).first().waitFor({state:'attached',timeout:90000});
+  const resident=await follow.locator('option').filter({hasText:'Settlement resident'}).first().getAttribute('value');
+  await follow.selectOption(resident);await page.waitForTimeout(500);
+  assert.equal(await follow.inputValue(),resident);
+  await follow.selectOption('');
   await page.screenshot({path:output+'/'+scenario+'-night.png'});
   await page.getByRole('button',{name:'Return to game'}).click();
   results.push({scenario,structures:Object.keys(game.structures).length,errors});

@@ -199,3 +199,14 @@ no browser errors. The [three-transition probe](evidence/living-world-refinement
 retained 33 textures and recorded 1,224–1,229 buffers. These are headless
 software-rendered measurements from the preceding build, around one FPS, and do
 not establish physical-device performance or listening quality.
+
+## Foothills and shore wildlife
+
+Mountain aprons now use a dark pine-green forest floor, blending into exposed
+rock on steep slopes. Small instanced pines cluster along the low ground.
+The [dark pine-floor preview](evidence/living-world-mountains/dark-pine-foothills.png)
+can be compared with the [earlier light ground](evidence/living-world-mountains/green-foothills.png).
+Shore ducks use seeded groups
+with bounded swimming paths on the shared water surface and avoid concealed
+tiles and dock footprints. Ambient camera follow also supports residents,
+merchant wagons and active trade caravans.

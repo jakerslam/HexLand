@@ -78,5 +78,6 @@ export function createTradeCaravans(scene:THREE.Scene){
   }
  };
  const dispose=()=>{disposed=true;for(const c of carts){c.horse?.dispose();scene.remove(c.group);}if(source)disposeSource(source);if(horseSource)disposeSource(horseSource);};
- return{enqueue,update,dispose};
+ const subjects=()=>carts.flatMap((cart,index)=>cart.group.visible?[{id:'trade-cart:'+index,label:'Trade caravan '+(index+1),x:cart.group.position.x,y:cart.group.position.y}]:[]);
+ return{enqueue,update,dispose,subjects};
 }

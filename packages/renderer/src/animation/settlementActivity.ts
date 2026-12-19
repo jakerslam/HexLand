@@ -76,5 +76,8 @@ export function createSettlementActivity(scene:THREE.Scene){
  const dispose=()=>{
   batch.dispose();
  };
- return {update,dispose};
+ const subjects=()=>pool.filter(r=>r.key&&r.group.visible).map(r=>({
+  id:'resident:'+r.key,label:'Settlement resident',x:r.group.position.x,y:r.group.position.y
+ }));
+ return {update,dispose,subjects};
 }

@@ -15,7 +15,7 @@ export function useAmbientView(){
   if(tourFrame.current!==undefined)cancelAnimationFrame(tourFrame.current);
   tourFrame.current=undefined;setTouring(false);setFollowing('');
  },[]);
- const subjects=()=>camera.current?.subjects()??[];
+ const subjects=useCallback(()=>camera.current?.subjects()??[],[]);
  const follow=(id:string)=>{
   stopTour();setOrbit(false);
   if(!id)return;
@@ -73,14 +73,25 @@ export function useAmbientView(){
 }
 export function AmbientControls({view,locations=[],reducedMotion=false,worldKey='world',ambience,music,lowPower,onAmbience,onMusic,onLowPower}:{view:ReturnType<typeof useAmbientView>;locations?:readonly {x:number;y:number}[];reducedMotion?:boolean;worldKey?:string;ambience?:boolean;music?:boolean;lowPower?:boolean;onAmbience?:(v:boolean)=>void;onMusic?:(v:boolean)=>void;onLowPower?:(v:boolean)=>void}){
  const [saved,setSaved]=useState(false);
+ const [followOptions,setFollowOptions]=useState<{id:string;label:string}[]>([]);
+ const getSubjects=view.subjects;
+ useEffect(()=>{
+  if(!view.active)return;
+  const refresh=()=>{
+   const next=getSubjects().map(({id,label})=>({id,label}));
+   setFollowOptions(previous=>previous.length===next.length&&previous.every((item,i)=>item.id===next[i]?.id&&item.label===next[i]?.label)?previous:next);
+  };
+  refresh();const timer=window.setInterval(refresh,1000);
+  return()=>window.clearInterval(timer);
+ },[view.active,getSubjects]);
  useEffect(()=>{try{setSaved(!!localStorage.getItem('hexland-viewpoint-'+worldKey));}catch{setSaved(false);}},[worldKey,view.active]);
  if(!view.active)return null;
  return <nav className="ambient-controls" aria-label="Ambient viewing controls">
   <span>Ambient view</span>
   <button onClick={()=>{view.stopTour();view.setOrbit(!view.orbit);}} disabled={reducedMotion} aria-pressed={view.orbit}>{view.orbit?'Stop orbit':'Gentle orbit'}</button>
   <button disabled={reducedMotion||!locations.length} onClick={()=>view.touring?view.stopTour():view.startTour(locations)}>{view.touring?'Stop tour':'World tour'}</button>
-  {view.subjects().length>0&&<select aria-label="Follow a character or vessel" value={view.following} disabled={reducedMotion} onChange={event=>view.follow(event.target.value)}>
-   <option value="">Follow an entity</option>{view.subjects().map(subject=><option key={subject.id} value={subject.id}>{subject.label}</option>)}
+  {(followOptions.length>0||view.following)&&<select aria-label="Follow a character or vehicle" value={view.following} disabled={reducedMotion} onChange={event=>view.follow(event.target.value)}>
+   <option value="">Follow an entity</option>{followOptions.map((subject,index)=><option key={subject.id} value={subject.id}>{subject.label} {index+1}</option>)}
   </select>}
   <button onClick={view.toggleFullscreen}>{view.fullscreen?'Exit fullscreen':'Fullscreen'}</button>
   <button onClick={()=>{if(view.saveView(worldKey))setSaved(true);}}>Save view</button>

@@ -82,5 +82,6 @@ export function createMerchantTrainPresentation(scene:THREE.Scene,heightAt:(stat
    if(t>=1)journeys.delete(id);
   }
  };
- return {sync,update,dispose(){disposed=true;scene.remove(group);water.geometry.dispose();water.material.dispose();rim.geometry.dispose();rim.material.dispose();trunkGeometry.dispose();trunkMaterial.dispose();leafGeometry.dispose();leafMaterial.dispose();disposeModel();}};
+ const subjects=()=>group.visible?Array.from(wagons,([id,object])=>({id:'wagon:'+id,label:'Merchant wagon',x:object.position.x,y:object.position.y})):[];
+ return {sync,update,subjects,dispose(){disposed=true;scene.remove(group);water.geometry.dispose();water.material.dispose();rim.geometry.dispose();rim.material.dispose();trunkGeometry.dispose();trunkMaterial.dispose();leafGeometry.dispose();leafMaterial.dispose();disposeModel();}};
 }
