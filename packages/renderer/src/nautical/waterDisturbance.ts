@@ -31,3 +31,28 @@ export function createWaterDisturbances(){
  function dispose(){for(const effect of active)release(effect);ringGeometry.dispose();dropGeometry.dispose();dropsMaterial.dispose();}
  return {spawn,update,release,dispose};
 }
+
+/** Small batched surface rings for occasional aquatic activity. */
+export function createSmallWaterRipples(scene:THREE.Scene,capacity:number){
+ const geometry=new THREE.RingGeometry(.94,1,32);
+ const material=new THREE.MeshBasicMaterial({color:'#d2e8db',transparent:true,opacity:.19,depthWrite:false,side:THREE.DoubleSide});
+ const mesh=new THREE.InstancedMesh(geometry,material,capacity);
+ mesh.name='Small water ripples';mesh.frustumCulled=false;mesh.raycast=()=>{};mesh.renderOrder=3;mesh.count=0;scene.add(mesh);
+ const dummy=new THREE.Object3D();
+ return {
+  update(points:readonly {x:number;y:number;z:number;phase:number}[],time:number,enabled:boolean){
+   let count=0;
+   if(enabled)for(const p of points){
+    const age=(time+p.phase)%13;if(age>2.2||count+2>capacity)continue;
+    for(let i=0;i<2;i++){
+     const t=(age-i*.28)/1.92;if(t<=0||t>=1)continue;
+     const r=(.025+t*.19)*Math.sin(Math.PI*Math.min(1,t*1.15));
+     dummy.position.set(p.x,p.y,p.z+.012);dummy.scale.set(Math.max(.001,r),Math.max(.001,r*.76),1);
+     dummy.updateMatrix();mesh.setMatrixAt(count++,dummy.matrix);
+    }
+   }
+   mesh.count=count;mesh.instanceMatrix.needsUpdate=true;
+  },
+  dispose(){mesh.removeFromParent();mesh.dispose();geometry.dispose();material.dispose();}
+ };
+}

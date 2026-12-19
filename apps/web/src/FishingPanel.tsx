@@ -13,16 +13,18 @@ export function FishToken({value}:{value:number}){
   </g>)}
  </svg>;
 }
-export function FishingPanel({game,playerId,onClose,onCommand}:{game:GameState;playerId:string;onClose:()=>void;onCommand:(c:GameCommand)=>void}){
+export function FishingPanel({game,playerId,groundId,onClose,onCommand}:{game:GameState;playerId:string;groundId?:string|null;onClose:()=>void;onCommand:(c:GameCommand)=>void}){
  const fishing=game.fishing!,hand=fishing.hands[playerId]!,[action,setAction]=useState<FishAction>('takeResource');
  const [indices,setIndices]=useState<number[]>(()=>fishSpendSelection(hand,4)??[]),[resource,setResource]=useState<typeof RESOURCE_IDS[number]>('wood');
  const [target,setTarget]=useState(''),[road,setRoad]=useState('');
+ const ground=fishing.grounds.find(g=>g.id===groundId);
+ const eligible=ground?game.players.filter(p=>ground.nodeIds.some(id=>game.structures[id]?.ownerId===p.id)):[];
  const opponents=game.players.filter(p=>p.id!==playerId),targets=opponents.filter(p=>RESOURCE_IDS.some(r=>p.resources[r]>0));
  const roads=action==='road'?Object.keys(game.world.connections).filter(connectionId=>!commandRejectionReason({...game,freeRoadsRemaining:1},{type:'buildRoad',playerId,connectionId})):[];
  const command:GameCommand={type:'spendFish',playerId,indices,action,resource,targetPlayerId:target||targets[0]?.id,connectionId:road||roads[0]};
  const reason=commandRejectionReason(game,command),bootTargets=opponents.filter(p=>p.victoryPoints>=game.players.find(p=>p.id===playerId)!.victoryPoints);
  return <BuildingUpgradePopup title="Fishing" onClose={onClose} footer={<button className="primary" disabled={!!reason} onClick={()=>{onCommand(command);onClose();}}>Spend fish</button>}>
-  <div className="ck-popup-details"><p><b>Your fish tokens</b> · Select tokens to spend</p>
+  <div className="ck-popup-details">{ground&&<section><p><b>Fishing ground · {ground.number}</b></p><p>When {ground.number} is rolled, adjacent settlements and cities collect fish.</p><p>Eligible players · {eligible.map(p=>p.name).join(', ')||'None yet'}</p></section>}<p><b>Your fish tokens</b> · Select tokens to spend</p>
    <div className="fish-token-list">{hand.map((n,i)=><button key={i} className={indices.includes(i)?'selected':''} aria-pressed={indices.includes(i)} onClick={()=>setIndices(old=>old.includes(i)?old.filter(x=>x!==i):[...old,i])}><FishToken value={n}/></button>)}</div>
    <label>Action <select value={action} onChange={e=>{const a=e.target.value as FishAction;setAction(a);setIndices(fishSpendSelection(hand,FISH_COSTS[a])??[]);}}>{Object.entries(names).map(([id,name])=><option key={id} value={id}>{name} · {FISH_COSTS[id as FishAction]} fish</option>)}</select></label>
    {action==='takeResource'&&<label>Resource <select value={resource} onChange={e=>setResource(e.target.value as typeof resource)}>{RESOURCE_IDS.map(r=><option key={r} value={r} disabled={!game.bank[r]}>{RESOURCE_INFO[r].label}</option>)}</select></label>}

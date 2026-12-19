@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type {WorldGraph} from '@hexlands/world';
+import {coastalDetailSites} from '../water/coastalDetails';
+import {intersectsDock,type DockIndex} from '../aquatic/docks';
 import {coastalTileShape,coastlineForWorld,COASTAL_BEACH_WIDTH} from '../terrain/transitions/coastline';
 import type {NavigationRecovery,NavigationRoute,NavigationState,VesselConfig} from './types';
 import {angleDifference,sailingPropulsion} from './sailingPhysics';
@@ -9,7 +11,7 @@ import type {VesselState} from './types';
 
 type Point={x:number;y:number};
 type Polygon={points:Point[];minX:number;maxX:number;minY:number;maxY:number};
-export interface NavigableWater {land:Polygon[];beach:Polygon[];routeRadius:number;worldSeed:number;spatialIndex?:Map<string,Polygon[]>}
+export interface NavigableWater {land:Polygon[];beach:Polygon[];routeRadius:number;worldSeed:number;spatialIndex?:Map<string,Polygon[]>;docks?:DockIndex;rocks?:Map<string,{x:number;y:number;radius:number;top:number}[]>}
 const waterCache=new WeakMap<WorldGraph,Map<number,NavigableWater>>();
 
 const makePolygon=(points:Point[]):Polygon=>({points,minX:Math.min(...points.map(p=>p.x)),maxX:Math.max(...points.map(p=>p.x)),minY:Math.min(...points.map(p=>p.y)),maxY:Math.max(...points.map(p=>p.y))});
@@ -33,10 +35,21 @@ export function buildNavigableWater(world:WorldGraph,beachWidth=COASTAL_BEACH_WI
  }
  const spatialIndex=new Map<string,Polygon[]>();
  for(const polygon of [...land,...beach])for(let x=Math.floor(polygon.minX-.5);x<=Math.floor(polygon.maxX+.5);x++)for(let y=Math.floor(polygon.minY-.5);y<=Math.floor(polygon.maxY+.5);y++){const key=`${x},${y}`,cell=spatialIndex.get(key)??[];cell.push(polygon);spatialIndex.set(key,cell);}
- const result={land,beach,routeRadius:routeRadius+2.75,worldSeed:world.seed,spatialIndex},widths=waterCache.get(world)??new Map<number,NavigableWater>();widths.set(beachWidth,result);waterCache.set(world,widths);return result;
+ // The shoreline renderer and navigation use the same generated stone sites.
+ const rocks=new Map<string,{x:number;y:number;radius:number;top:number}[]>();
+ for(const site of coastalDetailSites(world)){
+  const rock={x:site.x,y:site.y,radius:.095*site.scale,top:site.z+.13*site.scale};
+  for(let x=Math.floor(rock.x-rock.radius-.5);x<=Math.floor(rock.x+rock.radius+.5);x++)for(let y=Math.floor(rock.y-rock.radius-.5);y<=Math.floor(rock.y+rock.radius+.5);y++){
+   const key=x+','+y,list=rocks.get(key)??[];list.push(rock);rocks.set(key,list);
+  }
+ }
+ const result={land,beach,rocks,routeRadius:routeRadius+2.75,worldSeed:world.seed,spatialIndex},widths=waterCache.get(world)??new Map<number,NavigableWater>();widths.set(beachWidth,result);waterCache.set(world,widths);return result;
 }
 
-export function isNavigablePoint(water:NavigableWater,point:Point,clearance=0){
+export function isNavigablePoint(water:NavigableWater,point:Point,clearance=0,depth?:number){
+ if(intersectsDock(water.docks,point,clearance,depth))return false;
+ const rocks=water.rocks?.get(Math.floor(point.x)+','+Math.floor(point.y));
+ if(rocks&&rocks.some(rock=>(depth===undefined||-depth<=rock.top+.025)&&Math.hypot(point.x-rock.x,point.y-rock.y)<rock.radius+clearance))return false;
  const polygons=water.spatialIndex&&clearance<=.5?(water.spatialIndex.get(`${Math.floor(point.x)},${Math.floor(point.y)}`)??[]):[...water.land,...water.beach];
  for(const polygon of polygons){if(point.x<polygon.minX-clearance||point.x>polygon.maxX+clearance||point.y<polygon.minY-clearance||point.y>polygon.maxY+clearance)continue;if(pointInPolygon(point,polygon)||clearance>0&&polygonDistance(point,polygon)<clearance)return false;}
  return true;
