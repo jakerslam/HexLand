@@ -65,3 +65,10 @@ zoom, and concealed tiles contribute no sound. The shared audio context
 smooths both gain and stereo position. Individual one-shot recordings retain
 their existing playback behavior. Directional sampling and concealment are
 covered by `scripts/audio-perspective.test.mjs`.
+
+Deer and hens now use shared vertex joint pivots for alternating leg motion and
+head movement, with stable per-instance phases. Their bodies remain instanced.
+The deer has a continuous tapered torso, flank markings, hoof shapes and
+branched antlers. The [wildlife inspection](evidence/living-world-wildlife/)
+includes an isolated production-mesh image and five-second motion clip.
+Full gameplay-scale movement and habitat behavior still need human review.

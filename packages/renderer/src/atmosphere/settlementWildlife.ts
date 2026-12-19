@@ -10,14 +10,19 @@ type Habitat={kind:Animal;x:number;y:number;tile:string;phase:number};
 
 function animalGeometry(kind:Animal){
  const parts:THREE.BufferGeometry[]=[];
+ // Joint codes distinguish alternating legs from the neck pivot.
+ let joint:[number,number,number,number]=[0,0,0,0];
  const add=(g:THREE.BufferGeometry,color:string)=>{
   if(g.index){const copy=g.toNonIndexed();g.dispose();g=copy;}
   g.deleteAttribute('uv');const c=new THREE.Color(color),n=g.getAttribute('position').count,colors=new Float32Array(n*3);
   for(let i=0;i<n;i++){colors[3*i]=c.r;colors[3*i+1]=c.g;colors[3*i+2]=c.b;}
-  g.setAttribute('color',new THREE.BufferAttribute(colors,3));parts.push(g);
+  g.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  const joints=new Float32Array(n*4);
+  for(let i=0;i<n;i++)joints.set(joint,i*4);
+  g.setAttribute('joint',new THREE.BufferAttribute(joints,4));parts.push(g);
  };
  const oval=(x:number,y:number,z:number,a:number,b:number,c:number,color:string)=>{
-  const g=new THREE.SphereGeometry(1,8,5).scale(a,b,c).translate(x,y,z);add(g,color);
+  const g=new THREE.SphereGeometry(1,12,8).scale(a,b,c).translate(x,y,z);add(g,color);
  };
  const limb=(a:number[],b:number[],r:number,s:number,color:string)=>{
   const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b),dir=to.clone().sub(from);
@@ -26,30 +31,55 @@ function animalGeometry(kind:Animal){
   const mid=from.add(to).multiplyScalar(.5);g.translate(mid.x,mid.y,mid.z);add(g,color);
  };
  if(kind==='deer'){
-  oval(0,0,.105,.085,.035,.043,'#a27847');
-  oval(-.055,0,.11,.04,.034,.042,'#946a3e');
-  oval(-.082,0,.12,.023,.018,.016,'#d0b78d');
+  // A continuous tapered torso keeps the shoulder and haunch silhouettes soft.
+  const torso=new THREE.SphereGeometry(1,16,10);
+  const vertices=torso.getAttribute('position');
+  for(let i=0;i<vertices.count;i++){
+   const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i);
+   const fullness=1+.18*Math.cos((x+.55)*Math.PI*1.6);
+   vertices.setXYZ(i,x*.092,y*.036*fullness,z*.043*fullness+.105-x*.004);
+  }
+  torso.computeVertexNormals();add(torso,'#a27847');
+  oval(-.079,0,.12,.023,.018,.016,'#d0b78d');
+  for(const side of [-1,1]){
+   for(const [x,z] of [[-.050,.126],[-.025,.132],[.002,.131],[.027,.126],[-.034,.113],[-.006,.115]]){
+    oval(x!,side*.032,z!, .006,.0025,.004,'#d4b78a');
+   }
+  }
+  joint=[.045,0,.11,3];
   limb([.045,0,.11],[.078,0,.17],.022,.016,'#a27847');
   oval(.083,0,.17,.038,.022,.022,'#ad8251');
   oval(.11,0,.164,.014,.015,.012,'#4f3b28');
   for(const side of [-1,1]){
    oval(.075,side*.026,.184,.013,.019,.009,'#b38b5e');
    oval(.099,side*.019,.175,.006,.004,.006,'#31291f');
+   oval(.101,side*.022,.177,.002,.0015,.002,'#e2cda6');
    for(const x of [-.052,.044]){
+    joint=[x,side*.021,.09,(x<0)===(side<0)?1:2];
     limb([x,side*.021,.09],[x-.008,side*.024,.035],.011,.007,'#89613a');
-    limb([x-.008,side*.024,.035],[x-.004,side*.024,.008],.007,.005,'#60452f');
+    limb([x-.008,side*.024,.035],[x-.004,side*.024,.008],.007,.005,'#89613a');
+    oval(x-.002,side*.024,.006,.010,.006,.005,'#4f3b28');
    }
+   joint=[.045,0,.11,3];
    limb([.066,side*.01,.184],[.056,side*.021,.224],.005,.003,'#ac9169');
    limb([.056,side*.021,.217],[.037,side*.025,.23],.003,.001,'#ac9169');
+   limb([.061,side*.016,.201],[.078,side*.019,.222],.0035,.001,'#ac9169');
   }
  }else{
   oval(0,0,.039,.038,.025,.027,'#b79059');
   oval(-.031,0,.049,.02,.018,.02,'#9b7547');
+  for(const side of [-1,1]){
+   oval(-.012,side*.021,.044,.028,.008,.016,'#9b7547');
+   oval(-.018,side*.025,.045,.016,.004,.009,'#c5a06b');
+  }
+  joint=[.018,0,.05,3];
   oval(.029,0,.063,.016,.014,.015,'#c5a06b');
   oval(.043,0,.062,.013,.008,.005,'#d5a44e');
   oval(.026,0,.077,.008,.005,.007,'#b04d35');
   for(const side of [-1,1]){
+   joint=[0,side*.012,.025,side<0?1:2];
    limb([0,side*.012,.025],[.005,side*.012,.004],.003,.002,'#ab8949');
+   joint=[.018,0,.05,3];
    oval(.033,side*.012,.066,.004,.003,.004,'#32291f');
   }
  }
@@ -59,6 +89,27 @@ function animalGeometry(kind:Animal){
 /** Small bounded populations. All movement stays within the original habitat. */
 export function createSettlementWildlife(world:WorldGraph,hidden:ReadonlySet<string>,structures:Record<string,Structure>,roads:Record<string,Road>){
  const group=new THREE.Group(),material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+ const animation={time:{value:0},enabled:{value:1}};
+ material.onBeforeCompile=shader=>{
+  shader.uniforms.animalTime=animation.time;shader.uniforms.animalMotion=animation.enabled;
+  shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+   attribute vec4 joint; attribute float animalPhase;
+   uniform float animalTime,animalMotion;
+   float jointAngle(){
+    float activity=pow(max(0.0,sin(animalTime*.24+animalPhase)),3.0);
+    if(joint.w>2.5)return animalMotion*(.09*sin(animalTime*1.2+animalPhase)-.16*activity);
+    if(joint.w>.5)return animalMotion*sin(animalTime*8.0+animalPhase)*activity*.43*(joint.w<1.5?1.0:-1.0);
+    return 0.0;
+   }
+   vec3 jointRotate(vec3 v,float a){
+    float c=cos(a),s=sin(a);return vec3(c*v.x+s*v.z,v.y,-s*v.x+c*v.z);
+   }`)
+   .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+    objectNormal=jointRotate(objectNormal,jointAngle());`)
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+    transformed=joint.xyz+jointRotate(transformed-joint.xyz,jointAngle());`);
+ };
+ material.customProgramCacheKey=()=> 'hexland-wildlife-joints-v1';
  const kinds:Animal[]=['deer','hen'],geometries=kinds.map(animalGeometry);
  let animals:Habitat[]=[],concealed=hidden,last=-Infinity,meshes:THREE.InstancedMesh[]=[],quality:GraphicsPreset='high',density=1;
  const applyQuality=()=>{
@@ -85,11 +136,13 @@ export function createSettlementWildlife(world:WorldGraph,hidden:ReadonlySet<str
   for(const m of meshes){m.removeFromParent();m.dispose();}
   meshes=kinds.map((kind,i)=>{
    const list=animals.filter(a=>a.kind===kind),m=new THREE.InstancedMesh(geometries[i]!,material,list.length);
+   geometries[i]!.setAttribute('animalPhase',new THREE.InstancedBufferAttribute(new Float32Array(list.map(a=>a.phase)),1));
    m.name='Wildlife: '+kind;m.userData.fullCount=list.length;m.frustumCulled=false;m.raycast=()=>{};group.add(m);return m;
   });applyQuality();last=-Infinity;
  };
  const dummy=new THREE.Object3D();
  const update=(time:number,motion:boolean)=>{
+  animation.time.value=time;animation.enabled.value=motion?1:0;
   const t=motion?time:0;if(t>=last&&t-last<1/12)return;last=t;
   kinds.forEach((kind,k)=>{
    const mesh=meshes[k];if(!mesh)return;

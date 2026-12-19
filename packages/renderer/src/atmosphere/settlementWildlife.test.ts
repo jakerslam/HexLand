@@ -12,3 +12,16 @@ test('wildlife is bounded, respects concealment and releases its scene objects',
  assert.equal(wildlife.group.children.length,2);
  wildlife.dispose();assert.equal(wildlife.group.children.length,0);
 });
+
+test('wildlife shares joint attributes and stable per-instance animation phases',()=>{
+ const game=createGame({seed:42851}),wildlife=createSettlementWildlife(game.world,new Set(),game.structures,game.roads);
+ for(const child of wildlife.group.children){
+  const mesh=child as import('three').InstancedMesh;
+  const joints=mesh.geometry.getAttribute('joint'),phases=mesh.geometry.getAttribute('animalPhase');
+  assert.equal(joints.count,mesh.geometry.getAttribute('position').count);
+  assert.equal(phases.count,mesh.count);
+  const codes=new Set(Array.from({length:joints.count},(_,i)=>joints.getW(i)));
+  assert.ok(codes.has(0)&&codes.has(1)&&codes.has(2)&&codes.has(3));
+ }
+ wildlife.dispose();
+});
