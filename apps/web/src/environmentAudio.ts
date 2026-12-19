@@ -10,15 +10,18 @@ let layers:{wind:GainNode;coast:GainNode;woodland:GainNode;settlement:GainNode;r
 let birdsTimer:number|undefined,bird:HTMLAudioElement|undefined,suspendTimer:number|undefined;
 let rainTrack:HTMLAudioElement|undefined,rainFade:number|undefined,rainTarget=0;
 let gullTimer:number|undefined,gull:HTMLAudioElement|undefined,seafaring=false;
-let thunderTimer:number|undefined,thunder:HTMLAudioElement|undefined,storm=0,thunderVolume=1;
+let thunderTimer:number|undefined,thunder:HTMLAudioElement|undefined,storm=0,thunderVolume=1,weatherVolume=1,weatherEnabled=false;
 type HoverAmbience='forest'|'gold';
 const hoverTracks:Record<HoverAmbience,string>={forest:'/audio/cicadas.ogg',gold:'/audio/gold-waterfall.ogg'};
 type HoverChannel={track?:HTMLAudioElement;fade?:number;target:number};
 const hoverChannels:Record<HoverAmbience,HoverChannel>={forest:{target:0},gold:{target:0}};
-function pauseRecordings(){
+function pauseWeather(){
  if(thunderTimer!==undefined){window.clearTimeout(thunderTimer);thunderTimer=undefined;}
  if(thunder){thunder.pause();thunder=undefined;}
  if(rainFade!==undefined){window.clearInterval(rainFade);rainFade=undefined;}rainTrack?.pause();
+}
+function pauseRecordings(){
+ pauseWeather();
  if(bird){bird.pause();bird=undefined;}
  if(treeSwish){treeSwish.pause();treeSwish.currentTime=0;}
  if(gull){gull.pause();gull=undefined;}
@@ -30,18 +33,18 @@ function pauseRecordings(){
 function scheduleThunder(){
  if(thunderTimer!==undefined)window.clearTimeout(thunderTimer);
  thunderTimer=undefined;
- if(!enabled||!sceneActive||document.hidden||storm<.65)return;
+ if(!weatherEnabled||!sceneActive||document.hidden||storm<.65||weatherVolume===0)return;
  thunderTimer=window.setTimeout(()=>{
   if(!document.hidden&&(!thunder||thunder.paused)){
    thunder=new Audio('/audio/distant-thunder.mp3');
-   thunder.volume=Math.min(1,volume*thunderVolume*storm*(.35+Math.random()*.2));
+   thunder.volume=Math.min(1,weatherVolume*thunderVolume*storm*(.35+Math.random()*.2));
    void thunder.play().catch(()=>{});
   }
   scheduleThunder();
  },thunder?14000+Math.random()*16000:3000+Math.random()*5000);
 }
 function updateRain(){
- const target=enabled&&sceneActive&&!document.hidden?volume*rainTarget*.42:0;
+ const target=weatherEnabled&&sceneActive&&!document.hidden?weatherVolume*rainTarget*.42:0;
  if(target>0&&!rainTrack){rainTrack=new Audio('/audio/outdoor-rain.m4a');rainTrack.loop=true;rainTrack.volume=0;}
  if(!rainTrack)return;
  if(rainFade!==undefined)window.clearInterval(rainFade);
@@ -53,7 +56,7 @@ function updateRain(){
  },30);
 }
 function resumeHover(){
- if(enabled&&sceneActive&&!document.hidden&&rainTarget>0)updateRain();
+ if(weatherEnabled&&sceneActive&&!document.hidden&&rainTarget>0)updateRain();
  if(!enabled||!sceneActive||document.hidden)return;
  for(const channel of Object.values(hoverChannels))if(channel.target&&channel.track?.paused){
   channel.track.volume=channel.target;void channel.track.play().catch(()=>{});
@@ -165,15 +168,19 @@ function scheduleBirds(){
 export function setAudioPerspective(next:LocalAudioMix|undefined){
  perspective=next;apply();
 }
-export function setEnvironmentAudio(options:{enabled:boolean;volume:number;active:boolean;seafaring?:boolean;rain?:number;storm?:number;thunderVolume?:number;mix:EnvironmentMix}){
+export function setEnvironmentAudio(options:{enabled:boolean;volume:number;active:boolean;seafaring?:boolean;rain?:number;storm?:number;thunderVolume?:number;weatherEnabled?:boolean;weatherVolume?:number;mix:EnvironmentMix}){
  const changed=enabled!==options.enabled||sceneActive!==options.active;
+ const nextWeatherEnabled=options.weatherEnabled??options.enabled;
+ const nextWeatherVolume=Math.max(0,Math.min(1,options.weatherVolume??options.volume));
+ const weatherChanged=weatherEnabled!==nextWeatherEnabled||weatherVolume!==nextWeatherVolume||sceneActive!==options.active;
+ weatherEnabled=nextWeatherEnabled;weatherVolume=nextWeatherVolume;
  const gullsChanged=changed||seafaring!==!!options.seafaring;
- const nextStorm=Math.max(0,Math.min(1,options.storm??0)),stormChanged=changed||(storm>=.65)!==(nextStorm>=.65);storm=nextStorm;
+ const nextStorm=Math.max(0,Math.min(1,options.storm??0)),stormChanged=weatherChanged||(storm>=.65)!==(nextStorm>=.65);storm=nextStorm;
  thunderVolume=Math.max(0,Math.min(1,options.thunderVolume??1));
  seafaring=!!options.seafaring;
- const nextRain=Math.max(0,Math.min(1,options.rain??0)),rainChanged=nextRain!==rainTarget||changed||volume!==options.volume;rainTarget=nextRain;
+ const nextRain=Math.max(0,Math.min(1,options.rain??0)),rainChanged=nextRain!==rainTarget||weatherChanged;rainTarget=nextRain;
  enabled=options.enabled;volume=Math.max(0,Math.min(1,options.volume));sceneActive=options.active;mix=options.mix;
- if(thunder)thunder.volume=Math.min(1,volume*thunderVolume*storm*.45);
+ if(thunder)thunder.volume=Math.min(1,weatherVolume*thunderVolume*storm*.45);
  if(typeof window==='undefined')return;
  if(document.hidden){pauseRecordings();if(context)void context.suspend().catch(()=>{});scheduleBirds();scheduleGulls();return;}
  if(enabled&&sceneActive){
@@ -181,13 +188,17 @@ export function setEnvironmentAudio(options:{enabled:boolean;volume:number;activ
   if(!context){window.addEventListener('pointerdown',initialize,{once:true});window.addEventListener('keydown',initialize,{once:true});}
   initialize();
  }else{
-  setTerrainHover(null,0);pauseRecordings();
+  setTerrainHover(null,0);
+  if(bird){bird.pause();bird=undefined;}
+  if(treeSwish){treeSwish.pause();treeSwish.currentTime=0;}
+  if(gull){gull.pause();gull=undefined;}
+  for(const channel of Object.values(hoverChannels))channel.track?.pause();
   if(context&&suspendTimer===undefined)suspendTimer=window.setTimeout(()=>{
    suspendTimer=undefined;if(context&&(!enabled||!sceneActive))void context.suspend().catch(()=>{});
   },1500);
  }
  if(!enabled||!sceneActive||!seafaring){if(gull){gull.pause();gull=undefined;}}
- if(storm<.65&&thunder){thunder.pause();thunder=undefined;}
+ if((storm<.65||!weatherEnabled||!sceneActive||weatherVolume===0)&&thunder){thunder.pause();thunder=undefined;}
  if(stormChanged)scheduleThunder();
  apply();if(rainChanged)updateRain();if(changed)scheduleBirds();if(gullsChanged)scheduleGulls();
 }
