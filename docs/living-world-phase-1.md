@@ -40,3 +40,21 @@ The [refinement evidence](evidence/living-world-refinement/) includes eight scen
 Shorelines now add seeded underwater stone clusters along the canonical coast contour, with denser formations on rocky terrain and sparse sand-colored pebbles on softer shores. Small driftwood pieces follow the same attenuated wave sample as vessels. These details are presentation-only and use the fog-safe world supplied to the ocean renderer.
 
 The evidence directory also includes eight-second [river](evidence/living-world-refinement/river-valley.webm) and [storm](evidence/living-world-refinement/storm-approaching-an-island.webm) canvas recordings. Recreate them with `scripts/living-world-record.mjs` against the development server. The recorded clips contain renderer output without audio.
+
+## Roof runoff refinement
+
+Rain now produces a single batched layer of falling drops at roof eaves extracted
+from the runtime village and city meshes. Local atmospheric samples control
+intensity, with a gradual transition and no runoff in reduced-motion mode.
+The effect follows building transforms and retains its buffers when unrelated
+entities change. Regenerate anchors with
+`/Applications/Blender.app/Contents/MacOS/Blender -b -P scripts/blender/extract-roof-eaves.py`.
+Placement and lifecycle are covered by `roofRunoff.test.ts`. Visual approval
+under different camera distances remains part of the artistic review.
+
+Roof materials now receive scale-aware tile shading and gradually become darker
+and smoother during rain. The shader shares one wetness value per world view
+and fades fine tile detail at distance. The [roof comparison](evidence/living-world-roof/)
+shows the actual village GLB in an isolated Three.js inspection scene at the
+same camera and lighting. The after image includes wetness. This inspection
+does not replace full gameplay-scale art review.
