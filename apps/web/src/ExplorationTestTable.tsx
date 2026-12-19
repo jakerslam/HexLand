@@ -1,3 +1,4 @@
+import {AmbientControls,useAmbientView} from './AmbientView';
 import {ExpeditionMatchSummary} from './MatchSummary';
 import {createSerialSaveQueue} from './serialSaveQueue';
 import {GameHudHeader} from './GameHudHeader';
@@ -19,7 +20,7 @@ import {ExpeditionManual} from './ExpeditionManual';
 import {StyledDropdown} from './StyledDropdown';
 import {ResourceIcon} from './ResourceIcon';
 import {InterfaceIcon} from './InterfaceIcon';
-import {PlayerStandings,ResourceReadouts} from './StandardGameHud';
+import {PlayerStandings,ResourceReadouts,SpecialResourceReadout} from './StandardGameHud';
 import {expeditionGuidance} from './contextualGuidance';
 import {GuidancePrompt} from './GuidancePrompt';
 import {DieFace} from './DieFace';
@@ -62,9 +63,11 @@ const constructionCosts:Partial<Record<Action,Partial<Record<ExpeditionResource,
 };
 
 
-export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,settings,initialState,onSave,profiles,initialReplay,dismissedGuidance,onDismissGuidance}:{
- dismissedGuidance?:ReadonlySet<string>;onDismissGuidance?:(id:string)=>void;onBack:()=>void;onRematch?:()=>void;onSettings?:()=>void;onStateChange?:(state:ExpeditionState)=>void;settings?:UserSettings;profiles?:ExpeditionProfile[];initialReplay?:ExpeditionReplay;initialState?:ExpeditionState;onSave?:(state:ExpeditionState,replay?:ExpeditionReplay)=>Promise<void>;
+export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,settings,ambientView,onAmbientSettings,initialState,onSave,profiles,initialReplay,dismissedGuidance,onDismissGuidance}:{
+ dismissedGuidance?:ReadonlySet<string>;onDismissGuidance?:(id:string)=>void;onBack:()=>void;onRematch?:()=>void;onSettings?:()=>void;onStateChange?:(state:ExpeditionState)=>void;settings?:UserSettings;ambientView?:ReturnType<typeof useAmbientView>;onAmbientSettings?:(patch:Partial<UserSettings>)=>void;profiles?:ExpeditionProfile[];initialReplay?:ExpeditionReplay;initialState?:ExpeditionState;onSave?:(state:ExpeditionState,replay?:ExpeditionReplay)=>Promise<void>;
 }){
+ const localAmbient=useAmbientView();
+ const ambient=ambientView??localAmbient;
  const playing=!!initialState;
  const [scenario,setScenario]=useState<ExplorationScenario>(initialState?.scenario??'landHo'),[seed,setSeed]=useState(42);
  const [state,setState]=useState(()=>initialState??createExplorationScenario('landHo',42,players));
@@ -176,7 +179,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const renderedShips=stressCount?stressShips:Object.values(view.ships);
 
  useEffect(()=>{
-  if(!computerOpponents||humanTurn||state.phase==='finished')return;
+  if(ambient.active||!computerOpponents||humanTurn||state.phase==='finished')return;
   const timer=window.setTimeout(()=>{
    let next=state,steps=0;
    while(steps<80&&next.phase!=='finished'){
@@ -189,9 +192,10 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    setState(next);setTarget('');if(steps)setMessage('Computer played.');
   },250);
   return ()=>window.clearTimeout(timer);
- },[computerOpponents,humanTurn,pid,state,profiles]);
+ },[ambient.active,computerOpponents,humanTurn,pid,state,profiles]);
  const reset=()=>{setState(createExplorationScenario(scenario,seed,players));setTarget('');setShip('');setCargo('');setMessage('New test table created.');};
  const submit=(command:ExpeditionCommand)=>{
+  if(ambient.active)return false;
   const result=dispatchExpedition(state,command);
   if(!result.ok){setMessage(result.reason);return false;}
   if(result.state.winnerId)playGameSound(isHuman(result.state.winnerId)?'victory':'defeat');
@@ -305,8 +309,8 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const actions=state.phase==='tradeBuild'?buildActions:moveActions;
  const needsLocation=isTurnPhase&&['buildSettler','buildCrew','transfer','swap'].includes(effectiveAction);
  const guidance=playing&&humanTurn&&!controlsOpen&&settings?.contextualHints!==false?expeditionGuidance(state):null;
- return <main className={`exploration-test-table ${playing?'game-shell expedition-play':''}`}>
-  <section className="exploration-map"><WorldView state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} enableBoardProbe={import.meta.env.DEV} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onExpeditionShipPick={selectingShip?id=>{const found=ownedShips.find(s=>s.id===id);if(found){setShip(id);setInspectedShipId(id);setSelectingShip(false);}}:undefined} adaptiveResolution={settings?.adaptiveResolution} graphicsQuality={settings?.graphicsQuality}
+ return <main className={`exploration-test-table ${playing?'game-shell expedition-play':''} ${ambient.active?'ambient-view':''}`}>
+  <section className="exploration-map"><WorldView ambientOrbit={ambient.active&&ambient.orbit} onCameraControls={ambient.bindCamera} state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} enableBoardProbe={import.meta.env.DEV} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onExpeditionShipPick={selectingShip?id=>{const found=ownedShips.find(s=>s.id===id);if(found){setShip(id);setInspectedShipId(id);setSelectingShip(false);}}:undefined} adaptiveResolution={settings?.adaptiveResolution} graphicsQuality={settings?.graphicsQuality}
     worldLighting={settings?.worldLighting} environmentOptions={settings?.environment}
     oceanOptions={{quality:settings?.waterQuality??'high'}} onRenderStats={stressCount?setStressStats:undefined} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
    site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} mode={selectingShip?'selectRoute':state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:playing?0:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={settings?.showCompass??false} showPortIndicators={false}
@@ -314,7 +318,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
      {state.councilDockNodeIds.map(id=><span key={id} className="expedition-council-anchor" data-node-id={id} role="img" aria-label="Council delivery anchor" title="Council delivery anchor">⚓</span>)}
      {state.councilDockNodeIds.length>0&&<span className="expedition-council-label" data-tile-id="0,3">Council</span>}
     </>}
-    onPick={(kind,id)=>{if(kind==='node'||kind==='connection'||kind==='tile'){
+    onPick={(kind,id)=>{if(ambient.active)return;if(kind==='node'||kind==='connection'||kind==='tile'){
     if(selectingShip){
      const found=ownedShips.find(s=>s.routeId===id);
      if(!found){setMessage('Choose one of your highlighted ships.');return;}
@@ -328,11 +332,12 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     }
     setTarget(id);setMessage('Location selected.');if(playing)setControlsOpen(false);
    }}}/></section>
+  {ambient.active&&<AmbientControls view={ambient} worldKey={'expedition-'+state.scenario+'-'+(initialReplay?.seed??initialState?.randomSeed??seed)} reducedMotion={settings?.environment.reducedMotion} ambience={settings?.ambienceEnabled} music={settings?.music} lowPower={settings?.graphicsQuality==='low'} onAmbience={onAmbientSettings?value=>onAmbientSettings({ambienceEnabled:value}):undefined} onMusic={onAmbientSettings?value=>onAmbientSettings({music:value}):undefined} onLowPower={onAmbientSettings?value=>onAmbientSettings({graphicsQuality:value?'low':'high'}):undefined}/>}
   {playing&&<>
    <GameHudHeader round={state.turnNumber+1} turnLabel={humanTurn?'YOUR TURN':"COMPUTER’S TURN"} inventory={<div className="inventory-meter expedition-inventory" aria-label="Resource inventory"><div className="inventory-track"><b>{resources.reduce((sum,r)=>sum+(view.ownWallet?.resources[r]??0),0)}</b></div><InterfaceIcon kind="inventory" className="backpack-icon"/></div>
 }>
      <ResourceReadouts resources={view.ownWallet?.resources??{wood:0,brick:0,ore:0,wheat:0,wool:0}}/>
-     <div className="resource expedition-gold-count" data-resource-hud="gold" title="Gold"><ResourceIcon resource="gold" size={24}/><b>{view.ownWallet?.gold??0}</b></div>
+     <SpecialResourceReadout id="gold" label="Gold" count={view.ownWallet?.gold??0} icon={<ResourceIcon resource="gold" size={26}/>} row={6}/>
    </GameHudHeader>
    <button className={`dice-result-bottom ${diceRolling?'dice-bounce':''}`} type="button"
     aria-disabled={!humanTurn||state.phase!=='awaitRoll'} aria-label={state.lastDice?`Roll dice. Last roll ${state.lastDice[0]} and ${state.lastDice[1]}`:'Roll dice'}

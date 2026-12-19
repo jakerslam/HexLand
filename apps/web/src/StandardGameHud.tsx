@@ -1,12 +1,21 @@
+import type {CSSProperties,ReactNode} from 'react';
 import {RESOURCE_IDS,RESOURCE_INFO} from '@hexlands/content';
 import type {ResourceId} from '@hexlands/world';
 import {InterfaceIcon} from './InterfaceIcon';
 import {ResourceIcon} from './ResourceIcon';
 
 export function ResourceReadouts({resources,countingDown=[]}:{resources:Record<Exclude<ResourceId,'water'>,number>;countingDown?:readonly ResourceId[]}){
- return <>{RESOURCE_IDS.map(resource=><div className="resource" data-resource-hud={resource} key={resource} title={RESOURCE_INFO[resource].label}>
+ return <>{RESOURCE_IDS.map((resource,index)=><div className="resource" style={{'--resource-row':index+1} as CSSProperties} data-resource-hud={resource} key={resource} title={RESOURCE_INFO[resource].label}>
   <ResourceIcon resource={resource} size={24}/><b className={countingDown.includes(resource)?'counting-down':''}>{resources[resource]}</b>
  </div>)}</>;
+}
+
+
+/** Expansion holdings use the same number-left, icon-right layout as base resources. */
+export function SpecialResourceReadout({id,label,count,icon,row,onClick}:{id:string;label:string;count:number;icon:ReactNode;row:number;onClick?:()=>void}){
+ const contents=<>{icon}<b>{count}</b></>;
+ const props={className:'resource special-resource',style:{'--resource-row':row} as CSSProperties,'data-resource-hud':id,title:label,'aria-label':label+' · '+count};
+ return onClick?<button type="button" {...props} onClick={onClick}>{contents}</button>:<div {...props}>{contents}</div>;
 }
 
 export function PlayerStandings({players,activeId,open,onToggle,viewedId}:{players:readonly {id:string;name:string;color:string;points:number;cardCount?:number}[];activeId:string;open:boolean;onToggle:()=>void;viewedId?:string}){

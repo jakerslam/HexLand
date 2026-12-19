@@ -1,0 +1,25 @@
+{
+  "mode": "classic",
+  "weather": "rainstorm",
+  "quality": "low",
+  "mobile": false,
+  "ready": true,
+  "readyMs": 3155,
+  "errors": [],
+  "failedResponses": [],
+  "messages": [
+    "<link rel=preload> uses an unsupported `as` value",
+    "<link rel=preload> uses an unsupported `as` value",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "shaders": [],
+  "links": [],
+  "glErrors": [],
+  "draws": 178214,
+  "compiles": 192,
+  "programs": 96,
+  "frameCount": 120,
+  "p95": 16.700000000000728,
+  "p99": 16.799999999999272
+}

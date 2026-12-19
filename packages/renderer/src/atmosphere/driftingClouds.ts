@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import {sampleTerrainHeight,type WorldGraph,type AtmosphericState} from '@hexlands/world';
+import {MAX_DRIFTING_CLOUDS,MIN_RAIN_CLOUD_ALTITUDE,type RainCloud} from './rainCloudData';
 
 /** Cloud center height above sea level, in board world units. */
 export const CLOUD_ALTITUDE={mean:2.125,variation:.325} as const;
-export const MAX_DRIFTING_CLOUDS=40;
+export {MAX_DRIFTING_CLOUDS} from './rainCloudData';
 
 /** Project a cloud onto the ground along the sunlight direction. */
 export function cloudShadowOffset(height:number,sun:{x:number;y:number;z:number}){
@@ -53,7 +54,7 @@ export function cloudTexture(seed:number){
  texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipMapLinearFilter;
  texture.generateMipmaps=true;texture.needsUpdate=true;return texture;
 }
-type Cloud={x:number;y:number;z:number;opacity:number;shadow:THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>;shadowX:number;shadowY:number;shadowAge:number;parts:{sprite:THREE.Sprite;dx:number;dy:number;dz:number;alpha:number}[]};
+type Cloud={x:number;y:number;z:number;opacity:number;physicalOpacity:number;rainIntensity:number;radiusX:number;radiusY:number;shadow:THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>;shadowX:number;shadowY:number;shadowAge:number;parts:{sprite:THREE.Sprite;dx:number;dy:number;dz:number;alpha:number}[]};
 /** A tapered, branching discharge in the board plane, visible inside a cloud. */
 function lightningGeometry(random:()=>number){
  const vertices:number[]=[];
@@ -83,17 +84,17 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
  const minX=Math.min(...xs)-3,maxX=Math.max(...xs)+3,minY=Math.min(...ys)-3,maxY=Math.max(...ys)+3;
  const width=maxX-minX,height=maxY-minY;
  const count=4*Math.min(10,Math.max(4,Math.round(tiles.length/7)));
- const rainClouds=Array.from({length:count},()=>new THREE.Vector4(0,0,0,0));
  const clouds:Cloud[]=Array.from({length:count},(_,i)=>{
   // Stratification keeps the first frame distributed across the map.
   const cols=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/cols);
   const x=minX+(i%cols+.25+random()*.5)/cols*width,y=minY+(Math.floor(i/cols)+.25+random()*.5)/rows*height;
-  const z=altitude.mean+(random()*2-1)*Math.max(0,altitude.variation);
+  const rawZ=altitude.mean+(random()*2-1)*Math.max(0,altitude.variation);
+  const z=Number.isFinite(rawZ)?Math.max(MIN_RAIN_CLOUD_ALTITUDE,rawZ):CLOUD_ALTITUDE.mean;
   const n=3+Math.floor(random()*2),size=1.3+random()*.7;
   const shadow=new THREE.Mesh(new THREE.PlaneGeometry(size*(1+(n-1)*.35),size*.86,4,4),
    new THREE.MeshBasicMaterial({map:textures[i%textures.length]!,color:'#26363b',transparent:true,depthWrite:false,side:THREE.DoubleSide,opacity:0,polygonOffset:true,polygonOffsetFactor:-1}));
   shadow.name='CloudGroundShadow';shadow.raycast=()=>{};shadow.renderOrder=2;group.add(shadow);
-  const cloud:Cloud={x,y,z,opacity:1,shadow,shadowX:Infinity,shadowY:Infinity,shadowAge:1,parts:[]};
+  const cloud:Cloud={x,y,z,opacity:1,physicalOpacity:0,rainIntensity:0,radiusX:size*(1+(n-1)*.35)*.5,radiusY:size*.43,shadow,shadowX:Infinity,shadowY:Infinity,shadowAge:1,parts:[]};
   for(let j=0;j<n;j++){
    const material=new THREE.SpriteMaterial({map:textures[(i+j)%textures.length]!,transparent:true,depthWrite:false,opacity:0,rotation:(random()-.5)*.26});
    const sprite=new THREE.Sprite(material);sprite.raycast=()=>{};sprite.renderOrder=20;
@@ -103,6 +104,7 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
   }
   return cloud;
  });
+ const rainClouds:RainCloud[]=clouds.map(c=>({x:c.x,y:c.y,altitude:c.z,radiusX:c.radiusX,radiusY:c.radiusY,precipitation:0}));
  const projected=new THREE.Vector3();
  const lightning=new THREE.Mesh(lightningGeometry(random),new THREE.MeshBasicMaterial({
   color:'#dedfff',transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending
@@ -112,13 +114,13 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
  const daylight=new THREE.Color('#ffffff'),nightlight=new THREE.Color('#7189b4'),stormlight=new THREE.Color('#596575'),cloudTint=new THREE.Color();
  return {
   rainClouds,
-  update(dt:number,wind:number,strength:number,camera:THREE.Camera,pointer:{x:number;y:number}|null,viewportWidth:number,viewportHeight:number,paused:boolean,night=0,sun:{x:number;y:number;z:number}={x:0,y:0,z:1},cover=1,stormDarkness=0,sample?:(x:number,y:number)=>AtmosphericState){
+  update(dt:number,wind:number,strength:number,camera:THREE.Camera,pointer:{x:number;y:number}|null,viewportWidth:number,viewportHeight:number,paused:boolean,night=0,sun:{x:number;y:number;z:number}={x:0,y:0,z:1},cover=1,stormDarkness=0,sample?:(x:number,y:number)=>AtmosphericState,lightningIntensity=1){
    camera.updateMatrixWorld();
    const darkness=THREE.MathUtils.clamp(night,0,1);
    cloudTint.copy(daylight).lerp(stormlight,stormDarkness).lerp(nightlight,darkness*.65);
    const px=pointer?pointer.x/Math.max(1,viewportWidth)*2-1:Infinity,py=pointer?1-pointer.y/Math.max(1,viewportHeight)*2:Infinity;
    // Lightning is cosmetic and uses its own random stream. Keep it off in reduced motion.
-   if(paused){lightning.visible=false;flashCloud=undefined;}
+   if(paused||lightningIntensity<=0){lightning.visible=false;flashCloud=undefined;}
    else{
     nextFlash-=Math.min(.1,dt);
     if(nextFlash<=0){
@@ -132,20 +134,20 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
      const strength=THREE.MathUtils.clamp((sample?.(flashCloud.x,flashCloud.y).cloudDarkness??stormDarkness)*2-1,0,1);
      lightning.visible=flashAge<.5&&strength>0;
      lightning.position.set(flashCloud.x,flashCloud.y,flashCloud.z+.2);
-     lightning.material.opacity=strength*smooth(flashAge/.09)*(1-smooth((flashAge-.12)/.38));
+     lightning.material.opacity=lightningIntensity*strength*smooth(flashAge/.09)*(1-smooth((flashAge-.12)/.38));
      if(flashAge>=.5)flashCloud=undefined;
     }else lightning.visible=false;
    }
    for(const [cloudIndex,cloud] of clouds.entries()){
-    const local=sample?.(cloud.x,cloud.y),localCover=local?.cloudCoverage??cover;
-    const cloudDarkness=THREE.MathUtils.clamp(local?.cloudDarkness??stormDarkness,0,1);
-    cloudTint.copy(daylight).lerp(stormlight,cloudDarkness).lerp(nightlight,darkness*.65);
     if(!paused){
      const speed=Math.max(0,strength)*.27;
      cloud.x+=Math.cos(wind)*speed*dt;cloud.y+=Math.sin(wind)*speed*dt;
      if(cloud.x<minX)cloud.x+=width;if(cloud.x>maxX)cloud.x-=width;
      if(cloud.y<minY)cloud.y+=height;if(cloud.y>maxY)cloud.y-=height;
     }
+    const local=sample?.(cloud.x,cloud.y),localCover=local?.cloudCoverage??cover;
+    const cloudDarkness=THREE.MathUtils.clamp(local?.cloudDarkness??stormDarkness,0,1);
+    cloudTint.copy(daylight).lerp(stormlight,cloudDarkness).lerp(nightlight,darkness*.65);
     const boundary=smooth(Math.min(cloud.x-minX,maxX-cloud.x,cloud.y-minY,maxY-cloud.y)/1.5);
     let hover=0;
     for(const part of cloud.parts){
@@ -161,7 +163,12 @@ export function createDriftingClouds(scene:THREE.Scene,world:WorldGraph,altitude
     const visibility=localCover<=0?0:THREE.MathUtils.smoothstep(localCover,(cloudIndex/clouds.length)*.82,Math.min(1,(cloudIndex/clouds.length)*.82+.18));
     const target=visibility*(1-.88*hover);
     cloud.opacity=THREE.MathUtils.damp(cloud.opacity,target,14,Math.min(.1,dt));
-    rainClouds[cloudIndex]!.set(cloud.x,cloud.y,cloud.z,cloud.opacity*boundary);
+    cloud.physicalOpacity=THREE.MathUtils.damp(cloud.physicalOpacity,visibility,14,Math.min(.1,dt));
+    const rain=rainClouds[cloudIndex]!;
+    rain.x=cloud.x;rain.y=cloud.y;rain.altitude=cloud.z;
+    const rainTarget=(local?.precipitationIntensity??(stormDarkness>.7?1:0))*cloud.physicalOpacity;
+    cloud.rainIntensity=THREE.MathUtils.damp(cloud.rainIntensity,rainTarget,8,Math.min(.1,dt));
+    rain.precipitation=cloud.rainIntensity*boundary;
     const offset=cloudShadowOffset(cloud.z,sun),sx=cloud.x+offset.x,sy=cloud.y+offset.y;
     cloud.shadow.position.set(sx,sy,0);
     cloud.shadow.material.opacity=.20*(1+cloudDarkness*.6)*cloud.opacity*boundary*(1-darkness);

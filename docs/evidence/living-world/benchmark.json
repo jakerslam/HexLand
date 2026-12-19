@@ -1,0 +1,51 @@
+{
+  "method": "Headless Chromium, 90 animation frames per measurement. Mobile is viewport emulation.",
+  "reports": [
+    {
+      "name": "desktop",
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "graphics": "low",
+      "gameplay": {
+        "frames": 90,
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999272,
+        "p99": 16.800000000000182
+      },
+      "ambient": {
+        "frames": 90,
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.800000000000182,
+        "p99": 16.80000000000109
+      },
+      "errors": []
+    },
+    {
+      "name": "mobile",
+      "viewport": {
+        "width": 844,
+        "height": 390
+      },
+      "graphics": "low",
+      "gameplay": {
+        "frames": 90,
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.700000000000728,
+        "p99": 16.800000000000182
+      },
+      "ambient": {
+        "frames": 90,
+        "fps": 60,
+        "p50": 16.699999999999818,
+        "p95": 16.799999999999272,
+        "p99": 16.800000000000182
+      },
+      "errors": []
+    }
+  ]
+}

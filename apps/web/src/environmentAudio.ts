@@ -7,7 +7,7 @@ let layers:{wind:GainNode;coast:GainNode;woodland:GainNode;settlement:GainNode}|
 let birdsTimer:number|undefined,bird:HTMLAudioElement|undefined,suspendTimer:number|undefined;
 let rainTrack:HTMLAudioElement|undefined,rainFade:number|undefined,rainTarget=0;
 let gullTimer:number|undefined,gull:HTMLAudioElement|undefined,seafaring=false;
-let thunderTimer:number|undefined,thunder:HTMLAudioElement|undefined,storm=0;
+let thunderTimer:number|undefined,thunder:HTMLAudioElement|undefined,storm=0,thunderVolume=1;
 type HoverAmbience='forest'|'gold';
 const hoverTracks:Record<HoverAmbience,string>={forest:'/audio/cicadas.ogg',gold:'/audio/gold-waterfall.ogg'};
 type HoverChannel={track?:HTMLAudioElement;fade?:number;target:number};
@@ -31,7 +31,7 @@ function scheduleThunder(){
  thunderTimer=window.setTimeout(()=>{
   if(!document.hidden&&(!thunder||thunder.paused)){
    thunder=new Audio('/audio/distant-thunder.mp3');
-   thunder.volume=Math.min(1,volume*storm*(.35+Math.random()*.2));
+   thunder.volume=Math.min(1,volume*thunderVolume*storm*(.35+Math.random()*.2));
    void thunder.play().catch(()=>{});
   }
   scheduleThunder();
@@ -151,13 +151,15 @@ function scheduleBirds(){
   void bird.play().catch(()=>{});
  },18000);
 }
-export function setEnvironmentAudio(options:{enabled:boolean;volume:number;active:boolean;seafaring?:boolean;rain?:number;storm?:number;mix:EnvironmentMix}){
+export function setEnvironmentAudio(options:{enabled:boolean;volume:number;active:boolean;seafaring?:boolean;rain?:number;storm?:number;thunderVolume?:number;mix:EnvironmentMix}){
  const changed=enabled!==options.enabled||sceneActive!==options.active;
  const gullsChanged=changed||seafaring!==!!options.seafaring;
  const nextStorm=Math.max(0,Math.min(1,options.storm??0)),stormChanged=changed||(storm>=.65)!==(nextStorm>=.65);storm=nextStorm;
+ thunderVolume=Math.max(0,Math.min(1,options.thunderVolume??1));
  seafaring=!!options.seafaring;
  const nextRain=Math.max(0,Math.min(1,options.rain??0)),rainChanged=nextRain!==rainTarget||changed||volume!==options.volume;rainTarget=nextRain;
  enabled=options.enabled;volume=Math.max(0,Math.min(1,options.volume));sceneActive=options.active;mix=options.mix;
+ if(thunder)thunder.volume=Math.min(1,volume*thunderVolume*storm*.45);
  if(typeof window==='undefined')return;
  if(document.hidden){pauseRecordings();if(context)void context.suspend().catch(()=>{});scheduleBirds();scheduleGulls();return;}
  if(enabled&&sceneActive){

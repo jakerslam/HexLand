@@ -1,0 +1,21 @@
+{
+  "ready": true,
+  "readyMs": 18270,
+  "errors": [],
+  "consoleMessages": [
+    "<link rel=preload> uses an unsupported `as` value",
+    "<link rel=preload> uses an unsupported `as` value",
+    "<link rel=preload> uses an unsupported `as` value",
+    "<link rel=preload> uses an unsupported `as` value",
+    "[.WebGL-0x1340043a200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x1340043a200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x1340043a200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+    "[.WebGL-0x1340043a200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+  ],
+  "shaders": [],
+  "links": [],
+  "glErrors": [],
+  "frameCount": 138,
+  "p95": 750,
+  "p99": 1383.300000000003
+}

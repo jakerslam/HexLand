@@ -1,0 +1,24 @@
+{
+  "mode": "classic",
+  "weather": "rainstorm",
+  "quality": "low",
+  "mobile": false,
+  "ready": false,
+  "readyMs": 45038,
+  "errors": [],
+  "messages": [
+    "<link rel=preload> uses an unsupported `as` value",
+    "<link rel=preload> uses an unsupported `as` value",
+    "HexLand map rendering failed TypeError: Cannot read properties of undefined (reading 'toArray')\n    at flatten (http://127.0.0.1:47842/node_modules/.vite/deps/chunk-X53WGNQE.js?v=e6c385d4:23863:16)\n    at PureArrayUniform.setValueV4fArray [as setValue] (http://127.0.0.1:47842/node_modules/.vite/deps/chunk-X53WGNQE.js?v=e6c385d4:24233:16)\n    at WebGLUniforms.upload (http://127.0.0.1:47842/node_modules/.vite/deps/chunk-X53WGNQE.js?v=e6c385d4:24487:11)\n    at setProgram (http://127.0.0.1:47842/node_modules/.vite/deps/chunk-X53WGNQE.js?v=e6c385d4:30808:23)\n    at WebGLRenderer.renderBufferDirect (http://127.0.0.1:47842/node_modules/.vite/deps/chunk-X53WGNQE.js?v=e6c385d4:30101:23)\n    at renderObject (http://127.0.0.1:47842/node_modules/.vite/deps/chunk-X53WGNQE.js?v=e6c385d4:30541:15)\n    at renderObjects (http://127.0.0.1:47842/node_modules/.vite/deps/chunk-X53WGNQE.js?v=e6c385d4:30523:11)\n    at renderScene (http://127.0.0.1:47842/node_modules/.vite/deps/chunk-X53WGNQE.js?v=e6c385d4:30444:42)\n    at WebGLRenderer.render (http://127.0.0.1:47842/node_modules/.vite/deps/chunk-X53WGNQE.js?v=e6c385d4:30353:9)\n    at mesh.onBeforeRender (http://127.0.0.1:47842/@fs/private/tmp/hexland-rain-baseline/packages/renderer/src/water/oceanSurface.ts:369:16)",
+    "[.WebGL-0x13c00455e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+  ],
+  "shaders": [],
+  "links": [],
+  "glErrors": [],
+  "draws": 345,
+  "compiles": 118,
+  "programs": 59,
+  "frameCount": 120,
+  "p95": 16.80000000000291,
+  "p99": 16.80000000000291
+}

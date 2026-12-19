@@ -41,3 +41,26 @@ export function createMeadowFlowerGeometry(){
  for(let petal=0;petal<5;petal++){const angle=petal/5*Math.PI*2,petalGeometry=new THREE.SphereGeometry(1,7,5);petalGeometry.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(angle)*.014,Math.sin(angle)*.014,.041),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),angle),new THREE.Vector3(.014,.009,.006)));parts.push(petalGeometry);}
  parts.push(ellipsoid(0,0,.044,.009,.009,.006));return combine(parts);
 }
+
+/** Three folded, heart-shaped leaflets on a short stem. */
+export function createCloverGeometry(){
+ const vertices:number[]=[],colors:number[]=[],leaf=new THREE.Color('#81a958'),vein=new THREE.Color('#a7c67a');
+ const triangle=(a:number[],b:number[],c:number[],light=false)=>{
+  vertices.push(...a,...b,...c);
+  const color=light?vein:leaf;
+  for(let i=0;i<3;i++)colors.push(color.r,color.g,color.b);
+ };
+ triangle([-.002,0,0],[.002,0,0],[0,0,.048]);
+ for(let i=0;i<3;i++){
+  const angle=i*Math.PI*2/3,cs=Math.cos(angle),sn=Math.sin(angle);
+  const point=(x:number,y:number,z:number)=>[cs*x-sn*y,sn*x+cs*y,z];
+  const root=point(0,0,.043),mid=point(.022,0,.049),left=point(.017,.012,.045),right=point(.017,-.012,.045);
+  const tipL=point(.033,.007,.05),tipR=point(.033,-.007,.05),notch=point(.029,0,.05);
+  triangle(root,left,mid);triangle(left,tipL,mid);triangle(tipL,notch,mid,true);
+  triangle(root,mid,right);triangle(right,mid,tipR);triangle(tipR,mid,notch,true);
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
+ geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
+}

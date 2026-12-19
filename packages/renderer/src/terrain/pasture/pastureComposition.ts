@@ -2,10 +2,11 @@ import {seededRandom,type HexTile,type WorldGraph} from '@hexlands/world';
 import type {Road,Structure} from '@hexlands/engine';
 import {buildingFootprintsForTile,overlapsBuildingFootprint} from '../buildingFootprint';
 import {resourcePipsForTile} from '../resourceVolume';
+import {cloverCover,type GroundCoverPatch} from '../groundCover';
 
 export interface SheepPlacement{x:number;y:number;rotation:number;scale:number;woolColor:number;faded:boolean;tileId:string}
 export interface MeadowDetail{x:number;y:number;rotation:number;scale:number;colorIndex:number;faded:boolean}
-export interface PastureComposition{tileId:string;sheep:SheepPlacement[];grass:MeadowDetail[];flowers:MeadowDetail[]}
+export interface PastureComposition{tileId:string;sheep:SheepPlacement[];grass:MeadowDetail[];flowers:MeadowDetail[];clover:GroundCoverPatch[]}
 
 function hashText(text:string){let hash=2166136261;for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);return hash>>>0;}
 function pointInHex(x:number,y:number,margin=.1){return Math.sqrt(3)*Math.abs(x)+Math.abs(y)<=Math.sqrt(3)*(1-margin);}
@@ -44,5 +45,6 @@ export function composePasture(world:WorldGraph,tile:HexTile,options:{sheepDensi
   const x=(random()*1.82-.91),y=(random()*1.54-.77);if(!pointInHex(x,y,.07))continue;
   const scale=.7+random()*.62;flowers.push({x:center.x+x,y:center.y+y,rotation:random()*Math.PI*2,scale,colorIndex:Math.floor(random()*2),faded:overlapsBuilding(x,y,scale*.05)});
  }
- return{tileId:tile.id,sheep,grass,flowers};
+ const clover=cloverCover(world,tile).filter(p=>!overlapsBuildingFootprint(buildings,p.x,p.y,.045*p.scale));
+ return{tileId:tile.id,sheep,grass,flowers,clover};
 }

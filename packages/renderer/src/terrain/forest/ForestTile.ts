@@ -1,3 +1,5 @@
+import {cloverCover} from '../groundCover';
+import {createLeafLitterGeometry} from './leafLitter';
 import {createGrassTuftGeometry} from '../pasture/pastureModels';
 import {terrainSurfaceHeight} from '../terrainPlacement';
 import {sampleTerrainHeight,sampleTerrainInfluences,sampleGeologicalExposure,seededRandom} from '@hexlands/world';
@@ -186,6 +188,17 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
    forestGrass.push({x:center.x+x,y:center.y+y,rotation:random()*Math.PI*2,scale:new THREE.Vector3(scale,scale,scale),faded:false});
   }
  }
+ // Fallen leaves gather in the same world-space colonies as meadow ground cover.
+ const litter:{x:number;y:number;rotation:number;scale:THREE.Vector3;z:number;faded:boolean}[]=[];
+ if(woodland.leafLitter>0)for(const tile of Object.values(world.tiles)){
+  if(tile.terrainId!=='forest'||options.gallery&&options.treeFocus)continue;
+  for(const patch of cloverCover(world,tile)){
+   if(patch.tint>Math.min(.5,.24*woodland.leafLitter))continue;
+   const size=.8+patch.scale*.5;
+   litter.push({x:patch.x,y:patch.y,rotation:patch.rotation,scale:new THREE.Vector3(size,size,size),z:.026,faded:false});
+  }
+ }
+ addDetails(createLeafLitterGeometry(),'terrain.forest-soil','#ffffff',litter,false,{vertexColors:true,side:THREE.DoubleSide,map:null});
  const forestFloorColor=MATERIAL_DEFINITIONS['terrain.forest-soil'].baseColor;
  addDetails(createGrassTuftGeometry(forestFloorColor),'vegetation.grass-blades',forestFloorColor,forestGrass,false,{vertexColors:true,side:THREE.DoubleSide,map:null});
  addDetails(createGrassGeometry(),'vegetation.grass-blades',FOREST_PALETTE.fern,makeItems('grass',FOREST_PALETTE.fern),false,{vertexColors:true,side:THREE.DoubleSide});
