@@ -72,9 +72,9 @@ Build the editor with the preview guide’s Build.sh command. Run the native smo
 
 ## Spherical Classic and coordinate contracts
 
-New Game → Classic → Spherical world (experimental) binds the ordinary board to an equivalent planetary patch. The scenario retains its canonical terrain, numbers, ports and placement graph. The engine checks cell adjacency and the incidence of every boundary and interior vertex and edge. If no compatible patch exists it rejects the configuration. The familiar regional camera stays in use. The save contains the planet descriptor and tile-to-cell binding, so loading and replay preserve identities. Geography IDs are scoped to the planet descriptor and resolution.
+New Game → Spherical world (experimental) binds supported boards to an equivalent planetary patch. Each scenario retains its canonical terrain, numbers, ports and placement graph. The engine checks cell adjacency and the incidence of every boundary and interior vertex and edge. If the bounded search finds no compatible patch it rejects the configuration. The familiar regional camera stays in use. The save contains the planet descriptor and tile-to-cell binding, so loading and replay preserve identities. Geography IDs are scoped to the planet descriptor and resolution.
 
-The shared `GeographyGraph` adapters expose cell, edge and vertex incidence for axial and spherical worlds. `geographyRegion` explicitly returns boundary edges and `cellsWithinDistance` extracts connected patches. The existing authoritative commands continue to use canonical scenario IDs. The spherical binding is currently available for Classic only. Expansion scenarios retain their existing flat implementations.
+The shared `GeographyGraph` adapters expose cell, edge and vertex incidence for axial and spherical worlds. `geographyRegion` explicitly returns boundary edges and `cellsWithinDistance` extracts connected patches. The existing authoritative commands continue to use canonical scenario IDs. The binding is available for all five standard modes, including the Seafarers presets and the five Explorers & Pirates scenarios. The latter use a separate expedition state and preserve their binding in replays. The player-facing expedition projection omits binding metadata to protect concealed information.
 
 `createSphereFrame`, `globalToLocal`, `localToGlobal`, `surfaceAtLocal` and `sphereBearing` provide double-precision east/north/up coordinates in meters. The tangent projection preserves Cartesian round trips. Surface projection preserves radial elevation. Projected distances differ from great-circle distances as the region grows. Planet radius is independent of resolution and does not set character or building sizes.
 
@@ -97,4 +97,14 @@ pnpm exec tsx experiments/engine-evaluation/planet-studio/benchmark.ts
 
 The [benchmark](../experiments/engine-evaluation/results/next-world/geography-benchmark.json) records one Node run on Apple Silicon. Heap deltas include garbage collection noise. The measurements cover generation, region extraction, graph queries, pathfinding and Classic save serialization. They do not establish rendering performance. [Planet Studio](../experiments/engine-evaluation/results/next-world/planet-studio.png) and its [orbit recording](../experiments/engine-evaluation/results/next-world/planet-orbit.webm) show the optional globe inspection view.
 
-The inspection projection can sample a cell more than once and is not a scenario-equivalence guarantee. The Classic binding uses the separate strict matcher. Climate, drainage and resources are initial procedural fields. Complete climate, continent classification, per-cell lazy generation and seamless curved terrain remain outside this implementation.
+The inspection projection can sample a cell more than once and is not a scenario-equivalence guarantee. Playable bindings use the separate strict matcher, which grows an induced patch from the scenario frontier and verifies vertex and edge incidence. The search is bounded to 96 candidate centers. Some scenarios need a finer resolution. Climate, drainage and resources are initial procedural fields. Complete climate, continent classification, per-cell lazy generation and seamless curved terrain remain outside this implementation.
+
+## Expansion validation
+
+The expansion binding preserves each scenario's canonical terrain, hidden information, mission rules, AI and commands. Seafarers’ Forgotten Tribe and New World use resolution 4 in the setup UI. Expedition scenarios use a resolution 4 patch centered at `s:4:42`. Existing flat games remain the default. Matching is topological and the strategic camera still presents a local board. No expansion has been converted to a continuously curved renderer.
+
+```sh
+node --import tsx --test packages/engine/src/sphericalExpansions.test.ts packages/engine/src/sphericalExpeditions.test.ts
+```
+
+The tests compare initial states and legal actions for the standard expansions, replay Cities & Knights commands, and check expedition setup, replay and hidden-information projections. Three paired Cities & Knights AI games completed with matching winners and random state for seeds 123–125.

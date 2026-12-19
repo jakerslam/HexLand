@@ -1,3 +1,5 @@
+import {bindScenarioSphereRegion,type SphericalWorldConfig} from './sphereBinding';
+export {bindScenarioSphereRegion,bindClassicSphereRegion,type SphericalWorldConfig} from './sphereBinding';
 import {tradeBarbarianEdges,createTradersTradeWorld,createTradersTradeState,tradeEdgeCost,tradeWagonMoves,resolveTradeArrival,WAGON_UPGRADE_COSTS,WAGON_MOVEMENT,WAGON_DRIVE_MIN,type TradersTradeState} from './tradersTrade';
 export * from './tradersTrade';
 import {createAttackWorld,createAttackState,attackConquered,attackBuildingConquered,attackAfterBuilding,attackResolve,attackKnightReach,attackGold,attackCardChoices,sameAttackChoice,applyAttackCard,attackMoveOptions,type BarbarianAttackState,type AttackCard} from './barbarianAttack';
@@ -8,7 +10,7 @@ import {createFishingWorld,createFishingState,drawFish,FISH_COSTS,type FishingSt
 export * from './rivers';
 export * from './merchantTrains';
 export * from './fishing';
-import { createSphereTopology,matchSphereRegion,generateWorld, seededRandom,createWorldClock,advanceWorldClock,analyzeMaritimeGeography,generateElevation,updateWorldElevation,type HexTile,type WorldClockState,type WorldClockConfig, type ResourceId, type WorldGraph } from '@hexlands/world';
+import { generateWorld, seededRandom,createWorldClock,advanceWorldClock,analyzeMaritimeGeography,generateElevation,updateWorldElevation,type HexTile,type WorldClockState,type WorldClockConfig, type ResourceId, type WorldGraph } from '@hexlands/world';
 import { validateClassicDefinition,type ClassicRuleDefinition, RESOURCE_IDS, RULESET,ISLAND_CROSSING,SEAFARERS_WORLD,WONDERS_SCENARIO,OFFICIAL_WONDERS,resolveSeafarersModules,createSeafarersWorldGeneration,resolveWonderBalance,INTEGRATED_WONDER_BALANCE,seafarersPresetModules,type SeafarersPreset,type WonderBalance,type SeafarersModules } from '@hexlands/content';
 import {longestMaritimeRoute,longestMaritimeRoutePath,shipPlacementReason,shipMovementReason,type ShipRoute,type MaritimeRouteState} from './maritimeRoutes';
 import {createNewShoresWorld,newShoresPorts,NEW_SHORES_HOME,NEW_SHORES_ROBBER,NEW_SHORES_PIRATE,NEW_SHORES_LAND_IDS} from './headingNewShores';
@@ -269,21 +271,12 @@ function violatesSettlementSpacing(state: GameState, nodeId: string) {
   return false;
 }
 
-export interface SphericalWorldConfig {seed:number;resolution:number;radiusMeters:number;centerCellId?:string}
-/** Bind the canonical Classic board to an equivalent planetary patch. Terrain and rules remain scenario-defined. */
-export function bindClassicSphereRegion(world:WorldGraph,config:SphericalWorldConfig):void {
-
-    if(!Number.isSafeInteger(config.seed)||!Number.isFinite(config.radiusMeters)||config.radiusMeters<=0)throw new Error('Invalid spherical world configuration.');
-    const topology=createSphereTopology(config.resolution);
-    const ids=Object.keys(topology.cells);
-    const start=((config.seed%ids.length)+ids.length)%ids.length;
-    const candidates=config.centerCellId?[config.centerCellId]:[...ids.slice(start),...ids.slice(0,start)];
-    let region:ReturnType<typeof matchSphereRegion>=null;
-    for(const id of candidates){region=matchSphereRegion(topology,world,id);if(region)break;}
-    if(!region)throw new Error('No graph-equivalent spherical region for this Classic board.');
-    world.sphericalRegion={generatorVersion:1,planetId:`planet:1:${config.seed}:${config.resolution}`,planetSeed:config.seed,
-      resolution:config.resolution,radiusMeters:config.radiusMeters,centerCellId:region.centerCellId,
-      tileToCell:region.tileToCell,nodeToVertex:region.nodeToVertex,connectionToEdge:region.connectionToEdge,boundaryCellIds:region.boundaryCellIds};
+/** Only scenario layouts with an established matching patch are offered in setup.
+ * The strict incidence matcher still validates each generated board.
+ */
+export function supportsSphericalStandardMode(ruleset:string,preset?:string):boolean {
+ if(ruleset==='classic'||ruleset==='citiesKnights'||ruleset==='tradersBarbarians'||ruleset==='explorersPirates')return true;
+ return ruleset==='seafarers'&&(!preset||['newShores','fourIslands','throughDesert','forgottenTribe','fogIslands','newWorld','officialWonders','cloth','pirate','integrated','maritime','exploration','wonders','custom'].includes(preset));
 }
 export function createGame(options: { sphericalWorld?:SphericalWorldConfig; classicDefinition?:ClassicRuleDefinition; seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers'|'citiesKnights'|'tradersBarbarians';tradersScenario?:'rivers'|'merchantTrains'|'caravans'|'fishing'|'barbarianAttack'|'tradersTrade';seafarersModules?:Partial<SeafarersModules>;seafarersPreset?:SeafarersPreset;clothSetup?:'fixed'|'variable';newWorldPortSetup?:'players'|'automatic';wonderBalance?:Partial<WonderBalance>; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
   const seed = options.seed ?? 1;
@@ -314,8 +307,9 @@ export function createGame(options: { sphericalWorld?:SphericalWorldConfig; clas
   const modules=options.seafarersPreset?seafarersPresetModules(options.seafarersPreset,options.seafarersModules):resolveSeafarersModules(options.seafarersModules);
   const world = fixedPirate?createPirateIslandsWorld(seed):officialWonders?createWondersWorld(seed):newWorld?createNewWorld(seed):officialCloth?createClothWorld(seed,options.clothSetup==='variable'):forgotten?createForgottenWorld(seed):fogIslands?createFogIslandsWorld(seed):throughDesert?createDesertWorld(seed):fourIslands?createFourIslandsWorld(seed):newShores?createNewShoresWorld(seed):trade?createTradersTradeWorld(seed):attack?createAttackWorld(seed):fishing?createFishingWorld(seed):trains?createMerchantTrainsWorld(seed):rivers?createRiversWorld(seed):generateWorld(seed, seafarers?ISLAND_CROSSING.radius:options.radius ?? RULESET.world.defaultRadius, generation);
   if(options.sphericalWorld){
-    if(options.ruleset&&options.ruleset!=='classic')throw new Error('Spherical scenario binding is currently supported only for Classic.');
-    bindClassicSphereRegion(world,options.sphericalWorld);
+    if(!supportsSphericalStandardMode(options.ruleset??'classic',options.seafarersPreset))
+      throw new Error('This scenario does not yet support a graph-equivalent spherical region.');
+    bindScenarioSphereRegion(world,options.sphericalWorld);
   }
   if(seafarers)world.oceanTiles=true;
   if(islandLayout&&!fixedPirate&&!newWorld&&!officialWonders&&modules.gold&&!officialCloth&&!forgotten&&!newShores&&!fourIslands&&!throughDesert&&!fogIslands){

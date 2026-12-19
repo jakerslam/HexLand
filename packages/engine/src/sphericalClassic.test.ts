@@ -13,6 +13,6 @@ test('Classic spherical binding preserves legal actions, saves and replay',()=>{
  }
  assert.deepEqual(JSON.parse(JSON.stringify(replayCommands(JSON.parse(JSON.stringify(initial)),commands).state)),JSON.parse(JSON.stringify(state)));
  assert.deepEqual(JSON.parse(JSON.stringify(state)).world.sphericalRegion,initial.world.sphericalRegion);
- assert.throws(()=>createGame({ruleset:'seafarers',sphericalWorld:{seed:1,resolution:3,radiusMeters:1}}));
+ assert.throws(()=>createGame({ruleset:'seafarers',sphericalWorld:{seed:1,resolution:3,radiusMeters:-1}}));
  assert.throws(()=>createGame({sphericalWorld:{seed:1,resolution:1,radiusMeters:1}}));
 });

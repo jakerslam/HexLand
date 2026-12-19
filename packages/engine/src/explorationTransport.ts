@@ -1,4 +1,4 @@
-import { seededRandom, type HexTile, type ResourceId, type WorldGraph } from '@hexlands/world';
+import { seededRandom, type HexTile, type ResourceId, type WorldGraph,type SphericalRegionBinding } from '@hexlands/world';
 import {advanceMission,createMissionTrack,lairHero,missionPoints,spiceAdvantages,type ExplorationSite,type Mission,type MissionTrack} from './explorationMissions';
 
 export type ExplorationScenario = 'landHo' | 'pirateLairs' | 'fish' | 'spices' | 'explorersPirates';
@@ -42,6 +42,7 @@ export interface ExplorationBoard {
   numberBags:Record<ExplorationRegion,number[]>;
 }
 export interface ExpeditionState {
+  sphericalRegion?:SphericalRegionBinding;
   scenario:ExplorationScenario; board:ExplorationBoard; players:string[]; activePlayerId:string;
   phase:'setup'|'awaitRoll'|'discard'|'placePirate'|'tradeBuild'|'movement'|'finished'; setup?:ExpeditionSetup; winnerId?:string; activeShipId?:string; wallets:Record<string,ExpeditionWallet>;
   resourceSupply:Record<ExpeditionResource,number>; goldSupply:number; goldPurchases:number;
@@ -147,7 +148,7 @@ export function createExplorationBoard(world:WorldGraph, hidden:Record<string,Ex
  * rewards and remaining token order are deliberately absent. */
 export function explorationView(s:ExpeditionState,viewerId:string){
   const {concealed,numberBags:_,...publicBoard}=s.board;
-  const {wallets,sites,pirateSeaTileIds,randomSeed:__,randomIndex:___,...rest}=s;
+  const {wallets,sites,pirateSeaTileIds,sphericalRegion:____,randomSeed:__,randomIndex:___,...rest}=s;
   const visibleSites=Object.fromEntries(Object.entries(sites).filter(([id])=>!!s.board.known[id]).map(([id,site])=>{
     if(site.kind==='lair'&&!site.resolved){const {number:_,...visible}=site;return [id,visible];}
     return [id,site];

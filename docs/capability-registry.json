@@ -32,21 +32,27 @@
       "owner": "packages/world",
       "implementation": "packages/world/src/spherical.ts",
       "modes": [
-        "classic"
+        "classic",
+        "seafarers",
+        "citiesKnights",
+        "tradersBarbarians",
+        "explorersPirates"
       ],
       "dependencies": [],
       "configuration": "PlanetOptions and SphericalWorldConfig",
       "tests": [
         "packages/world/src/spherical.test.ts",
         "packages/world/src/sphereRegion.test.ts",
-        "packages/engine/src/sphericalClassic.test.ts"
+        "packages/engine/src/sphericalClassic.test.ts",
+        "packages/engine/src/sphericalExpansions.test.ts",
+        "packages/engine/src/sphericalExpeditions.test.ts"
       ],
       "functional": "experimental playable binding",
       "visual": "inspection studio",
       "limitations": [
         "Resolution limited to 0\u20134",
-        "Classic uses graph-equivalent scenario terrain and a local board projection",
-        "Full topology is allocated; high-resolution streaming is not implemented"
+        "Bounded search for graph-equivalent patches",
+        "Local board projection; no seamless planetary streaming"
       ],
       "reuse": [
         "Planet inspection",

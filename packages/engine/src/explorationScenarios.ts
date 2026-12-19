@@ -1,3 +1,4 @@
+import {bindScenarioSphereRegion,type SphericalWorldConfig} from './sphereBinding';
 import {axialToWorld,createWorldFromTiles,seededRandom,type HexTile,type TerrainId} from '@hexlands/world';
 import {dispatchExpedition,beginExpeditionSetup,createExplorationBoard,createExpeditionState,type ExplorationRegion,type ExplorationScenario,type ExpeditionState,type ExpeditionSetup} from './explorationTransport';
 import type {ExplorationSite,SpiceAdvantage} from './explorationMissions';
@@ -26,7 +27,7 @@ const resource:Partial<Record<TerrainId,Exclude<HexTile['deposits'][number]['res
 
 /** Seeded scenario terrain. The returned state is authoritative. Call
  * explorationView before passing it to a renderer or decision policy. */
-export function createExplorationScenario(scenario:ExplorationScenario,seed:number,players:string[]):ExpeditionState{
+export function createExplorationScenario(scenario:ExplorationScenario,seed:number,players:string[],sphericalWorld?:SphericalWorldConfig):ExpeditionState{
  if(players.length<2||players.length>4||new Set(players).size!==players.length)throw Error('Scenario setup requires two to four distinct players.');
  const random=seededRandom(seed);
  const shuffle=<T>(input:readonly T[]):T[]=>{const a=[...input];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j]!,a[i]!];}return a;};
@@ -74,6 +75,7 @@ export function createExplorationScenario(scenario:ExplorationScenario,seed:numb
   });
  }
  const world=createWorldFromTiles(seed,Object.values(tiles));
+ if(sphericalWorld)bindScenarioSphereRegion(world,sphericalWorld);
  const board=createExplorationBoard(world,hidden,tokens,seed^0x5c7a9);
  const wallets=Object.fromEntries(players.map(id=>[id,{resources:{wood:0,brick:0,ore:0,wheat:0,wool:0},gold:2}]));
  const startSet=new Set(start);
@@ -99,6 +101,7 @@ export function createExplorationScenario(scenario:ExplorationScenario,seed:numb
   const colors=ready.setup!.queue.filter(step=>step.kind==='harbor').map(step=>step.playerId);
   ready.setup!.fixedTargets=landHoStartingTargets(ready,colors);
  }
+ if(world.sphericalRegion)ready.sphericalRegion=world.sphericalRegion;
  return ready;
 }
 
@@ -140,6 +143,7 @@ export function explorationHarborCandidates(s:ExpeditionState){
 /** Reconstruct a scenario from its seed and accepted commands. */
 export interface ExpeditionReplay {
  scenario:ExplorationScenario;
+ sphericalWorld?:SphericalWorldConfig;
  seed:number;
  players:string[];
  commands:import('./explorationTransport').ExpeditionCommand[];
@@ -148,7 +152,7 @@ export interface ExpeditionReplay {
  partial?:boolean;
 }
 export function replayExpedition(replay:ExpeditionReplay):ExpeditionState{
- let state=replay.initialState?structuredClone(replay.initialState):createExplorationScenario(replay.scenario,replay.seed,replay.players);
+ let state=replay.initialState?structuredClone(replay.initialState):createExplorationScenario(replay.scenario,replay.seed,replay.players,replay.sphericalWorld);
  for(const [index,command] of replay.commands.entries()){
   const result=dispatchExpedition(state,command);
   if(!result.ok)throw Error(`Replay command ${index} was rejected: ${result.reason}`);

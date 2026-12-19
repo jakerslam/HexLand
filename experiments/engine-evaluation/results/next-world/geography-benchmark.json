@@ -6,50 +6,50 @@
     {
       "resolution": 1,
       "cells": 42,
-      "planetMs": 3.530875000000009,
-      "queries100Ms": 0.824416000000042,
-      "pathMs": 0.10083399999996345,
+      "planetMs": 2.605667000000011,
+      "queries100Ms": 0.6953330000000051,
+      "pathMs": 0.1022920000000056,
       "pathLength": 5,
-      "regionMs": 3.02883300000002,
+      "regionMs": 2.7545829999999967,
       "classicMs": null,
       "saveMs": null,
-      "heapDeltaBytes": -9804744
+      "heapDeltaBytes": -9719768
     },
     {
       "resolution": 2,
       "cells": 162,
-      "planetMs": 3.6348750000000223,
-      "queries100Ms": 0.5947089999999662,
-      "pathMs": 0.06979100000000926,
+      "planetMs": 2.9350000000000023,
+      "queries100Ms": 0.4410000000000025,
+      "pathMs": 0.05170799999999076,
       "pathLength": 7,
-      "regionMs": 1.3656670000000304,
+      "regionMs": 1.016666999999984,
       "classicMs": null,
       "saveMs": null,
-      "heapDeltaBytes": 700448
+      "heapDeltaBytes": 1006720
     },
     {
       "resolution": 3,
       "cells": 642,
-      "planetMs": 16.02841699999999,
-      "queries100Ms": 0.6540830000000142,
-      "pathMs": 0.25337500000000546,
+      "planetMs": 11.881957999999997,
+      "queries100Ms": 0.4949579999999969,
+      "pathMs": 0.19524999999998727,
       "pathLength": 14,
-      "regionMs": 2.2191250000000196,
-      "classicMs": 28.31245899999999,
-      "saveMs": 0.6992910000000165,
-      "heapDeltaBytes": 7874408
+      "regionMs": 1.5795420000000036,
+      "classicMs": 14.267832999999996,
+      "saveMs": 0.4417500000000132,
+      "heapDeltaBytes": 10914888
     },
     {
       "resolution": 4,
       "cells": 2562,
-      "planetMs": 58.48895900000002,
-      "queries100Ms": 0.3256250000000023,
-      "pathMs": 0.6339159999999993,
+      "planetMs": 41.55220799999998,
+      "queries100Ms": 0.2974999999999852,
+      "pathMs": 0.4874580000000037,
       "pathLength": 28,
-      "regionMs": 7.3777090000000385,
-      "classicMs": 39.34749999999997,
-      "saveMs": 0.42395800000002737,
-      "heapDeltaBytes": 31404056
+      "regionMs": 5.275499999999994,
+      "classicMs": 46.309459000000004,
+      "saveMs": 0.4405830000000037,
+      "heapDeltaBytes": 30399032
     }
   ]
 }

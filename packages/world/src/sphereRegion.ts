@@ -53,34 +53,38 @@ export function matchSphereRegion(topology:SphereTopology,world:WorldGraph,cente
  const origin=byId.get('0,0');if(!origin)return null;
  const distance=(a:typeof origin,b:typeof origin)=>hexDistance(a,b);
  const neighbors=new Map(tiles.map(t=>[t.id,new Set(tiles.filter(o=>distance(t,o)===1).map(o=>o.id))]));
- const max=Math.max(...tiles.map(t=>distance(t,origin)));
- const layers=new Map<string,number>([[center.id,0]]),queue=[center.id];
- for(let i=0;i<queue.length;i++){
-  const id=queue[i]!,d=layers.get(id)!;if(d===max)continue;
-  for(const n of topology.cells[id]!.neighbors)if(!layers.has(n)){layers.set(n,d+1);queue.push(n);}
- }
- if(layers.size!==tiles.length)return null;
- const ordered=tiles.slice().sort((a,b)=>distance(a,origin)-distance(b,origin)||a.id.localeCompare(b.id));
  const mapping=new Map<string,string>([['0,0',center.id]]),used=new Set([center.id]);
+ // A scenario may have an irregular coast or holes. Grow an induced embedding
+ // from the mapped frontier rather than assuming a complete hexagonal disk.
  let attempts=0;
- function search(i:number):boolean{
-  if(i===ordered.length)return true;
+ function search():boolean{
+  if(mapping.size===tiles.length)return true;
   if(++attempts>100000)return false;
-  const tile=ordered[i]!;if(mapping.has(tile.id))return search(i+1);
-  for(const id of queue){
-   if(used.has(id)||layers.get(id)!==distance(tile,origin!))continue;
-   const cell=topology.cells[id]!;
-   if(cell.vertices.length!==6)continue;
-   const degree=cell.neighbors.filter(n=>layers.has(n)).length;
-   if(degree!==neighbors.get(tile.id)!.size)continue;
-   if([...mapping].some(([other,mapped])=>neighbors.get(tile.id)!.has(other)!==cell.neighbors.includes(mapped)))continue;
-   mapping.set(tile.id,id);used.add(id);
-   if(search(i+1))return true;
-   mapping.delete(tile.id);used.delete(id);
+  let next='',choices:string[]|undefined;
+  for(const tile of tiles){
+   if(mapping.has(tile.id))continue;
+   const adjacent=[...neighbors.get(tile.id)!].filter(id=>mapping.has(id));
+   if(!adjacent.length)continue;
+   const candidates=topology.cells[mapping.get(adjacent[0]!)!]!.neighbors.filter(id=>{
+    if(used.has(id))return false;
+    const cell=topology.cells[id]!;
+    if(cell.vertices.length!==6)return false;
+    for(const [other,mapped] of mapping)
+     if(neighbors.get(tile.id)!.has(other)!==cell.neighbors.includes(mapped))return false;
+    return true;
+   });
+   if(!choices||candidates.length<choices.length){next=tile.id;choices=candidates;}
+   if(choices.length===0)return false;
+  }
+  if(!choices)return false;
+  for(const id of choices){
+   mapping.set(next,id);used.add(id);
+   if(search())return true;
+   mapping.delete(next);used.delete(id);
   }
   return false;
  }
- if(!search(0))return null;
+ if(!search())return null;
  // Compare incidence counts, including boundary vertices and edges.
  const signatures=(items:string[][])=>items.map(ids=>ids.slice().sort().join('|')).sort().join(';');
  const flatVertices=Object.values(world.nodes).filter(n=>n.type==='vertex').map(n=>n.adjacentTileIds);
@@ -134,6 +138,6 @@ export function matchSphereRegion(topology:SphereTopology,world:WorldGraph,cente
   if(!id)return null;
   connectionToEdge[e.id]=id;
  }
- const boundaryCellIds=queue.filter(id=>topology.cells[id]!.neighbors.some(n=>!used.has(n)));
+ const boundaryCellIds=[...used].filter(id=>topology.cells[id]!.neighbors.some(n=>!used.has(n)));
  return {id:`sphere-region:${centerCellId}:${world.radius}`,centerCellId,tileToCell:Object.fromEntries(mapping),nodeToVertex,connectionToEdge,boundaryCellIds};
 }
