@@ -9,6 +9,7 @@ let mix:EnvironmentMix={woodland:0,coast:0,settlement:0,night:0};
 let layers:{wind:GainNode;coast:GainNode;woodland:GainNode;settlement:GainNode;river:GainNode}|undefined;
 let birdsTimer:number|undefined,bird:HTMLAudioElement|undefined,suspendTimer:number|undefined;
 let rainTrack:HTMLAudioElement|undefined,rainFade:number|undefined,rainTarget=0;
+let nightInsects:HTMLAudioElement|undefined,nightFade:number|undefined,nightTarget=0;
 let gullTimer:number|undefined,gull:HTMLAudioElement|undefined,seafaring=false;
 let thunderTimer:number|undefined,thunder:HTMLAudioElement|undefined,storm=0,thunderVolume=1,weatherVolume=1,weatherEnabled=false;
 type HoverAmbience='forest'|'gold';
@@ -22,6 +23,9 @@ function pauseWeather(){
 }
 function pauseRecordings(){
  pauseWeather();
+ if(nightFade!==undefined){window.clearInterval(nightFade);nightFade=undefined;}
+ if(nightInsects){nightInsects.pause();nightInsects.volume=0;}
+ nightTarget=0;
  if(bird){bird.pause();bird=undefined;}
  if(treeSwish){treeSwish.pause();treeSwish.currentTime=0;}
  if(gull){gull.pause();gull=undefined;}
@@ -55,7 +59,28 @@ function updateRain(){
   if(t>=1){window.clearInterval(rainFade);rainFade=undefined;if(!target)track.pause();}
  },30);
 }
+/** Evening insects follow the visible woodland and fade through dusk. */
+function updateNightInsects(){
+ if(typeof window==='undefined')return;
+ const night=Math.max(0,Math.min(1,(mix.night-.35)/.55));
+ const woodland=perspective?.woodland??mix.woodland;
+ const target=enabled&&sceneActive&&!document.hidden?volume*night*night*(3-2*night)*Math.max(0,woodland)*.035:0;
+ if(target===nightTarget)return;
+ nightTarget=target;
+ if(target>0&&!nightInsects){nightInsects=new Audio('/audio/cicadas.ogg');nightInsects.loop=true;nightInsects.volume=0;}
+ const track=nightInsects;if(!track)return;
+ if(nightFade!==undefined)window.clearInterval(nightFade);
+ if(target>0&&track.paused)void track.play().catch(()=>{});
+ const from=track.volume,start=performance.now();
+ nightFade=window.setInterval(()=>{
+  const t=Math.min(1,(performance.now()-start)/1400);
+  track.volume=from+(target-from)*t;
+  if(t===1){window.clearInterval(nightFade);nightFade=undefined;if(!target)track.pause();}
+ },40);
+}
 function resumeHover(){
+ updateNightInsects();
+ if(nightTarget>0&&nightInsects?.paused)void nightInsects.play().catch(()=>{});
  if(weatherEnabled&&sceneActive&&!document.hidden&&rainTarget>0)updateRain();
  if(!enabled||!sceneActive||document.hidden)return;
  for(const channel of Object.values(hoverChannels))if(channel.target&&channel.track?.paused){
@@ -119,6 +144,7 @@ function scheduleGulls(){
  },gull?14000+Math.random()*16000:2500+Math.random()*2500);
 }
 function apply(){
+ updateNightInsects();
  if(!context||!layers)return;
  const t=context.currentTime;
  const target=enabled&&sceneActive?volume:0;
