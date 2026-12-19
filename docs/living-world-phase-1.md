@@ -276,3 +276,8 @@ full scan across the board and its edges.
 Settlement yards now reserve walking corridors along connected roads. Crates,
 barrels, seating and work-yard props avoid these approaches, including their
 offset positions. Placement tests cover connected and unconnected roads.
+
+Construction pieces now follow separate layouts for paving, timber crossings
+and piers, village framing and masonry courses. Improvement work alternates
+brick and stone. The plans are cached per active site. Tests cover the layouts,
+and the Environment Lab construction preview rendered without shader errors.

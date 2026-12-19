@@ -10,8 +10,21 @@ function loadTimber(){
  return timberRequest;
 }
 
-type SiteKind='road'|'bridge'|'village'|'city'|'harbor'|'improvement'|'wonder';
+export type SiteKind='road'|'bridge'|'village'|'city'|'harbor'|'improvement'|'wonder';
 export type ConstructionSite={x:number;y:number;z:number;angle:number;scale:number;kind:SiteKind;duration:number};
+type ConstructionMaterial='wood'|'stone'|'brick';
+type PiecePlan={x:number;y:number;z:number;size:[number,number,number];material:ConstructionMaterial};
+
+/** Work proceeds along the road, across a pier, or upward through building courses. */
+export function constructionPiecePlan(kind:SiteKind,index:number):PiecePlan{
+ if(kind==='road')return {x:(index%4-1.5)*.17,y:-.333+(Math.floor(index/4)-.5)*.09,z:.025,size:[.075,.045,.025],material:'stone'};
+ if(kind==='bridge'||kind==='harbor')return {x:(index-3.5)*.065,y:kind==='bridge'?-.333:0,z:.035,size:[.035,.14,.025],material:'wood'};
+ const course=Math.floor(index/2),side=index%2?1:-1;
+ const material:ConstructionMaterial=kind==='village'&&course>0?'wood':
+  kind==='improvement'&&course%2?'brick':'stone';
+ return {x:side*.075,y:course*.025,z:.025+course*.035,
+  size:material==='wood'?[.075,.025,.025]:[.065,.045,.035],material};
+}
 
 /** Resolve a visual worksite from the already accepted command. */
 export function constructionSite(state:GameState,event:GameEvent,display?:{x:number;y:number}):ConstructionSite|undefined{
@@ -57,7 +70,7 @@ export function createConstructionActivity(scene:THREE.Scene){
   stone:new THREE.MeshStandardMaterial({color:'#9e9a86',roughness:1}),
   brick:new THREE.MeshStandardMaterial({color:'#b97d57',roughness:1})
  };
- type Site={group:THREE.Group;dust:THREE.Mesh[];blocks:THREE.Mesh[];pile:THREE.Group;timber:THREE.Group;started:number;config:ConstructionSite};
+ type Site={group:THREE.Group;dust:THREE.Mesh[];blocks:THREE.Mesh[];plans:PiecePlan[];pile:THREE.Group;timber:THREE.Group;started:number;config:ConstructionSite};
  const sites:Site[]=[];let disposed=false;
  const create=()=>{
   const group=new THREE.Group(),pile=new THREE.Group(),timber=new THREE.Group();
@@ -74,7 +87,7 @@ export function createConstructionActivity(scene:THREE.Scene){
    piece.position.set(.39+(i%2)*.065,-.23+Math.floor(i/2)*.055,.025+(i===4?.04:0));
    piece.scale.set(.062,.05,.045);piece.castShadow=true;pile.add(piece);
   }
-  const site:Site={group,dust,blocks,pile,timber,started:-Infinity,config:{x:0,y:0,z:0,angle:0,scale:1,kind:'village',duration:1.7}};
+  const site:Site={group,dust,blocks,plans:[],pile,timber,started:-Infinity,config:{x:0,y:0,z:0,angle:0,scale:1,kind:'village',duration:1.7}};
   sites.push(site);return site;
  };
  const enqueue=(config:ConstructionSite,now:number)=>{
@@ -84,9 +97,10 @@ export function createConstructionActivity(scene:THREE.Scene){
   site.group.visible=true;
   site.timber.visible=config.kind==='village'||config.kind==='harbor'||config.kind==='bridge';
   // Reuse the stack and moving pieces as each site is recycled.
-  const material=config.kind==='road'?materials.brick:materials.stone;
+  const material=config.kind==='bridge'||config.kind==='harbor'?materials.wood:materials.stone;
   for(const piece of site.pile.children)if(piece instanceof THREE.Mesh)piece.material=material;
-  for(const block of site.blocks)block.material=material;
+  site.plans=site.blocks.map((_,index)=>constructionPiecePlan(config.kind,index));
+  for(const [index,block] of site.blocks.entries())block.material=materials[site.plans[index]!.material];
  };
  const update=(now:number)=>{
   for(const site of sites){
@@ -97,8 +111,9 @@ export function createConstructionActivity(scene:THREE.Scene){
     const p=Math.max(0,Math.min(1,(t-.12-i*.075)/.27)),ease=p*p*(3-2*p);
     block.visible=p>0&&t<.93;
     // Move a stone from the stack toward the work face, settling in courses.
-    block.position.set(.42*(1-ease)+(i%2?1:-1)*.10*ease,-.22*(1-ease)+Math.floor(i/2)*.045*ease,.035+Math.sin(p*Math.PI)*.15);
-    block.rotation.z=(1-ease)*.3;block.scale.set(.065,.045,.035).multiplyScalar(envelope);
+    const plan=site.plans[i]!;
+    block.position.set(THREE.MathUtils.lerp(.42,plan.x,ease),THREE.MathUtils.lerp(-.22,plan.y,ease),plan.z+Math.sin(p*Math.PI)*.15);
+    block.rotation.z=(1-ease)*.3;block.scale.set(...plan.size).multiplyScalar(envelope);
    }
    for(const [i,particle] of site.dust.entries()){
     const p=(t*2+i/6)%1,angle=i*2.399;

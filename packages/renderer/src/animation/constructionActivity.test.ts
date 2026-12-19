@@ -2,7 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createGame,type GameEvent} from '@hexlands/engine';
-import {constructionSite,createConstructionActivity} from './constructionActivity';
+import {constructionSite,createConstructionActivity,constructionPiecePlan} from './constructionActivity';
+
+test('construction pieces follow distinct paving, timber and masonry layouts',()=>{
+ const road=Array.from({length:8},(_,i)=>constructionPiecePlan('road',i));
+ const bridge=Array.from({length:8},(_,i)=>constructionPiecePlan('bridge',i));
+ const village=Array.from({length:8},(_,i)=>constructionPiecePlan('village',i));
+ const improvement=Array.from({length:8},(_,i)=>constructionPiecePlan('improvement',i));
+ assert.ok(road.every(p=>p.material==='stone'&&p.y<-.25));
+ assert.ok(bridge.every(p=>p.material==='wood'&&p.size[1]>p.size[0]));
+ assert.ok(village.some(p=>p.material==='wood')&&village[7]!.z>village[0]!.z);
+ assert.ok(improvement.some(p=>p.material==='brick'));
+});
 
 test('construction resolves roads and structures without changing authoritative state',()=>{
  const state=createGame({seed:42});
