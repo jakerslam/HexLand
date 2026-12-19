@@ -1,0 +1,31 @@
+{
+  "sample_frames": 150,
+  "method": "last half of 300-frame capture, including frame cap",
+  "FrameTime": {
+    "mean": 33.875196,
+    "p50": 33.4013,
+    "p95": 36.2113,
+    "p99": 41.084
+  },
+  "GameThreadTime": {
+    "mean": 2.1256573333333333,
+    "p50": 1.651,
+    "p95": 3.5348,
+    "p99": 8.5997
+  },
+  "RenderThreadTime": {
+    "mean": 7.8643513333333335,
+    "p50": 4.5615,
+    "p95": 22.7362,
+    "p99": 38.9048
+  },
+  "GPUTime": {
+    "mean": 24.31264133333333,
+    "p50": 23.3114,
+    "p95": 26.3395,
+    "p99": 29.4182
+  },
+  "RHI/DrawCalls": {
+    "status": "unavailable in capture"
+  }
+}

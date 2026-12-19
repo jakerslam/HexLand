@@ -19,3 +19,6 @@ extension-lab/addons/
 extension-lab/generated/
 extension-lab/.godot/
 .unreal-bridge.mjs
+unreal/Binaries/
+unreal/DerivedDataCache/
+unreal/Saved/

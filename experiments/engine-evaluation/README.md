@@ -1,5 +1,7 @@
 # HexLand engine evaluation
 
+[Unreal native preview, automation and results](unreal/README-preview.md) are now available.
+
 **Phase II is implemented.** See the [Godot launch guide and results](phase-ii.md). The Phase I notes below describe the earlier evaluation state.
 
 This is an isolated experiment. Production gameplay, saves, rendering and deployment remain unchanged.
