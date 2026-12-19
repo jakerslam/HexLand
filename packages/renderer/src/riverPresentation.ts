@@ -8,15 +8,29 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
  height:(x:number,y:number,tileId:string)=>number){
  const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];
  group.name='Rivers of Catan';
- const bank=new THREE.MeshStandardMaterial({color:'#87b9ae',roughness:.84,side:THREE.DoubleSide});
- const water=new THREE.MeshStandardMaterial({color:'#398eaa',roughness:.29,metalness:.08,side:THREE.DoubleSide});
+ const bank=new THREE.MeshStandardMaterial({color:'#897f60',roughness:.92,side:THREE.DoubleSide,transparent:true,depthWrite:false});
+ const water=new THREE.MeshStandardMaterial({color:'#397f91',roughness:.29,metalness:.08,side:THREE.DoubleSide});
  const flowTime={value:0};
+ bank.onBeforeCompile=shader=>{
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 bankUv;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nbankUv=uv;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 bankUv;')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+    float grain=sin(bankUv.x*91.0+sin(bankUv.y*18.0))*sin(bankUv.x*37.0-bankUv.y*31.0);
+    float wet=1.0-smoothstep(.20,.49,abs(bankUv.y-.5));
+    diffuseColor.rgb*=.94+grain*.10-wet*.20;
+    diffuseColor.a*=1.0-smoothstep(.34,.5,abs(bankUv.y-.5));
+   `);
+ };
+ bank.customProgramCacheKey=()=> 'hexland-river-bank';
  water.onBeforeCompile=shader=>{
   shader.uniforms.riverTime=flowTime;
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 riverUv; attribute float rapid; attribute float cascade; varying float riverRapid; varying float riverCascade;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nriverUv=uv; riverRapid=rapid; riverCascade=cascade;');
   shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float riverTime; varying vec2 riverUv; varying float riverRapid; varying float riverCascade;')
    .replace('#include <color_fragment>',`#include <color_fragment>
+    float shallows=smoothstep(.23,.49,abs(riverUv.y-.5));
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.30,.23),shallows*.52);
     float ripple=sin(riverUv.x*32.0-riverTime*2.0+sin(riverUv.y*8.0));
     float glimmer=smoothstep(.83,1.0,ripple)*sin(riverUv.y*3.14159);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.49,.76,.77),glimmer*(.32+riverRapid*.28));
@@ -103,7 +117,7 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
      const a=world.tiles[best]!,b=world.tiles[id]!,pa=axialToWorld(a.q,a.r),pb=axialToWorld(b.q,b.r);
      return Math.hypot(pb.x-p.x,pb.y-p.y)<Math.hypot(pa.x-p.x,pa.y-p.y)?id:best;
     },course[0]!);
-    const w=width*(.88+.12*Math.sin(t*17))*Math.min(1,.06+t*10)*Math.min(1,.18+(1-t)*18);
+    const w=width*(.88+.09*Math.sin(t*17)+.03*Math.sin(t*49))*Math.min(1,.06+t*10)*Math.min(1,.18+(1-t)*18);
     for(const sign of [-1,1]){
      const x=p.x-sign*d.y*w,y=p.y+sign*d.x*w;
      vertices.push(x,y,height(x,y,tileId)+offset);
