@@ -138,3 +138,14 @@ comfort. A return to gameplay succeeded at the end.
 
 The 30-minute human relaxation review and final artistic approval remain
 outstanding. Existing recordings show representative short clips.
+
+## Shoreline refinement
+
+Beach width and sediment now vary along the canonical coast, with narrower
+stone-colored shores beside clay and mountains. The outer beach mesh fades
+into the ocean and the water distance field uses the same varying width.
+Foam is restrained on rocky coasts. Navigation retains the maximum beach
+clearance. The [coast captures](evidence/living-world-coasts/) show the
+updated sandy and rocky scenes. The earlier [golden scenes](evidence/living-world-refinement/)
+provide the preceding visual reference. The golden-scene runner now opens the
+development Environment Lab directly and skips the cinematic menu.

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {createCoastalDetails} from './coastalDetails';
 import type {WorldGraph} from '@hexlands/world';
-import {coastlineForWorld,COASTAL_BEACH_WIDTH} from '../terrain/transitions/coastline';
+import {coastlineForWorld,coastalProfile} from '../terrain/transitions/coastline';
 import {DEFAULT_WAVES,normalizeWaves,WAVE_GLSL,WAVE_VELOCITY_GLSL,sampleOceanWave,type WaveSettings} from '../nautical/oceanWaves';
 export const WATER_DEBUG_VIEWS=['off','height','normal','depth','foam','direction','velocity','coast','reflection','vessels','wake','wind'] as const;
 export type WaterQuality='low'|'medium'|'high'|'ultra';
@@ -42,34 +42,35 @@ export function createCoastField(world:WorldGraph):CoastField{
  const sections=coastlineForWorld(world).sections,points=sections.flat();
  const extent=Math.max(8,...points.map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))+5)),size=384,span=extent*2,step=span/size,maxDistance=6;
  const distances=new Float32Array(size*size);distances.fill(maxDistance);
- const rock=new Uint8Array(size*size),classicDistances=world.oceanTiles?new Float32Array(size*size).fill(maxDistance):distances;
+ const rock=new Uint8Array(size*size),widths=new Float32Array(size*size),classicDistances=world.oceanTiles?new Float32Array(size*size).fill(maxDistance):distances,classicWidths=world.oceanTiles?new Float32Array(size*size):widths;
  for(const section of sections)for(let j=0;j<section.length-1;j++){
   const a=section[j]!,b=section[j+1]!,dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy||1;
-  const rocky=a.tileIds.some(id=>world.tiles[id]?.terrainId==='mountain'||world.tiles[id]?.terrainId==='clay');
+  const pa=coastalProfile(world,a),pb=coastalProfile(world,b);
   const x0=Math.max(0,Math.floor((Math.min(a.x,b.x)-maxDistance+extent)/step)),x1=Math.min(size-1,Math.ceil((Math.max(a.x,b.x)+maxDistance+extent)/step));
   const y0=Math.max(0,Math.floor((Math.min(a.y,b.y)-maxDistance+extent)/step)),y1=Math.min(size-1,Math.ceil((Math.max(a.y,b.y)+maxDistance+extent)/step));
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
    const wx=(x+.5)*step-extent,wy=(y+.5)*step-extent,t=Math.max(0,Math.min(1,((wx-a.x)*dx+(wy-a.y)*dy)/len)),dist=Math.hypot(wx-a.x-dx*t,wy-a.y-dy*t),i=y*size+x;
-   if(dist<distances[i]!){distances[i]=dist;rock[i]=rocky?255:0;}
+   if(dist<distances[i]!){distances[i]=dist;rock[i]=Math.round(THREE.MathUtils.lerp(pa.rock,pb.rock,t)*255);widths[i]=THREE.MathUtils.lerp(pa.width,pb.width,t);}
   }
  }
  // Classic shades its ocean from the island's exterior contour. Keep that
  // appearance field for Seafarers too, while retaining the complete coast
  // field for beaches, foam and wave attenuation around every island.
  if(world.oceanTiles){
-  const classicSections=coastlineForWorld({...world,oceanTiles:false}).sections;
+  const classicWorld={...world,oceanTiles:false},classicSections=coastlineForWorld(classicWorld).sections;
   for(const section of classicSections)for(let j=0;j<section.length-1;j++){
    const a=section[j]!,b=section[j+1]!,dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy||1;
+   const pa=coastalProfile(classicWorld,a),pb=coastalProfile(classicWorld,b);
    const x0=Math.max(0,Math.floor((Math.min(a.x,b.x)-maxDistance+extent)/step)),x1=Math.min(size-1,Math.ceil((Math.max(a.x,b.x)+maxDistance+extent)/step));
    const y0=Math.max(0,Math.floor((Math.min(a.y,b.y)-maxDistance+extent)/step)),y1=Math.min(size-1,Math.ceil((Math.max(a.y,b.y)+maxDistance+extent)/step));
    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const wx=(x+.5)*step-extent,wy=(y+.5)*step-extent,t=Math.max(0,Math.min(1,((wx-a.x)*dx+(wy-a.y)*dy)/len)),dist=Math.hypot(wx-a.x-dx*t,wy-a.y-dy*t),i=y*size+x;
-    if(dist<classicDistances[i]!)classicDistances[i]=dist;
+    if(dist<classicDistances[i]!){classicDistances[i]=dist;classicWidths[i]=THREE.MathUtils.lerp(pa.width,pb.width,t);}
    }
   }
  }
  const data=new Uint8Array(size*size*4);
- for(let i=0;i<distances.length;i++){data[i*4]=Math.round(Math.min(1,Math.max(0,distances[i]!-COASTAL_BEACH_WIDTH)/maxDistance)*255);data[i*4+1]=rock[i]!;data[i*4+2]=Math.round(Math.min(1,Math.max(0,classicDistances[i]!-COASTAL_BEACH_WIDTH)/maxDistance)*255);data[i*4+3]=255;}
+ for(let i=0;i<distances.length;i++){data[i*4]=Math.round(Math.min(1,Math.max(0,distances[i]!-widths[i]!)/maxDistance)*255);data[i*4+1]=rock[i]!;data[i*4+2]=Math.round(Math.min(1,Math.max(0,classicDistances[i]!-classicWidths[i]!)/maxDistance)*255);data[i*4+3]=255;}
  const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);texture.magFilter=texture.minFilter=THREE.LinearFilter;texture.needsUpdate=true;
  return {texture,bounds:new THREE.Vector4(-extent,-extent,span,span)};
 }
@@ -223,7 +224,8 @@ void main(){
  float noise=noise21(vWorld.xy*3.2-wind*uTime*.15);
  float surge=.5+.5*sin(uTime*.9*uShoreSpeed+dot(vWorld.xy,crossWind)*1.5);
  float line=1.0-smoothstep(.02,uFoamWidth*(.55+.65*surge),abs(dist-(.06+.18*surge)));
- float foam=line*smoothstep(.35,.82,noise)*uFoam*(.35+.45*surge)*.55;
+ float exposure=mix(1.0,.68,coast.g);
+ float foam=line*smoothstep(.35,.82,noise)*uFoam*(.35+.45*surge)*.55*exposure;
 
  color=mix(color,vec3(.72,.88,.82),clamp(foam+pointerFoam,0.0,.85));
  // Optional logical hex grid, evaluated in world coordinates.

@@ -12,6 +12,15 @@ type Coastline={corners:Map<string,CoastCorner>;sections:CoastSample[][];tileVer
 // terrain instead of cutting holes into the two adjoining resource tiles.
 const LAND_OFFSET=.12;
 export const COASTAL_BEACH_WIDTH=.24;
+/** Continuous coastal profile shared by the beach mesh and water distance field.
+ * The maximum stays within the navigation clearance reserved for the beach. */
+export function coastalProfile(world:WorldGraph,sample:CoastSample){
+ const rocky=(id:string)=>{const terrain=world.tiles[id]?.terrainId;return terrain==='mountain'||terrain==='clay'?1:0;};
+ const rock=THREE.MathUtils.lerp(rocky(sample.tileIds[0]),rocky(sample.tileIds[1]),sample.mix);
+ const phase=world.seed%97,x=sample.x,y=sample.y;
+ const variation=.5+.25*Math.sin(x*2.1+y*1.3+phase)+.25*Math.sin(y*4.3-x*2.7+phase*.4);
+ return {rock,width:COASTAL_BEACH_WIDTH*(.62+.38*variation)*(1-.25*rock)};
+}
 const CORNER_RADIUS=.54;
 const ARC_STEPS=24;
 const cache=new WeakMap<WorldGraph,Coastline>();

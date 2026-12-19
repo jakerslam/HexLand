@@ -10,11 +10,9 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error'&&/shader|WebGL|THREE\./i.test(m.text()))errors.push(m.text());});
- await page.addInitScript(()=>localStorage.setItem('hexlands-settings',JSON.stringify({music:false,soundEffects:false,ambienceEnabled:false,graphicsQuality:'low'})));
- await page.goto(process.env.HEX_URL??'http://127.0.0.1:4191/');
- await page.getByText('Studio & tools').click();
- await page.getByRole('button',{name:'Art Studio'}).click();
- await page.getByRole('button',{name:'Environment Lab'}).click();
+ await page.addInitScript(()=>localStorage.setItem('hexlands-settings',JSON.stringify({staticMenu:true,music:false,soundEffects:false,ambienceEnabled:false,graphicsQuality:'low'})));
+ const url=new URL(process.env.HEX_URL??'http://127.0.0.1:4191/');url.searchParams.set('lab','environment');
+ await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:120000});
  const select=page.locator('label').filter({hasText:'Golden scene'}).locator('select');
  await select.waitFor({timeout:90000});
  const names=await select.locator('option').allTextContents();

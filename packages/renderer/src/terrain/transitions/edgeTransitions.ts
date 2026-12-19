@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type {TerrainId,WorldGraph} from '@hexlands/world';
-import {coastlineForWorld,coastSampleHeight,type CoastSample} from './coastline';
+import {coastlineForWorld,coastalProfile,COASTAL_BEACH_WIDTH,coastSampleHeight,type CoastSample} from './coastline';
 
 function transitionColor(first:THREE.Color,second:THREE.Color,amount:number){return first.clone().convertLinearToSRGB().lerp(second.clone().convertLinearToSRGB(),amount).convertSRGBToLinear();}
 
@@ -45,7 +45,7 @@ export function createCoastalLandColorTransitionGeometry(world:WorldGraph,width:
  if(width<=0)return null;
  const sand=new THREE.Color(beachColor);
  return coastalBand(world,10,(sample,t)=>{
-  const distance=-width*(1-t),x=sample.x+sample.normal.x*distance,y=sample.y+sample.normal.y*distance;
+  const profile=coastalProfile(world,sample),distance=-width*(profile.width/COASTAL_BEACH_WIDTH)*(1-t),x=sample.x+sample.normal.x*distance,y=sample.y+sample.normal.y*distance;
   return{position:new THREE.Vector3(x,y,coastSampleHeight(sample,x,y,heightAt)+.02),color:sand,alpha:t*t*(3-2*t)};
  },true);
 }
@@ -53,9 +53,11 @@ export function createCoastalLandColorTransitionGeometry(world:WorldGraph,width:
 /** A continuous beach ribbon with circular, tangent joins on both edges. */
 export function createCoastalBeachGeometry(world:WorldGraph,width:number,heightAt:(x:number,y:number,tileId:string)=>number,innerColor='#dfc582',outerColor='#64b3b6',waterLevel=-.27):THREE.BufferGeometry|null{
  if(width<=0)return null;
- const sand=new THREE.Color(innerColor),water=new THREE.Color(outerColor);
+ const sand=new THREE.Color(innerColor),gravel=new THREE.Color('#9b9179'),water=new THREE.Color(outerColor);
  return coastalBand(world,10,(sample,t)=>{
-  const x=sample.x+sample.normal.x*width*t,y=sample.y+sample.normal.y*width*t,z=THREE.MathUtils.lerp(coastSampleHeight(sample,sample.x,sample.y,heightAt)+.02,waterLevel,t);
-  return{position:new THREE.Vector3(x,y,z),color:transitionColor(sand,water,t*t*(3-2*t)),alpha:1};
- });
+  const profile=coastalProfile(world,sample),reach=width*profile.width/COASTAL_BEACH_WIDTH;
+  const x=sample.x+sample.normal.x*reach*t,y=sample.y+sample.normal.y*reach*t,z=THREE.MathUtils.lerp(coastSampleHeight(sample,sample.x,sample.y,heightAt)+.02,waterLevel,t);
+  const shore=transitionColor(sand,gravel,profile.rock*.85);
+  return{position:new THREE.Vector3(x,y,z),color:transitionColor(shore,water,t*t*(3-2*t)),alpha:1-THREE.MathUtils.smoothstep(t,.62,1)};
+ },true);
 }
