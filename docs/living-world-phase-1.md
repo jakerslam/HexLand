@@ -58,3 +58,10 @@ and fades fine tile detail at distance. The [roof comparison](evidence/living-wo
 shows the actual village GLB in an isolated Three.js inspection scene at the
 same camera and lighting. The after image includes wetness. This inspection
 does not replace full gameplay-scale art review.
+
+Ambient woodland, coast, settlement and river layers now pan with the camera's
+bearing and nearby visible sources. River ambience fades with distance and
+zoom, and concealed tiles contribute no sound. The shared audio context
+smooths both gain and stereo position. Individual one-shot recordings retain
+their existing playback behavior. Directional sampling and concealment are
+covered by `scripts/audio-perspective.test.mjs`.

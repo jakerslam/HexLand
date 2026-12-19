@@ -1,8 +1,10 @@
 /** Original, quiet procedural ambience. All nodes share one context and noise buffer. */
+import type {LocalAudioMix,AmbientSource} from './audioPerspective';
 type EnvironmentMix={woodland:number;coast:number;settlement:number;night:number;river?:number};
 let context:AudioContext|undefined;
 let enabled=false,volume=.5,sceneActive=false;
-let perspective:Pick<EnvironmentMix,'woodland'|'coast'|'settlement'>|undefined;
+let perspective:LocalAudioMix|undefined;
+let panners:Partial<Record<AmbientSource,StereoPannerNode>>={};
 let mix:EnvironmentMix={woodland:0,coast:0,settlement:0,night:0};
 let layers:{wind:GainNode;coast:GainNode;woodland:GainNode;settlement:GainNode;river:GainNode}|undefined;
 let birdsTimer:number|undefined,bird:HTMLAudioElement|undefined,suspendTimer:number|undefined;
@@ -119,8 +121,9 @@ function apply(){
  const target=enabled&&sceneActive?volume:0;
  for(const [key,gain] of Object.entries(layers)){
   const local=perspective??mix;
-  const level=key==='wind'?.018:key==='coast'?.034*local.coast:key==='woodland'?.012*local.woodland:key==='river'?.025*(mix.river??0):.009*local.settlement;
+  const level=key==='wind'?.018:key==='coast'?.034*local.coast:key==='woodland'?.012*local.woodland:key==='river'?.025*(local.river??0):.009*local.settlement;
   gain.gain.setTargetAtTime(target*level,t,.8);
+  const pan=panners[key as AmbientSource];if(pan)pan.pan.setTargetAtTime(perspective?.pans[key as AmbientSource]??0,t,.8);
  }
 }
 function initialize(){
@@ -135,9 +138,15 @@ function initialize(){
    const layer=(frequency:number,q:number)=>{
     const source=context!.createBufferSource(),filter=context!.createBiquadFilter(),gain=context!.createGain();
     source.buffer=buffer;source.loop=true;filter.type='bandpass';filter.frequency.value=frequency;filter.Q.value=q;gain.gain.value=0;
-    source.connect(filter);filter.connect(gain);gain.connect(context!.destination);source.start();return gain;
+    source.connect(filter);filter.connect(gain);source.start();return gain;
    };
    layers={wind:layer(340,.55),coast:layer(650,.45),woodland:layer(1100,1.1),settlement:layer(180,1.8),river:layer(1250,.6)};
+   for(const [key,gain] of Object.entries(layers)){
+    if(key!=='wind'&&context.createStereoPanner){
+     const pan=context.createStereoPanner();panners[key as AmbientSource]=pan;
+     gain.connect(pan);pan.connect(context.destination);
+    }else gain.connect(context.destination);
+   }
   }catch{context=undefined;layers=undefined;return;}
  }
  if(context.state==='suspended')void context.resume().catch(()=>{});
@@ -153,7 +162,7 @@ function scheduleBirds(){
   void bird.play().catch(()=>{});
  },18000);
 }
-export function setAudioPerspective(next:Pick<EnvironmentMix,'woodland'|'coast'|'settlement'>|undefined){
+export function setAudioPerspective(next:LocalAudioMix|undefined){
  perspective=next;apply();
 }
 export function setEnvironmentAudio(options:{enabled:boolean;volume:number;active:boolean;seafaring?:boolean;rain?:number;storm?:number;thunderVolume?:number;mix:EnvironmentMix}){
