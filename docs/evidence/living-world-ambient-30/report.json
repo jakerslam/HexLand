@@ -1,0 +1,1587 @@
+{
+  "method": "Headless Chromium, software graphics, low preset; optional audio node counts do not measure listening quality or physical hardware",
+  "minutes": 30,
+  "visualSamples": [
+    {
+      "name": "ambient-0.jpg",
+      "seconds": 4.774
+    },
+    {
+      "name": "ambient-1.jpg",
+      "seconds": 906.551
+    },
+    {
+      "name": "ambient-2.jpg",
+      "seconds": 1807.349
+    }
+  ],
+  "samples": [
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 37.49,
+      "frames": 44,
+      "fps": 1.2791218247254252,
+      "p50": 783.2999999999956,
+      "p95": 833.2999999999884,
+      "p99": 833.3000000000029,
+      "heapBytes": 42699364,
+      "taskDuration": 35.964255,
+      "scriptDuration": 0.430502,
+      "renderProbe": {
+        "drawCalls": 1064.7659574468084,
+        "triangles": 2081821.2978723405,
+        "buffers": 1248,
+        "textures": 33,
+        "frames": 47
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1859,
+        "jsEventListeners": 346
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 69.999,
+      "frames": 42,
+      "fps": 1.2916916547492734,
+      "p50": 766.6999999999971,
+      "p95": 783.4000000000087,
+      "p99": 816.6000000000058,
+      "heapBytes": 46456000,
+      "taskDuration": 68.469414,
+      "scriptDuration": 0.905889,
+      "renderProbe": {
+        "drawCalls": 1023.0238095238095,
+        "triangles": 2070902.9523809524,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 42
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1865,
+        "jsEventListeners": 361
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 102.78,
+      "frames": 42,
+      "fps": 1.2851110703139343,
+      "p50": 766.7000000000116,
+      "p95": 833.2999999999884,
+      "p99": 850,
+      "heapBytes": 47666964,
+      "taskDuration": 101.221236,
+      "scriptDuration": 1.386818,
+      "renderProbe": {
+        "drawCalls": 1026.7380952380952,
+        "triangles": 2069827.7142857143,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 42
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1869,
+        "jsEventListeners": 371
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 135.558,
+      "frames": 42,
+      "fps": 1.2779436061742926,
+      "p50": 783.2999999999884,
+      "p95": 833.2000000000116,
+      "p99": 833.3999999999942,
+      "heapBytes": 74575888,
+      "taskDuration": 134.027244,
+      "scriptDuration": 1.77969,
+      "renderProbe": {
+        "drawCalls": 1042.2857142857142,
+        "triangles": 2073173.5714285714,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 42
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1871,
+        "jsEventListeners": 376
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 4,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 167.963,
+      "frames": 41,
+      "fps": 1.2680896075417318,
+      "p50": 783.3000000000175,
+      "p95": 816.6999999999825,
+      "p99": 850,
+      "heapBytes": 69882300,
+      "taskDuration": 166.375906,
+      "scriptDuration": 2.128734,
+      "renderProbe": {
+        "drawCalls": 1064.4878048780488,
+        "triangles": 2077880.975609756,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 41
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1877,
+        "jsEventListeners": 391
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 200.454,
+      "frames": 40,
+      "fps": 1.231451265316175,
+      "p50": 800.0999999999767,
+      "p95": 866.7000000000116,
+      "p99": 883.1999999999825,
+      "heapBytes": 61495128,
+      "taskDuration": 198.861561,
+      "scriptDuration": 2.484081,
+      "renderProbe": {
+        "drawCalls": 1069.9,
+        "triangles": 2077891.8,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 40
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1637,
+        "jsEventListeners": 327
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 233.431,
+      "frames": 41,
+      "fps": 1.2468865850209376,
+      "p50": 799.9000000000233,
+      "p95": 833.2999999999884,
+      "p99": 883.3999999999651,
+      "heapBytes": 59684624,
+      "taskDuration": 231.766825,
+      "scriptDuration": 2.830523,
+      "renderProbe": {
+        "drawCalls": 1055.878048780488,
+        "triangles": 2074174.8780487804,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 41
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1643,
+        "jsEventListeners": 345
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 4,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 266.502,
+      "frames": 39,
+      "fps": 1.1824595765581944,
+      "p50": 816.7000000000116,
+      "p95": 1000,
+      "p99": 1483.2999999999884,
+      "heapBytes": 64962188,
+      "taskDuration": 264.74266,
+      "scriptDuration": 3.174341,
+      "renderProbe": {
+        "drawCalls": 1034.2307692307693,
+        "triangles": 2067823.9487179487,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 39
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1649,
+        "jsEventListeners": 360
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 299.3,
+      "frames": 38,
+      "fps": 1.1615324892863903,
+      "p50": 833.3999999999651,
+      "p95": 1066.7000000000116,
+      "p99": 1099.899999999965,
+      "heapBytes": 49786088,
+      "taskDuration": 297.459504,
+      "scriptDuration": 3.564886,
+      "renderProbe": {
+        "drawCalls": 1024.0263157894738,
+        "triangles": 2066159.6842105263,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 38
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1653,
+        "jsEventListeners": 370
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 332.36,
+      "frames": 35,
+      "fps": 1.0574465385242888,
+      "p50": 899.9000000000233,
+      "p95": 1166.7000000000116,
+      "p99": 1366.600000000035,
+      "heapBytes": 73227836,
+      "taskDuration": 330.615626,
+      "scriptDuration": 3.919319,
+      "renderProbe": {
+        "drawCalls": 1038.4571428571428,
+        "triangles": 2069708.2285714287,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 35
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1657,
+        "jsEventListeners": 380
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 4,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 366.317,
+      "frames": 33,
+      "fps": 1.0076705100644914,
+      "p50": 916.5999999999767,
+      "p95": 1566.7000000000116,
+      "p99": 1999.9000000000233,
+      "heapBytes": 55430832,
+      "taskDuration": 363.692079,
+      "scriptDuration": 4.288975,
+      "renderProbe": {
+        "drawCalls": 1038,
+        "triangles": 2069700,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 33
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1663,
+        "jsEventListeners": 395
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 399.583,
+      "frames": 32,
+      "fps": 0.9576480164715455,
+      "p50": 999.9000000000233,
+      "p95": 1299.9000000000233,
+      "p99": 1366.5999999999767,
+      "heapBytes": 66414064,
+      "taskDuration": 397.088141,
+      "scriptDuration": 4.690021,
+      "renderProbe": {
+        "drawCalls": 1048.4375,
+        "triangles": 2073790.9375,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 32
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1667,
+        "jsEventListeners": 405
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 4,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 433.161,
+      "frames": 38,
+      "fps": 1.111153347934278,
+      "p50": 866.7000000000116,
+      "p95": 1183.2999999999884,
+      "p99": 1200,
+      "heapBytes": 69664324,
+      "taskDuration": 430.963613,
+      "scriptDuration": 5.110477,
+      "renderProbe": {
+        "drawCalls": 1065.342105263158,
+        "triangles": 2077679.5789473683,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 38
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1671,
+        "jsEventListeners": 415
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 466.67,
+      "frames": 32,
+      "fps": 0.9486540969998815,
+      "p50": 999.8999999999651,
+      "p95": 1433.2999999999884,
+      "p99": 2033.2999999999884,
+      "heapBytes": 45963212,
+      "taskDuration": 464.776978,
+      "scriptDuration": 5.53326,
+      "renderProbe": {
+        "drawCalls": 1048.34375,
+        "triangles": 2071812.125,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 32
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1677,
+        "jsEventListeners": 430
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 501.421,
+      "frames": 34,
+      "fps": 1.0267157477057418,
+      "p50": 933.3999999999651,
+      "p95": 1216.6000000000931,
+      "p99": 1266.5999999999767,
+      "heapBytes": 77663296,
+      "taskDuration": 498.140328,
+      "scriptDuration": 5.886687,
+      "renderProbe": {
+        "drawCalls": 1048.1176470588234,
+        "triangles": 2070018.9411764706,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 34
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1683,
+        "jsEventListeners": 448
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 534.618,
+      "frames": 30,
+      "fps": 0.8515010544421413,
+      "p50": 1200,
+      "p95": 1483.2999999999302,
+      "p99": 1483.3000000000466,
+      "heapBytes": 68843568,
+      "taskDuration": 532.968902,
+      "scriptDuration": 6.170771,
+      "renderProbe": {
+        "drawCalls": 1044.9,
+        "triangles": 2070013.8,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 30
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1687,
+        "jsEventListeners": 458
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 568.895,
+      "frames": 33,
+      "fps": 1.0020618181045213,
+      "p50": 933.1999999999534,
+      "p95": 1399.9000000000233,
+      "p99": 1899.9000000000233,
+      "heapBytes": 57833136,
+      "taskDuration": 566.077876,
+      "scriptDuration": 6.534074,
+      "renderProbe": {
+        "drawCalls": 1025.2424242424242,
+        "triangles": 2065695.7575757576,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 33
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1693,
+        "jsEventListeners": 473
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 602.162,
+      "frames": 35,
+      "fps": 1.0130656524432256,
+      "p50": 933.4000000000233,
+      "p95": 1566.5999999999767,
+      "p99": 1716.5999999999767,
+      "heapBytes": 62688644,
+      "taskDuration": 600.476765,
+      "scriptDuration": 6.992099,
+      "renderProbe": {
+        "drawCalls": 1026.9142857142858,
+        "triangles": 2067774.7428571428,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 35
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1695,
+        "jsEventListeners": 478
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 4,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 635.185,
+      "frames": 37,
+      "fps": 1.1309693018251423,
+      "p50": 833.3999999999069,
+      "p95": 1316.5999999999767,
+      "p99": 1733.3000000000466,
+      "heapBytes": 34632828,
+      "taskDuration": 633.42019,
+      "scriptDuration": 7.378957,
+      "renderProbe": {
+        "drawCalls": 1017.1081081081081,
+        "triangles": 2065672.7567567567,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 37
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1098,
+        "jsEventListeners": 269
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 668.296,
+      "frames": 36,
+      "fps": 1.0882050661991416,
+      "p50": 899.9000000000233,
+      "p95": 1199.8999999999069,
+      "p99": 1300,
+      "heapBytes": 46753204,
+      "taskDuration": 666.408645,
+      "scriptDuration": 7.739269,
+      "renderProbe": {
+        "drawCalls": 1030.0277777777778,
+        "triangles": 2072561.2222222222,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 36
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1102,
+        "jsEventListeners": 279
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 701.473,
+      "frames": 40,
+      "fps": 1.201248096772544,
+      "p50": 816.6000000000931,
+      "p95": 950,
+      "p99": 950,
+      "heapBytes": 46680880,
+      "taskDuration": 699.774258,
+      "scriptDuration": 8.099409,
+      "renderProbe": {
+        "drawCalls": 1048.35,
+        "triangles": 2077488.7,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 40
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1108,
+        "jsEventListeners": 294
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 735.245,
+      "frames": 32,
+      "fps": 0.9907519497688776,
+      "p50": 1016.6000000000931,
+      "p95": 1366.6000000000931,
+      "p99": 1416.6000000000931,
+      "heapBytes": 68594720,
+      "taskDuration": 732.706249,
+      "scriptDuration": 8.463782,
+      "renderProbe": {
+        "drawCalls": 1048.40625,
+        "triangles": 2077383.8125,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 32
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1114,
+        "jsEventListeners": 312
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 768.443,
+      "frames": 32,
+      "fps": 0.9348005807448602,
+      "p50": 1016.6999999999534,
+      "p95": 1466.6999999999534,
+      "p99": 1666.7000000000698,
+      "heapBytes": 62124776,
+      "taskDuration": 766.285995,
+      "scriptDuration": 8.864367,
+      "renderProbe": {
+        "drawCalls": 1051.125,
+        "triangles": 2077397,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 32
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1116,
+        "jsEventListeners": 317
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 4,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 801.973,
+      "frames": 33,
+      "fps": 0.9826663609482439,
+      "p50": 966.5999999999767,
+      "p95": 1566.5999999999767,
+      "p99": 2283.29999999993,
+      "heapBytes": 45929436,
+      "taskDuration": 799.804047,
+      "scriptDuration": 9.288822,
+      "renderProbe": {
+        "drawCalls": 1047.7878787878788,
+        "triangles": 2074721.1515151516,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 33
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1122,
+        "jsEventListeners": 332
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 835.984,
+      "frames": 35,
+      "fps": 1.0427435476518891,
+      "p50": 950,
+      "p95": 1083.2000000000698,
+      "p99": 1349.9000000000233,
+      "heapBytes": 48136876,
+      "taskDuration": 833.640136,
+      "scriptDuration": 9.695863,
+      "renderProbe": {
+        "drawCalls": 1017.8571428571429,
+        "triangles": 2062742.5142857144,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 35
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1128,
+        "jsEventListeners": 347
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 871.264,
+      "frames": 29,
+      "fps": 0.8455155604018829,
+      "p50": 1083.3000000000466,
+      "p95": 1550,
+      "p99": 1899.8999999999069,
+      "heapBytes": 66456764,
+      "taskDuration": 867.919817,
+      "scriptDuration": 10.142602,
+      "renderProbe": {
+        "drawCalls": 1034.344827586207,
+        "triangles": 2070341.6551724137,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 29
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1132,
+        "jsEventListeners": 357
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 910.254,
+      "frames": 34,
+      "fps": 0.8381589099989898,
+      "p50": 1200,
+      "p95": 1566.5,
+      "p99": 2033.3000000000466,
+      "heapBytes": 62041100,
+      "taskDuration": 908.215364,
+      "scriptDuration": 10.633362,
+      "renderProbe": {
+        "drawCalls": 1053.2058823529412,
+        "triangles": 2074741.7647058824,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 34
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1136,
+        "jsEventListeners": 367
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 944.686,
+      "frames": 34,
+      "fps": 1.0089439917385299,
+      "p50": 999.8999999999069,
+      "p95": 1100,
+      "p99": 1299.9000000000233,
+      "heapBytes": 49457972,
+      "taskDuration": 941.941851,
+      "scriptDuration": 11.017351,
+      "renderProbe": {
+        "drawCalls": 1038.264705882353,
+        "triangles": 2070000.5294117648,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 34
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1142,
+        "jsEventListeners": 385
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 978.115,
+      "frames": 30,
+      "fps": 0.9118901354764759,
+      "p50": 1033.4000000000233,
+      "p95": 1416.6000000000931,
+      "p99": 1499.9000000000233,
+      "heapBytes": 55813596,
+      "taskDuration": 975.515821,
+      "scriptDuration": 11.44578,
+      "renderProbe": {
+        "drawCalls": 1034.3,
+        "triangles": 2069992.6,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 30
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1146,
+        "jsEventListeners": 395
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 4,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1012.495,
+      "frames": 28,
+      "fps": 0.8046277590829526,
+      "p50": 1150,
+      "p95": 2166.4999999998836,
+      "p99": 2666.7000000001863,
+      "heapBytes": 77713560,
+      "taskDuration": 1009.819849,
+      "scriptDuration": 11.882654,
+      "renderProbe": {
+        "drawCalls": 1029.857142857143,
+        "triangles": 2069851.4285714286,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 28
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1152,
+        "jsEventListeners": 410
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1045.867,
+      "frames": 32,
+      "fps": 0.9393750807275473,
+      "p50": 1049.8999999999069,
+      "p95": 1433.2000000001863,
+      "p99": 1466.5999999998603,
+      "heapBytes": 54585760,
+      "taskDuration": 1043.796473,
+      "scriptDuration": 12.299103,
+      "renderProbe": {
+        "drawCalls": 1024.03125,
+        "triangles": 2069668.3125,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 32
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1156,
+        "jsEventListeners": 420
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1079.979,
+      "frames": 26,
+      "fps": 0.7975778175203317,
+      "p50": 1250,
+      "p95": 1550,
+      "p99": 1749.9000000001397,
+      "heapBytes": 72055800,
+      "taskDuration": 1076.621939,
+      "scriptDuration": 12.624817,
+      "renderProbe": {
+        "drawCalls": 1009.0384615384615,
+        "triangles": 2066564.8461538462,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 26
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1158,
+        "jsEventListeners": 425
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 4,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1115.251,
+      "frames": 28,
+      "fps": 0.79699419332802,
+      "p50": 1133.3000000000466,
+      "p95": 1816.6999999999534,
+      "p99": 2416.600000000093,
+      "heapBytes": 66346172,
+      "taskDuration": 1111.625268,
+      "scriptDuration": 13.076646,
+      "renderProbe": {
+        "drawCalls": 1007.4642857142857,
+        "triangles": 2065711.642857143,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 28
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1164,
+        "jsEventListeners": 440
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 4,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1150.386,
+      "frames": 21,
+      "fps": 0.6066699022394795,
+      "p50": 1616.5999999998603,
+      "p95": 2249.9000000001397,
+      "p99": 2516.5999999998603,
+      "heapBytes": 62376068,
+      "taskDuration": 1146.294546,
+      "scriptDuration": 13.619123,
+      "renderProbe": {
+        "drawCalls": 1026.142857142857,
+        "triangles": 2069496.2857142857,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 21
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1100,
+        "jsEventListeners": 274
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1190.495,
+      "frames": 22,
+      "fps": 0.7382847631448235,
+      "p50": 1333.2999999998137,
+      "p95": 1599.8999999999069,
+      "p99": 1983.1999999999534,
+      "heapBytes": 61109416,
+      "taskDuration": 1181.66953,
+      "scriptDuration": 14.030709,
+      "renderProbe": {
+        "drawCalls": 1028.6818181818182,
+        "triangles": 2069501.3636363635,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 22
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1104,
+        "jsEventListeners": 284
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1226.961,
+      "frames": 20,
+      "fps": 0.43622214176347207,
+      "p50": 1883.1999999999534,
+      "p95": 6783,
+      "p99": 6783,
+      "heapBytes": 37876128,
+      "taskDuration": 1223.151115,
+      "scriptDuration": 14.531674,
+      "renderProbe": {
+        "drawCalls": 1037.45,
+        "triangles": 2071325.3,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 20
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1110,
+        "jsEventListeners": 302
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1261.302,
+      "frames": 29,
+      "fps": 0.7891478563750901,
+      "p50": 1149.8999999999069,
+      "p95": 2383.1999999999534,
+      "p99": 2433.3000000000466,
+      "heapBytes": 68562596,
+      "taskDuration": 1258.587433,
+      "scriptDuration": 15.046024,
+      "renderProbe": {
+        "drawCalls": 1065.4827586206898,
+        "triangles": 2077620.4137931035,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 29
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1114,
+        "jsEventListeners": 312
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1294.977,
+      "frames": 32,
+      "fps": 0.9357080824709724,
+      "p50": 1016.6999999999534,
+      "p95": 1316.5999999998603,
+      "p99": 1816.6000000000931,
+      "heapBytes": 42885440,
+      "taskDuration": 1292.681549,
+      "scriptDuration": 15.441401,
+      "renderProbe": {
+        "drawCalls": 1051.09375,
+        "triangles": 2076080.25,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 32
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1118,
+        "jsEventListeners": 322
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1328.086,
+      "frames": 36,
+      "fps": 1.0725394158235255,
+      "p50": 900.1000000000931,
+      "p95": 1083.2999999998137,
+      "p99": 1249.9000000001397,
+      "heapBytes": 62247180,
+      "taskDuration": 1326.123571,
+      "scriptDuration": 15.820305,
+      "renderProbe": {
+        "drawCalls": 1046.111111111111,
+        "triangles": 2074728.7777777778,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 36
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1124,
+        "jsEventListeners": 337
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1361.034,
+      "frames": 35,
+      "fps": 1.0692834578793986,
+      "p50": 933.3000000000466,
+      "p95": 1016.6999999999534,
+      "p99": 1066.5999999998603,
+      "heapBytes": 66970432,
+      "taskDuration": 1358.930142,
+      "scriptDuration": 16.1774,
+      "renderProbe": {
+        "drawCalls": 1032.9714285714285,
+        "triangles": 2069983.0857142857,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 35
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1126,
+        "jsEventListeners": 342
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1394.395,
+      "frames": 36,
+      "fps": 1.0762782298810758,
+      "p50": 916.6000000000931,
+      "p95": 1066.6000000000931,
+      "p99": 1149.8999999999069,
+      "heapBytes": 42720884,
+      "taskDuration": 1392.418475,
+      "scriptDuration": 16.538507,
+      "renderProbe": {
+        "drawCalls": 1026.6666666666667,
+        "triangles": 2069785.7777777778,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 36
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1132,
+        "jsEventListeners": 357
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1428.366,
+      "frames": 34,
+      "fps": 1.0225994477962954,
+      "p50": 916.6999999999534,
+      "p95": 1216.6000000000931,
+      "p99": 1416.6999999999534,
+      "heapBytes": 72570640,
+      "taskDuration": 1425.777237,
+      "scriptDuration": 16.877952,
+      "renderProbe": {
+        "drawCalls": 1023.7352941176471,
+        "triangles": 2070718.4117647058,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 34
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1136,
+        "jsEventListeners": 367
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 4,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1461.339,
+      "frames": 33,
+      "fps": 0.9802348999269307,
+      "p50": 983.3000000000466,
+      "p95": 1250,
+      "p99": 1299.8999999999069,
+      "heapBytes": 65938428,
+      "taskDuration": 1459.24603,
+      "scriptDuration": 17.225852,
+      "renderProbe": {
+        "drawCalls": 1032.030303030303,
+        "triangles": 2073449.696969697,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 33
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1142,
+        "jsEventListeners": 385
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1495.033,
+      "frames": 35,
+      "fps": 1.0417100712529659,
+      "p50": 949.9000000001397,
+      "p95": 1066.5999999998603,
+      "p99": 1133.3000000000466,
+      "heapBytes": 68714668,
+      "taskDuration": 1492.837538,
+      "scriptDuration": 17.589087,
+      "renderProbe": {
+        "drawCalls": 1033.8857142857144,
+        "triangles": 2069741.4857142856,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 35
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1146,
+        "jsEventListeners": 395
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1528.827,
+      "frames": 33,
+      "fps": 1.001052621999495,
+      "p50": 983.3000000000466,
+      "p95": 1166.6000000000931,
+      "p99": 1283.4000000001397,
+      "heapBytes": 62665656,
+      "taskDuration": 1525.883317,
+      "scriptDuration": 17.942251,
+      "renderProbe": {
+        "drawCalls": 1048.7272727272727,
+        "triangles": 2075399.9393939395,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 33
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1152,
+        "jsEventListeners": 410
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1562.777,
+      "frames": 27,
+      "fps": 0.7811279487580086,
+      "p50": 1299.9000000001397,
+      "p95": 1633.2000000001863,
+      "p99": 1683.4000000001397,
+      "heapBytes": 49460992,
+      "taskDuration": 1560.430194,
+      "scriptDuration": 18.300804,
+      "renderProbe": {
+        "drawCalls": 1062.111111111111,
+        "triangles": 2077643.3333333333,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 27
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1156,
+        "jsEventListeners": 420
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 4,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1595.542,
+      "frames": 33,
+      "fps": 0.9851157958840043,
+      "p50": 1016.5999999998603,
+      "p95": 1133.3000000000466,
+      "p99": 1299.8999999999069,
+      "heapBytes": 66365052,
+      "taskDuration": 1593.770579,
+      "scriptDuration": 18.718564,
+      "renderProbe": {
+        "drawCalls": 1057.030303030303,
+        "triangles": 2075307.2121212122,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 33
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1160,
+        "jsEventListeners": 430
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1628.499,
+      "frames": 40,
+      "fps": 1.2140084434287257,
+      "p50": 816.6999999999534,
+      "p95": 883.1999999999534,
+      "p99": 950,
+      "heapBytes": 71643868,
+      "taskDuration": 1626.72127,
+      "scriptDuration": 19.140399,
+      "renderProbe": {
+        "drawCalls": 1043.425,
+        "triangles": 2069890.85,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 40
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1164,
+        "jsEventListeners": 440
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1661.79,
+      "frames": 37,
+      "fps": 1.1111544895146073,
+      "p50": 899.8999999999069,
+      "p95": 1050.1000000000931,
+      "p99": 1066.5,
+      "heapBytes": 56885136,
+      "taskDuration": 1660.007201,
+      "scriptDuration": 19.589578,
+      "renderProbe": {
+        "drawCalls": 1054.1891891891892,
+        "triangles": 2074635.0810810812,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 37
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1098,
+        "jsEventListeners": 269
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1694.414,
+      "frames": 39,
+      "fps": 1.1927079669833986,
+      "p50": 816.6999999999534,
+      "p95": 949.8999999999069,
+      "p99": 950,
+      "heapBytes": 42299868,
+      "taskDuration": 1692.684422,
+      "scriptDuration": 20.034119,
+      "renderProbe": {
+        "drawCalls": 1030.2820512820513,
+        "triangles": 2067136.2051282052,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 39
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1106,
+        "jsEventListeners": 292
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 4,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1727.466,
+      "frames": 40,
+      "fps": 1.2115594890853618,
+      "p50": 816.6999999999534,
+      "p95": 883.2999999998137,
+      "p99": 883.3000000000466,
+      "heapBytes": 54777564,
+      "taskDuration": 1725.721635,
+      "scriptDuration": 20.444786,
+      "renderProbe": {
+        "drawCalls": 1017.775,
+        "triangles": 2062131.55,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 40
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1110,
+        "jsEventListeners": 302
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1761.032,
+      "frames": 37,
+      "fps": 1.1128254638527235,
+      "p50": 866.6000000000931,
+      "p95": 1183.1999999999534,
+      "p99": 1316.5999999998603,
+      "heapBytes": 43954124,
+      "taskDuration": 1759.022161,
+      "scriptDuration": 20.855206,
+      "renderProbe": {
+        "drawCalls": 1019.5675675675676,
+        "triangles": 2064082.3243243243,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 37
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1114,
+        "jsEventListeners": 312
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 3,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1795.132,
+      "frames": 32,
+      "fps": 0.9702261839791402,
+      "p50": 966.6999999999534,
+      "p95": 1499.8999999999069,
+      "p99": 1733.2999999998137,
+      "heapBytes": 66644772,
+      "taskDuration": 1792.223186,
+      "scriptDuration": 21.415809,
+      "renderProbe": {
+        "drawCalls": 1044.28125,
+        "triangles": 2072736.0625,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 32
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1118,
+        "jsEventListeners": 322
+      }
+    },
+    {
+      "audioProbe": {
+        "playingMedia": 2,
+        "contexts": 1,
+        "runningContexts": 1,
+        "startedSources": 5
+      },
+      "seconds": 1812.295,
+      "frames": 14,
+      "fps": 0.8276237149663858,
+      "p50": 1166.5999999998603,
+      "p95": 1866.5999999998603,
+      "p99": 1866.5999999998603,
+      "heapBytes": 60442056,
+      "taskDuration": 1809.376706,
+      "scriptDuration": 21.900864,
+      "renderProbe": {
+        "drawCalls": 1060.5,
+        "triangles": 2077849.857142857,
+        "buffers": 1252,
+        "textures": 33,
+        "frames": 14
+      },
+      "dom": {
+        "documents": 6,
+        "nodes": 1120,
+        "jsEventListeners": 327
+      }
+    }
+  ],
+  "errors": []
+}

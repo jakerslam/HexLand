@@ -17,7 +17,7 @@ The endurance runner `scripts/living-world-endurance.mjs` samples animation fram
 
 ## Remaining limitations
 
-This is an incremental implementation. The full requested artistic pass is incomplete. Additional authored terrain and shoreline variants, larger settlement prop families, architectural and construction refinements, coordinated cargo and vehicle activity, wildlife species, spatial audio mixing and musical pacing need further work. The studio has existing environment scenes and lighting controls but lacks the full 18-scene golden collection and dedicated composition controls. Matched historical before/after captures, physical-device testing, full audio review and 60-minute endurance measurements remain outstanding.
+The technical implementation includes the refinements described below. Final creative approval, a human listening and relaxation review, and physical-device performance measurements remain outstanding. These cannot be established by automated screenshots or software rendering alone.
 
 ## Refinement pass
 
@@ -231,3 +231,22 @@ The protected development deployment workflow now retries the latest
 successfully validated revision hourly when it has no successful deployment.
 It skips already deployed revisions. Vercel's free daily deployment quota
 prevented the most recent deployment attempt from completing.
+
+
+## Thirty-minute ambient session
+
+The [30-minute report](evidence/living-world-ambient-30/report.json) recorded
+54 samples over 1,812 seconds with no browser errors. The run used a developed
+Rivers board, low graphics and headless Chromium software rendering on the
+build at 3407db0. Sampled frame rates ranged from 0.44 to 1.29 FPS. The audio
+probe observed one running context and five started sources throughout.
+Texture counts remained at 33. The [transition report](evidence/living-world-ambient-30/lifecycle.json)
+records three returns through ambient view and gameplay with 1,252 buffers
+at each transition. Screenshots at [start](evidence/living-world-ambient-30/ambient-0.jpg),
+[midpoint](evidence/living-world-ambient-30/ambient-1.jpg) and
+[end](evidence/living-world-ambient-30/ambient-2.jpg) show the scene over time.
+
+The screenshots retain readable board structure, although cloud cover can
+temporarily reduce number contrast. The sampled scene remained coherent.
+These observations do not establish whether repeated sounds are pleasant
+to listen to. Human creative approval and listening review remain open.

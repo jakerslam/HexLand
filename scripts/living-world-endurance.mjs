@@ -88,8 +88,19 @@ try{
   requestAnimationFrame(tick);
  });
  const started=Date.now(),duration=minutes*60000;
+ const visualSamples=[];
+ const sampleVisual=async()=>{
+  if(process.env.AMBIENT_VISUAL_SAMPLES!=='1')return;
+  const elapsed=Date.now()-started;
+  if(visualSamples.length>=3||elapsed<duration*visualSamples.length/2)return;
+  const name='ambient-'+visualSamples.length+'.jpg';
+  await page.screenshot({path:output+'/'+name,type:'jpeg',quality:82,timeout:120000});
+  visualSamples.push({name,seconds:(Date.now()-started)/1000});
+ };
+ await sampleVisual();
  do{
   await page.waitForTimeout(Math.min(30000,Math.max(1000,duration-(Date.now()-started))));
+  await sampleVisual();
   const intervals=await page.evaluate(()=>window.__ambientFrames.intervals.splice(0));
   const sorted=intervals.slice().sort((a,b)=>a-b),pct=n=>sorted[Math.min(sorted.length-1,Math.floor(sorted.length*n))]??null;
   const {metrics}=await cdp.send('Performance.getMetrics');
@@ -104,7 +115,7 @@ try{
    fps:intervals.length?1000*intervals.length/intervals.reduce((a,b)=>a+b,0):null,
    p50:pct(.5),p95:pct(.95),p99:pct(.99),heapBytes:metrics.find(m=>m.name==='JSHeapUsedSize')?.value,
    taskDuration:metrics.find(m=>m.name==='TaskDuration')?.value,scriptDuration:metrics.find(m=>m.name==='ScriptDuration')?.value,renderProbe,dom});
-  writeFileSync(output+'/report.json',JSON.stringify({method:'Headless Chromium, software graphics, low preset; optional audio node counts do not measure listening quality or physical hardware',minutes,samples,errors},null,2));
+  writeFileSync(output+'/report.json',JSON.stringify({method:'Headless Chromium, software graphics, low preset; optional audio node counts do not measure listening quality or physical hardware',minutes,visualSamples,samples,errors},null,2));
  }while(Date.now()-started<duration);
  const transitions=[];
  const snapshot=()=>page.evaluate(()=>({
