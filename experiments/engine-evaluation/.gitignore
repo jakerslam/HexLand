@@ -1,0 +1,13 @@
+godot/generated/
+godot/.godot/
+godot/*.uid
+generated-fbx/
+unity/Assets/Generated/
+unity/Library/
+unity/Temp/
+unity/Logs/
+unity/obj/
+unreal/Content/Generated/
+unreal/Intermediate/
+unreal/Saved/
+unreal/DerivedDataCache/

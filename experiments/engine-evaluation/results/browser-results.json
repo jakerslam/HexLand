@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-19T07:14:24.061Z",
+  "host": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M3 Pro",
+    "memory": 19327352832
+  },
+  "viewport": [
+    1280,
+    800
+  ],
+  "results": [
+    {
+      "backend": "production",
+      "wallToMetricsMs": 36655,
+      "metrics": "backend: Production WebGLinitMs: 3851.1p50: n/ap95: 24328.2p99: 24328.2calls: 607.0triangles: 1871112.0geometries: 299.0textures: 28.0",
+      "errors": []
+    },
+    {
+      "backend": "webgl",
+      "wallToMetricsMs": 2347,
+      "metrics": "backend: WebGL2initMs: 126.6frames: 15.0p50: 71.2p95: 814.8p99: 814.8calls: 212.0triangles: 130064.0",
+      "errors": []
+    },
+    {
+      "backend": "webgpu",
+      "wallToMetricsMs": 2466,
+      "metrics": "backend: WebGL fallbackinitMs: 190.0frames: 19.0p50: 109.2p95: 119.4p99: 119.4calls: 213.0triangles: 516676.0",
+      "errors": []
+    }
+  ]
+}

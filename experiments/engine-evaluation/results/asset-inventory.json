@@ -1,0 +1,2832 @@
+{
+  "glbs": [
+    {
+      "path": "apps/web/public/assets/aquatic/reef-fish.glb",
+      "bytes": 15264,
+      "meshes": 7,
+      "materials": 4,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/hexland-brewery.glb",
+      "bytes": 190280,
+      "meshes": 1,
+      "materials": 1,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/hexland-city.glb",
+      "bytes": 586956,
+      "meshes": 10,
+      "materials": 7,
+      "images": 1,
+      "skins": 0,
+      "animations": [
+        "Windmill_Rotation_12s"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/buildings/hexland-furnace.glb",
+      "bytes": 142376,
+      "meshes": 1,
+      "materials": 1,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/hexland-marketplace.glb",
+      "bytes": 172640,
+      "meshes": 1,
+      "materials": 2,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/hexland-town-hall.glb",
+      "bytes": 114256,
+      "meshes": 2,
+      "materials": 3,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/hexland-village.glb",
+      "bytes": 198680,
+      "meshes": 1,
+      "materials": 3,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/hexland-windmill.glb",
+      "bytes": 169400,
+      "meshes": 3,
+      "materials": 2,
+      "images": 1,
+      "skins": 0,
+      "animations": [
+        "Windmill_Rotation_12s"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/barrel.glb",
+      "bytes": 31116,
+      "meshes": 5,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/basket.glb",
+      "bytes": 28064,
+      "meshes": 4,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/bench.glb",
+      "bytes": 21288,
+      "meshes": 4,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/ceramic-containers.glb",
+      "bytes": 42312,
+      "meshes": 4,
+      "materials": 1,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/clothesline.glb",
+      "bytes": 37228,
+      "meshes": 6,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/crate.glb",
+      "bytes": 32152,
+      "meshes": 6,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/firewood-stack.glb",
+      "bytes": 140260,
+      "meshes": 18,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/flower-box.glb",
+      "bytes": 55968,
+      "meshes": 11,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/handcart.glb",
+      "bytes": 29916,
+      "meshes": 5,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/hay-bale.glb",
+      "bytes": 23836,
+      "meshes": 3,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/kitchen-garden.glb",
+      "bytes": 82532,
+      "meshes": 7,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/lantern.glb",
+      "bytes": 19360,
+      "meshes": 3,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/market-stall.glb",
+      "bytes": 36740,
+      "meshes": 6,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/stone-fence.glb",
+      "bytes": 68960,
+      "meshes": 15,
+      "materials": 1,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/supply-sacks.glb",
+      "bytes": 44440,
+      "meshes": 4,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/timber-pile.glb",
+      "bytes": 28488,
+      "meshes": 6,
+      "materials": 1,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/tool-rack.glb",
+      "bytes": 60720,
+      "meshes": 10,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/village-well.glb",
+      "bytes": 25620,
+      "meshes": 4,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/water-trough.glb",
+      "bytes": 42004,
+      "meshes": 7,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/way-sign.glb",
+      "bytes": 12748,
+      "meshes": 2,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/buildings/settlement-details/wooden-fence.glb",
+      "bytes": 29224,
+      "meshes": 5,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cavalry/horse.glb",
+      "bytes": 1724196,
+      "meshes": 26,
+      "materials": 5,
+      "images": 0,
+      "skins": 1,
+      "animations": [
+        "Horse_Idle",
+        "Horse_Walk",
+        "Horse_Trot",
+        "Horse_Canter",
+        "Horse_Gallop"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cavalry/rider.glb",
+      "bytes": 518016,
+      "meshes": 27,
+      "materials": 5,
+      "images": 0,
+      "skins": 1,
+      "animations": [
+        "Rider_Idle",
+        "Rider_Walk",
+        "Rider_Trot",
+        "Rider_Canter",
+        "Rider_Gallop"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/characters/builder.glb",
+      "bytes": 201088,
+      "meshes": 27,
+      "materials": 12,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/characters/farmer.glb",
+      "bytes": 249264,
+      "meshes": 32,
+      "materials": 13,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/characters/pirate-captain.glb",
+      "bytes": 118160,
+      "meshes": 19,
+      "materials": 11,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/characters/pirate-crew.glb",
+      "bytes": 81876,
+      "meshes": 11,
+      "materials": 8,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/barbarian-crew.glb",
+      "bytes": 59596,
+      "meshes": 7,
+      "materials": 8,
+      "images": 0,
+      "skins": 0,
+      "animations": [
+        "Arm_Left",
+        "Arm_Right",
+        "Leg_Left",
+        "Leg_Right"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/barbarian-escort.glb",
+      "bytes": 217972,
+      "meshes": 18,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": [
+        "Rowing oar.036",
+        "Rowing oar.037",
+        "Rowing oar.038",
+        "Rowing oar.039",
+        "Rowing oar.040",
+        "Rowing oar.041",
+        "Rowing oar.042",
+        "Rowing oar.043",
+        "Rowing oar.044",
+        "Rowing oar.045",
+        "Rowing oar.046",
+        "Rowing oar.047"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/barbarian-flagship.glb",
+      "bytes": 306436,
+      "meshes": 20,
+      "materials": 8,
+      "images": 1,
+      "skins": 0,
+      "animations": [
+        "Rowing oar.036",
+        "Rowing oar.037",
+        "Rowing oar.038",
+        "Rowing oar.039",
+        "Rowing oar.040",
+        "Rowing oar.041",
+        "Rowing oar.042",
+        "Rowing oar.043",
+        "Rowing oar.044",
+        "Rowing oar.045",
+        "Rowing oar.046",
+        "Rowing oar.047"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/barbarian-guard.glb",
+      "bytes": 67004,
+      "meshes": 9,
+      "materials": 10,
+      "images": 0,
+      "skins": 0,
+      "animations": [
+        "Arm_Left",
+        "Arm_Right",
+        "Leg_Left",
+        "Leg_Right"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/barbarian-leader.glb",
+      "bytes": 71852,
+      "meshes": 11,
+      "materials": 10,
+      "images": 0,
+      "skins": 0,
+      "animations": [
+        "Arm_Left",
+        "Arm_Right",
+        "Leg_Left",
+        "Leg_Right"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/barbarian-longship.glb",
+      "bytes": 217980,
+      "meshes": 18,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": [
+        "Rowing oar.036",
+        "Rowing oar.037",
+        "Rowing oar.038",
+        "Rowing oar.039",
+        "Rowing oar.040",
+        "Rowing oar.041",
+        "Rowing oar.042",
+        "Rowing oar.043",
+        "Rowing oar.044",
+        "Rowing oar.045",
+        "Rowing oar.046",
+        "Rowing oar.047"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/barbarian-veteran.glb",
+      "bytes": 70384,
+      "meshes": 10,
+      "materials": 10,
+      "images": 0,
+      "skins": 0,
+      "animations": [
+        "Arm_Left",
+        "Arm_Right",
+        "Leg_Left",
+        "Leg_Right"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/barbarian-warrior.glb",
+      "bytes": 59596,
+      "meshes": 7,
+      "materials": 8,
+      "images": 0,
+      "skins": 0,
+      "animations": [
+        "Arm_Left",
+        "Arm_Right",
+        "Leg_Left",
+        "Leg_Right"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/bookshelf.glb",
+      "bytes": 105096,
+      "meshes": 7,
+      "materials": 7,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/botanical-planter.glb",
+      "bytes": 62400,
+      "meshes": 3,
+      "materials": 3,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/cargo-wagon.glb",
+      "bytes": 182552,
+      "meshes": 14,
+      "materials": 3,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/carriage.glb",
+      "bytes": 201952,
+      "meshes": 15,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/ceremonial-banner.glb",
+      "bytes": 19084,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/city-walls.glb",
+      "bytes": 1173956,
+      "meshes": 7,
+      "materials": 7,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/coin-chest.glb",
+      "bytes": 42648,
+      "meshes": 5,
+      "materials": 5,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/coin-press.glb",
+      "bytes": 55256,
+      "meshes": 5,
+      "materials": 5,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/council-table.glb",
+      "bytes": 46072,
+      "meshes": 5,
+      "materials": 5,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/counting-table.glb",
+      "bytes": 74004,
+      "meshes": 5,
+      "materials": 5,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/covered-wagon.glb",
+      "bytes": 202028,
+      "meshes": 15,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/dye-vats.glb",
+      "bytes": 45052,
+      "meshes": 6,
+      "materials": 6,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/fountain.glb",
+      "bytes": 32508,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/globe.glb",
+      "bytes": 37336,
+      "meshes": 5,
+      "materials": 5,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/handcart.glb",
+      "bytes": 125420,
+      "meshes": 8,
+      "materials": 3,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/horse-batched.glb",
+      "bytes": 1871224,
+      "meshes": 5,
+      "materials": 5,
+      "images": 0,
+      "skins": 1,
+      "animations": [
+        "Horse_Idle",
+        "Horse_Walk",
+        "Horse_Trot",
+        "Horse_Canter",
+        "Horse_Gallop"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lockbox.glb",
+      "bytes": 42632,
+      "meshes": 5,
+      "materials": 5,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/barbarian-escort.glb",
+      "bytes": 217972,
+      "meshes": 18,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": [
+        "Rowing oar.036",
+        "Rowing oar.037",
+        "Rowing oar.038",
+        "Rowing oar.039",
+        "Rowing oar.040",
+        "Rowing oar.041",
+        "Rowing oar.042",
+        "Rowing oar.043",
+        "Rowing oar.044",
+        "Rowing oar.045",
+        "Rowing oar.046",
+        "Rowing oar.047"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/barbarian-flagship.glb",
+      "bytes": 306436,
+      "meshes": 20,
+      "materials": 8,
+      "images": 1,
+      "skins": 0,
+      "animations": [
+        "Rowing oar.036",
+        "Rowing oar.037",
+        "Rowing oar.038",
+        "Rowing oar.039",
+        "Rowing oar.040",
+        "Rowing oar.041",
+        "Rowing oar.042",
+        "Rowing oar.043",
+        "Rowing oar.044",
+        "Rowing oar.045",
+        "Rowing oar.046",
+        "Rowing oar.047"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/barbarian-longship.glb",
+      "bytes": 217980,
+      "meshes": 18,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": [
+        "Rowing oar.036",
+        "Rowing oar.037",
+        "Rowing oar.038",
+        "Rowing oar.039",
+        "Rowing oar.040",
+        "Rowing oar.041",
+        "Rowing oar.042",
+        "Rowing oar.043",
+        "Rowing oar.044",
+        "Rowing oar.045",
+        "Rowing oar.046",
+        "Rowing oar.047"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/cargo-wagon.glb",
+      "bytes": 182552,
+      "meshes": 14,
+      "materials": 3,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/carriage.glb",
+      "bytes": 201952,
+      "meshes": 15,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/city-walls.glb",
+      "bytes": 762096,
+      "meshes": 7,
+      "materials": 7,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/covered-wagon.glb",
+      "bytes": 202028,
+      "meshes": 15,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/handcart.glb",
+      "bytes": 125420,
+      "meshes": 8,
+      "materials": 3,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/merchant-camp.glb",
+      "bytes": 103988,
+      "meshes": 12,
+      "materials": 12,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/merchant-cart.glb",
+      "bytes": 125460,
+      "meshes": 8,
+      "materials": 3,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/metropolis-politics.glb",
+      "bytes": 235680,
+      "meshes": 11,
+      "materials": 11,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/metropolis-science.glb",
+      "bytes": 253924,
+      "meshes": 12,
+      "materials": 12,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/metropolis-trade.glb",
+      "bytes": 352080,
+      "meshes": 11,
+      "materials": 11,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/politics-1.glb",
+      "bytes": 117656,
+      "meshes": 10,
+      "materials": 10,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/politics-2.glb",
+      "bytes": 215948,
+      "meshes": 12,
+      "materials": 12,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/politics-3.glb",
+      "bytes": 195012,
+      "meshes": 11,
+      "materials": 11,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/politics-4.glb",
+      "bytes": 214796,
+      "meshes": 12,
+      "materials": 12,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/politics-5.glb",
+      "bytes": 204876,
+      "meshes": 11,
+      "materials": 11,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/science-1.glb",
+      "bytes": 146644,
+      "meshes": 10,
+      "materials": 10,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/science-2.glb",
+      "bytes": 180724,
+      "meshes": 14,
+      "materials": 14,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/science-3.glb",
+      "bytes": 87364,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/science-4.glb",
+      "bytes": 179008,
+      "meshes": 12,
+      "materials": 12,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/science-5.glb",
+      "bytes": 341308,
+      "meshes": 12,
+      "materials": 12,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/trade-1.glb",
+      "bytes": 74176,
+      "meshes": 8,
+      "materials": 8,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/trade-2.glb",
+      "bytes": 153400,
+      "meshes": 13,
+      "materials": 13,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/trade-3.glb",
+      "bytes": 263916,
+      "meshes": 13,
+      "materials": 13,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/trade-4.glb",
+      "bytes": 380144,
+      "meshes": 12,
+      "materials": 12,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/trade-5.glb",
+      "bytes": 350320,
+      "meshes": 13,
+      "materials": 13,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-angled.glb",
+      "bytes": 196456,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-battlements.glb",
+      "bytes": 131252,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-corner.glb",
+      "bytes": 196456,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-curved.glb",
+      "bytes": 196456,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-endcap.glb",
+      "bytes": 79716,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-foundation.glb",
+      "bytes": 4748,
+      "meshes": 1,
+      "materials": 1,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-gate.glb",
+      "bytes": 118664,
+      "meshes": 5,
+      "materials": 5,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-inner-corner.glb",
+      "bytes": 196480,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-long.glb",
+      "bytes": 323492,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-parapet.glb",
+      "bytes": 11384,
+      "meshes": 1,
+      "materials": 1,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-short.glb",
+      "bytes": 103968,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-stairs.glb",
+      "bytes": 28584,
+      "meshes": 1,
+      "materials": 1,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-straight.glb",
+      "bytes": 158780,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-tower.glb",
+      "bytes": 42300,
+      "meshes": 3,
+      "materials": 3,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/lod1/wall-walkway.glb",
+      "bytes": 4752,
+      "meshes": 1,
+      "materials": 1,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/loom.glb",
+      "bytes": 56632,
+      "meshes": 6,
+      "materials": 6,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/manuscripts.glb",
+      "bytes": 43220,
+      "meshes": 7,
+      "materials": 7,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/merchant-camp.glb",
+      "bytes": 103988,
+      "meshes": 12,
+      "materials": 12,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/merchant-cart.glb",
+      "bytes": 125460,
+      "meshes": 8,
+      "materials": 3,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/merchant-packhorse.glb",
+      "bytes": 1741296,
+      "meshes": 32,
+      "materials": 8,
+      "images": 0,
+      "skins": 1,
+      "animations": [
+        "Horse_Idle",
+        "Horse_Walk",
+        "Horse_Trot",
+        "Horse_Canter",
+        "Horse_Gallop"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/merchant-scales.glb",
+      "bytes": 33728,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/merchant-traveler.glb",
+      "bytes": 61336,
+      "meshes": 8,
+      "materials": 9,
+      "images": 0,
+      "skins": 0,
+      "animations": [
+        "Arm_Left",
+        "Arm_Right",
+        "Leg_Left",
+        "Leg_Right"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/metropolis-politics.glb",
+      "bytes": 299572,
+      "meshes": 13,
+      "materials": 13,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/metropolis-science.glb",
+      "bytes": 307572,
+      "meshes": 14,
+      "materials": 14,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/metropolis-trade.glb",
+      "bytes": 455712,
+      "meshes": 13,
+      "materials": 13,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/paper-rack.glb",
+      "bytes": 60752,
+      "meshes": 5,
+      "materials": 5,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/parchment-rolls.glb",
+      "bytes": 34328,
+      "meshes": 4,
+      "materials": 4,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/politics-1.glb",
+      "bytes": 160988,
+      "meshes": 12,
+      "materials": 12,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/politics-2.glb",
+      "bytes": 306336,
+      "meshes": 14,
+      "materials": 14,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/politics-3.glb",
+      "bytes": 258896,
+      "meshes": 13,
+      "materials": 13,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/politics-4.glb",
+      "bytes": 258124,
+      "meshes": 14,
+      "materials": 14,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/politics-5.glb",
+      "bytes": 268760,
+      "meshes": 13,
+      "materials": 13,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/printing-press.glb",
+      "bytes": 50240,
+      "meshes": 6,
+      "materials": 6,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/research-table.glb",
+      "bytes": 49636,
+      "meshes": 6,
+      "materials": 6,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/rider-tier-1.glb",
+      "bytes": 581788,
+      "meshes": 7,
+      "materials": 7,
+      "images": 0,
+      "skins": 1,
+      "animations": [
+        "Rider_Idle",
+        "Rider_Walk",
+        "Rider_Trot",
+        "Rider_Canter",
+        "Rider_Gallop",
+        "Rider_Dismounted"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/rider-tier-2.glb",
+      "bytes": 662588,
+      "meshes": 8,
+      "materials": 8,
+      "images": 0,
+      "skins": 1,
+      "animations": [
+        "Rider_Idle",
+        "Rider_Walk",
+        "Rider_Trot",
+        "Rider_Canter",
+        "Rider_Gallop",
+        "Rider_Dismounted"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/rider-tier-3.glb",
+      "bytes": 801172,
+      "meshes": 8,
+      "materials": 8,
+      "images": 0,
+      "skins": 1,
+      "animations": [
+        "Rider_Idle",
+        "Rider_Walk",
+        "Rider_Trot",
+        "Rider_Canter",
+        "Rider_Gallop",
+        "Rider_Dismounted"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/science-1.glb",
+      "bytes": 189964,
+      "meshes": 12,
+      "materials": 12,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/science-2.glb",
+      "bytes": 222488,
+      "meshes": 16,
+      "materials": 16,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/science-3.glb",
+      "bytes": 87364,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/science-4.glb",
+      "bytes": 221844,
+      "meshes": 14,
+      "materials": 14,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/science-5.glb",
+      "bytes": 435944,
+      "meshes": 14,
+      "materials": 14,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/spinning-wheel.glb",
+      "bytes": 61600,
+      "meshes": 5,
+      "materials": 5,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/tailoring-table.glb",
+      "bytes": 49080,
+      "meshes": 7,
+      "materials": 7,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/telescope.glb",
+      "bytes": 25820,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/textile-rack.glb",
+      "bytes": 61364,
+      "meshes": 7,
+      "materials": 7,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/throne.glb",
+      "bytes": 46244,
+      "meshes": 6,
+      "materials": 6,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/trade-1.glb",
+      "bytes": 74176,
+      "meshes": 8,
+      "materials": 8,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/trade-2.glb",
+      "bytes": 196256,
+      "meshes": 15,
+      "materials": 15,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/trade-3.glb",
+      "bytes": 347712,
+      "meshes": 15,
+      "materials": 15,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/trade-4.glb",
+      "bytes": 484972,
+      "meshes": 14,
+      "materials": 14,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/trade-5.glb",
+      "bytes": 434240,
+      "meshes": 15,
+      "materials": 15,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-angled.glb",
+      "bytes": 361196,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-battlements.glb",
+      "bytes": 232668,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-corner.glb",
+      "bytes": 361200,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-curved.glb",
+      "bytes": 361196,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-endcap.glb",
+      "bytes": 134644,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-foundation.glb",
+      "bytes": 4748,
+      "meshes": 1,
+      "materials": 1,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-gate.glb",
+      "bytes": 118664,
+      "meshes": 5,
+      "materials": 5,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-inner-corner.glb",
+      "bytes": 361228,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-long.glb",
+      "bytes": 625512,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-parapet.glb",
+      "bytes": 11384,
+      "meshes": 1,
+      "materials": 1,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-short.glb",
+      "bytes": 186352,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-stairs.glb",
+      "bytes": 28584,
+      "meshes": 1,
+      "materials": 1,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-straight.glb",
+      "bytes": 296068,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-tower.glb",
+      "bytes": 42300,
+      "meshes": 3,
+      "materials": 3,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/wall-walkway.glb",
+      "bytes": 4752,
+      "meshes": 1,
+      "materials": 1,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/cities-knights/models/writing-desk.glb",
+      "bytes": 49624,
+      "meshes": 6,
+      "materials": 6,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/docks/hexland-port-dock.glb",
+      "bytes": 392152,
+      "meshes": 1,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/environment/construction-timber.glb",
+      "bytes": 220820,
+      "meshes": 5,
+      "materials": 5,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/environment/resource-worksites.glb",
+      "bytes": 66840,
+      "meshes": 7,
+      "materials": 6,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/environment/worker-cargo.glb",
+      "bytes": 103196,
+      "meshes": 11,
+      "materials": 10,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/environment/worker.glb",
+      "bytes": 133860,
+      "meshes": 5,
+      "materials": 6,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/exploration/fish-shoal.glb",
+      "bytes": 74528,
+      "meshes": 4,
+      "materials": 4,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/exploration/harbor.glb",
+      "bytes": 258176,
+      "meshes": 10,
+      "materials": 10,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/exploration/spice-market.glb",
+      "bytes": 437108,
+      "meshes": 7,
+      "materials": 7,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/hideouts/clay.glb",
+      "bytes": 635728,
+      "meshes": 34,
+      "materials": 13,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/hideouts/desert.glb",
+      "bytes": 633692,
+      "meshes": 34,
+      "materials": 13,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/hideouts/farmland.glb",
+      "bytes": 638540,
+      "meshes": 34,
+      "materials": 13,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/hideouts/forest.glb",
+      "bytes": 632568,
+      "meshes": 34,
+      "materials": 13,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/hideouts/gold.glb",
+      "bytes": 635720,
+      "meshes": 34,
+      "materials": 13,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/hideouts/mountain.glb",
+      "bytes": 635748,
+      "meshes": 34,
+      "materials": 13,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/hideouts/pasture.glb",
+      "bytes": 646588,
+      "meshes": 34,
+      "materials": 13,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/aqueduct-1.glb",
+      "bytes": 74476,
+      "meshes": 5,
+      "materials": 5,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/aqueduct-2.glb",
+      "bytes": 146376,
+      "meshes": 4,
+      "materials": 4,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/aqueduct-3.glb",
+      "bytes": 303748,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/aqueduct-4.glb",
+      "bytes": 378080,
+      "meshes": 16,
+      "materials": 11,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/aqueduct-lod2.glb",
+      "bytes": 177272,
+      "meshes": 11,
+      "materials": 7,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/beacon-1.glb",
+      "bytes": 164520,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/beacon-2.glb",
+      "bytes": 387032,
+      "meshes": 7,
+      "materials": 7,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/beacon-3.glb",
+      "bytes": 600668,
+      "meshes": 10,
+      "materials": 10,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/beacon-4.glb",
+      "bytes": 719568,
+      "meshes": 14,
+      "materials": 13,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/beacon-lod2.glb",
+      "bytes": 325752,
+      "meshes": 14,
+      "materials": 13,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/citadel-1.glb",
+      "bytes": 64796,
+      "meshes": 5,
+      "materials": 5,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/citadel-2.glb",
+      "bytes": 233072,
+      "meshes": 5,
+      "materials": 5,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/citadel-3.glb",
+      "bytes": 509840,
+      "meshes": 7,
+      "materials": 7,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/citadel-4.glb",
+      "bytes": 563896,
+      "meshes": 10,
+      "materials": 10,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/citadel-lod2.glb",
+      "bytes": 247260,
+      "meshes": 10,
+      "materials": 10,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandCastle-1.glb",
+      "bytes": 71296,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandCastle-2.glb",
+      "bytes": 85568,
+      "meshes": 8,
+      "materials": 8,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandCastle-3.glb",
+      "bytes": 119200,
+      "meshes": 8,
+      "materials": 8,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandCastle-4.glb",
+      "bytes": 121296,
+      "meshes": 8,
+      "materials": 8,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandCastle-lod2.glb",
+      "bytes": 106868,
+      "meshes": 7,
+      "materials": 7,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandMonument-1.glb",
+      "bytes": 46908,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandMonument-2.glb",
+      "bytes": 48636,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandMonument-3.glb",
+      "bytes": 49476,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandMonument-4.glb",
+      "bytes": 50316,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandMonument-lod2.glb",
+      "bytes": 48612,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandTheater-1.glb",
+      "bytes": 90956,
+      "meshes": 7,
+      "materials": 7,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandTheater-2.glb",
+      "bytes": 109780,
+      "meshes": 7,
+      "materials": 7,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandTheater-3.glb",
+      "bytes": 142508,
+      "meshes": 7,
+      "materials": 7,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandTheater-4.glb",
+      "bytes": 172396,
+      "meshes": 8,
+      "materials": 8,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/grandTheater-lod2.glb",
+      "bytes": 107592,
+      "meshes": 8,
+      "materials": 8,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/greatBridge-1.glb",
+      "bytes": 44860,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/greatBridge-2.glb",
+      "bytes": 77172,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/greatBridge-3.glb",
+      "bytes": 167492,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/greatBridge-4.glb",
+      "bytes": 176180,
+      "meshes": 7,
+      "materials": 7,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/greatBridge-lod2.glb",
+      "bytes": 163796,
+      "meshes": 7,
+      "materials": 7,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/greatWall-1.glb",
+      "bytes": 113272,
+      "meshes": 7,
+      "materials": 7,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/greatWall-2.glb",
+      "bytes": 139992,
+      "meshes": 7,
+      "materials": 7,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/greatWall-3.glb",
+      "bytes": 269312,
+      "meshes": 7,
+      "materials": 7,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/greatWall-4.glb",
+      "bytes": 296000,
+      "meshes": 7,
+      "materials": 7,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/greatWall-lod2.glb",
+      "bytes": 161464,
+      "meshes": 6,
+      "materials": 6,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/observatory-1.glb",
+      "bytes": 59276,
+      "meshes": 5,
+      "materials": 5,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/observatory-2.glb",
+      "bytes": 35512,
+      "meshes": 3,
+      "materials": 3,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/observatory-3.glb",
+      "bytes": 94412,
+      "meshes": 5,
+      "materials": 5,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/observatory-4.glb",
+      "bytes": 313368,
+      "meshes": 12,
+      "materials": 10,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/observatory-lod2.glb",
+      "bytes": 260776,
+      "meshes": 12,
+      "materials": 10,
+      "images": 1,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/shipyard-1.glb",
+      "bytes": 109508,
+      "meshes": 6,
+      "materials": 6,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/shipyard-2.glb",
+      "bytes": 179608,
+      "meshes": 6,
+      "materials": 6,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/shipyard-3.glb",
+      "bytes": 313372,
+      "meshes": 13,
+      "materials": 10,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/shipyard-4.glb",
+      "bytes": 392724,
+      "meshes": 15,
+      "materials": 10,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/monuments/shipyard-lod2.glb",
+      "bytes": 238720,
+      "meshes": 14,
+      "materials": 9,
+      "images": 2,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/naval/wreckage.glb",
+      "bytes": 251424,
+      "meshes": 8,
+      "materials": 5,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/robbers/guard.glb",
+      "bytes": 314148,
+      "meshes": 22,
+      "materials": 8,
+      "images": 0,
+      "skins": 0,
+      "animations": [
+        "Walk",
+        "Run",
+        "Idle",
+        "Lift",
+        "Place",
+        "Rummage",
+        "Surprise"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/robbers/looter.glb",
+      "bytes": 324276,
+      "meshes": 22,
+      "materials": 8,
+      "images": 0,
+      "skins": 0,
+      "animations": [
+        "Walk",
+        "Run",
+        "Idle",
+        "Lift",
+        "Place",
+        "Rummage",
+        "Surprise"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/robbers/robber.glb",
+      "bytes": 298756,
+      "meshes": 22,
+      "materials": 8,
+      "images": 0,
+      "skins": 0,
+      "animations": [
+        "Walk",
+        "Run",
+        "Idle",
+        "Lift",
+        "Place",
+        "Rummage",
+        "Surprise"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/robbers/sack-empty.glb",
+      "bytes": 69588,
+      "meshes": 29,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/robbers/sack-full.glb",
+      "bytes": 69616,
+      "meshes": 29,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/robbers/sack-partial.glb",
+      "bytes": 69632,
+      "meshes": 29,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/robbers/scout.glb",
+      "bytes": 298832,
+      "meshes": 22,
+      "materials": 8,
+      "images": 0,
+      "skins": 0,
+      "animations": [
+        "Walk",
+        "Run",
+        "Idle",
+        "Lift",
+        "Place",
+        "Rummage",
+        "Surprise"
+      ]
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/aqueduct-1.glb",
+      "bytes": 7228,
+      "meshes": 2,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/aqueduct-2.glb",
+      "bytes": 10992,
+      "meshes": 2,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/aqueduct-3.glb",
+      "bytes": 29716,
+      "meshes": 3,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/aqueduct-4.glb",
+      "bytes": 32440,
+      "meshes": 4,
+      "materials": 4,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/beacon-1.glb",
+      "bytes": 7224,
+      "meshes": 2,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/beacon-2.glb",
+      "bytes": 10408,
+      "meshes": 3,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/beacon-3.glb",
+      "bytes": 13244,
+      "meshes": 4,
+      "materials": 4,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/beacon-4.glb",
+      "bytes": 28200,
+      "meshes": 6,
+      "materials": 6,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/citadel-1.glb",
+      "bytes": 7228,
+      "meshes": 2,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/citadel-2.glb",
+      "bytes": 43756,
+      "meshes": 3,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/citadel-3.glb",
+      "bytes": 43756,
+      "meshes": 3,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/citadel-4.glb",
+      "bytes": 73816,
+      "meshes": 6,
+      "materials": 6,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/fortress.glb",
+      "bytes": 73816,
+      "meshes": 6,
+      "materials": 6,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/merchant.glb",
+      "bytes": 59836,
+      "meshes": 6,
+      "materials": 6,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/observatory-1.glb",
+      "bytes": 7232,
+      "meshes": 2,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/observatory-2.glb",
+      "bytes": 11704,
+      "meshes": 3,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/observatory-3.glb",
+      "bytes": 15632,
+      "meshes": 4,
+      "materials": 4,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/observatory-4.glb",
+      "bytes": 36072,
+      "meshes": 5,
+      "materials": 5,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/pirate.glb",
+      "bytes": 60860,
+      "meshes": 5,
+      "materials": 5,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/shipyard-1.glb",
+      "bytes": 7228,
+      "meshes": 2,
+      "materials": 2,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/shipyard-2.glb",
+      "bytes": 9992,
+      "meshes": 3,
+      "materials": 3,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/shipyard-3.glb",
+      "bytes": 14184,
+      "meshes": 5,
+      "materials": 5,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/shipyard-4.glb",
+      "bytes": 18316,
+      "meshes": 6,
+      "materials": 6,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/village.glb",
+      "bytes": 19340,
+      "meshes": 7,
+      "materials": 7,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/seafarers/warship.glb",
+      "bytes": 85272,
+      "meshes": 7,
+      "materials": 7,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/ships/hexland-sail-ship.glb",
+      "bytes": 220600,
+      "meshes": 5,
+      "materials": 5,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/ships/quaternius-sail-ship.glb",
+      "bytes": 214464,
+      "meshes": 5,
+      "materials": 5,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    },
+    {
+      "path": "apps/web/public/assets/transport/caravan-camel.glb",
+      "bytes": 349280,
+      "meshes": 10,
+      "materials": 10,
+      "images": 0,
+      "skins": 0,
+      "animations": []
+    }
+  ],
+  "sources": [
+    {
+      "path": "assets/blender/aquatic/reef-fish.blend",
+      "bytes": 105056
+    },
+    {
+      "path": "assets/blender/cavalry/hexland-horse.blend",
+      "bytes": 896563
+    },
+    {
+      "path": "assets/blender/cavalry/hexland-rider.blend",
+      "bytes": 192774
+    },
+    {
+      "path": "assets/blender/characters/builder.blend",
+      "bytes": 152515
+    },
+    {
+      "path": "assets/blender/characters/farmer.blend",
+      "bytes": 159899
+    },
+    {
+      "path": "assets/blender/characters/pirate-captain.blend",
+      "bytes": 121668
+    },
+    {
+      "path": "assets/blender/characters/pirate-crew.blend",
+      "bytes": 111636
+    },
+    {
+      "path": "assets/blender/cities-knights/architecture-master.blend",
+      "bytes": 1669008
+    },
+    {
+      "path": "assets/blender/cities-knights/barbarian-crew.blend",
+      "bytes": 112180
+    },
+    {
+      "path": "assets/blender/cities-knights/barbarian-guard.blend",
+      "bytes": 115412
+    },
+    {
+      "path": "assets/blender/cities-knights/barbarian-leader.blend",
+      "bytes": 116395
+    },
+    {
+      "path": "assets/blender/cities-knights/barbarian-veteran.blend",
+      "bytes": 115881
+    },
+    {
+      "path": "assets/blender/cities-knights/barbarian-warrior.blend",
+      "bytes": 112180
+    },
+    {
+      "path": "assets/blender/cities-knights/merchant-packhorse.blend",
+      "bytes": 900782
+    },
+    {
+      "path": "assets/blender/cities-knights/merchant-traveler.blend",
+      "bytes": 113708
+    },
+    {
+      "path": "assets/blender/cities-knights/rider-tier-1.blend",
+      "bytes": 201407
+    },
+    {
+      "path": "assets/blender/cities-knights/rider-tier-2.blend",
+      "bytes": 214570
+    },
+    {
+      "path": "assets/blender/cities-knights/rider-tier-3.blend",
+      "bytes": 238520
+    },
+    {
+      "path": "assets/blender/exploration/fish-shoal.blend",
+      "bytes": 114204
+    },
+    {
+      "path": "assets/blender/exploration/harbor.blend",
+      "bytes": 139372
+    },
+    {
+      "path": "assets/blender/exploration/spice-market.blend",
+      "bytes": 141111
+    },
+    {
+      "path": "assets/blender/hexland-caravan-camel.blend",
+      "bytes": 153482
+    },
+    {
+      "path": "assets/blender/hexland-city-windmill.blend",
+      "bytes": 573091
+    },
+    {
+      "path": "assets/blender/hexland-construction-timber.blend",
+      "bytes": 133282
+    },
+    {
+      "path": "assets/blender/hexland-port-dock.blend",
+      "bytes": 5415665
+    },
+    {
+      "path": "assets/blender/hexland-resource-worksites.blend",
+      "bytes": 112249
+    },
+    {
+      "path": "assets/blender/hexland-sail-ship.blend",
+      "bytes": 208089
+    },
+    {
+      "path": "assets/blender/hexland-settlement-details.blend",
+      "bytes": 172768
+    },
+    {
+      "path": "assets/blender/hexland-village-poc.blend",
+      "bytes": 242962
+    },
+    {
+      "path": "assets/blender/hexland-worker-cargo.blend",
+      "bytes": 121311
+    },
+    {
+      "path": "assets/blender/hexland-worker.blend",
+      "bytes": 134627
+    },
+    {
+      "path": "assets/blender/hideouts/clay-master.blend",
+      "bytes": 213539
+    },
+    {
+      "path": "assets/blender/hideouts/desert-master.blend",
+      "bytes": 208058
+    },
+    {
+      "path": "assets/blender/hideouts/farmland-master.blend",
+      "bytes": 214678
+    },
+    {
+      "path": "assets/blender/hideouts/forest-master.blend",
+      "bytes": 213321
+    },
+    {
+      "path": "assets/blender/hideouts/gold-master.blend",
+      "bytes": 213288
+    },
+    {
+      "path": "assets/blender/hideouts/mountain-master.blend",
+      "bytes": 213514
+    },
+    {
+      "path": "assets/blender/hideouts/pasture-master.blend",
+      "bytes": 214545
+    },
+    {
+      "path": "assets/blender/monuments/aqueduct-master.blend",
+      "bytes": 299290
+    },
+    {
+      "path": "assets/blender/monuments/beacon-master.blend",
+      "bytes": 697477
+    },
+    {
+      "path": "assets/blender/monuments/citadel-master.blend",
+      "bytes": 393444
+    },
+    {
+      "path": "assets/blender/monuments/grandCastle-master.blend",
+      "bytes": 258197
+    },
+    {
+      "path": "assets/blender/monuments/grandMonument-master.blend",
+      "bytes": 150871
+    },
+    {
+      "path": "assets/blender/monuments/grandTheater-master.blend",
+      "bytes": 218050
+    },
+    {
+      "path": "assets/blender/monuments/greatBridge-master.blend",
+      "bytes": 196941
+    },
+    {
+      "path": "assets/blender/monuments/greatWall-master.blend",
+      "bytes": 211141
+    },
+    {
+      "path": "assets/blender/monuments/observatory-master.blend",
+      "bytes": 313051
+    },
+    {
+      "path": "assets/blender/monuments/shipyard-master.blend",
+      "bytes": 451060
+    },
+    {
+      "path": "assets/blender/naval/hexland-wreckage.blend",
+      "bytes": 138028
+    },
+    {
+      "path": "assets/blender/robbers/guard.blend",
+      "bytes": 213466
+    },
+    {
+      "path": "assets/blender/robbers/looter.blend",
+      "bytes": 220609
+    },
+    {
+      "path": "assets/blender/robbers/robber.blend",
+      "bytes": 188845
+    },
+    {
+      "path": "assets/blender/robbers/sack-empty.blend",
+      "bytes": 158980
+    },
+    {
+      "path": "assets/blender/robbers/sack-full.blend",
+      "bytes": 164711
+    },
+    {
+      "path": "assets/blender/robbers/sack-partial.blend",
+      "bytes": 161473
+    },
+    {
+      "path": "assets/blender/robbers/scout.blend",
+      "bytes": 196866
+    },
+    {
+      "path": "assets/blender/seafarers/aqueduct-1.blend",
+      "bytes": 105973
+    },
+    {
+      "path": "assets/blender/seafarers/aqueduct-2.blend",
+      "bytes": 107606
+    },
+    {
+      "path": "assets/blender/seafarers/aqueduct-3.blend",
+      "bytes": 116063
+    },
+    {
+      "path": "assets/blender/seafarers/aqueduct-4.blend",
+      "bytes": 116648
+    },
+    {
+      "path": "assets/blender/seafarers/beacon-1.blend",
+      "bytes": 105934
+    },
+    {
+      "path": "assets/blender/seafarers/beacon-2.blend",
+      "bytes": 106736
+    },
+    {
+      "path": "assets/blender/seafarers/beacon-3.blend",
+      "bytes": 107347
+    },
+    {
+      "path": "assets/blender/seafarers/beacon-4.blend",
+      "bytes": 111001
+    },
+    {
+      "path": "assets/blender/seafarers/citadel-1.blend",
+      "bytes": 105990
+    },
+    {
+      "path": "assets/blender/seafarers/citadel-2.blend",
+      "bytes": 113326
+    },
+    {
+      "path": "assets/blender/seafarers/citadel-3.blend",
+      "bytes": 113289
+    },
+    {
+      "path": "assets/blender/seafarers/citadel-4.blend",
+      "bytes": 121177
+    },
+    {
+      "path": "assets/blender/seafarers/fortress.blend",
+      "bytes": 121314
+    },
+    {
+      "path": "assets/blender/seafarers/merchant.blend",
+      "bytes": 118635
+    },
+    {
+      "path": "assets/blender/seafarers/observatory-1.blend",
+      "bytes": 105971
+    },
+    {
+      "path": "assets/blender/seafarers/observatory-2.blend",
+      "bytes": 106949
+    },
+    {
+      "path": "assets/blender/seafarers/observatory-3.blend",
+      "bytes": 107501
+    },
+    {
+      "path": "assets/blender/seafarers/observatory-4.blend",
+      "bytes": 112777
+    },
+    {
+      "path": "assets/blender/seafarers/pirate.blend",
+      "bytes": 121714
+    },
+    {
+      "path": "assets/blender/seafarers/shipyard-1.blend",
+      "bytes": 105917
+    },
+    {
+      "path": "assets/blender/seafarers/shipyard-2.blend",
+      "bytes": 106993
+    },
+    {
+      "path": "assets/blender/seafarers/shipyard-3.blend",
+      "bytes": 108544
+    },
+    {
+      "path": "assets/blender/seafarers/shipyard-4.blend",
+      "bytes": 109524
+    },
+    {
+      "path": "assets/blender/seafarers/village.blend",
+      "bytes": 110543
+    },
+    {
+      "path": "assets/blender/seafarers/warship.blend",
+      "bytes": 125938
+    }
+  ]
+}
