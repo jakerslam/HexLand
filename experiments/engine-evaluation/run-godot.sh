@@ -10,7 +10,8 @@ bridge_pid=""
 cleanup() { if [ -n "$bridge_pid" ]; then kill "$bridge_pid" 2>/dev/null || true; fi; }
 trap cleanup EXIT INT TERM
 if ! curl -fsS http://127.0.0.1:47932/health >/dev/null 2>&1; then
-  node --import tsx "$root/godot-server.ts" &
+  "$root/build-bridge.sh"
+  node --import tsx "$root/.godot-bridge.mjs" &
   bridge_pid=$!
   for _ in {1..100}; do
     if curl -fsS http://127.0.0.1:47932/health >/dev/null 2>&1; then break; fi

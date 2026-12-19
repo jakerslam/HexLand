@@ -2,6 +2,7 @@ extends Node3D
 ## Native scene presentation. All construction commands go to the TypeScript bridge.
 const TERRAIN = preload("res://terrain.gdshader")
 const WATER = preload("res://water.gdshader")
+const RIVER = preload("res://river.gdshader")
 const PALETTE = {"mountain":"#77916d","clay":"#b77c53","forest":"#527847","farmland":"#b4a04e","pasture":"#90b35c","lake":"#438ea4","desert":"#d3b47b"}
 var camera: Camera3D
 var sun: DirectionalLight3D
@@ -45,6 +46,18 @@ var last_frame_us := 0
 var movie_frames := 0
 var load_started := 0
 var scene_load_ms := 0
+var ground_meshes: Array[MeshInstance3D] = []
+var scene_structures: Array = []
+var markers_root: Node3D
+var sound_enabled := false
+var audio_root: Node3D
+var feature_field: OptionButton
+var walking := false
+var walk_root: Node3D
+var walker: CharacterBody3D
+var agent: NavigationAgent3D
+var walk_yaw := 0.0
+var walk_pitch := 0.38
 var base_url := "http://127.0.0.1:47932"
 
 func point(p: Array) -> Vector3:
@@ -201,8 +214,15 @@ func _ui() -> void:
 	weather_field.add_item("Day")
 	weather_field.add_item("Night")
 	weather_field.add_item("Rain")
+	weather_field.add_item("Overcast")
+	weather_field.add_item("Golden hour")
 	weather_field.item_selected.connect(func(i: int): set_weather(i))
 	row2.add_child(weather_field)
+	feature_field = OptionButton.new()
+	for label in ["Full lighting","No GI","No AO","No indirect","No SSR","No glow"]:
+		feature_field.add_item(label)
+	feature_field.item_selected.connect(_lighting_feature)
+	row2.add_child(feature_field)
 	var bench_btn := Button.new()
 	bench_btn.text = "Benchmark"
 	bench_btn.pressed.connect(start_benchmark)
@@ -212,9 +232,18 @@ func _ui() -> void:
 	status.add_theme_font_size_override("font_size",13)
 	col.add_child(status)
 	var help := Label.new()
-	help.text = "Right drag orbit · middle drag pan · wheel zoom\n1/2/3 cameras · H hide UI · C capture"
+	help.text = "Right drag orbit · middle drag pan · wheel zoom\n1/2/3 cameras · P walk · G markers · H UI · C capture"
 	help.add_theme_font_size_override("font_size",12)
 	col.add_child(help)
+
+func _lighting_feature(i: int) -> void:
+	if RenderingServer.get_current_rendering_method() != "forward_plus":
+		return
+	env.sdfgi_enabled = i != 1
+	env.ssao_enabled = i != 2
+	env.ssil_enabled = i != 3
+	env.ssr_enabled = i != 4
+	env.glow_enabled = i != 5
 
 func set_weather(i: int) -> void:
 	night = i == 1
@@ -223,6 +252,15 @@ func set_weather(i: int) -> void:
 	sun.light_energy = 0.28 if night else 0.8 if storm else 1.35
 	env.ambient_light_energy = 0.32 if night else 0.62 if storm else 0.65
 	env.background_energy_multiplier = 0.22 if night else 0.62 if storm else 1.0
+	if i == 3:
+		sun.light_color = Color("#c0ceda")
+		sun.light_energy = 0.65
+		env.ambient_light_energy = 0.75
+		env.background_energy_multiplier = 0.8
+	elif i == 4:
+		sun.light_color = Color("#ffad61")
+		sun.light_energy = 1.1
+		env.background_energy_multiplier = 0.85
 	rain.visible = storm
 	rain.emitting = storm
 
@@ -256,15 +294,28 @@ func _response(result: int, code: int, _headers: PackedStringArray, body: Packed
 		edges = data.edges
 		tiles = data.scene.tiles
 		_rebuild(data.scene)
+		if OS.has_feature("web"):
+			JavaScriptBridge.eval("window.hexlandSceneReady = true")
 		scene_load_ms = Time.get_ticks_msec()-load_started
 		status.text = "Seed %s · %s hexes · %s ms" % [data.scene.seed,tiles.size(),scene_load_ms]
-		if OS.has_environment("HEXLAND_CAPTURE"):
+		if OS.has_environment("HEXLAND_LIGHTING_BENCH"):
+			call_deferred("_lighting_benchmark")
+		elif OS.has_environment("HEXLAND_CAPTURE"):
 			call_deferred("_automate")
 		if OS.has_environment("HEXLAND_MOVIE"):
 			hud.visible = false
+			markers_root.visible = false
 			movie_frames = 180
 	else:
 		_buildings(data)
+		if sound_enabled:
+			var hit := AudioStreamPlayer3D.new()
+			hit.stream = load("res://generated/wood-hammer-hit.ogg")
+			hit.bus = "Environment"
+			hit.volume_db = -24
+			audio_root.add_child(hit)
+			hit.finished.connect(hit.queue_free)
+			hit.play()
 		status.text = "Construction completed"
 
 func _clear_children(root: Node) -> void:
@@ -273,6 +324,9 @@ func _clear_children(root: Node) -> void:
 		child.queue_free()
 
 func _rebuild(scene: Dictionary) -> void:
+	if walking:
+		_toggle_walk()
+	ground_meshes.clear()
 	_clear_children(world_root)
 	animated.clear()
 	movers.clear()
@@ -287,6 +341,8 @@ func _rebuild(scene: Dictionary) -> void:
 			var mat := ShaderMaterial.new()
 			mat.shader = TERRAIN
 			mat.set_shader_parameter("base_color",Color(PALETTE[terrain]))
+			mat.set_shader_parameter("vertex_pigment",surface.has("colors"))
+			mat.set_shader_parameter("web_grade",OS.has_feature("web"))
 			mat.set_shader_parameter("rock_amount",1.0 if terrain == "mountain" else 0.35 if terrain == "clay" else 0.0)
 			var tile: Dictionary = tile_map[surface.tileId]
 			var center := Vector2(float(tile.center.x),-float(tile.center.y))
@@ -304,11 +360,21 @@ func _rebuild(scene: Dictionary) -> void:
 			mat.set_shader_parameter("tile_center",center)
 			mat.set_shader_parameter("coast_mask",mask)
 			_surface(surface,mat,world_root)
+	var rock_mat := StandardMaterial3D.new()
+	rock_mat.vertex_color_use_as_albedo = true
+	rock_mat.roughness = 0.93
+	rock_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for relief in scene.get("relief",[]):
+		_surface(relief,rock_mat,world_root)
+	if scene.get("beach") != null:
+		var sand := StandardMaterial3D.new()
+		sand.vertex_color_use_as_albedo = true
+		sand.roughness = 0.94
+		sand.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_surface(scene.beach,sand,world_root)
 	for river in scene.rivers:
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color("#4d9da1")
-		mat.roughness = 0.24
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var mat := ShaderMaterial.new()
+		mat.shader = RIVER
 		_surface(river,mat,world_root)
 	var water := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
@@ -320,9 +386,11 @@ func _rebuild(scene: Dictionary) -> void:
 	water.mesh = plane
 	water.position.y = -0.07
 	world_root.add_child(water)
+	_strategic_markers(scene)
 	_vegetation(scene.vegetation)
 	_crop_fields(scene.meshes,tile_map)
 	_buildings(scene)
+	_audio_study(scene)
 	for item in scene.instances:
 		var obj := _asset(str(item.asset),point([item.x,item.y,item.z]),float(item.size),world_root)
 		if item.asset in ["ship","fish"]:
@@ -352,6 +420,34 @@ func _rebuild(scene: Dictionary) -> void:
 	distance = [11.0,14.0,19.0,38.0][radius_field.selected]
 	update_camera()
 
+func _strategic_markers(scene: Dictionary) -> void:
+	markers_root = Node3D.new()
+	world_root.add_child(markers_root)
+	var lines := ImmediateMesh.new()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.albedo_color = Color(0.12,0.20,0.15,0.27)
+	lines.surface_begin(Mesh.PRIMITIVE_LINES,material)
+	for segment in scene.get("borders",[]):
+		lines.surface_add_vertex(point(segment[0]))
+		lines.surface_add_vertex(point(segment[1]))
+	lines.surface_end()
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = lines
+	markers_root.add_child(mesh)
+	for label in scene.get("labels",[]):
+		var number := Label3D.new()
+		number.text = str(int(label.number))
+		number.font_size = 48
+		number.pixel_size = 0.003
+		number.outline_size = 8
+		number.modulate = Color("#e9aa72") if int(label.number) in [6,8] else Color("#eee0b9")
+		number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		number.no_depth_test = true
+		number.position = point(label.position)
+		markers_root.add_child(number)
+
 func _surface(data: Dictionary, mat: Material, parent: Node) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -359,12 +455,23 @@ func _surface(data: Dictionary, mat: Material, parent: Node) -> void:
 	for tri in data.triangles:
 		# Export uses CCW in Z-up coordinates, Godot expects clockwise.
 		for idx in [tri[0],tri[2],tri[1]]:
+			if data.has("colors"):
+				var rgb: Array = data.colors[int(idx)]
+				tool.set_color(Color(float(rgb[0]),float(rgb[1]),float(rgb[2]),1.0))
+			if data.has("course"):
+				tool.set_uv(Vector2(int(idx)%2, floori(float(idx)/2.0)/72.0))
 			tool.add_vertex(point(data.vertices[int(idx)]))
 	tool.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = tool.commit()
 	mesh.material_override = mat
 	parent.add_child(mesh)
+	ground_meshes.append(mesh)
+	if data.has("tileId"):
+		for tile in tiles:
+			if tile.id == data.tileId and tile.terrain not in ["mountain","clay"]:
+				mesh.set_meta("nav_ground",true)
+				break
 
 func _bounds(node: Node3D, transform_acc: Transform3D = Transform3D.IDENTITY) -> AABB:
 	var t := transform_acc * node.transform
@@ -404,16 +511,97 @@ func _asset(key: String, pos: Vector3, size_hint: float, parent: Node) -> Node3D
 				break
 	return holder
 
+func _bridge(a: Vector3,b: Vector3) -> void:
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color("#9f927a")
+	stone.roughness = 0.92
+	var heading := atan2(-(b-a).z,(b-a).x)
+	var side := Vector3(sin(heading),0,cos(heading))
+	var length := a.distance_to(b)
+	for i in range(9):
+		var t := (i+0.5)/9.0
+		var center := a.lerp(b,t)+Vector3.UP*(0.06+sin(t*PI)*0.16)
+		for rail in [-1,0,1]:
+			var block := MeshInstance3D.new()
+			var box := BoxMesh.new()
+			box.size = Vector3(length/9.0*0.98,0.075,0.25) if rail == 0 else Vector3(length/9.0*0.93,0.095,0.032)
+			box.material = stone
+			block.mesh = box
+			block.position = center+side*float(rail)*0.115+Vector3.UP*(0.065 if rail != 0 else 0.0)
+			block.rotation.y = heading
+			build_root.add_child(block)
+
+func _chimney(pos: Vector3) -> void:
+	var smoke := GPUParticles3D.new()
+	smoke.amount = 24
+	smoke.lifetime = 4.5
+	smoke.visibility_aabb = AABB(Vector3(-2,-1,-2),Vector3(4,4,4))
+	var process := ParticleProcessMaterial.new()
+	process.direction = Vector3(0.22,1,0.1)
+	process.spread = 14
+	process.initial_velocity_min = 0.10
+	process.initial_velocity_max = 0.16
+	process.gravity = Vector3.ZERO
+	process.scale_min = 0.6
+	process.scale_max = 1.4
+	smoke.process_material = process
+	var puff := SphereMesh.new()
+	puff.radius = 0.033
+	puff.height = 0.066
+	puff.radial_segments = 8
+	puff.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.8,0.78,0.7,0.22)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	puff.material = mat
+	smoke.draw_pass_1 = puff
+	smoke.position = pos
+	build_root.add_child(smoke)
+
+func _audio_study(scene: Dictionary) -> void:
+	audio_root = Node3D.new()
+	world_root.add_child(audio_root)
+	if AudioServer.get_bus_index("Environment") < 0:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count-1,"Environment")
+	var sources := [
+		["gold-waterfall.ogg",Vector3(0,0,0)],
+		["birds.ogg",Vector3(-2,0,2)],
+		["gulls-distant.ogg",Vector3(4,0,1)]
+	]
+	for entry in sources:
+		var stream = load("res://generated/"+str(entry[0]))
+		if not stream:
+			continue
+		var player := AudioStreamPlayer3D.new()
+		player.stream = stream
+		if stream is AudioStreamOggVorbis:
+			stream.loop = true
+		player.bus = "Environment"
+		player.volume_db = -28 if entry[0] != "wood-hammer-hit.ogg" else -35
+		player.unit_size = 1.0
+		player.max_distance = 7
+		player.position = entry[1]
+		audio_root.add_child(player)
+		player.playing = sound_enabled
+
 func _buildings(data: Dictionary) -> void:
+	scene_structures = data.structures
 	_clear_children(build_root)
 	for s in data.structures:
-		_asset(str(s.asset),point([s.x,s.y,s.z]),1.05 if s.asset == "city" else 0.72,build_root)
+		var pos := point([s.x,s.y,s.z])
+		_asset(str(s.asset),pos,1.05 if s.asset == "city" else 0.72,build_root)
+		_chimney(pos+Vector3(0.08,0.45,0.04))
 	for r in data.roads:
 		var a := point(r.from)
 		var b := point(r.to)
 		var mesh := MeshInstance3D.new()
+		if r.get("bridge",false):
+			_bridge(a,b)
+			continue
 		var box := BoxMesh.new()
-		box.size = Vector3(a.distance_to(b),0.08,0.24) if r.get("bridge",false) else Vector3(a.distance_to(b),0.035,0.12)
+		box.size = Vector3(a.distance_to(b),0.035,0.12)
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color("#a9987b")
 		box.material = mat
@@ -580,7 +768,124 @@ func _click(screen: Vector2) -> void:
 		busy = false
 		status.text = "Bridge request failed"
 
+func _toggle_walk() -> void:
+	walking = not walking
+	if not walking:
+		if is_instance_valid(walk_root):
+			walk_root.queue_free()
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		update_camera()
+		status.text = "Strategic camera"
+		return
+	walk_root = Node3D.new()
+	add_child(walk_root)
+	var source := NavigationMeshSourceGeometryData3D.new()
+	var nav := NavigationMesh.new()
+	nav.cell_size = 0.05
+	nav.cell_height = 0.025
+	nav.agent_radius = 0.10
+	nav.agent_height = 0.35
+	nav.agent_max_climb = 0.075
+	nav.agent_max_slope = 35
+	for mesh in ground_meshes:
+		if not is_instance_valid(mesh) or not mesh.mesh:
+			continue
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		shape.shape = mesh.mesh.create_trimesh_shape()
+		body.add_child(shape)
+		walk_root.add_child(body)
+		body.global_transform = mesh.global_transform
+		if mesh.has_meta("nav_ground"):
+			source.add_faces(mesh.mesh.get_faces(),mesh.global_transform)
+	for s in scene_structures:
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.46,0.55,0.46) if s.asset == "city" else Vector3(0.34,0.4,0.34)
+		shape.shape = box
+		body.add_child(shape)
+		walk_root.add_child(body)
+		body.position = point([s.x,s.y,s.z])+Vector3.UP*box.size.y*0.5
+		var obstacle := BoxMesh.new()
+		obstacle.size = box.size
+		source.add_faces(obstacle.get_faces(),body.global_transform)
+	var region := NavigationRegion3D.new()
+	region.navigation_mesh = nav
+	NavigationServer3D.bake_from_source_geometry_data(nav,source)
+	walk_root.add_child(region)
+	walker = CharacterBody3D.new()
+	var collider := CollisionShape3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.075
+	capsule.height = 0.34
+	collider.shape = capsule
+	collider.position.y = 0.17
+	walker.add_child(collider)
+	walk_root.add_child(walker)
+	var spawn := Vector3(0,1.5,0)
+	if not scene_structures.is_empty():
+		var s: Dictionary = scene_structures[0]
+		spawn = point([s.x,s.y,s.z])+Vector3(0.55,1.0,0)
+	walker.position = spawn
+	_asset("farmer",Vector3.ZERO,0.39,walker)
+	agent = NavigationAgent3D.new()
+	agent.path_desired_distance = 0.08
+	agent.target_desired_distance = 0.1
+	walker.add_child(agent)
+	agent.target_position = spawn
+	walk_yaw = 0
+	walk_pitch = 0.38
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+	status.text = "Walk study · WASD move · click to navigate · right drag orbit · P return"
+
+func _physics_process(delta: float) -> void:
+	if not walking or not is_instance_valid(walker):
+		return
+	var axis := Vector2.ZERO
+	if Input.is_physical_key_pressed(KEY_W): axis.y -= 1
+	if Input.is_physical_key_pressed(KEY_S): axis.y += 1
+	if Input.is_physical_key_pressed(KEY_A): axis.x -= 1
+	if Input.is_physical_key_pressed(KEY_D): axis.x += 1
+	var direction := Vector3.ZERO
+	if axis.length_squared() > 0:
+		direction = Vector3(axis.x,0,axis.y).normalized().rotated(Vector3.UP,walk_yaw)
+		agent.target_position = walker.position
+	elif not agent.is_navigation_finished() and NavigationServer3D.map_get_iteration_id(agent.get_navigation_map()) > 0:
+		direction = walker.position.direction_to(agent.get_next_path_position())
+		direction.y = 0
+	walker.velocity.x = direction.x*0.7
+	walker.velocity.z = direction.z*0.7
+	walker.velocity.y -= 3.0*delta
+	walker.move_and_slide()
+	if direction.length_squared() > 0.01:
+		walker.rotation.y = atan2(-direction.x,-direction.z)
+
+func _follow_walk() -> void:
+	if not is_instance_valid(walker):
+		return
+	var focus := walker.position+Vector3.UP*0.22
+	var offset := Vector3(sin(walk_yaw)*cos(walk_pitch),sin(walk_pitch),cos(walk_yaw)*cos(walk_pitch))*1.65
+	camera.position = focus+offset
+	camera.look_at(focus)
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P:
+		_toggle_walk()
+		return
+	if walking:
+		if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+			walk_yaw -= event.relative.x*0.005
+			walk_pitch = clampf(walk_pitch+event.relative.y*0.005,0.1,1.2)
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			var origin := camera.project_ray_origin(event.position)
+			var end := origin+camera.project_ray_normal(event.position)*20
+			var query := PhysicsRayQueryParameters3D.create(origin,end)
+			query.exclude = [walker.get_rid()]
+			var hit := get_world_3d().direct_space_state.intersect_ray(query)
+			if not hit.is_empty():
+				agent.target_position = hit.position
+		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			orbiting = event.pressed
@@ -605,14 +910,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_2: distance = 10; pitch = 0.65
 			KEY_3: distance = 5; pitch = 0.3
 			KEY_H: hud.visible = not hud.visible
+			KEY_G:
+				if is_instance_valid(markers_root): markers_root.visible = not markers_root.visible
 			KEY_N: set_weather(0 if night else 1); weather_field.select(0 if not night else 1)
 			KEY_R: set_weather(0 if storm else 2); weather_field.select(0 if not storm else 2)
+			KEY_M:
+				sound_enabled = not sound_enabled
+				if is_instance_valid(audio_root):
+					for player in audio_root.get_children():
+						player.playing = sound_enabled
 			KEY_C: capture()
 			KEY_B: start_benchmark()
 	update_camera()
 
 func _process(delta: float) -> void:
 	clock += delta
+	if walking:
+		_follow_walk()
 	if movie_frames > 0:
 		yaw += delta*0.14
 		update_camera()
@@ -663,11 +977,51 @@ func finish_benchmark() -> void:
 		out.close()
 		get_tree().quit()
 
+func _percentiles(values: Array[float]) -> Dictionary:
+	if values.is_empty():
+		return {}
+	values.sort()
+	var n := values.size()-1
+	return {"p50":values[int(n*0.5)],"p95":values[int(n*0.95)],"p99":values[int(n*0.99)]}
+
+func _lighting_benchmark() -> void:
+	print("Starting native lighting benchmark")
+	var rid := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid,true)
+	Engine.max_fps = 0
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var results: Array = []
+	for repeat in range(2):
+		for feature in range(6):
+			print("Lighting sample ",repeat," / ",feature)
+			_lighting_feature(feature)
+			await get_tree().create_timer(1.0).timeout
+			var frames: Array[float] = []
+			var cpu: Array[float] = []
+			var gpu: Array[float] = []
+			var start := Time.get_ticks_usec()
+			var previous := start
+			while Time.get_ticks_usec()-start < 2000000:
+				await get_tree().process_frame
+				var now := Time.get_ticks_usec()
+				frames.append((now-previous)/1000.0)
+				previous = now
+				cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
+				gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+			results.append({"repeat":repeat,"feature":feature,"frames":frames.size(),"frame_ms":_percentiles(frames),"render_cpu_ms":_percentiles(cpu),"gpu_ms":_percentiles(gpu)})
+	var f := FileAccess.open(OS.get_environment("HEXLAND_CAPTURE")+"-lighting.json",FileAccess.WRITE)
+	f.store_string(JSON.stringify({"adapter":RenderingServer.get_video_adapter_name(),"renderer":RenderingServer.get_current_rendering_method(),"resolution":str(get_viewport().size),"results":results},"  "))
+	f.close()
+	get_tree().quit()
+
 func _automate() -> void:
 	# Native window capture and sampling. No headless renderer is used.
 	await get_tree().create_timer(5.0).timeout
 	var base := OS.get_environment("HEXLAND_CAPTURE")
 	hud.visible = false
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(base+"-strategic.png")
+	markers_root.visible = false
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(base+"-day.png")
 	set_weather(1)
@@ -678,6 +1032,37 @@ func _automate() -> void:
 	await get_tree().create_timer(2.0).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(base+"-rain.png")
+	set_weather(3)
+	await get_tree().create_timer(2.0).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(base+"-overcast.png")
+	set_weather(4)
+	await get_tree().create_timer(2.0).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(base+"-golden.png")
 	set_weather(0)
+	distance = 6
+	pitch = 0.55
+	update_camera()
+	await get_tree().create_timer(2.0).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(base+"-settlement.png")
+	if OS.has_environment("HEXLAND_WALK_TEST"):
+		_toggle_walk()
+		await get_tree().create_timer(3.0).timeout
+		var walk_start := walker.position
+		agent.target_position = walker.position + Vector3(0.6,0,0.3)
+		await get_tree().create_timer(3.0).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(base+"-character.png")
+		print("Walk study position ",walker.position," displacement ",walk_start.distance_to(walker.position)," navigation finished ",agent.is_navigation_finished())
+		_toggle_walk()
+	distance = 14
+	pitch = 0.78
+	yaw = 0.65
+	update_camera()
 	hud.visible = true
+	if OS.has_environment("HEXLAND_LIGHTING_BENCH"):
+		await _lighting_benchmark()
+		return
 	start_benchmark()

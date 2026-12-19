@@ -1,0 +1,14 @@
+{
+  "adapter": "Apple M3 Pro (Apple9)",
+  "draw_calls": 576.0,
+  "frames": 600,
+  "load_ms": 4174,
+  "memory_bytes": 129837033,
+  "p50_ms": 16.661,
+  "p95_ms": 17.071,
+  "p99_ms": 17.332,
+  "radius_index": 1,
+  "renderer": "forward_plus",
+  "seed": 42851.0,
+  "video_bytes": 1314816000.0
+}

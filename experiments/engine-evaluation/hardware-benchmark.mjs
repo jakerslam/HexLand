@@ -17,7 +17,8 @@ try{
    if(kind==='godot-web'){
     await page.goto('http://127.0.0.1:47932/',{waitUntil:'domcontentloaded'});
     await page.locator('canvas').waitFor({timeout:90000});
-    await page.waitForTimeout(15000);
+    await page.waitForFunction(()=>window.hexlandSceneReady===true,{},{timeout:180000});
+    await page.waitForTimeout(2000);
     await page.locator('canvas').focus();
     await page.keyboard.press('h');
    }else{

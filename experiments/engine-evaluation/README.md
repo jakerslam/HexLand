@@ -151,3 +151,7 @@ Next, authorize and run Godot, validate import scale and material fidelity, impl
 - Partially implemented — Godot, Unity and Unreal adapters, untested in their editors.
 - Blocked on authorization — installing alternate engines and accepting proprietary terms.
 - Not started — equivalent native benchmarks, full interactive command bridge, matched artistic review, native recordings, measured agent task comparison and production migration.
+
+## Current direction
+
+The [Phase III wrap-up](phase-iii.md) records the latest Godot experiments. The [engine decision](engine-decision.md) recommends the next targeted Unreal evaluation and documents its authorization and validation gates.

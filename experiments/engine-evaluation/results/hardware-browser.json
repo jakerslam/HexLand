@@ -7,15 +7,15 @@
   "results": [
     {
       "kind": "godot-web",
-      "startupMs": 15249,
+      "startupMs": 34504,
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)",
       "visibility": "visible",
       "frames": 300,
-      "p50": 8.299999999999272,
-      "p95": 9.5,
-      "p99": 10.399999999999636,
-      "jsHeap": 15880010,
-      "transferBytes": 37117973,
+      "p50": 33.30000000000291,
+      "p95": 34.299999999995634,
+      "p99": 34.30000000000291,
+      "jsHeap": 19440280,
+      "transferBytes": 87155877,
       "canvas": [
         1280,
         800

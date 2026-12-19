@@ -4,6 +4,8 @@ uniform vec4 base_color : source_color = vec4(0.4,0.6,0.3,1.0);
 uniform float rock_amount = 0.0;
 uniform vec2 tile_center;
 uniform int coast_mask = 0;
+uniform bool vertex_pigment = false;
+uniform bool web_grade = false;
 varying vec3 wp;
 varying vec3 wn;
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7))) * 43758.5453); }
@@ -18,7 +20,12 @@ void fragment() {
  vec3 c=base_color.rgb*(0.78+0.30*broad+0.10*fine);
  float slope=1.0-clamp(wn.y,0.0,1.0);
  float rock=clamp(rock_amount*(smoothstep(0.13,0.55,slope)+smoothstep(0.55,1.15,wp.y)),0.0,1.0);
- c=mix(c,vec3(0.25,0.28,0.27)*(0.72+0.42*broad),rock);
+ if(vertex_pigment) {
+  float strata=sin(wp.y*38.0+wp.x*1.4-wp.z*0.8+noise2(wp.xz*3.0));
+  c=COLOR.rgb*(0.86+0.19*broad+0.09*fine+rock*strata*0.055);
+ } else {
+  c=mix(c,vec3(0.25,0.28,0.27)*(0.72+0.42*broad),rock);
+ }
  float shore=0.0;
  vec2 local=wp.xz-tile_center;
  for(int i=0;i<6;i++) {
@@ -29,6 +36,7 @@ void fragment() {
   }
  }
  shore *= 1.0-smoothstep(0.06,0.24,wp.y);
- c=mix(c,vec3(0.69,0.52,0.27)*(0.9+0.14*broad),shore*0.85);
+ if(!vertex_pigment) { c=mix(c,vec3(0.69,0.52,0.27)*(0.9+0.14*broad),shore*0.85); }
+ if(web_grade) { c=mix(c,vec3(dot(c,vec3(0.2126,0.7152,0.0722))),0.22)*0.82; }
  ALBEDO=c; ROUGHNESS=0.85; SPECULAR=0.24;
 }

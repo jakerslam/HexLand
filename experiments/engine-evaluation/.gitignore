@@ -13,3 +13,9 @@ unreal/Saved/
 unreal/DerivedDataCache/
 web-build/
 godot/generated/
+
+.godot-bridge.mjs
+extension-lab/addons/
+extension-lab/generated/
+extension-lab/.godot/
+.unreal-bridge.mjs

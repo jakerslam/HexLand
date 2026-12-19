@@ -5,6 +5,7 @@ import {readFileSync,existsSync,statSync} from 'node:fs';
 import {resolve,extname,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {dispatch,type GameState,type GameCommand} from '../../packages/engine/src/index';
+import {showcaseTerrain} from './showcase-terrain';
 import {makeInteractiveFixture,portableScene} from './src/fixture';
 import {vegetationForWorld} from '../../packages/renderer/src/terrain/forest/vegetationPlacement';
 import {terrainSurfaceHeight} from '../../packages/renderer/src/terrain/terrainPlacement';
@@ -17,7 +18,7 @@ function placements(s:GameState){
    return {...r,from:[a.x,a.y,terrainSurfaceHeight(s.world,a.x,a.y,a.adjacentTileIds)],to:[b.x,b.y,terrainSurfaceHeight(s.world,b.x,b.y,b.adjacentTileIds)]};})
  };
 }
-function send(res:import('node:http').ServerResponse,status:number,data:unknown){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data));}
+function send(res:import('node:http').ServerResponse,status:number,data:unknown){const body=JSON.stringify(data);res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store','Content-Length':Buffer.byteLength(body)});res.end(body);}
 const types:Record<string,string>={'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm','.pck':'application/octet-stream','.png':'image/png','.svg':'image/svg+xml','.json':'application/json','.ico':'image/x-icon'};
 createServer(async(req,res)=>{
  const url=new URL(req.url??'/','http://127.0.0.1:47932');
@@ -31,7 +32,14 @@ createServer(async(req,res)=>{
     for(const [id,s] of sessions)if(Date.now()-s.used>3600000)sessions.delete(id);
     if(sessions.size>=16)sessions.delete(sessions.keys().next().value!);
     const state=makeInteractiveFixture(radius,seed),id=randomUUID();
-    const scene={...portableScene(radius,seed,state),vegetation:vegetationForWorld(state.world).map(v=>({...v,z:terrainSurfaceHeight(state.world,v.x,v.y,[v.tileId])}))};
+    const portable=portableScene(radius,seed,state);
+    const geology=showcaseTerrain(state.world,state);
+    const residents=[[-0.25,0.45],[0.55,0.15],[-0.6,-0.65]].map(([x,y])=>{
+     const tile=Object.values(state.world.tiles).find(t=>Math.hypot(1.5*t.q-x!,Math.sqrt(3)*(t.r+t.q/2)-y!)<0.9);
+     return {asset:'farmer',x:x!,y:y!,z:tile?terrainSurfaceHeight(state.world,x!,y!,[tile.id]):0.1,size:0.34};
+    });
+    const scene={...portable,...geology,roads:placements(state).roads,
+     instances:[...portable.instances.filter(i=>!['horse','rider','farmer'].includes(i.asset)),...residents],vegetation:vegetationForWorld(state.world).map(v=>({...v,z:terrainSurfaceHeight(state.world,v.x,v.y,[v.tileId])}))};
     const nodes=Object.values(state.world.nodes).filter(n=>n.type==='vertex'&&n.buildable).map(n=>({id:n.id,x:n.x,y:n.y,z:terrainSurfaceHeight(state.world,n.x,n.y,n.adjacentTileIds)}));
     const edges=Object.values(state.world.connections).filter(e=>e.kind==='perimeter'&&e.buildable).map(e=>({id:e.id,from:e.fromNodeId,to:e.toNodeId}));
     sessions.set(id,{state,radius,seed,used:Date.now()});

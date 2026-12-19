@@ -1,0 +1,9 @@
+{
+  "seed": 42851,
+  "session": 200,
+  "legalUpgrades": 2,
+  "invalidStatus": 400,
+  "commandStatus": 200,
+  "before": 1,
+  "after": 2
+}
