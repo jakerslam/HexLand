@@ -1564,8 +1564,9 @@ export function WorldView({state,mode,productionEvents,expeditionHarbors,expedit
   desertDust.update(environmentClock.time,windTravelDirection,motionEnabled?windIntensity:0);
   river?.update(environmentClock.time,motionEnabled);
   fireflies.update(environmentClock.time,lightingMode==='dayNight'?THREE.MathUtils.clamp(1-env.sunIntensity/1.65,0,1):0,windTravelDirection,motionEnabled);
-  meadowWildlife.update(environmentClock.time,motionEnabled);
-  settlementWildlife.update(environmentClock.time,motionEnabled);
+  const wildlifeStimulus=terrainInteraction.wildlifeStimulus(now/1000);
+  meadowWildlife.update(environmentClock.time,motionEnabled,wildlifeStimulus);
+  settlementWildlife.update(environmentClock.time,motionEnabled,wildlifeStimulus);
   butterflies.update(environmentClock.time,lightingMode==='dayNight'?THREE.MathUtils.clamp(env.sunIntensity/1.65,0,1):1,motionEnabled);
   if(driftingClouds&&tryWeatherPresentation('cloud update',()=>{
    driftingClouds!.update(delta,windTravelDirection,windIntensity,camera,pointerPositionRef.current,root.clientWidth,root.clientHeight,animationPausedRef.current||motionPreference.matches||envConfig.reducedMotion,lightingMode==='dayNight'?THREE.MathUtils.clamp(1-env.sunIntensity/1.65,0,1):0,sun.position,weatherVisual!.cover,weatherVisual!.darkness,sampleWeather,envConfig.lightningIntensity??1);return true;

@@ -149,3 +149,11 @@ clearance. The [coast captures](evidence/living-world-coasts/) show the
 updated sandy and rocky scenes. The earlier [golden scenes](evidence/living-world-refinement/)
 provide the preceding visual reference. The golden-scene runner now opens the
 development Environment Lab directly and skips the cinematic menu.
+
+## Local wildlife reactions
+
+Recent pointer movement and taps can briefly turn and displace nearby rabbits,
+deer and hens. The response decays over 1.6 seconds, stays within the original
+tile and respects reduced motion. Wildlife remains presentation-only. Unit tests
+cover radius, displacement bounds, decay and clearing. A Chromium Environment
+Lab capture completed without shader errors.

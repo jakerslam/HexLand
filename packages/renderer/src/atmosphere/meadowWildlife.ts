@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {wildlifeReaction,type WildlifeStimulus} from './wildlifeReaction';
+import {logicalTerrainAt} from '@hexlands/world';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {axialToWorld,sampleTerrainHeight,seededRandom,type WorldGraph} from '@hexlands/world';
 
@@ -39,14 +41,18 @@ export function createMeadowWildlife(world:WorldGraph,hidden:ReadonlySet<string>
  const mesh=new THREE.InstancedMesh(geometry,material,rabbits.length),dummy=new THREE.Object3D();
  mesh.name='Meadow rabbits';mesh.frustumCulled=false;mesh.raycast=()=>{};
  let concealed=hidden,last=-Infinity;
- const update=(time:number,motion:boolean)=>{
+ const update=(time:number,motion:boolean,stimulus?:WildlifeStimulus)=>{
   const t=motion?time:0;if(t>=last&&t-last<1/15)return;last=t;
   rabbits.forEach((rabbit,i)=>{
    const {phase}=rabbit,cycle=(t*.35+phase)% (Math.PI*2);
    const move=Math.max(0,Math.sin(cycle))**3,heading=phase+Math.sin(t*.35+phase)*.45;
-   const x=rabbit.x+Math.cos(heading)*move*.13,y=rabbit.y+Math.sin(heading)*move*.13;
-   dummy.position.set(x,y,sampleTerrainHeight(world,x,y)+Math.abs(Math.sin(t*9+phase))*move*.025+.006);
-   dummy.rotation.set(0,0,heading);dummy.scale.setScalar(concealed.has(rabbit.tile)?0:1);
+   let x=rabbit.x+Math.cos(heading)*move*.13,y=rabbit.y+Math.sin(heading)*move*.13;
+   const reaction=wildlifeReaction(x,y,phase,motion?stimulus:undefined);
+   if(logicalTerrainAt(world,x+reaction.x,y+reaction.y)?.id===rabbit.tile){x+=reaction.x;y+=reaction.y;}
+   const alert=Math.min(1,Math.hypot(reaction.x,reaction.y)/.10);
+   const turn=Math.atan2(Math.sin(reaction.heading-heading),Math.cos(reaction.heading-heading));
+   dummy.position.set(x,y,sampleTerrainHeight(world,x,y)+Math.abs(Math.sin(t*9+phase))*Math.max(move,alert)*.025+.006);
+   dummy.rotation.set(0,0,heading+turn*alert);dummy.scale.setScalar(concealed.has(rabbit.tile)?0:1);
    dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
   });
   mesh.instanceMatrix.needsUpdate=true;

@@ -8,6 +8,7 @@ export class TerrainInteraction {
  readonly water={value:Array.from({length:12},()=>new THREE.Vector4())};
  readonly ripples={value:Array.from({length:4},()=>new THREE.Vector4())};
  private latest:Sample|undefined;
+ private lastStimulus:Sample|undefined;
  private direction=new THREE.Vector2();
  private wakes:Sample[]=[];
  private taps:{x:number;y:number;time:number}[]=[];
@@ -18,6 +19,7 @@ export class TerrainInteraction {
   this.direction.set(dx/length,dy/length);
   const strength=Math.min(1,length/.025);
   this.latest={x,y,time,strength};
+  this.lastStimulus=this.latest;
   if(!dragging)return;
   const last=this.wakes[0];
   if(!last){
@@ -30,6 +32,7 @@ export class TerrainInteraction {
  }
  tap(x:number,y:number,time:number){
   this.taps.unshift({x,y,time});
+  this.lastStimulus={x,y,time,strength:1};
   if(this.taps.length>this.ripples.value.length)this.taps.pop();
  }
  update(time:number,enabled=true){
@@ -47,5 +50,10 @@ export class TerrainInteraction {
   this.wakes=this.wakes.filter(s=>time-s.time<=1.3);
   this.taps=this.taps.filter(s=>time-s.time<=1.5);
  }
- clear(){this.latest=undefined;this.wakes=[];this.taps=[];this.update(0,false);}
+ wildlifeStimulus(time:number){
+  const sample=this.lastStimulus;if(!sample)return undefined;
+  const age=Math.max(0,time-sample.time),strength=sample.strength*Math.max(0,1-age/1.6)**2;
+  return strength>0?{x:sample.x,y:sample.y,strength}:undefined;
+ }
+ clear(){this.lastStimulus=undefined;this.latest=undefined;this.wakes=[];this.taps=[];this.update(0,false);}
 }

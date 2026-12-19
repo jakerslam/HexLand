@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {wildlifeReaction,type WildlifeStimulus} from './wildlifeReaction';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {axialToWorld,seededRandom,sampleTerrainHeight,logicalTerrainAt,type WorldGraph,type GraphicsPreset} from '@hexlands/world';
 import type {Structure,Road} from '@hexlands/engine';
@@ -96,10 +97,10 @@ export function createSettlementWildlife(world:WorldGraph,hidden:ReadonlySet<str
  material.onBeforeCompile=shader=>{
   shader.uniforms.animalTime=animation.time;shader.uniforms.animalMotion=animation.enabled;
   shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
-   attribute vec4 joint; attribute float animalPhase;
+   attribute vec4 joint; attribute float animalPhase,animalAlert;
    uniform float animalTime,animalMotion;
    float jointAngle(){
-    float activity=pow(max(0.0,sin(animalTime*.24+animalPhase)),3.0);
+    float activity=max(pow(max(0.0,sin(animalTime*.24+animalPhase)),3.0),animalAlert);
     if(joint.w>2.5)return animalMotion*(.09*sin(animalTime*1.2+animalPhase)-.16*activity);
     if(joint.w>.5)return animalMotion*sin(animalTime*8.0+animalPhase)*activity*.43*(joint.w<1.5?1.0:-1.0);
     return 0.0;
@@ -140,23 +141,29 @@ export function createSettlementWildlife(world:WorldGraph,hidden:ReadonlySet<str
   meshes=kinds.map((kind,i)=>{
    const list=animals.filter(a=>a.kind===kind),m=new THREE.InstancedMesh(geometries[i]!,material,list.length);
    geometries[i]!.setAttribute('animalPhase',new THREE.InstancedBufferAttribute(new Float32Array(list.map(a=>a.phase)),1));
+   geometries[i]!.setAttribute('animalAlert',new THREE.InstancedBufferAttribute(new Float32Array(list.length),1));
    m.name='Wildlife: '+kind;m.userData.fullCount=list.length;m.frustumCulled=false;m.raycast=()=>{};group.add(m);return m;
   });applyQuality();last=-Infinity;
  };
  const dummy=new THREE.Object3D();
- const update=(time:number,motion:boolean)=>{
+ const update=(time:number,motion:boolean,stimulus?:WildlifeStimulus)=>{
   animation.time.value=time;animation.enabled.value=motion?1:0;
   const t=motion?time:0;if(t>=last&&t-last<1/12)return;last=t;
   kinds.forEach((kind,k)=>{
    const mesh=meshes[k];if(!mesh)return;
    animals.filter(a=>a.kind===kind).slice(0,mesh.count).forEach((a,i)=>{
     const wander=Math.max(0,Math.sin(t*.24+a.phase))**3,heading=a.phase+Math.sin(t*.21+a.phase)*.35;
-    const x=a.x+Math.cos(heading)*wander*.065,y=a.y+Math.sin(heading)*wander*.065;
+    let x=a.x+Math.cos(heading)*wander*.065,y=a.y+Math.sin(heading)*wander*.065;
+    const reaction=wildlifeReaction(x,y,a.phase,motion?stimulus:undefined);
+    if(logicalTerrainAt(world,x+reaction.x,y+reaction.y)?.id===a.tile){x+=reaction.x;y+=reaction.y;}
     const tile=logicalTerrainAt(world,x,y);
     const z=tile?terrainSurfaceHeight(world,x,y,[tile.id]):sampleTerrainHeight(world,x,y);
-    dummy.position.set(x,y,z+.004+Math.abs(Math.sin(t*7+a.phase))*wander*.006);
-    dummy.rotation.set(0,0,heading);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
-   });mesh.instanceMatrix.needsUpdate=true;
+    const alert=Math.min(1,Math.hypot(reaction.x,reaction.y)/.10);
+    const turn=Math.atan2(Math.sin(reaction.heading-heading),Math.cos(reaction.heading-heading));
+    mesh.geometry.getAttribute('animalAlert').setX(i,alert);
+    dummy.position.set(x,y,z+.004+Math.abs(Math.sin(t*7+a.phase))*Math.max(wander,alert)*.006);
+    dummy.rotation.set(0,0,heading+turn*alert);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
+   });mesh.instanceMatrix.needsUpdate=true;mesh.geometry.getAttribute('animalAlert').needsUpdate=true;
   });
  };
  sync(structures,roads);update(0,false);
