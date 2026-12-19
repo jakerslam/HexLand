@@ -14,6 +14,9 @@ test('woodland birds are deterministic, conceal fogged tiles and respect dayligh
  first.setHidden(new Set(Object.keys(world.tiles)));first.update(6,1,true);
  first.mesh.getMatrixAt(0,a);assert.equal(a.determinant(),0);
  first.update(7,0,true);assert.equal(first.mesh.visible,false);
+ const total=first.mesh.count;
+ first.update(7,1,true,0);assert.equal(first.mesh.visible,false);
+ first.update(7,1,true,.5);assert.ok(first.mesh.count<total);assert.equal(first.mesh.count%2,0);
  first.update(8,1,false);assert.equal(first.mesh.visible,true);
  first.dispose();second.dispose();
 });

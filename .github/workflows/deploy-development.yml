@@ -4,20 +4,47 @@ on:
     workflows: [Validate HexLand]
     types: [completed]
     branches: [main]
+  schedule:
+    # Retry a validated revision after transient deployment limits clear.
+    - cron: '37 * * * *'
+  workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: hexland-development
   cancel-in-progress: false
 jobs:
+  select-revision:
+    if: vars.HEX_VERCEL_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.select.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Select latest validated revision if deployment is needed
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
+          VALIDATION_RESULT: ${{ github.event.workflow_run.conclusion }}
+          VALIDATION_EVENT: ${{ github.event.workflow_run.event }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: bash scripts/select-development-revision.sh
   deploy:
-    if: vars.HEX_VERCEL_DEPLOY_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository
+    needs: select-revision
+    if: needs.select-revision.outputs.sha != ''
     environment: private-development
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ needs.select-revision.outputs.sha }}
           fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
@@ -29,11 +56,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @hexlands/web build
         env:
-          HEX_BUILD_ID: ${{ github.event.workflow_run.head_sha }}
+          HEX_BUILD_ID: ${{ needs.select-revision.outputs.sha }}
       - name: Confirm this is still the latest main revision
         run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$VALIDATED_SHA"
         env:
-          VALIDATED_SHA: ${{ github.event.workflow_run.head_sha }}
+          VALIDATED_SHA: ${{ needs.select-revision.outputs.sha }}
       - run: bash scripts/deploy-vercel-static.sh
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

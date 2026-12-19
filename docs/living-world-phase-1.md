@@ -216,3 +216,18 @@ passed in Classic and Rivers on a production preview. It selected a resident
 and returned to normal viewing. The check used headless Chromium.
 
 Small woodland birds now perch and make short flights over grassy terrain. Their wings articulate in the shared instanced shader, with daylight, fog and reduced-motion controls. A deterministic unit test and a Chromium woodland scene check passed. Individual bird motion has not received a close-up human review.
+
+## River cascades and quality scaling
+
+River streaks now strengthen on steep downhill reaches sampled from the shared
+terrain surface, with bounded foam at transitions into gentler water. Flat
+reaches retain their normal current. The woodland bird population also scales
+with the wildlife setting and graphics preset. Tests cover slope response,
+reduced motion, hidden terrain and population limits. A Chromium river-valley
+preview passed shader checks. Individual cascade close-up motion still needs
+creative review.
+
+The protected development deployment workflow now retries the latest
+successfully validated revision hourly when it has no successful deployment.
+It skips already deployed revisions. Vercel's free daily deployment quota
+prevented the most recent deployment attempt from completing.

@@ -59,8 +59,10 @@ export function createWoodlandBirds(world:WorldGraph,hidden:ReadonlySet<string>)
  const mesh=new THREE.InstancedMesh(geometry,material,birds.length),dummy=new THREE.Object3D();
  mesh.name='Woodland birds';mesh.frustumCulled=false;mesh.raycast=()=>{};
  let concealed=hidden,last=-Infinity;
- const update=(time:number,daylight:number,animate:boolean)=>{
-  mesh.visible=daylight>.3&&birds.length>0;if(!mesh.visible)return;
+ const update=(time:number,daylight:number,animate:boolean,density=1)=>{
+  // Keep pairs together as quality changes. The stable prefix avoids respawning birds.
+  mesh.count=Math.floor(birds.length/2*THREE.MathUtils.clamp(density,0,1))*2;
+  mesh.visible=daylight>.3&&mesh.count>0;if(!mesh.visible)return;
   const t=animate?time:0;if(t>=last&&t-last<1/15)return;last=t;clock.value=t;
   birds.forEach((bird,i)=>{
    const cycle=(t+bird.phase)%18,flight=animate?THREE.MathUtils.smoothstep(cycle,3,4.5)*(1-THREE.MathUtils.smoothstep(cycle,10,11.5)):0;
