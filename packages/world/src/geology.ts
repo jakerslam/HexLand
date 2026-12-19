@@ -33,9 +33,9 @@ function neighbors(world:WorldGraph,q:number,r:number){
 /** A compact world-space kernel joins neighboring formations. All surface users
  * sample this same field, including points on either side of a logical edge. */
 export function sampleGeologicalRelief(world:WorldGraph,x:number,y:number){
- const c=world.geology;
- // Existing games and saves retain their approved detailed geological meshes.
- if(!c||!c.enabled||c.mode==='original')return 0;
+ const c=world.geology??DEFAULT_GEOLOGY;
+ // Detailed meshes remain the primary surface; only adjacent formations add saddles.
+ if(!c.enabled||c.mode==='original')return 0;
  if(c.mode!=='continuous')return sampleGeologicalConnections(world,x,y,c);
  const q=Math.round(2*x/3),r=Math.round(y/Math.sqrt(3)-x/3);
  const radius=1.08+clamp(c.connectivity,0,1)*.58+clamp(c.blend,0,1)*.22;

@@ -21,6 +21,7 @@ function dispose(layer:{geometries:THREE.BufferGeometry[];materials:THREE.Materi
 for(const kind of ['mountain','clay'] as const)test(kind+' retains its detailed mesh in connected mode',()=>{
  const w=make(kind);
  const build=()=>kind==='mountain'?createMountainLayer(w,{},{}):createClayLayer(w,{});
+ w.geology={...structuredClone(DEFAULT_GEOLOGY),mode:'original'};
  const original=build(),originalCount=count(original.group);
  const x=.75,y=Math.sqrt(3)/4;
  const originalHeight=terrainSurfaceHeight(w,x,y,['0,0','1,0']);
