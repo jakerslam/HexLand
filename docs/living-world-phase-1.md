@@ -11,9 +11,9 @@
 
 ## Verification
 
-The full automated suite passed with 415 tests before the final wildlife and settlement lifecycle tests, which also pass separately. Type checking and the alpha build passed. The [browser evidence](evidence/living-world-phase1/) covers Classic and Rivers with eight structures each, night lighting, camera tours and follow controls. These are headless Chromium screenshots using software graphics. Run `node --import tsx scripts/living-world-phase1-check.mjs` against a local server to repeat. Set `HEX_URL`, `CHROMIUM_PATH` and `LIVING_WORLD_EVIDENCE` as needed.
+The full automated suite and GitHub validation passed, including the new lifecycle tests. Type checking and the alpha build passed. The [browser evidence](evidence/living-world-phase1/) covers Classic and Rivers with eight structures each, night lighting, camera tours and follow controls. These are headless Chromium screenshots using software graphics. Run `node --import tsx scripts/living-world-phase1-check.mjs` against a local server to repeat. Set `HEX_URL`, `CHROMIUM_PATH` and `LIVING_WORLD_EVIDENCE` as needed.
 
-The endurance runner `scripts/living-world-endurance.mjs` samples animation frame intervals, JavaScript heap and DOM counts during ambient view. Use a production preview to avoid development-server reloads. Set `AMBIENT_MINUTES` for duration and `HEX_URL` for the preview URL. It does not measure physical GPU utilization or audio device performance.
+The endurance runner `scripts/living-world-endurance.mjs` samples animation frame intervals, JavaScript heap and DOM counts during ambient view. Use a production preview to avoid development-server reloads. Set `AMBIENT_MINUTES` for duration and `HEX_URL` for the preview URL. It does not measure physical GPU utilization or audio device performance. A [30-minute production-preview run](evidence/living-world-phase1/endurance.json) completed with 60 samples, no browser errors and approximately 60 animation callbacks per second. Heap and listener counts fluctuated during the run. This measurement does not establish physical rendering throughput.
 
 ## Remaining limitations
 
