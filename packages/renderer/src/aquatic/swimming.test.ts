@@ -28,3 +28,15 @@ test('shoals stay in their assigned wet hex during extended coastal and lake mov
   }
  }
 });
+
+test('smaller fish start in compact, distinct shoals',()=>{
+ const game=createGame({seed:42,ruleset:'tradersBarbarians',tradersScenario:'fishing'});
+ const water={...buildNavigableWater(game.world)},used=new Set<string>();
+ water.docks=aquaticDockIndex(game.world,game.ports);
+ for(const ground of game.fishing!.grounds){
+  const h=coastalHabitat(game.world,water,ground,used);assert.ok(h);
+  const fish=spawnShoal(h,42);
+  assert.equal(new Set(fish.map(f=>f.x+','+f.y)).size,fish.length);
+  for(const a of fish)for(const b of fish)assert.ok(Math.hypot(a.x-b.x,a.y-b.y)<.85);
+ }
+});
