@@ -70,3 +70,19 @@ test('single, paired, clustered and mixed formations preserve finite shared-edge
   }
  }
 });
+
+test('shared mountain edges contain several small summits with lower notches',()=>{
+ const w=make();w.tiles['0,0']!.terrainId='mountain';w.tiles['1,0']!.terrainId='mountain';
+ const x=.75,y=Math.sqrt(3)/4,nx=Math.sqrt(3)/2,ny=.5;
+ const profile=Array.from({length:81},(_,i)=>{
+  const t=(i-40)*.015;
+  return sampleGeologicalRelief(w,x-t*ny,y+t*nx);
+ });
+ const summits=profile.filter((h,i)=>i>0&&i<profile.length-1&&h>profile[i-1]!&&h>profile[i+1]!&&h>.2);
+ assert.ok(summits.length>=2,'the connection has distinct peaks');
+ assert.ok(profile.every(h=>Number.isFinite(h)&&h>=0));
+ for(let i=0;i<profile.length;i++){
+  const t=(i-40)*.015,px=x-t*ny,py=y+t*nx;
+  assert.ok(Math.abs(sampleGeologicalRelief(w,px+nx*1e-6,py+ny*1e-6)-sampleGeologicalRelief(w,px-nx*1e-6,py-ny*1e-6))<.001);
+ }
+});

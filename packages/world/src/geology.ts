@@ -110,8 +110,8 @@ function connectionRidges(world:WorldGraph){
  }
  ridgeFields.set(world,buckets);return buckets;
 }
-/** Local saddles connect approved meshes across shared edges. Isolated tiles
- * have no connection field and retain their original relief unchanged. */
+/** Small, staggered outcrops bridge shared edges without changing the
+ * underlying mountain and clay peaks. The compact footprints meet at low cols. */
 function sampleGeologicalConnections(world:WorldGraph,x:number,y:number,c:GeologicalConfig){
  let height=0;
  for(const r of connectionRidges(world).get(Math.floor(x/2)+','+Math.floor(y/2))??[]){
@@ -119,14 +119,23 @@ function sampleGeologicalConnections(world:WorldGraph,x:number,y:number,c:Geolog
   if(Math.abs(dx)>1.5||Math.abs(dy)>1.5)continue;
   const strength=clamp(r.mixed?c.mixed:c.connectivity,0,1);
   if(!strength)continue;
-  const along=(dx*r.nx+dy*r.ny)/(1.04+clamp(c.blend,0,1)*.22);
-  const across=(-dx*r.ny+dy*r.nx)/(.34+clamp(c.blend,0,1)*.22);
-  const d=Math.sqrt(along*along+across*across);
-  if(d>=1)continue;
-  const crest=Math.pow(1-d,.82);
-  const grain=1+.11*Math.sin(x*13+y*9+r.phase)+.06*Math.sin(x*23-y*17);
-  const amplitude=r.mixed?.17:r.kind==='mountain'?.58:.22;
-  height=Math.max(height,amplitude*strength*crest*grain);
+  const along=dx*r.nx+dy*r.ny,across=-dx*r.ny+dy*r.nx;
+  const width=.8+clamp(c.blend,0,1)*.35;
+  const amplitude=r.mixed?.20:r.kind==='mountain'?.78:.29;
+  // Individual angular summits, offset from one another in both directions.
+  // Their overlapping skirts form short ridges and leave visible notches.
+  for(let i=-1;i<=1;i++){
+   const phase=r.phase+i*2.13;
+   const u=(along-Math.sin(phase)*.18)/(.68*width);
+   const v=(across-i*.43-Math.cos(phase)*.045)/(.38*width);
+   const angle=Math.atan2(v,u);
+   const distance=Math.hypot(u,v)/(1+.10*Math.sin(angle*3+phase)+.045*Math.sin(angle*7-phase));
+   if(distance>=1)continue;
+   const peak=Math.pow(1-distance,.86);
+   const grain=1+.075*Math.sin(x*23+y*17+phase)*Math.min(distance*3,1);
+   const summit= .85+.15*Math.cos(phase);
+   height=Math.max(height,amplitude*strength*peak*grain*summit);
+  }
  }
  return height;
 }
