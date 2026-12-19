@@ -157,3 +157,11 @@ deer and hens. The response decays over 1.6 seconds, stays within the original
 tile and respects reduced motion. Wildlife remains presentation-only. Unit tests
 cover radius, displacement bounds, decay and clearing. A Chromium Environment
 Lab capture completed without shader errors.
+
+## Ground pointer responses
+
+Forest movement lifts a few folded leaves and desert movement disturbs a
+small amount of sand. Both use a shared bounded pool with wind and age-based
+decay, and stop when reduced motion is enabled. Concealed terrain never
+emits particles. The [leaf close-up](evidence/living-world-interactions/leaf-disturbance.png)
+shows the production particle geometry in an isolated Three.js scene.
