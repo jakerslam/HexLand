@@ -13,3 +13,6 @@
 - Use progressive disclosure. Show immediate decisions and prerequisites, retain access to temporarily unavailable actions, and put advanced controls in optional views.
 - Prefer world selection and contextual actions alongside HUD access. All entry points must use the same command mapping and engine validation.
 - Document independent implementations with their necessary rule differences, why shared primitives are insufficient, maintenance costs, and compatibility implications. Validate changes across modes and desktop/mobile.
+
+- New functionality must preserve existing artistic quality unless a demonstrably superior replacement has been implemented and approved. Before substantial visual changes, capture the baseline and compare matching seeds, camera angles and lighting. Keep approved implementations available until human artistic approval. Technical simplification alone does not establish visual improvement.
+- Optional environmental effects must fail gracefully without blocking gameplay loading. Record visual evidence and unresolved regressions in the graphical quality registry.

@@ -2,11 +2,11 @@ import type {WorldGraph} from './index';
 
 export interface GeologicalProfile {elevation:number;ridge:number;frequency:number;roughness:number;direction:number;foothills:number}
 export interface GeologicalConfig {
- version:1;enabled:boolean;mode?:'original'|'continuous'|'connected';connectivity:number;mixed:number;blend:number;
+ version:1;enabled:boolean;variedRidges?:boolean;mode?:'original'|'continuous'|'connected';connectivity:number;mixed:number;blend:number;
  mountain:GeologicalProfile;clay:GeologicalProfile;
 }
 export const DEFAULT_GEOLOGY:GeologicalConfig={
- version:1,enabled:true,mode:'connected',connectivity:.85,mixed:.8,blend:.8,
+ version:1,enabled:true,variedRidges:true,mode:'connected',connectivity:.85,mixed:.8,blend:.8,
  mountain:{elevation:1.55,ridge:.88,frequency:.85,roughness:.58,direction:32,foothills:1},
  clay:{elevation:.48,ridge:.58,frequency:.72,roughness:.28,direction:48,foothills:1}
 };

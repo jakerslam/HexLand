@@ -21,12 +21,17 @@ export function composeMountain(world:WorldGraph,tile:HexTile,options:{peakScale
   {x:-.24,y:-.08,radius:.35,height:.78,weight:.6},
   {x:.2,y:-.08,radius:.37,height:.8,weight:.62},
  ];
+ // Connected ranges vary their dominant ridge direction between tiles. Keep
+ // the original detailed composition available in the terrain renderer.
+ const ridgeAngle=world.geology?.enabled&&world.geology.mode==='connected'&&world.geology.variedRidges!==false
+  ? ((seed>>>8)/0xffffff-.5)*1.05 : 0;
+ const cos=Math.cos(ridgeAngle),sin=Math.sin(ridgeAngle);
  const peaks:MountainPeak[]=[];
  for(let index=0;index<candidates.length;index++){
   const candidate=candidates[index];if(random()>candidate.weight)continue;
-  const x=candidate.x+(random()-.5)*.12,y=candidate.y+(random()-.5)*.12,radius=candidate.radius*(.9+random()*.2)*scale,height=candidate.height*(.9+random()*.2)*scale;
+  const cx=candidate.x+(random()-.5)*.12,cy=candidate.y+(random()-.5)*.12,x=cx*cos-cy*sin,y=cx*sin+cy*cos,radius=candidate.radius*(.9+random()*.2)*scale,height=candidate.height*(.9+random()*.2)*scale;
   if(!pointInHex(x,y,.19))continue;
-  peaks.push({x,y,radius,height,rotation:(random()-.5)*.38,snowFactor:.78+random()*.34});
+  peaks.push({x,y,radius,height,rotation:ridgeAngle+(random()-.5)*.38,snowFactor:.78+random()*.34});
  }
  const boulders:MountainBoulder[]=[];const target=Math.round(34*detailDensity*volume),baseStones=['#7c8586','#8d9691','#a4a399','#b1a78f','#747d80'];
  for(let index=0;index<target*5&&boulders.length<target;index++){

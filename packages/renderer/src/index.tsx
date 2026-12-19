@@ -657,7 +657,8 @@ export function WorldView({state,mode,ambientOceanFish=false,productionEvents,ex
   const roamingBoats:{group:THREE.Group;water:THREE.Group;pilot:NavigationPilot;wakePoints:WakePoint[];wake:ReturnType<typeof createWakeRenderer>;sails:THREE.Object3D[];phase:number;pose?:import('./nautical/buoyancy').BuoyancyPose}[]=[],navigableWater={...buildNavigableWater(runtimeState.world)};
   navigableWater.docks=aquaticDockIndex(runtimeState.world,runtimeState.ports,concealedProductionTiles);
   const duckWater=fogTiles?{...buildNavigableWater(presentationWorld),docks:navigableWater.docks}:navigableWater;
-  const shoreDucks=createShoreDucks(presentationWorld,duckWater,fogTiles);scene.add(shoreDucks.mesh);
+  const shoreDucks=createShoreDucks(presentationWorld,duckWater,fogTiles,runtimeState.rivers?.courses,
+   (x,y,id)=>terrainSurfaceHeight(runtimeState.world,x,y,[id],runtimeState.structures,placementOptions));scene.add(shoreDucks.mesh);
   const aquaticShoals=createAquaticShoals(scene,runtimeState.world,navigableWater,runtimeState.fishing,showIndicators&&showProductivity,new URLSearchParams(window.location.search).get('aquaticDebug')==='1',labelLayer,ambientOceanFish);
   const fishPointerWorld=new THREE.Vector3();
   const portLanterns=createPortLanterns(),portCargo=createPortCargo(),portLampGroups:THREE.Group[]=[];

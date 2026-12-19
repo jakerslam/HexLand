@@ -136,6 +136,7 @@ export function TerrainStudio({onBack}:{onBack:()=>void}){
    <label>Elevation seed<input type="number" value={draft.seed} onChange={e=>patch('seed',Math.trunc(+e.target.value))}/></label>
    <details open><summary>Geological formations</summary>
     <label>Formation renderer<select value={geologyDraft.mode??'connected'} onChange={e=>{const mode=e.target.value as GeologicalConfig['mode'];setGeologyDraft(g=>({...g,mode}));setGeologyApplied(g=>({...g,mode,enabled:true}));}}><option value="original">Original detailed</option><option value="continuous">Continuous smooth</option><option value="connected">Connected detailed</option></select></label>
+    <label>Varied mountain ridges<input type="checkbox" checked={geologyDraft.variedRidges!==false} onChange={e=>{const variedRidges=e.target.checked;setGeologyDraft(g=>({...g,variedRidges}));setGeologyApplied(g=>({...g,variedRidges}));}}/></label>
     <label>Connected formations<input type="checkbox" checked={geologyDraft.enabled} onChange={e=>setGeologyDraft(g=>({...g,enabled:e.target.checked}))}/></label>
     {(['connectivity','mixed','blend'] as const).map(key=>range(key,geologyDraft[key],0,1,.05,n=>setGeologyDraft(g=>({...g,[key]:n}))))}
     {geologyDraft.mode==='continuous'&&(['mountain','clay'] as const).map(kind=><details key={kind}><summary>{kind==='mountain'?'Mountain':'Clay'} profile</summary>

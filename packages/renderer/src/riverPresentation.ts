@@ -2,6 +2,20 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {axialToWorld,seededRandom,type WorldGraph} from '@hexlands/world';
 
+/** Shared centerline for river surfaces and water wildlife. Courses require two tiles. */
+export function riverCourseCurve(world:WorldGraph,course:readonly string[]){
+ const points=course.map(id=>{const t=world.tiles[id]!;const p=axialToWorld(t.q,t.r);return new THREE.Vector3(p.x,p.y,0);});
+ const last=points.at(-1)!,previous=points.at(-2)!,out=last.clone().sub(previous).normalize();
+ const meander:THREE.Vector3[]=[points[0]!];
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1]!,b=points[i]!,direction=b.clone().sub(a).normalize();
+  const middle=a.clone().lerp(b,.5),bend=(i%2?1:-1)*.23;
+  middle.x-=direction.y*bend;middle.y+=direction.x*bend;meander.push(middle,b);
+ }
+ meander.push(last.clone().addScaledVector(out,.9));
+ return new THREE.CatmullRomCurve3(meander);
+}
+
 /** A surface ribbon follows each authored river course. Terrain sampling keeps
  * the water visible over the same elevation used by the rest of the board. */
 export function createRiverPresentation(world:WorldGraph,courses:readonly (readonly string[])[],
@@ -50,16 +64,7 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
  const leaves:{curve:THREE.CatmullRomCurve3;course:readonly string[];phase:number}[]=[];
  for(const course of courses){
   if(course.length<2)continue;
-  const points=course.map(id=>{const t=world.tiles[id]!;const p=axialToWorld(t.q,t.r);return new THREE.Vector3(p.x,p.y,0);});
-  const last=points.at(-1)!,previous=points.at(-2)!,out=last.clone().sub(previous).normalize();
-  const meander:THREE.Vector3[]=[points[0]!];
-  for(let i=1;i<points.length;i++){
-   const a=points[i-1]!,b=points[i]!,direction=b.clone().sub(a).normalize();
-   const middle=a.clone().lerp(b,.5),bend=(i%2?1:-1)*.23;
-   middle.x-=direction.y*bend;middle.y+=direction.x*bend;meander.push(middle,b);
-  }
-  meander.push(last.clone().addScaledVector(out,.9));
-  const curve=new THREE.CatmullRomCurve3(meander);
+  const curve=riverCourseCurve(world,course);
   const random=seededRandom((world.seed^course.join(',').split('').reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261))>>>0);
   const bankCount=Math.ceil(curve.getLength()*2);
   const nearestTile=(x:number,y:number)=>course.reduce((best,id)=>{
@@ -137,7 +142,10 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
   for(let i=0;i<n;i++){values[i*3]=c.r;values[i*3+1]=c.g;values[i*3+2]=c.b;}
   g.setAttribute('color',new THREE.BufferAttribute(values,3));parts.push(g);
  };
+ // A low, embedded gravel cluster breaks up the bank's continuous edge.
  paint(new THREE.IcosahedronGeometry(1,0).scale(.048,.036,.026).translate(0,0,.014),'#938b73');
+ paint(new THREE.IcosahedronGeometry(1,0).scale(.025,.018,.014).rotateZ(.7).translate(.052,.022,.006),'#aba18a');
+ paint(new THREE.IcosahedronGeometry(1,0).scale(.018,.026,.012).rotateZ(-.4).translate(-.042,-.024,.006),'#796f59');
  for(let i=0;i<4;i++){
   const a=i*2.4,x=Math.cos(a)*.026,y=Math.sin(a)*.026;
   paint(new THREE.ConeGeometry(.008,.12,4).rotateZ(Math.cos(a)*.22).rotateX(Math.PI/2).translate(x,y,.059),'#80924e');
