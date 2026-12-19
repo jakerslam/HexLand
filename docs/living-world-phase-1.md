@@ -35,7 +35,7 @@ The added settlement GLBs are editable originals. Runtime counterparts are simpl
 
 The Environment Lab also exposes a golden-scene world seed, vegetation density and detail, and deer and hen density. Low and medium graphics presets reduce landscape-detail and wildlife instance counts. The shared camera sample adjusts procedural woodland, coast and settlement ambience to nearby visible terrain. River banks include instanced reeds and stones, with floating leaves following the river curve.
 
-The [refinement evidence](evidence/living-world-refinement/) includes eight scene captures, the 18-scene browser report, a five-minute software-rendered ambient run and one deterministic victory smoke test per game mode. The endurance run used the build immediately before the final river, audio perspective and density controls. Frame callbacks are not a GPU throughput measurement. The smoke test covers one seed per mode and the Land Ho! scenario for Explorers & Pirates.
+The [refinement evidence](evidence/living-world-refinement/) includes 18 scene captures, the 18-scene browser report, a five-minute software-rendered ambient run and one deterministic victory smoke test per game mode. The endurance run used the build immediately before the final river, audio perspective and density controls. Frame callbacks are not a GPU throughput measurement. The smoke test covers one seed per mode and the Land Ho! scenario for Explorers & Pirates.
 
 Shorelines now add seeded underwater stone clusters along the canonical coast contour, with denser formations on rocky terrain and sparse sand-colored pebbles on softer shores. Small driftwood pieces follow the same attenuated wave sample as vessels. These details are presentation-only and use the fog-safe world supplied to the ocean renderer.
 
@@ -109,3 +109,10 @@ source accents synchronized with the existing inventory flights. They use one
 bounded instanced mesh, respect concealed tiles and reduced motion, and do not
 change resource accounting. The renderer test covers timing, limits, concealment
 and disposal.
+
+## Golden scene evidence
+
+All 18 named golden scenes have captured images in the refinement evidence
+directory. These captures precede the latest mine, roof and woodland refinements;
+use the individual close-up evidence for those changes. The golden-scene browser
+script can regenerate the collection against a running development instance.
