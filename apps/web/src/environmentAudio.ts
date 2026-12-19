@@ -16,6 +16,17 @@ type HoverAmbience='forest'|'gold';
 const hoverTracks:Record<HoverAmbience,string>={forest:'/audio/cicadas.ogg',gold:'/audio/gold-waterfall.ogg'};
 type HoverChannel={track?:HTMLAudioElement;fade?:number;target:number};
 const hoverChannels:Record<HoverAmbience,HoverChannel>={forest:{target:0},gold:{target:0}};
+let hoveredTerrain:HoverAmbience|null=null,hoverLevel=0;
+let waterfallPan:StereoPannerNode|undefined,waterfallSource:MediaElementAudioSourceNode|undefined;
+function connectWaterfall(){
+ const track=hoverChannels.gold.track;
+ if(!context||!track||waterfallPan||!context.createStereoPanner)return;
+ try{
+  const pan=context.createStereoPanner(),source=context.createMediaElementSource(track);
+  pan.pan.value=perspective?.pans.waterfall??0;
+  source.connect(pan);pan.connect(context.destination);waterfallSource=source;waterfallPan=pan;
+ }catch{/* The media element can still play without stereo positioning. */}
+}
 function pauseWeather(){
  if(thunderTimer!==undefined){window.clearTimeout(thunderTimer);thunderTimer=undefined;}
  if(thunder){thunder.pause();thunder=undefined;}
@@ -90,12 +101,16 @@ function resumeHover(){
 
 /** Fade terrain recordings independently as the pointer moves between tiles. */
 export function setTerrainHover(terrain:HoverAmbience|null,level:number){
+ hoveredTerrain=terrain;hoverLevel=Math.max(0,Math.min(1,level));
  if(typeof window==='undefined')return;
  for(const kind of ['forest','gold'] as const){
-  const channel=hoverChannels[kind],target=enabled&&sceneActive&&!document.hidden&&terrain===kind?Math.min(1,Math.max(0,level))*(kind==='forest'?.055:.22):0;
+  const channel=hoverChannels[kind],hover=terrain===kind?hoverLevel*(kind==='forest'?.055:.22):0;
+  const proximity=kind==='gold'?volume*(perspective?.waterfall??0)*.10:0;
+  const target=enabled&&sceneActive&&!document.hidden?Math.max(hover,proximity):0;
   if(channel.target===target)continue;
   channel.target=target;
   if(target>0&&!channel.track){channel.track=new Audio(hoverTracks[kind]);channel.track.loop=true;channel.track.volume=0;}
+  if(kind==='gold'&&channel.track)connectWaterfall();
   const track=channel.track;if(!track)continue;
   if(channel.fade!==undefined)window.clearInterval(channel.fade);
   const from=track.volume;
@@ -179,6 +194,7 @@ function initialize(){
   }catch{context=undefined;layers=undefined;return;}
  }
  if(context.state==='suspended')void context.resume().catch(()=>{});
+ connectWaterfall();
  apply();
 }
 function scheduleBirds(){
@@ -192,7 +208,8 @@ function scheduleBirds(){
  },18000);
 }
 export function setAudioPerspective(next:LocalAudioMix|undefined){
- perspective=next;apply();
+ perspective=next;apply();setTerrainHover(hoveredTerrain,hoverLevel);
+ if(context&&waterfallPan)waterfallPan.pan.setTargetAtTime(next?.pans.waterfall??0,context.currentTime,.8);
 }
 export function setEnvironmentAudio(options:{enabled:boolean;volume:number;active:boolean;seafaring?:boolean;rain?:number;storm?:number;thunderVolume?:number;weatherEnabled?:boolean;weatherVolume?:number;mix:EnvironmentMix}){
  const changed=enabled!==options.enabled||sceneActive!==options.active;
@@ -229,7 +246,7 @@ export function setEnvironmentAudio(options:{enabled:boolean;volume:number;activ
  if(!enabled||!sceneActive||!seafaring){if(gull){gull.pause();gull=undefined;}}
  if((storm<.65||!weatherEnabled||!sceneActive||weatherVolume===0)&&thunder){thunder.pause();thunder=undefined;}
  if(stormChanged)scheduleThunder();
- apply();if(rainChanged)updateRain();if(changed)scheduleBirds();if(gullsChanged)scheduleGulls();
+ apply();setTerrainHover(hoveredTerrain,hoverLevel);if(rainChanged)updateRain();if(changed)scheduleBirds();if(gullsChanged)scheduleGulls();
 }
 
 // Background tabs and mobile app switching must stop all ambience immediately.

@@ -2,15 +2,15 @@ import {axialToWorld,type WorldGraph} from '@hexlands/world';
 import type {Structure} from '@hexlands/engine';
 
 export type AudioView={x:number;y:number;zoom:number;bearing?:number};
-export type AmbientSource='woodland'|'coast'|'settlement'|'river';
-export type LocalAudioMix={woodland:number;coast:number;settlement:number;river:number;pans:Record<AmbientSource,number>};
+export type AmbientSource='woodland'|'coast'|'settlement'|'river'|'waterfall';
+export type LocalAudioMix={woodland:number;coast:number;settlement:number;river:number;waterfall:number;pans:Record<AmbientSource,number>};
 
 /** Sample visible sources around the camera. Stereo positions use the camera's
  * right vector, so rotating the map also rotates the apparent soundscape. */
 export function sampleAudioPerspective(world:WorldGraph,structures:Record<string,Structure>,hidden:ReadonlySet<string>,view:AudioView,riverTiles:readonly string[]=[]):LocalAudioMix{
  const radius=Math.max(1.5,Math.min(12,4/Math.max(.35,view.zoom)));
- const sums:Record<AmbientSource,number>={woodland:0,coast:0,settlement:0,river:0};
- const lateral:Record<AmbientSource,number>={woodland:0,coast:0,settlement:0,river:0};
+ const sums:Record<AmbientSource,number>={woodland:0,coast:0,settlement:0,river:0,waterfall:0};
+ const lateral:Record<AmbientSource,number>={woodland:0,coast:0,settlement:0,river:0,waterfall:0};
  const bearing=view.bearing??0,rx=Math.cos(bearing),ry=Math.sin(bearing);
  const weight=(x:number,y:number)=>{
   const d=Math.hypot(x-view.x,y-view.y)/radius;
@@ -25,6 +25,7 @@ export function sampleAudioPerspective(world:WorldGraph,structures:Record<string
   if(hidden.has(tile.id))continue;
   const p=axialToWorld(tile.q,tile.r),w=weight(p.x,p.y);total+=w;
   if(tile.terrainId==='forest')add('woodland',p.x,p.y,w);
+  if(tile.goldField)add('waterfall',p.x,p.y,w);
   if(tile.terrainId==='lake')add('coast',p.x,p.y,w);
   else if(world.oceanTiles){
    const neighbors=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
@@ -43,5 +44,5 @@ export function sampleAudioPerspective(world:WorldGraph,structures:Record<string
  const pans={} as Record<AmbientSource,number>;
  for(const kind of Object.keys(sums) as AmbientSource[])pans[kind]=sums[kind]>0?lateral[kind]/sums[kind]*.8:0;
  return {woodland:Math.min(1,sums.woodland/Math.max(1,total)*2.4),coast:Math.min(1,sums.coast/Math.max(1,total)*2.4),
-  settlement:Math.min(1,sums.settlement/3),river:Math.min(1,sums.river/1.5),pans};
+  settlement:Math.min(1,sums.settlement/3),river:Math.min(1,sums.river/1.5),waterfall:Math.min(1,sums.waterfall),pans};
 }
