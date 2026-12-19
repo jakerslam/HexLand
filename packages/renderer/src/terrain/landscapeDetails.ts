@@ -1,3 +1,4 @@
+import {fieldWorkSites} from './farmland/fieldWorkSites';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {axialToWorld,seededRandom,type WorldGraph,type GraphicsPreset} from '@hexlands/world';
@@ -24,6 +25,13 @@ export function landscapeDetailPlacements(world:WorldGraph,structures:Record<str
    const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));
    return Math.hypot(x-a.x-t*dx,y-a.y-t*dy)<.13;
   });
+  if(kind==='field'){
+   for(const site of fieldWorkSites(world,tile,structures)){
+    if(nearRoad(site.x,site.y))continue;
+    result.push({id:site.id,tileId:tile.id,kind,x:site.x,y:site.y,angle:site.angle,scale:1,tint:.95});
+   }
+   continue;
+  }
   const colonies=kind==='woodland'?3:kind==='meadow'?2:1;
   for(let colony=0;colony<colonies;colony++){
    const angle=random()*Math.PI*2,r=.18+random()*.45,cx=Math.cos(angle)*r,cy=Math.sin(angle)*r*.85;
@@ -70,7 +78,23 @@ function detailGeometry(kind:DetailKind){
   oval(0,0,.008,.035,.027,.014,'#a38760');
   for(let i=0;i<4;i++){const a=i*1.57;add(cylinder(.002,.004,.04,4),'#a59557',Math.cos(a)*.009,Math.sin(a)*.009,.023,Math.sin(a)*.5,Math.cos(a)*.5);}
  }else{
-  oval(0,0,.012,.026,.019,.018,'#95846c');oval(.035,.018,.008,.018,.013,.012,'#b09a77');
+  // Bundled sheaves lie on the cleared field edge beside a wooden rake.
+  for(const [x,y,angle] of [[-.035,0,.18],[.035,.028,-.28]]){
+   const dx=Math.cos(angle!),dy=Math.sin(angle!);
+   for(let i=0;i<7;i++){
+    const side=(i-3)*.004;
+    const stalk=cylinder(.0025,.003,.105,5);
+    // Cylinder helper points up Z, then rotate its axis into the ground plane.
+    add(stalk,i%2?'#c6a04e':'#d4b363',x!,y!+side,.022,0,Math.PI/2,angle!);
+    oval(x!+dx*.048,y!+dy*.048+side,.025,.013,.006,.008,'#d6b76c');
+   }
+   const tie=new THREE.TorusGeometry(.015,.003,5,10).rotateY(Math.PI/2);
+   add(tie,'#78583b',x!,y!,.022,0,0,angle!);
+  }
+  add(cylinder(.003,.004,.16,5),'#795638',.012,-.058,.018,0,Math.PI/2,.30);
+  add(cylinder(.004,.004,.055,5),'#876343',-.065,-.081,.018,Math.PI/2,0,.30);
+  for(let i=0;i<5;i++)add(cylinder(.002,.002,.015,4),'#8c6843',-.065+(i-2)*.011,-.081,.009);
+
  }
  const merged=mergeGeometries(parts)!;for(const g of parts)g.dispose();return merged;
 }

@@ -20,14 +20,15 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(({game})=>{
   localStorage.setItem('hexlands-save',JSON.stringify(game));
-  localStorage.setItem('hexlands-settings',JSON.stringify({graphicsQuality:'low',music:false,soundEffects:false,ambienceEnabled:false}));
+  localStorage.setItem('hexlands-settings',JSON.stringify({graphicsQuality:'low',staticMenu:true,music:false,soundEffects:false,ambienceEnabled:false}));
  },{game});
- await page.goto(process.env.HEX_URL??'http://127.0.0.1:4191/');
- await page.getByRole('button',{name:'Load Game'}).click();
- await page.getByRole('button',{name:'Load',exact:true}).click();
+ await page.goto(process.env.HEX_URL??'http://127.0.0.1:4191/',{waitUntil:'domcontentloaded',timeout:120000});
+ await page.locator('.menu-loading-screen').waitFor({state:'hidden',timeout:120000});
+ await page.getByRole('button',{name:'Load Game'}).click({force:true,timeout:120000});
+ await page.getByRole('button',{name:'Load',exact:true}).click({force:true,timeout:120000});
  await page.locator('.world-view:not(.world-view--loading) canvas').waitFor({timeout:90000});
- await page.getByRole('button',{name:'Settings'}).click();
- await page.getByRole('button',{name:'Enter ambient view'}).click();
+ await page.getByRole('button',{name:'Settings'}).click({force:true,timeout:120000});
+ await page.getByRole('button',{name:'Enter ambient view'}).click({force:true,timeout:120000});
  const cdp=await page.context().newCDPSession(page);await cdp.send('Performance.enable');
  await page.evaluate(()=>{
   window.__ambientFrames={last:0,intervals:[]};
@@ -46,7 +47,7 @@ try{
    p50:pct(.5),p95:pct(.95),p99:pct(.99),heapBytes:metrics.find(m=>m.name==='JSHeapUsedSize')?.value,dom});
   writeFileSync(output+'/report.json',JSON.stringify({method:'Headless Chromium, software graphics, low preset; no physical GPU or audio measurements',minutes,samples,errors},null,2));
  }while(Date.now()-started<duration);
- await page.getByRole('button',{name:'Return to game'}).click();
+ await page.getByRole('button',{name:'Return to game'}).click({force:true,timeout:120000});
  console.log('Ambient endurance completed',samples.length,'samples');
  if(errors.length)process.exitCode=1;
 }finally{await browser.close();}

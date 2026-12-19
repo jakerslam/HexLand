@@ -79,3 +79,12 @@ are batched and follow the sampled surface. Reduced motion disables moving
 flecks and freezes the current. The existing terrain does not provide a
 canonical waterfall drop, so no artificial falls are placed. Shader compilation
 was checked in an isolated Chromium scene and slope data is covered by tests.
+
+Close-up buildings now have surface-aligned timber window frames and hinged
+shutters derived from the authored window panels. They are shared per building
+type and hidden at strategic zoom. The [inspection image](evidence/living-world-roof/joinery.png)
+uses the production village mesh.
+
+Farmland now reserves small clearings along exposed field boundaries for
+bundled sheaves and a rake. The same seeded placement determines crop clearance
+and the batched props, while roads and buildings remain unobstructed.
