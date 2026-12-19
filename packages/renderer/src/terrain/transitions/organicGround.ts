@@ -15,7 +15,7 @@ function createSurfaceField(world:WorldGraph,settings:TerrainTransitionSettings)
 }
 export function createTerrainPigmentSampler(world:WorldGraph,overrides:MaterialSettingsById={},settings:TerrainTransitionSettings=TERRAIN_TRANSITION_PRESETS.classic,field=createSurfaceField(world,settings)){
  const palette=Object.fromEntries(TERRAIN_IDS.map(id=>[id,new THREE.Color(overrides[ids[id]]?.tint??MATERIAL_DEFINITIONS[ids[id]].baseColor)])) as Record<TerrainId,THREE.Color>;
- const exposedRock=palette.mountain,clay=palette.clay,wetSand=new THREE.Color('#a49370'),forestSoil=new THREE.Color('#665237');
+ const exposedRock=palette.mountain,clay=palette.clay,wetSand=new THREE.Color('#a49370'),forestSoil=new THREE.Color('#665237'),highStone=new THREE.Color('#c8c5b6'),cliffStone=new THREE.Color('#545e61');
  const cache=new Map<string,{r:number;g:number;b:number}>();
  const colorAt=(x:number,y:number)=>{
   const key=`${Math.round(x*10000)},${Math.round(y*10000)}`;let color=cache.get(key);if(color)return color;
@@ -34,10 +34,13 @@ export function createTerrainPigmentSampler(world:WorldGraph,overrides:MaterialS
   }
   if(w.mountain>.01){
    const z=sampleTerrainHeight(world,x,y);
-   const strata=Math.sin(z*31+x*1.4-y*.8+Math.sin(y*2)*.8);
+   const strata=Math.sin(z*27+x*1.4-y*.8+Math.sin(y*2)*.8);
    const chips=vegetationNoise(world.seed+119,x*5.1,y*5.1)-.5;
-   c.multiplyScalar(1+w.mountain*(strata*.09+chips*.32));
-   c.lerp(new THREE.Color('#b0a99a'),w.mountain*smooth(.55,1.5,slope)*Math.max(0,strata)*.17);
+   const cliff=smooth(.45,1.65,slope);
+   c.lerp(cliffStone,w.mountain*cliff*.42);
+   c.multiplyScalar(1+w.mountain*(strata*.14+chips*.45));
+   const summit=smooth(1.35,2.1,z+chips*.22);
+   c.lerp(highStone,w.mountain*summit*.72);
   }
   const detail=.95+.08*vegetationNoise(world.seed+51,x*1.6,y*1.6);
   color={r:c.r*detail,g:c.g*detail,b:c.b*detail};cache.set(key,color);return color;

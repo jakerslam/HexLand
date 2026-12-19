@@ -7,7 +7,7 @@ export interface GeologicalConfig {
 }
 export const DEFAULT_GEOLOGY:GeologicalConfig={
  version:1,enabled:true,connectivity:.85,mixed:.8,blend:.8,
- mountain:{elevation:1.32,ridge:.88,frequency:.85,roughness:.58,direction:32,foothills:1},
+ mountain:{elevation:1.55,ridge:.88,frequency:.85,roughness:.58,direction:32,foothills:1},
  clay:{elevation:.48,ridge:.58,frequency:.72,roughness:.28,direction:48,foothills:1}
 };
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -66,11 +66,12 @@ export function sampleGeologicalRelief(world:WorldGraph,x:number,y:number){
     const gx=ix+u,gy=iy+v;
     const px=(gx+.18+.64*hash(seed^offset,gx,gy))*spacing;
     const py=(gy+.18+.64*hash(seed^offset^97,gx,gy))*spacing;
-    const dx=x-px,dy=y-py,d=Math.sqrt(dx*dx+dy*dy)/(spacing*.72);
-    summit=Math.max(summit,Math.pow(Math.max(0,1-d),1.35)*(.7+.5*hash(seed^offset^43,gx,gy)));
+    const dx=x-px,dy=y-py,d=Math.sqrt(dx*dx+dy*dy)/(spacing*.47);
+    summit=Math.max(summit,Math.pow(Math.max(0,1-d),.85)*(.7+.5*hash(seed^offset^43,gx,gy)));
    }
    const crags=1-Math.abs(noise(seed^offset^123,x*1.55*f,y*1.55*f));
-   shape=.10+broad*.20+summit*.91+clamp(p.ridge,0,1)*ridge*(.12+.30*folds)+crags*.11+detail;
+   const fractures=(1-Math.abs(noise(seed^offset^811,x*5.2*f,y*5.2*f)))-.5;
+   shape=.06+broad*.15+summit*1.38+clamp(p.ridge,0,1)*ridge*(.12+.36*folds)+crags*.14+fractures*.085*clamp(p.roughness,0,1)+detail;
   }
   return Math.max(0,shape)*clamp(p.elevation,0,2);
  };
