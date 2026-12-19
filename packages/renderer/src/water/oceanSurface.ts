@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {createCoastalDetails} from './coastalDetails';
 import type {WorldGraph} from '@hexlands/world';
 import {coastlineForWorld,COASTAL_BEACH_WIDTH} from '../terrain/transitions/coastline';
 import {DEFAULT_WAVES,normalizeWaves,WAVE_GLSL,WAVE_VELOCITY_GLSL,sampleOceanWave,type WaveSettings} from '../nautical/oceanWaves';
@@ -280,7 +281,7 @@ export function createOceanSurface(world:WorldGraph,input:OceanSettings=DEFAULT_
  // Keep positions in world coordinates for the shared CPU/GPU field.
  geometry.translate(0,0,-.18);
  const material=new THREE.ShaderMaterial({uniforms,vertexShader:VERTEX,fragmentShader:FRAGMENT,side:THREE.FrontSide,transparent:true,depthWrite:false});
- const mesh=new THREE.Mesh(geometry,material);mesh.name='ContinuousOcean';mesh.frustumCulled=false;mesh.renderOrder=-2;
+ const mesh=new THREE.Mesh(geometry,material);const coastalDetails=createCoastalDetails(world);mesh.add(coastalDetails.group);mesh.name='ContinuousOcean';mesh.frustumCulled=false;mesh.renderOrder=-2;
  const bedGeometry=new THREE.PlaneGeometry(160,160);bedGeometry.translate(0,0,-.65);
  const bedMaterial=new THREE.ShaderMaterial({uniforms:{...uniforms,uRefraction:{value:settings.refraction}},vertexShader:`
  varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0);}
@@ -354,8 +355,8 @@ ${WAVE_GLSL.replace("uniform float uTime, uAmplitude, uLength, uSpeed, uSteepnes
   uniforms.uShallowDistance.value=next.shallowDistance;uniforms.uFoam.value=next.foam;uniforms.uFoamWidth.value=next.foamWidth;uniforms.uCaustics.value=next.caustics;uniforms.uGlint.value=next.sunGlint;
   uniforms.uDeep.value.set(next.deepColor);uniforms.uShallow.value.set(next.shallowColor);
  },get reflectionMs(){return reflectionMs;},update(time:number,sunDirection:number,grid:boolean,solar?:{x:number;y:number;z:number},sunColor?:string,intensity=1,windDirection?:number,windStrength=1){
-  uniforms.uTime.value=time;uniforms.uGrid.value=grid?1:0;if(solar)uniforms.uSun.value.set(solar.x,solar.y,solar.z).normalize();else uniforms.uSun.value.set(Math.cos(sunDirection)*9,Math.sin(sunDirection)*9,15).normalize();
+  uniforms.uTime.value=time;coastalDetails.update(time,sampleHeight);uniforms.uGrid.value=grid?1:0;if(solar)uniforms.uSun.value.set(solar.x,solar.y,solar.z).normalize();else uniforms.uSun.value.set(Math.cos(sunDirection)*9,Math.sin(sunDirection)*9,15).normalize();
   uniforms.uRippleDirection.value=windDirection??settings.waves.direction;uniforms.uWindStrength.value=windStrength;
   uniforms.uSunColor.value.set(sunColor??'#ffe3a6').multiplyScalar(intensity);
- },dispose(){geometry.dispose();material.dispose();bedGeometry.dispose();bedMaterial.dispose();coast.texture.dispose();target?.dispose();}};
+ },dispose(){coastalDetails.dispose();geometry.dispose();material.dispose();bedGeometry.dispose();bedMaterial.dispose();coast.texture.dispose();target?.dispose();}};
 }
