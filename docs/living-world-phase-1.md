@@ -173,3 +173,12 @@ Its subtle broken glints follow the dock footprint and shared wind direction.
 The [shader inspection](evidence/living-world-coasts/pier-water.png) uses a
 simple dock proxy. The layer is bounded to 32 ports and respects concealed
 terrain. Tests cover placement, height sampling and disposal.
+
+## Rain on terrain
+
+The shared weather field now drives a spatial dampness texture for terrain.
+Ground darkens and becomes smoother as rain accumulates, then dries gradually.
+The shader retains the existing organic surface shading and skips water tiles.
+The [matched dry and wet inspection](evidence/living-world-interactions/)
+uses the production organic material on a single tile. A browser shader check
+and unit test cover the material hook and wetness lifecycle.

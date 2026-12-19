@@ -1,5 +1,6 @@
 import {createRoofRunoff} from './atmosphere/roofRunoff';
 import {createRoofSurface} from './terrain/buildings/roofSurface';
+import {createTerrainWetness} from './terrain/terrainWetness';
 import {createBuildingJoinery} from './terrain/buildings/buildingJoinery';
 import {batchGround} from './terrain/batchGround';
 import {createHexBorders} from './terrain/hexBorders';
@@ -130,7 +131,7 @@ export type CityModelPreview='city'|'town-hall'|'marketplace'|'brewery'|'furnace
 type SpatialPick={kind:'node'|'connection';id:string};
 type Pick=SpatialPick|{kind:'tile';id:string};
 type View={x:number;y:number;zoom:number};
-type StaticWorldLayer={world:WorldGraph;settingsKey:string;group:THREE.Group;tileMeshes:THREE.Object3D[];boundaries:THREE.Object3D[];geometries:THREE.BufferGeometry[];materials:THREE.Material[];textures:THREE.Texture[];materialRuntime:MaterialRuntime;setTerrainTransitionWidth:(width:number)=>void};
+type StaticWorldLayer={wetness:ReturnType<typeof createTerrainWetness>;world:WorldGraph;settingsKey:string;group:THREE.Group;tileMeshes:THREE.Object3D[];boundaries:THREE.Object3D[];geometries:THREE.BufferGeometry[];materials:THREE.Material[];textures:THREE.Texture[];materialRuntime:MaterialRuntime;setTerrainTransitionWidth:(width:number)=>void};
 export interface ForestRenderStats{forestTrees?:number;forestDetails?:number;forestSpecies?:Record<'oak'|'pine'|'birch',number>;fps:number;averageFps?:number;frameMs?:number;frameP95Ms?:number;frameP99Ms?:number;frameMaxMs?:number;frameSpikes?:number;recentFrameTimes?:number[];drawCalls:number;triangles:number;geometries:number;textures:number;materials?:number;cpuRenderP95Ms?:number;gpuFrameMs?:number;gpuTimingSupported?:boolean;animationUpdateP95Ms?:number;initializationMs?:number;reconciliationMs?:number;dispatchMs?:number;persistenceMs?:number;initializationCount?:number;terrainLayerBuildCount?:number;terrainLayerCacheHits?:number;estimatedTextureMemoryBytes?:number;reflectionMs?:number;reflectionBytes?:number;wakeSamples?:number;vessels?:number}
 let cachedWorldLayer:StaticWorldLayer|null=null;
 let rendererInitializationCount=0,terrainLayerBuildCount=0,terrainLayerCacheHits=0;
@@ -439,7 +440,7 @@ function materialAliasesForPreview(id?:MaterialId):MaterialAliases{
 function staticWorldLayer(world:WorldGraph,settings:MaterialSettingsById={},previewId?:MaterialId,terrainTransitionWidth=.08,forestGroundOptions:Partial<WoodlandSettings>={},forestOptions?:ForestRenderOptions,transitions:TerrainTransitionSettings=TERRAIN_TRANSITION_PRESETS.classic,dynamicGroundIds:ReadonlySet<string>=new Set()):StaticWorldLayer {
  const ground=normalizeWoodlandSettings(forestGroundOptions),settingsKey=JSON.stringify({settings,previewId,transitions,dynamicGroundIds:[...dynamicGroundIds].sort(),ground:[ground.groundVariation,ground.soilCoverage,ground.grassCoverage,ground.mossCoverage,ground.leafLitter,ground.contactShadow,ground,forestOptions?.density,forestOptions?.variant,forestOptions?.species,forestOptions?.variantByTile]});
  if(cachedWorldLayer?.world===world&&cachedWorldLayer.settingsKey===settingsKey){cachedWorldLayer.setTerrainTransitionWidth(terrainTransitionWidth);return cachedWorldLayer;}
- if(cachedWorldLayer){cachedWorldLayer.group.removeFromParent();for(const geometry of cachedWorldLayer.geometries)geometry.dispose();for(const material of cachedWorldLayer.materials)material.dispose();for(const texture of cachedWorldLayer.textures)texture.dispose();cachedWorldLayer.materialRuntime.dispose();}
+ if(cachedWorldLayer){cachedWorldLayer.wetness.dispose();cachedWorldLayer.group.removeFromParent();for(const geometry of cachedWorldLayer.geometries)geometry.dispose();for(const material of cachedWorldLayer.materials)material.dispose();for(const texture of cachedWorldLayer.textures)texture.dispose();cachedWorldLayer.materialRuntime.dispose();}
  const group=new THREE.Group(),tileMeshes:THREE.Object3D[]=[],boundaries:THREE.Object3D[]=[],geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],textures:THREE.Texture[]=[],terrainMaterials=new Map<MaterialId,THREE.MeshStandardMaterial>(),materialRuntime=createMaterialRuntime(settings,materialAliasesForPreview(previewId));
  const floorTrees=vegetationForWorld(world,{woodland:ground,density:forestOptions?.density,profile:forestOptions?.variant&&forestOptions.variant!=='auto'?forestOptions.variant:'mixed',species:forestOptions?.species},tile=>forestOptions?.variantByTile?.[tile.id]??(forestOptions?.variant&&forestOptions.variant!=='auto'?forestOptions.variant:'mixed'));
  const organic=transitions.enabled?createOrganicGround(world,materialRuntime,settings,transitions):null;if(organic)materials.push(organic.material);
@@ -456,9 +457,11 @@ function staticWorldLayer(world:WorldGraph,settings:MaterialSettingsById={},prev
  const beachGeometry=createCoastalBeachGeometry(world,COASTAL_BEACH_WIDTH,(x,y,tileId)=>terrainSurfaceHeight(world,x,y,[tileId]));
  if(beachGeometry){const beachMaterial=new THREE.MeshBasicMaterial({color:'#ffffff',vertexColors:true,side:THREE.DoubleSide,toneMapped:false,transparent:true,depthWrite:false}),beach=new THREE.Mesh(beachGeometry,beachMaterial);beach.name='TerrainTransition:CoastalBeach';beach.renderOrder=1;beach.castShadow=false;beach.receiveShadow=false;group.add(beach);geometries.push(beachGeometry);materials.push(beachMaterial);}
  let blendMesh:THREE.Mesh|null=null,coastBlendMesh:THREE.Mesh|null=null,blendWidth=-1;const setTerrainTransitionWidth=(width:number)=>{const nextWidth=THREE.MathUtils.clamp(width,0,.4);if(Math.abs(nextWidth-blendWidth)<.0001)return;blendWidth=nextWidth;for(const oldMesh of [blendMesh,coastBlendMesh])if(oldMesh){group.remove(oldMesh);const index=geometries.indexOf(oldMesh.geometry);if(index>=0)geometries.splice(index,1);oldMesh.geometry.dispose();}blendMesh=null;coastBlendMesh=null;if(nextWidth<=.001)return;const geometry=transitions.enabled?null:createTerrainColorTransitionGeometry(world,terrainBaseColors,nextWidth,(x,y)=>sampleTerrainHeight(world,x,y)+.025);if(geometry){blendMesh=new THREE.Mesh(geometry,blendMaterial);blendMesh.name='TerrainTransition:BaseColorBlend';blendMesh.renderOrder=1;blendMesh.castShadow=false;blendMesh.receiveShadow=false;group.add(blendMesh);geometries.push(geometry);}const coastalGeometry=createCoastalLandColorTransitionGeometry(world,nextWidth,(x,y,tileId)=>terrainSurfaceHeight(world,x,y,[tileId]));if(coastalGeometry){coastBlendMesh=new THREE.Mesh(coastalGeometry,blendMaterial);coastBlendMesh.name='TerrainTransition:CoastalLandBlend';coastBlendMesh.renderOrder=.95;coastBlendMesh.castShadow=false;coastBlendMesh.receiveShadow=false;group.add(coastBlendMesh);geometries.push(coastalGeometry);}};setTerrainTransitionWidth(terrainTransitionWidth);
+ const wetness=createTerrainWetness();
+ for(const tile of tileMeshes)if(tile instanceof THREE.Mesh&&world.tiles[String(tile.userData.id)]?.terrainId!=='lake'&&!Array.isArray(tile.material)&&tile.material instanceof THREE.MeshStandardMaterial&&tile.material.colorWrite)wetness.apply(tile.material);
  const groundBatches=batchGround(tileMeshes,dynamicGroundIds);group.add(groundBatches.group);geometries.push(...groundBatches.geometries);
  const borders=createHexBorders(world);group.add(borders);boundaries.push(borders);geometries.push(borders.geometry);materials.push(borders.material);
- cachedWorldLayer={world,settingsKey,group,tileMeshes,boundaries,geometries,materials,textures,materialRuntime,setTerrainTransitionWidth};return cachedWorldLayer;
+ cachedWorldLayer={wetness,world,settingsKey,group,tileMeshes,boundaries,geometries,materials,textures,materialRuntime,setTerrainTransitionWidth};return cachedWorldLayer;
 }
 
 function buildingVisualSeed(worldSeed:number,nodeId:string){let hash=(worldSeed^2166136261)>>>0;for(const character of nodeId)hash=Math.imul(hash^character.charCodeAt(0),16777619);return hash>>>0;}
@@ -1559,6 +1562,7 @@ export function WorldView({state,mode,productionEvents,expeditionHarbors,expedit
   const windIntensity=envControl.enabled?env.windIntensity:oceanSettings.windIntensity;
   const motionEnabled=!animationPausedRef.current&&!motionPreference.matches&&!environmentRef.current.config.reducedMotion;
   productionFeedback.update(productionRef.current, runtimeState.expansion?.fogTiles ? concealedProductionTiles : null,now,motionEnabled);
+  worldLayer.wetness.update(weatherField,delta);
   roofSurface.update(weather.precipitation==='rain'?weather.precipitationIntensity:0,delta);
   roofRunoff.update(environmentClock.time,delta,windTravelDirection,(x,y)=>{
    const local=sampleWeather(x,y);
