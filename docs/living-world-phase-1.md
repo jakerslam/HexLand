@@ -116,3 +116,11 @@ All 18 named golden scenes have captured images in the refinement evidence
 directory. These captures precede the latest mine, roof and woodland refinements;
 use the individual close-up evidence for those changes. The golden-scene browser
 script can regenerate the collection against a running development instance.
+
+## Endurance instrumentation
+
+Set `AMBIENT_RENDER_PROBE=1` to include opt-in WebGL draw submissions,
+triangle estimates and live buffer/texture counts in endurance samples.
+The probe wraps graphics API calls and adds overhead, so compare results with
+the same probe setting. Counts include shadow passes. CDP task and script
+durations are also recorded. Browser audio is disabled in this automated run.

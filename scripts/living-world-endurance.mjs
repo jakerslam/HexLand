@@ -18,6 +18,32 @@ const errors=[],samples=[];
 try{
  const page=await browser.newPage({viewport:{width:1280,height:800}});
  page.on('pageerror',e=>errors.push(e.message));
+ if(process.env.AMBIENT_RENDER_PROBE==='1')await page.addInitScript(()=>{
+  // Opt-in WebGL counters for local profiling. Counts API submissions, including
+  // shadow passes. The probe adds overhead and is disabled for normal runs.
+  const probe={drawCalls:0,triangles:0,buffers:0,textures:0,frames:[]};window.__worldRenderProbe=probe;
+  for(const proto of [globalThis.WebGLRenderingContext?.prototype,globalThis.WebGL2RenderingContext?.prototype]){
+   if(!proto)continue;
+   for(const name of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced','createBuffer','deleteBuffer','createTexture','deleteTexture']){
+    if(!Object.hasOwn(proto,name))continue;
+    const original=proto[name];if(typeof original!=='function')continue;
+    proto[name]=function(...args){
+     if(name.startsWith('draw')){
+      probe.drawCalls++;
+      const elements=name.startsWith('drawArrays')?args[2]:args[1];
+      const instances=name.endsWith('Instanced')?args[name.startsWith('drawArrays')?3:4]:1;
+      if(args[0]===this.TRIANGLES)probe.triangles+=Math.floor(elements/3)*instances;
+     }else if(name==='createBuffer')probe.buffers++;
+     else if(name==='deleteBuffer')probe.buffers=Math.max(0,probe.buffers-1);
+     else if(name==='createTexture')probe.textures++;
+     else if(name==='deleteTexture')probe.textures=Math.max(0,probe.textures-1);
+     return original.apply(this,args);
+    };
+   }
+  }
+  function frame(){probe.frames.push({drawCalls:probe.drawCalls,triangles:probe.triangles});if(probe.frames.length>600)probe.frames.shift();probe.drawCalls=0;probe.triangles=0;requestAnimationFrame(frame);}
+  requestAnimationFrame(frame);
+ });
  await page.addInitScript(({game})=>{
   localStorage.setItem('hexlands-save',JSON.stringify(game));
   localStorage.setItem('hexlands-settings',JSON.stringify({graphicsQuality:'low',staticMenu:true,music:false,soundEffects:false,ambienceEnabled:false}));
@@ -31,6 +57,7 @@ try{
  await page.getByRole('button',{name:'Enter ambient view'}).click({force:true,timeout:120000});
  const cdp=await page.context().newCDPSession(page);await cdp.send('Performance.enable');
  await page.evaluate(()=>{
+  if(window.__worldRenderProbe){window.__worldRenderProbe.frames.length=0;window.__worldRenderProbe.drawCalls=0;window.__worldRenderProbe.triangles=0;}
   window.__ambientFrames={last:0,intervals:[]};
   function tick(t){const f=window.__ambientFrames;if(f.last)f.intervals.push(t-f.last);f.last=t;requestAnimationFrame(tick);}
   requestAnimationFrame(tick);
@@ -42,9 +69,15 @@ try{
   const sorted=intervals.slice().sort((a,b)=>a-b),pct=n=>sorted[Math.min(sorted.length-1,Math.floor(sorted.length*n))]??null;
   const {metrics}=await cdp.send('Performance.getMetrics');
   const dom=await cdp.send('Memory.getDOMCounters');
+  const renderProbe=process.env.AMBIENT_RENDER_PROBE==='1'?await page.evaluate(()=>{
+   const p=window.__worldRenderProbe;if(!p)return null;
+   const frames=p.frames.splice(0),n=frames.length||1,drawCalls=frames.reduce((s,f)=>s+f.drawCalls,0)/n,triangles=frames.reduce((s,f)=>s+f.triangles,0)/n;
+   return {drawCalls,triangles,buffers:p.buffers,textures:p.textures,frames:frames.length};
+  }):undefined;
   samples.push({seconds:(Date.now()-started)/1000,frames:intervals.length,
    fps:intervals.length?1000*intervals.length/intervals.reduce((a,b)=>a+b,0):null,
-   p50:pct(.5),p95:pct(.95),p99:pct(.99),heapBytes:metrics.find(m=>m.name==='JSHeapUsedSize')?.value,dom});
+   p50:pct(.5),p95:pct(.95),p99:pct(.99),heapBytes:metrics.find(m=>m.name==='JSHeapUsedSize')?.value,
+   taskDuration:metrics.find(m=>m.name==='TaskDuration')?.value,scriptDuration:metrics.find(m=>m.name==='ScriptDuration')?.value,renderProbe,dom});
   writeFileSync(output+'/report.json',JSON.stringify({method:'Headless Chromium, software graphics, low preset; no physical GPU or audio measurements',minutes,samples,errors},null,2));
  }while(Date.now()-started<duration);
  await page.getByRole('button',{name:'Return to game'}).click({force:true,timeout:120000});
