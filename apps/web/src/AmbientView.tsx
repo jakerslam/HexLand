@@ -20,13 +20,15 @@ export function useAmbientView(){
   stopTour();setOrbit(false);
   if(!id)return;
   const controls=camera.current;if(!controls)return;
-  setFollowing(id);let last=0;
+  setFollowing(id);let last:number|undefined;
   const step=(now:number)=>{
    const subject=controls.subjects().find(item=>item.id===id);
    if(!subject){stopTour();return;}
-   if(now-last>80){
-    const view=controls.capture();
-    controls.restore({...view,x:view.x+(subject.x-view.x)*.28,y:view.y+(subject.y-view.y)*.28});
+   if(last===undefined)last=now;
+   const elapsed=now-last;
+   if(elapsed>=40){
+    const view=controls.capture(),blend=1-Math.exp(-Math.min(elapsed,200)/240);
+    controls.restore({...view,x:view.x+(subject.x-view.x)*blend,y:view.y+(subject.y-view.y)*blend});
     last=now;
    }
    tourFrame.current=requestAnimationFrame(step);
@@ -58,9 +60,9 @@ export function useAmbientView(){
  useEffect(()=>{
   const key=(event:KeyboardEvent)=>{if(event.key==='Escape'){stopTour();setActive(false);setOrbit(false);}};
   const change=()=>setFullscreen(!!document.fullscreenElement);
-  const manual=(event:PointerEvent)=>{if(event.target instanceof HTMLCanvasElement&&tourFrame.current!==undefined)stopTour();};
-  window.addEventListener('keydown',key);document.addEventListener('fullscreenchange',change);window.addEventListener('pointerdown',manual,true);
-  return()=>{window.removeEventListener('keydown',key);document.removeEventListener('fullscreenchange',change);window.removeEventListener('pointerdown',manual,true);if(tourFrame.current!==undefined)cancelAnimationFrame(tourFrame.current);};
+  const manual=(event:Event)=>{if(event.target instanceof HTMLCanvasElement&&tourFrame.current!==undefined)stopTour();};
+  window.addEventListener('keydown',key);document.addEventListener('fullscreenchange',change);window.addEventListener('pointerdown',manual,true);window.addEventListener('wheel',manual,{capture:true,passive:true});
+  return()=>{window.removeEventListener('keydown',key);document.removeEventListener('fullscreenchange',change);window.removeEventListener('pointerdown',manual,true);window.removeEventListener('wheel',manual,true);if(tourFrame.current!==undefined)cancelAnimationFrame(tourFrame.current);};
  },[stopTour]);
  const exit=()=>{stopTour();setActive(false);setOrbit(false);if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});};
  const toggleFullscreen=()=>{
