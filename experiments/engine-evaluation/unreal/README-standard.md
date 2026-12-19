@@ -73,7 +73,7 @@ Set `HEX_CHROME_PATH` if using an installed Chrome instead of Playwright Chromiu
 | Standard maps | All five modes and their existing scenario catalog entries generate through the shared engine. Cities & Knights also exposes existing studio fixtures. |
 | Geography | Legacy and layered terrain, regional binding, continuous shore ribbons, river meshes, crop and grass placement and native instanced woodland. |
 | Structures | Settlements, cities, harbors, metropolises, walls, roads, ships, robber town and boss, and selected scenario objects resolve to native assets. |
-| Updates | Authoritative settlement, road, upgrade, ship and turn commands reconcile affected actors. Switching maps replaces terrain. Other game actions and full expedition interaction are not exposed in the native UI. |
+| Updates | Authoritative settlement, road, upgrade, ship and turn commands reconcile affected actors. Expedition Enter advances roll, trade/build and movement phases through the engine. Expedition ship and construction commands are accepted by the local bridge, with native target selection still pending. Switching maps replaces terrain. |
 | Animation | Skinned clips import and can play on native components. Rigid animation, precise horse and rider attachment, cargo and construction transitions remain incomplete. |
 | Environment | Native lighting, water normals, terrain materials and foliage are present. Cloud motion, audio, wildlife, weather and fine environmental animation need further integration. |
 | Visual quality | Coast and ownership treatment are implemented. Production indicators and port labels use simple native HUD text. Water, terrain detail, foliage, object scale and lighting differ from the web renderer. |

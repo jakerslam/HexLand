@@ -1,7 +1,7 @@
 // Local editor experiment. The TypeScript engine owns all state and validation.
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-import {bindClassicSphereRegion,dispatch,legalActions,type GameState,type GameCommand} from '../../../packages/engine/src/index';
+import {bindClassicSphereRegion,dispatch,dispatchExpedition,legalActions,type GameState,type GameCommand,type ExpeditionCommand} from '../../../packages/engine/src/index';
 import {terrainSurfaceHeight,buildingBaseHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
 import {makeInteractiveFixture} from '../src/fixture';
 import {standardCatalog,createStandardMap,standardWorld,standardStructures,standardRoads,standardPlayer,type StandardMap,type StandardMapOptions} from './standardMaps';
@@ -132,7 +132,11 @@ function snapshot(map:StandardMap) {
   const a=world.nodes[e.fromNodeId]!,b=world.nodes[e.toNodeId]!,x=(a.x+b.x)/2,y=(a.y+b.y)/2;
   return [{id:port.id,x,y,z:terrainSurfaceHeight(world,x,y,e.adjacentTileIds)+.03,label:port.ratio+':1'}];
  });
- const turnCommand=actions.find(a=>a.type==='rollDice'||a.type==='endTurn');
+ const turnCommand=map.kind==='expedition' ?
+  (map.state.phase==='awaitRoll'?{type:'rollProduction',playerId:map.state.activePlayerId}:
+   map.state.phase==='tradeBuild'?{type:'beginMovement',playerId:map.state.activePlayerId}:
+   map.state.phase==='movement'?{type:'endTurn',playerId:map.state.activePlayerId}:undefined) :
+  actions.find(a=>a.type==='rollDice'||a.type==='endTurn');
  return {structures,roads,units,ports,actions,targets,turnCommand,options:map.options};
 }
 const server=createServer(async(req,res)=>{
@@ -264,7 +268,18 @@ const server=createServer(async(req,res)=>{
   const map=sessions.get(input.id);
   if(!map){reply(404,{error:'Unknown session'});return;}
   if(req.url==='/snapshot'){reply(200,snapshot(map));return;}
-  if(map.kind!=='game'){reply(400,{error:'Expedition commands are not yet exposed in the native client'});return;}
+  if(map.kind==='expedition'){
+   if(req.url!=='/command'){reply(404,{error:'Unknown route'});return;}
+   const command=input.command as ExpeditionCommand;
+   if(!command||command.playerId!==map.state.activePlayerId||
+    !['rollProduction','beginMovement','endTurn','move','finishShip','boost','buildHarbor','buildSettlement','buildRoad','buildShip','buildSettler','deploySettler'].includes(command.type)){
+    reply(400,{error:'Unsupported expedition command'});return;
+   }
+   const result=dispatchExpedition(map.state,command);
+   if(!result.ok){reply(400,{error:result.reason});return;}
+   map.state=result.state;map.worldCache=undefined;
+   reply(200,snapshot(map));return;
+  }
   const state=map.state,playerId=standardPlayer(map);
   if(req.url==='/actions'){
    reply(200,{actions:legalActions(state,playerId).filter(a=>['upgrade','buildSettlement','buildRoad','buildShip'].includes(a.type))});return;
