@@ -210,3 +210,7 @@ Shore ducks use seeded groups
 with bounded swimming paths on the shared water surface and avoid concealed
 tiles and dock footprints. Ambient camera follow also supports residents,
 merchant wagons and active trade caravans.
+
+The [ambient follow browser check](evidence/living-world-refinement/ambient-follow.json)
+passed in Classic and Rivers on a production preview. It selected a resident
+and returned to normal viewing. The check used headless Chromium.

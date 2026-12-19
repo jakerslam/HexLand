@@ -1,0 +1,12 @@
+[
+  {
+    "scenario": "classic",
+    "structures": 8,
+    "errors": []
+  },
+  {
+    "scenario": "rivers",
+    "structures": 8,
+    "errors": []
+  }
+]

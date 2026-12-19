@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateWorld,generateElevation,updateWorldElevation,worldElevation,getTileElevation,getNodeElevation,getConnectionElevation,sampleTerrainHeight,sampleTerrainNormal,sampleTerrainSlope,getDownhillDirection,getSurfaceDistance,getDirectionalSlope,getWaterDepth} from '../src';
+import {generateWorld,generateElevation,updateWorldElevation,worldElevation,getTileElevation,getNodeElevation,getConnectionElevation,sampleTerrainHeight,sampleGeologicalRelief,sampleTerrainNormal,sampleTerrainSlope,getDownhillDirection,getSurfaceDistance,getDirectionalSlope,getWaterDepth} from '../src';
 
 const generation={terrainCounts:{forest:4,farmland:4,mountain:3,clay:3,pasture:4,lake:1,desert:1},productivityWeights:{4:1,6:1,8:1}};
 const close=(a:number,b:number,tolerance=1e-7)=>assert.ok(Math.abs(a-b)<tolerance,`${a} != ${b}`);
@@ -18,7 +18,7 @@ test('elevation is deterministic, configurable and independent of terrain and to
 });
 test('shared vertices, edges and sampled surface agree continuously',()=>{
  const world=generateWorld(42851,3,generation),scale=world.elevation!.config.verticalScale;
- for(const node of Object.values(world.nodes))close(sampleTerrainHeight(world,node.x,node.y),getNodeElevation(world,node.id)*scale);
+ for(const node of Object.values(world.nodes))close(sampleTerrainHeight(world,node.x,node.y),getNodeElevation(world,node.id)*scale+sampleGeologicalRelief(world,node.x,node.y));
  for(const edge of Object.values(world.connections)){
   const a=world.nodes[edge.fromNodeId]!,b=world.nodes[edge.toNodeId]!;
   close(getConnectionElevation(world,edge.id,.5),sampleTerrainHeight(world,(a.x+b.x)/2,(a.y+b.y)/2));
@@ -44,14 +44,15 @@ test('old worlds derive the same versioned field without changing topology',()=>
  assert.deepEqual(worldElevation(world),expected);assert.equal(world.elevation,undefined);
  assert.deepEqual(worldElevation(JSON.parse(JSON.stringify(world))),expected);
 });
-test('curved surface stays within the canonical heights of its containing tile',()=>{
+test('base curved surface stays within the canonical heights of its containing tile',()=>{
  const world=generateWorld(18,3,generation),scale=world.elevation!.config.verticalScale;
  for(const tile of Object.values(world.tiles)){
   const center=Object.values(world.nodes).find(n=>n.type==='center'&&n.adjacentTileIds.includes(tile.id))!;
   const corners=Object.values(world.nodes).filter(n=>n.type==='vertex'&&n.adjacentTileIds.includes(tile.id));
   const heights=[getNodeElevation(world,center.id),...corners.map(n=>getNodeElevation(world,n.id))].map(h=>h*scale);
   for(const corner of corners)for(const t of [.2,.5,.8]){
-   const h=sampleTerrainHeight(world,center.x+(corner.x-center.x)*t,center.y+(corner.y-center.y)*t);
+   const x=center.x+(corner.x-center.x)*t,y=center.y+(corner.y-center.y)*t;
+   const h=sampleTerrainHeight(world,x,y)-sampleGeologicalRelief(world,x,y);
    assert.ok(h>=Math.min(...heights)-1e-8&&h<=Math.max(...heights)+1e-8);
   }
  }
