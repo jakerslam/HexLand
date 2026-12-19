@@ -7,6 +7,8 @@
 class UProceduralMeshComponent;
 class UBoxComponent;
 class FJsonObject;
+class AHUD;
+class UHierarchicalInstancedStaticMeshComponent;
 struct FHexLandTarget
 {
     FString Type;
@@ -23,10 +25,18 @@ public:
     virtual void BeginPlay() override;
     void SelectAt(const FVector& Position);
     void BuildSelected(const FString& Type);
+    void SwitchMap(const FString& Mode,const FString& Scenario,int32 Seed,const FString& Geography,bool Spherical);
+    void DrawProductionLabels(AHUD* HUD);
+    void AdvanceTurn();
+    bool GetSettlementFocus(FVector& Position) const;
 private:
     UPROPERTY() TObjectPtr<UBoxComponent> Floor;
     UPROPERTY() TArray<TObjectPtr<AActor>> Managed;
     UPROPERTY() TMap<FString,TObjectPtr<AActor>> Construction;
+    UPROPERTY() TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> Vegetation;
+    TArray<TPair<FVector,int32>> ProductionLabels;
+    TArray<TPair<FVector,FString>> PortLabels;
+    TSharedPtr<FJsonObject> TurnCommand;
     TArray<FHexLandTarget> Targets;
     FVector Selection = FVector::ZeroVector;
     bool bSelected = false;

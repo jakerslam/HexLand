@@ -1,0 +1,14 @@
+{
+  "scope": "Scene-level review of seed 123 strategic and ground captures on Mac Metal. Individual meshes, materials and collision have not been exhaustively verified.",
+  "evidence": "results/standard-unreal/",
+  "findings": [
+    "Native terrain and water are lighter and smoother than the Three.js reference.",
+    "Ground views expose simplified crop geometry and large foliage silhouettes.",
+    "Production and port labels remain simple native text; some overlap or lack contrast.",
+    "Native ownership colors are brighter than the reference."
+  ],
+  "assets": {
+    "assets/buildings/hexland-village": ["Observed in strategic scenes. Ownership roof tint is brighter than the reference. Review close-up materials and pivots individually."],
+    "assets/buildings/hexland-city": ["Observed in strategic scenes. Ownership roof tint is brighter than the reference. Review close-up materials and pivots individually."]
+  }
+}

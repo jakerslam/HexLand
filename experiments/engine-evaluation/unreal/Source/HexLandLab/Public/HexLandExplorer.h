@@ -15,6 +15,7 @@ public:
     AHexLandExplorer();
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void BeginPlay() override;
+    virtual void PossessedBy(AController* NewController) override;
     virtual void Tick(float DeltaSeconds) override;
     void CycleView();
 private:
@@ -28,6 +29,8 @@ private:
     void Forward(float Value);
     void Right(float Value);
     void Select();
+    void ToggleMap();
+    void AdvanceTurn();
     void BuildSettlement();
     void BuildRoad();
     void Upgrade();

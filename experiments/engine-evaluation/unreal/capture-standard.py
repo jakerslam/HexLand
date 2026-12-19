@@ -1,0 +1,39 @@
+"""Capture native standard-map views. Start run-bridge.sh before running."""
+import argparse, pathlib, subprocess, time, shutil
+root=pathlib.Path(__file__).resolve().parent
+parser=argparse.ArgumentParser()
+parser.add_argument('--unreal',default='/Users/Shared/Epic Games/UE_5.9/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor')
+parser.add_argument('--port',type=int,default=47933)
+parser.add_argument('--seed',type=int,default=123)
+parser.add_argument('--ground',action='store_true')
+parser.add_argument('--modes',default='classic,seafarers,citiesKnights,tradersBarbarians,explorersPirates')
+args=parser.parse_args()
+scenarios={'classic':'standard','seafarers':'newShores','citiesKnights':'standard',
+           'tradersBarbarians':'merchantTrains','explorersPirates':'landHo'}
+out=root.parent/'results/standard-unreal'
+out.mkdir(parents=True,exist_ok=True)
+for mode in args.modes.split(','):
+    shot=root/'Saved'/('HexRuntimeGround.png' if args.ground else 'HexRuntimeStrategic.png')
+    old=shot.stat().st_mtime if shot.exists() else 0
+    command=[args.unreal,str(root/'HexLandLab.uproject'),'/Engine/Maps/Entry?game=/Script/HexLandLab.HexLandDemoMode',
+      '-game','-windowed','-ResX=1280','-ResY=800','-ForceRes','-nosplash','-NoSound','-HexLandRuntime',
+      '-HexBridgePort='+str(args.port),'-HexSeed='+str(args.seed),'-HexRuntimeCapture',
+      '-HexMode='+mode,'-HexScenario='+scenarios[mode],
+      '-DisablePlugins=ModelContextProtocol,ToolsetRegistry,EditorToolset,BlueprintToolsets,AutomationTestToolset,PCGToolset,PerfToolset']
+    if args.ground:command.append('-HexRuntimeGround')
+    with (root/'Saved'/('capture-'+mode+'.log')).open('w') as log:
+        process=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT)
+        try:
+            for _ in range(240):
+                if shot.exists() and shot.stat().st_mtime>old:
+                    time.sleep(2)
+                    shutil.copy2(shot,out/(mode+('-ground' if args.ground else '')+'.png'))
+                    print(mode,'captured',flush=True)
+                    break
+                if process.poll() is not None:raise RuntimeError('Unreal exited '+str(process.returncode))
+                time.sleep(1)
+            else:raise TimeoutError('Capture timed out: '+mode)
+        finally:
+            process.terminate()
+            try:process.wait(timeout=15)
+            except subprocess.TimeoutExpired:process.kill();process.wait()

@@ -4,39 +4,136 @@ import {randomUUID} from 'node:crypto';
 import {bindClassicSphereRegion,dispatch,legalActions,type GameState,type GameCommand} from '../../../packages/engine/src/index';
 import {terrainSurfaceHeight,buildingBaseHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
 import {makeInteractiveFixture} from '../src/fixture';
+import {standardCatalog,createStandardMap,standardWorld,standardStructures,standardRoads,standardPlayer,type StandardMap,type StandardMapOptions} from './standardMaps';
+import {readFileSync} from 'node:fs';
+import {createDistantWheatGeometry} from '../../../packages/renderer/src/terrain/farmland/FarmlandTile';
+import {createGrassTuftGeometry} from '../../../packages/renderer/src/terrain/pasture/pastureModels';
+import {composeFarmland} from '../../../packages/renderer/src/terrain/farmland/farmlandComposition';
+import {composePasture} from '../../../packages/renderer/src/terrain/pasture/pastureComposition';
 import {axialToWorld,sampleLayeredSurface,sampleTerrainSlope,TERRAIN_TRANSITION_PRESETS,attachRiverValleys,applyGeographicalLayers,GEOGRAPHY_PRESETS,geographyPreset,type GeographyPreset} from '../../../packages/world/src/index';
+import {createCoastalBeachGeometry,createCoastalLandColorTransitionGeometry} from '../../../packages/renderer/src/terrain/transitions/edgeTransitions';
+import {banditTownTile,hideoutForTile,chooseHideoutSite,chooseBanditBossSite} from '../../../packages/renderer/src/bandits/hideout';
 import {riverCourseCurve} from '../../../packages/renderer/src/riverPresentation';
 import {vegetationForWorld,tileAtVegetationPoint} from '../../../packages/renderer/src/terrain/forest/vegetationPlacement';
 
-const sessions = new Map<string,GameState>();
-function snapshot(state:GameState) {
- const structures=Object.values(state.structures).map(s=>{
-  const n=state.world.nodes[s.nodeId]!;
-  return {...s,...(state.world.geographicalLayers?{foundation:true}:{}),x:n.x,y:n.y,z:state.world.geographicalLayers?buildingBaseHeight(state.world,s.nodeId,state.structures):terrainSurfaceHeight(state.world,n.x,n.y,n.adjacentTileIds)};
+function decorationPrototype(g:import('three').BufferGeometry,compact=false){
+ const p=g.getAttribute('position'),c=g.getAttribute('color');
+ const vertices:number[][]=[],colors:number[][]=[];
+ for(let i=0;i<p.count;i++){vertices.push([p.getX(i),p.getY(i),p.getZ(i)]);colors.push([c.getX(i),c.getY(i),c.getZ(i)]);}
+ const indices=g.index?Array.from(g.index.array):Array.from({length:p.count},(_,i)=>i);
+ g.dispose();
+ if(!compact)return {vertices,colors,indices};
+ const unique:number[][]=[],tints:number[][]=[],lookup=new Map<string,number>(),remap:number[]=[];
+ for(let i=0;i<vertices.length;i++){
+  const key=[...vertices[i]!,...colors[i]!].map(v=>v.toFixed(5)).join(',');
+  let index=lookup.get(key);
+  if(index===undefined){index=unique.length;lookup.set(key,index);unique.push(vertices[i]!);tints.push(colors[i]!);}
+  remap.push(index);
+ }
+ return {vertices:unique,colors:tints,indices:indices.map(i=>remap[i]!)};
+}
+const prototypes={wheat:decorationPrototype(createDistantWheatGeometry()),grass:decorationPrototype(createGrassTuftGeometry())};
+const sessions = new Map<string,StandardMap>();
+const registry=JSON.parse(readFileSync('experiments/engine-evaluation/unreal/migration/registry.json','utf8')) as {assets:{id:string;destination:string}[]};
+const imported=new Map<string,string>(),animations=new Map<string,string>();
+try {
+ const report=JSON.parse(readFileSync('experiments/engine-evaluation/unreal/migration/import-report.json','utf8')) as {id:string;meshes:string[];animations?:string[];prepared?:boolean;skeletal?:boolean;status:string}[];
+ for(const entry of report)if(entry.status==='imported'&&(entry.prepared||entry.skeletal||entry.meshes.length===1)&&entry.meshes[0]){
+  imported.set(entry.id,entry.meshes[0]);
+  if(entry.animations?.[0])animations.set(entry.id,entry.animations.find(p=>p.toLowerCase().includes('idle'))??entry.animations[0]);
+ }
+}catch{/* The legacy preview remains available before importing the library. */}
+function asset(id:string){return imported.get('assets/'+id)??'';}
+
+function snapshot(map:StandardMap) {
+ const world=standardWorld(map),state=map.kind==='game'?map.state:undefined;
+ const structures=standardStructures(map).map(s=>{
+  const n=world.nodes[s.nodeId]!;
+  const metropolis=state?.citiesKnights&&Object.entries(state.citiesKnights.metropolises).find(([,m])=>m?.nodeId===s.nodeId)?.[0];
+  const key='harbor' in s?'exploration/harbor':metropolis?'cities-knights/models/metropolis-'+metropolis:s.level===2?'buildings/hexland-city':'buildings/hexland-village';
+  return {...s,asset:asset(key),assetId:key,ownerIndex:map.kind==='game'?map.state.players.findIndex(p=>p.id===s.ownerId):map.state.players.indexOf(s.ownerId),
+   ...(world.geographicalLayers?{foundation:true}:{}),x:n.x,y:n.y,z:world.geographicalLayers?buildingBaseHeight(world,s.nodeId,state?.structures??{}):terrainSurfaceHeight(world,n.x,n.y,n.adjacentTileIds)};
  });
- const roads=Object.values(state.roads).map(r=>{
-  const e=state.world.connections[r.connectionId]!,a=state.world.nodes[e.fromNodeId]!,b=state.world.nodes[e.toNodeId]!;
+ const roads=standardRoads(map).map(r=>{
+  const e=world.connections[r.connectionId]!,a=world.nodes[e.fromNodeId]!,b=world.nodes[e.toNodeId]!;
   const path=Array.from({length:5},(_,i)=>{
    const x=a.x+(b.x-a.x)*i/4,y=a.y+(b.y-a.y)*i/4;
-   return [x,y,terrainSurfaceHeight(state.world,x,y,e.adjacentTileIds)];
+   return [x,y,terrainSurfaceHeight(world,x,y,e.adjacentTileIds)];
   });
-  return {...r,from:path[0],to:path[4],...(state.world.geographicalLayers?{path}:{})};
+  return {...r,from:path[0],to:path[4],...(world.geographicalLayers?{path}:{})};
  });
- const playerId=state.players[0]!.id;
- const actions=legalActions(state).filter(a=>a.playerId===playerId&&['upgrade','buildSettlement','buildRoad'].includes(a.type));
- const targets=actions.map(command=>{
-  if(command.type==='buildRoad'){
-   const e=state.world.connections[command.connectionId]!,a=state.world.nodes[e.fromNodeId]!,b=state.world.nodes[e.toNodeId]!;
+ const playerId=standardPlayer(map);
+ const actions=state?legalActions(state,playerId).filter(a=>['upgrade','buildSettlement','buildRoad','buildShip','rollDice','endTurn'].includes(a.type)):[];
+ const targets=actions.flatMap<{command:GameCommand;x:number;y:number;z:number}>(command=>{
+  if(command.type==='buildRoad'||command.type==='buildShip'){
+   const e=world.connections[command.connectionId]!,a=world.nodes[e.fromNodeId]!,b=world.nodes[e.toNodeId]!;
    const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
-   return {command,x,y,z:terrainSurfaceHeight(state.world,x,y,e.adjacentTileIds)};
+   return [{command,x,y,z:terrainSurfaceHeight(world,x,y,e.adjacentTileIds)}];
   }
   if(command.type==='buildSettlement'||command.type==='upgrade'){
-   const n=state.world.nodes[command.nodeId]!;
-   return {command,x:n.x,y:n.y,z:terrainSurfaceHeight(state.world,n.x,n.y,n.adjacentTileIds)};
+   const n=world.nodes[command.nodeId]!;
+   return [{command,x:n.x,y:n.y,z:terrainSurfaceHeight(world,n.x,n.y,n.adjacentTileIds)}];
   }
-  throw new Error('Unexpected action');
+  return [];
  });
- return {structures,roads,actions,targets};
+ const units:{id:string;asset:string;animation:string;x:number;y:number;z:number;ownerIndex:number;size:number}[]=[];
+ const add=(id:string,key:string,x:number,y:number,z:number,ownerIndex=-1,size=450)=>units.push({id,asset:asset(key),animation:animations.get('assets/'+key)??'',x,y,z,ownerIndex,size});
+ const edgeUnit=(id:string,key:string,edgeId:string,owner:string)=>{
+  const e=world.connections[edgeId];if(!e)return;
+  const a=world.nodes[e.fromNodeId]!,b=world.nodes[e.toNodeId]!,x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+  add(id,key,x,y,terrainSurfaceHeight(world,x,y,e.adjacentTileIds),map.kind==='game'?map.state.players.findIndex(p=>p.id===owner):map.state.players.indexOf(owner));
+ };
+ if(state){
+  const atNode=(id:string,key:string,nodeId:string,size:number,owner=-1)=>{
+   const n=world.nodes[nodeId];if(n)add(id,key,n.x,n.y,terrainSurfaceHeight(world,n.x,n.y,n.adjacentTileIds),owner,size);
+  };
+  const atTile=(id:string,key:string,tileId:string,size:number,owner=-1)=>{
+   const t=world.tiles[tileId];if(!t)return;
+   const c=axialToWorld(t.q,t.r);
+   add(id,key,c.x,c.y,terrainSurfaceHeight(world,c.x,c.y,[t.id]),owner,size);
+  };
+  for(const nodeId of state.citiesKnights?.walls??[])atNode('wall:'+nodeId,'cities-knights/models/city-walls',nodeId,1250);
+  const merchant=state.citiesKnights?.merchant;
+  if(merchant)atTile('merchant','cities-knights/models/merchant-traveler',merchant.tileId,400,state.players.findIndex(p=>p.id===merchant.ownerId));
+  if(state.expansion?.pirateFortressNodeId)atNode('fortress','seafarers/fortress',state.expansion.pirateFortressNodeId,850);
+  if(state.expansion?.pirateTileId)atTile('pirate','ships/hexland-sail-ship',state.expansion.pirateTileId,700);
+  for(const [name,m] of Object.entries(state.expansion?.wonders??{}))if(m.nodeId)atNode('wonder:'+name,'seafarers/'+name+'-1',m.nodeId,1200);
+  for(const [owner,w] of Object.entries(state.tradersTrade?.wagons??{}))
+   if(w.nodeId)atNode('wagon:'+owner,'cities-knights/models/covered-wagon',w.nodeId,650,state.players.findIndex(p=>p.id===owner));
+  for(const [owner,w] of Object.entries(state.merchantTrains?.wagons??{})){
+   const a=world.nodes[w.tail],b=world.nodes[w.head];if(a&&b)add('train:'+owner,'cities-knights/models/cargo-wagon',(a.x+b.x)/2,(a.y+b.y)/2,terrainSurfaceHeight(world,(a.x+b.x)/2,(a.y+b.y)/2,[]),-1,600);
+  }
+  if(state.robberTileId){
+   const town=banditTownTile(world);
+   if(town){
+    const p=chooseHideoutSite(world,town,Object.values(state.structures),Object.values(state.roads));
+    add('bandit-town','hideouts/'+hideoutForTile(town),p.x,p.y,terrainSurfaceHeight(world,p.x,p.y,[town.id]),-1,900);
+   }
+   const tile=world.tiles[state.robberTileId];
+   if(tile){
+    const p=chooseBanditBossSite(world,tile,Object.values(state.structures),Object.values(state.roads));
+    add('robber','robbers/robber',p.x,p.y,terrainSurfaceHeight(world,p.x,p.y,[tile.id])+.04,-1,300);
+   }
+  }
+  for(const ship of Object.values(state.expansion?.ships??{}))edgeUnit(ship.connectionId,ship.warship?'seafarers/warship':'ships/hexland-sail-ship',ship.connectionId,ship.ownerId);
+  for(const k of Object.values(state.citiesKnights?.knights??{})){
+   const n=world.nodes[k.nodeId];
+   if(n){
+    const z=terrainSurfaceHeight(world,n.x,n.y,n.adjacentTileIds),owner=state.players.findIndex(p=>p.id===k.ownerId);
+    if(k.active)add(k.id+':mount','cities-knights/models/horse-batched',n.x,n.y,z,owner,580);
+    add(k.id,'cities-knights/models/rider-tier-'+k.strength,n.x,n.y,z+(k.active?.30:0),owner,330);
+   }
+  }
+ }else if(map.kind==='expedition'){
+  for(const ship of Object.values(map.state.ships))edgeUnit(ship.id,'ships/hexland-sail-ship',ship.routeId,ship.ownerId);
+ }
+ const ports=(state?.ports??[]).flatMap(port=>{
+  const e=world.connections[port.connectionId];if(!e)return [];
+  const a=world.nodes[e.fromNodeId]!,b=world.nodes[e.toNodeId]!,x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+  return [{id:port.id,x,y,z:terrainSurfaceHeight(world,x,y,e.adjacentTileIds)+.03,label:port.ratio+':1'}];
+ });
+ const turnCommand=actions.find(a=>a.type==='rollDice'||a.type==='endTurn');
+ return {structures,roads,units,ports,actions,targets,turnCommand,options:map.options};
 }
 const server=createServer(async(req,res)=>{
  const reply=(status:number,data:unknown)=>{
@@ -48,33 +145,50 @@ const server=createServer(async(req,res)=>{
   let body='';
   for await(const chunk of req){body+=chunk;if(body.length>8192){reply(413,{error:'Request too large'});return;}}
   const input=JSON.parse(body||'{}');
+  if(req.url==='/catalog'){reply(200,standardCatalog);return;}
   if(req.url==='/session'){
    const seed=input.seed??42851;
    if(!Number.isSafeInteger(seed)){reply(400,{error:'Invalid seed'});return;}
    if(sessions.size>=16)sessions.delete(sessions.keys().next().value!);
    const radius=input.radius??3;
    if(![2,3,4,8].includes(radius)){reply(400,{error:'Invalid radius'});return;}
-   const state=makeInteractiveFixture(radius,seed),id=randomUUID();
-   if(input.spherical===true){
-    try{bindClassicSphereRegion(state.world,{seed,resolution:3,radiusMeters:1000000});}
-    catch{reply(400,{error:'No equivalent spherical region for this board size'});return;}
-   }
-   if(input.geographyPreset!==undefined){
-    if(!GEOGRAPHY_PRESETS.includes(input.geographyPreset as GeographyPreset)){reply(400,{error:'Invalid geography preset'});return;}
-    Object.assign(state.world,applyGeographicalLayers(state.world,geographyPreset(input.geographyPreset)));
-    if(state.rivers)attachRiverValleys(state.world,state.rivers.courses);
-   }
-   sessions.set(id,state);
-   const terrain=input.terrain===true?Object.values(state.world.tiles).map(tile=>{
+   let map:StandardMap;
+   try {
+    if(input.mode){
+     const options:StandardMapOptions={mode:input.mode,scenario:input.scenario??'standard',seed,radius,geography:input.geographyPreset??'legacy',binding:input.spherical?'spherical':'flat'};
+     map=createStandardMap(options);
+    }else{
+     const state=makeInteractiveFixture(radius,seed);
+     if(input.spherical===true)bindClassicSphereRegion(state.world,{seed,resolution:3,radiusMeters:1000000});
+     if(input.geographyPreset!==undefined){
+      if(!GEOGRAPHY_PRESETS.includes(input.geographyPreset as GeographyPreset))throw Error('Invalid geography preset');
+      Object.assign(state.world,applyGeographicalLayers(state.world,geographyPreset(input.geographyPreset)));
+      if(state.rivers)attachRiverValleys(state.world,state.rivers.courses);
+     }
+     map={kind:'game',state,options:{mode:'classic',scenario:'fixture',seed,radius,geography:input.geographyPreset??'legacy',binding:input.spherical?'spherical':'flat'}};
+    }
+   }catch(error){reply(400,{error:String(error)});return;}
+   const id=randomUUID(),world=standardWorld(map);
+   const state=map.kind==='game'?map.state:undefined;
+   const structures=standardStructures(map);
+   sessions.set(id,map);
+   const unknown=map.kind==='expedition'?new Set(Object.keys(map.state.board.concealed)):new Set(Object.keys(state?.expansion?.fogTiles??{}));
+   const terrain=input.terrain===true?Object.values(world.tiles).map(tile=>{
     const center=axialToWorld(tile.q,tile.r),vertices:number[][]=[],triangles:number[][]=[],sides=36,rings=8;
     const pigments:number[][]=[];
     const palette={grass:0x85a55d,fertileSoil:0xb69a55,earth:0x776044,clay:0xb47a4e,sand:0xcab47b,gravel:0x99917a,rock:0x777f83};
     const linear=(v:number)=>{v/=255;return v<.04045?v/12.92:((v+.055)/1.055)**2.4;};
     const add=(x:number,y:number)=>{
-     vertices.push([x,y,tile.terrainId==='lake'?-.18:terrainSurfaceHeight(state.world,x,y,[tile.id])]);
-     if(state.world.geographicalLayers&&tile.terrainId!=='lake'){
-      const slope=sampleTerrainSlope(state.world,x,y).gradient;
-      const surface=sampleLayeredSurface(state.world,x,y,slope)!;
+     vertices.push([x,y,unknown.has(tile.id)?-.18:tile.terrainId==='lake'?-.18:terrainSurfaceHeight(world,x,y,[tile.id])]);
+     if(!unknown.has(tile.id)&&tile.terrainId!=='lake'){
+      const slope=world.geographicalLayers?sampleTerrainSlope(world,x,y).gradient:0;
+      const surface=world.geographicalLayers?sampleLayeredSurface(world,x,y,slope)!:undefined;
+      if(!surface){
+       const base:Record<string,number>={forest:0x507448,farmland:0xb99a48,pasture:0x93af62,clay:0xb77c51,desert:0xcbb17c,mountain:0x777f83};
+       const height=terrainSurfaceHeight(world,x,y,[tile.id]);
+       const value=tile.terrainId==='mountain'&&height<.22?0x637b48:(base[tile.terrainId]??0x85a55d);
+       pigments.push([linear((value>>16)&255),linear((value>>8)&255),linear(value&255),1]);return;
+      }
       const rgb=[0,0,0];
       for(const key of Object.keys(palette) as (keyof typeof palette)[]){
        const hex=palette[key];for(let k=0;k<3;k++)rgb[k]!+=linear((hex>>(16-k*8))&255)*surface[key];
@@ -92,20 +206,20 @@ const server=createServer(async(req,res)=>{
      const a=1+(ring-1)*sides+j,b=1+(ring-1)*sides+(j+1)%sides;
      triangles.push([a,a+sides,b],[b,a+sides,b+sides]);
     }
-    return {id:tile.id,biome:tile.terrainId,vertices,triangles,...(pigments.length?{pigments}:{})};
+    return {id:tile.id,biome:unknown.has(tile.id)?'fog':tile.terrainId,number:unknown.has(tile.id)?undefined:tile.numberToken,vertices,triangles,...(pigments.length?{pigments}:{})};
    }):undefined;
-   const vegetation=input.terrain===true?vegetationForWorld(state.world,{density:.6,...(state.world.geographicalLayers?{transitions:TERRAIN_TRANSITION_PRESETS.natural}:{})}).filter(v=>
-    Object.values(state.structures).every(s=>{const n=state.world.nodes[s.nodeId]!;return Math.hypot(n.x-v.x,n.y-v.y)>.55;})
-   ).map(v=>({...v,z:terrainSurfaceHeight(state.world,v.x,v.y,[v.tileId])})):undefined;
-   const rivers=input.terrain===true?(state.rivers?.courses??[]).filter(c=>c.length>=2).map(course=>{
-    const curve=riverCourseCurve(state.world,course),vertices:number[][]=[],water:number[][]=[],banks:number[][]=[];
+   const vegetation=input.terrain===true?vegetationForWorld(world,{density:.6,...(world.geographicalLayers?{transitions:TERRAIN_TRANSITION_PRESETS.natural}:{})}).filter(v=>!unknown.has(v.tileId)).filter(v=>
+    structures.every(s=>{const n=world.nodes[s.nodeId]!;return Math.hypot(n.x-v.x,n.y-v.y)>.55;})
+   ).map(v=>({...v,z:terrainSurfaceHeight(world,v.x,v.y,[v.tileId])})):undefined;
+   const rivers=input.terrain===true?(state?.rivers?.courses??[]).filter(c=>c.length>=2).map(course=>{
+    const curve=riverCourseCurve(world,course),vertices:number[][]=[],water:number[][]=[],banks:number[][]=[];
     const samples=72;
     for(let i=0;i<=samples;i++){
      const p=curve.getPoint(i/samples),d=curve.getTangent(i/samples),width=.15+.025*Math.sin(i*.37);
      for(const side of [-1.5,-1,0,1,1.5]){
       const x=p.x-side*d.y*width,y=p.y+side*d.x*width;
-      const tile=tileAtVegetationPoint(state.world,x,y);
-      vertices.push([x,y,terrainSurfaceHeight(state.world,x,y,tile?[tile.id]:[])+.025]);
+      const tile=tileAtVegetationPoint(world,x,y);
+      vertices.push([x,y,terrainSurfaceHeight(world,x,y,tile?[tile.id]:[])+.025]);
      }
      if(i<samples)for(let j=0;j<4;j++){
       const a=i*5+j,faces=[[a,a+5,a+1],[a+1,a+5,a+6]];
@@ -114,22 +228,54 @@ const server=createServer(async(req,res)=>{
     }
     return {vertices,water,banks};
    }):undefined;
-   reply(200,{schema:'hexland-runtime-v1',layered:!!state.world.geographicalLayers,id,seed,radius,sphericalRegion:state.world.sphericalRegion,terrain,vegetation,rivers,...snapshot(state)});return;
+   const coast=input.terrain===true?createCoastalBeachGeometry(world,.24,(x,y,id)=>terrainSurfaceHeight(world,x,y,[id]),'#dfc582','#64b3b6',-.19):null;
+   const shoreline=coast?decorationPrototype(coast,true):undefined;
+   let shoreLand:ReturnType<typeof decorationPrototype>|undefined;
+   if(input.terrain===true){
+    const band=createCoastalLandColorTransitionGeometry(world,.30,(x,y,id)=>terrainSurfaceHeight(world,x,y,[id]));
+    if(band){
+     const p=band.getAttribute('position'),c=band.getAttribute('color'),land=Object.values(world.tiles).filter(t=>t.terrainId!=='lake');
+     const palette:Record<string,number>={forest:0x507448,farmland:0xb99a48,pasture:0x93af62,clay:0xb77c51,desert:0xcbb17c,mountain:0x637b48};
+     const linear=(v:number)=>{v/=255;return v<.04045?v/12.92:((v+.055)/1.055)**2.4;};
+     for(let i=0;i<p.count;i++){
+      let nearest=land[0],distance=Infinity;
+      for(const t of land){
+       const d=(1.5*t.q-p.getX(i))**2+(Math.sqrt(3)*(t.r+t.q/2)-p.getY(i))**2;
+       if(d<distance){distance=d;nearest=t;}
+      }
+      const hex=palette[nearest?.terrainId??'pasture']??0x85a55d,alpha=c.getW(i);
+      c.setXYZ(i,linear(hex>>16&255)*(1-alpha)+c.getX(i)*alpha,linear(hex>>8&255)*(1-alpha)+c.getY(i)*alpha,linear(hex&255)*(1-alpha)+c.getZ(i)*alpha);
+     }
+     shoreLand=decorationPrototype(band,true);
+    }
+   }
+   const decorations=input.terrain===true?Object.values(world.tiles).flatMap(tile=>{
+    if(unknown.has(tile.id)||!['farmland','pasture'].includes(tile.terrainId))return [];
+    const isWheat=tile.terrainId==='farmland';
+    const items=isWheat?composeFarmland(world,tile,{density:.8,structures:state?.structures}).plants
+      :composePasture(world,tile,{grassDensity:.4,structures:state?.structures}).grass.filter((_,i)=>i%5===0);
+    return items.filter(p=>!p.faded).map(p=>({
+     kind:isWheat?'wheat':'grass',x:p.x,y:p.y,z:terrainSurfaceHeight(world,p.x,p.y,[tile.id])+.012,
+     rotation:p.rotation,scale:p.scale,height:'height' in p&&typeof p.height==='number'?p.height/.34:p.scale
+    }));
+   }):undefined;
+   reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,sphericalRegion:world.sphericalRegion,terrain,vegetation,rivers,decorations,shoreline,shoreLand,prototypes:input.terrain===true?prototypes:undefined,...snapshot(map)});return;
   }
-  const state=sessions.get(input.id);
-  if(!state){reply(404,{error:'Unknown session'});return;}
-  const playerId=state.players[0]!.id;
-  if(req.url==='/snapshot'){reply(200,snapshot(state));return;}
+  const map=sessions.get(input.id);
+  if(!map){reply(404,{error:'Unknown session'});return;}
+  if(req.url==='/snapshot'){reply(200,snapshot(map));return;}
+  if(map.kind!=='game'){reply(400,{error:'Expedition commands are not yet exposed in the native client'});return;}
+  const state=map.state,playerId=standardPlayer(map);
   if(req.url==='/actions'){
-   reply(200,{actions:legalActions(state).filter(a=>a.playerId===playerId&&['upgrade','buildSettlement','buildRoad'].includes(a.type))});return;
+   reply(200,{actions:legalActions(state,playerId).filter(a=>['upgrade','buildSettlement','buildRoad','buildShip'].includes(a.type))});return;
   }
   if(req.url==='/command'){
    const command=input.command as GameCommand;
-   if(!command||command.playerId!==playerId||!['upgrade','buildSettlement','buildRoad'].includes(command.type)){reply(400,{error:'Unsupported command'});return;}
+   if(!command||command.playerId!==playerId||!['upgrade','buildSettlement','buildRoad','buildShip','rollDice','endTurn'].includes(command.type)){reply(400,{error:'Unsupported command'});return;}
    const result=dispatch(state,command);
    if(!result.ok){reply(400,{error:result.reason});return;}
-   sessions.set(input.id,result.state);
-   reply(200,{...snapshot(result.state),events:result.state.events.slice(state.events.length)});return;
+   map.state=result.state;
+   reply(200,{...snapshot(map),events:result.state.events.slice(state.events.length)});return;
   }
   reply(404,{error:'Unknown route'});
  }catch{reply(400,{error:'Invalid request'});}

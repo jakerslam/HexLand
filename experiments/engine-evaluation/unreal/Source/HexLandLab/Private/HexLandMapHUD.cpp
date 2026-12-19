@@ -1,0 +1,91 @@
+#include "HexLandMapHUD.h"
+#include "HexLandRuntimeWorld.h"
+#include "EngineUtils.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "HttpModule.h"
+#include "Interfaces/IHttpResponse.h"
+#include "Dom/JsonObject.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+
+void AHexLandMapHUD::BeginPlay()
+{
+    Super::BeginPlay();
+    int32 Port=47933;
+    FParse::Value(FCommandLine::Get(),TEXT("HexBridgePort="),Port);
+    auto Request=FHttpModule::Get().CreateRequest();
+    Request->SetURL(FString::Printf(TEXT("http://127.0.0.1:%d/catalog"),Port));
+    Request->SetVerb(TEXT("POST"));
+    Request->SetContentAsString(TEXT("{}"));
+    Request->OnProcessRequestComplete().BindWeakLambda(this,[this](FHttpRequestPtr,FHttpResponsePtr R,bool Ok)
+    {
+        if(Ok&&R.IsValid()&&R->GetResponseCode()==200)
+            FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(R->GetContentAsString()),Catalog);
+    });
+    Request->ProcessRequest();
+}
+FString AHexLandMapHUD::ValueAt(const FString& Field,int32 Index) const
+{
+    if(!Catalog.IsValid()) return TEXT("Loading catalog");
+    const TArray<TSharedPtr<FJsonValue>>* Values=nullptr;
+    if(!Catalog->TryGetArrayField(Field,Values)||!Values->IsValidIndex(Index)) return TEXT("");
+    if((*Values)[Index]->Type==EJson::String)return (*Values)[Index]->AsString();
+    return (*Values)[Index]->AsObject()->GetStringField(TEXT("label"));
+}
+void AHexLandMapHUD::DrawHUD()
+{
+    Super::DrawHUD();
+    if(!Canvas)return;
+    for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It) It->DrawProductionLabels(this);
+    DrawText(TEXT("F1  Map selection   |   V  Camera   |   B  Settlement   U  Upgrade   R  Road   |   Enter  Roll / end turn"),FLinearColor::White,20,20,GEngine->GetSmallFont(),1,false);
+    if(!bOpen)return;
+    const float X=30,Y=55,W=440,H=42;
+    DrawRect(FLinearColor(.045,.065,.075,.98),X,Y,W,430);
+    DrawText(TEXT("HexLand  /  Standard maps"),FLinearColor(1,.8,.42),X+18,Y+12,GEngine->GetMediumFont(),1,false);
+    FString Scenario=TEXT(""),Mode=ValueAt(TEXT("modes"),ModeIndex);
+    if(Catalog.IsValid())
+    {
+        const auto& Modes=Catalog->GetArrayField(TEXT("modes"));
+        const auto& Scenarios=Modes[ModeIndex]->AsObject()->GetArrayField(TEXT("scenarios"));
+        if(Scenarios.IsValidIndex(ScenarioIndex))Scenario=Scenarios[ScenarioIndex]->AsObject()->GetStringField(TEXT("label"));
+    }
+    const FString Rows[]={TEXT("Mode  ·  ")+Mode,TEXT("Scenario  ·  ")+Scenario,
+        TEXT("Seed  ·  ")+FString::FromInt(Seed),TEXT("Geography  ·  ")+ValueAt(TEXT("geographies"),GeoIndex),
+        TEXT("Binding  ·  ")+(Binding?FString(TEXT("Spherical")):FString(TEXT("Flat"))),
+        TEXT("Board size  ·  Scenario-defined"),TEXT("Generate map"),TEXT("Close")};
+    for(int32 I=0;I<8;I++)
+    {
+        float Top=Y+50+I*H;
+        DrawRect(FLinearColor(.11,.16,.18,1),X+12,Top,W-24,H-4);
+        DrawText(Rows[I],FLinearColor::White,X+22,Top+9,GEngine->GetSmallFont(),1,false);
+        if(I<5) DrawText(TEXT("<     >"),FLinearColor(.95,.74,.39),X+W-70,Top+9,GEngine->GetSmallFont(),1,false);
+    }
+}
+bool AHexLandMapHUD::HandleMapClick(float X,float Y)
+{
+    if(!bOpen||X<30||X>470||Y<105||Y>=441)return false;
+    const int32 Row=FMath::Clamp(int32((Y-105)/42),0,7);
+    if(!Catalog.IsValid())return true;
+    const int32 Direction=X<250?-1:1;
+    const auto& Modes=Catalog->GetArrayField(TEXT("modes"));
+    if(Row==0){ModeIndex=(ModeIndex+Direction+Modes.Num())%Modes.Num();ScenarioIndex=0;}
+    if(Row==1){const int32 N=Modes[ModeIndex]->AsObject()->GetArrayField(TEXT("scenarios")).Num();ScenarioIndex=(ScenarioIndex+Direction+N)%N;}
+    if(Row==2)Seed+=Direction*(X<115||X>385?100:1);
+    if(Row==3){int32 N=Catalog->GetArrayField(TEXT("geographies")).Num();GeoIndex=(GeoIndex+Direction+N)%N;}
+    if(Row==4)Binding=1-Binding;
+    if(Row==6){Apply();bOpen=false;}
+    if(Row==7)bOpen=false;
+    return true;
+}
+void AHexLandMapHUD::Apply()
+{
+    if(!Catalog.IsValid())return;
+    auto Mode=Catalog->GetArrayField(TEXT("modes"))[ModeIndex]->AsObject();
+    auto Scenario=Mode->GetArrayField(TEXT("scenarios"))[ScenarioIndex]->AsObject();
+    auto Geo=Catalog->GetArrayField(TEXT("geographies"))[GeoIndex]->AsString();
+    for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It)
+        It->SwitchMap(Mode->GetStringField(TEXT("id")),Scenario->GetStringField(TEXT("id")),Seed,Geo,Binding!=0);
+}

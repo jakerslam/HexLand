@@ -60,7 +60,7 @@ function createWheatClusterGeometry(){
 }
 
 /** Four readable stalks with simple grain silhouettes for strategic zoom. */
-function createDistantWheatGeometry(){
+export function createDistantWheatGeometry(){
  const positions:number[]=[],colors:number[]=[],uvs:number[]=[];
  const stem=new THREE.Color(p.stem),grain=new THREE.Color(p.grainLight);
  const triangle=(a:number[],b:number[],c:number[],color:THREE.Color)=>{

@@ -1,0 +1,23 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/HUD.h"
+#include "HexLandMapHUD.generated.h"
+class FJsonObject;
+
+UCLASS()
+class HEXLANDLAB_API AHexLandMapHUD : public AHUD
+{
+    GENERATED_BODY()
+public:
+    virtual void BeginPlay() override;
+    virtual void DrawHUD() override;
+    bool HandleMapClick(float X,float Y);
+    void ToggleMap() { bOpen=!bOpen; }
+private:
+    TSharedPtr<FJsonObject> Catalog;
+    bool bOpen=false;
+    int32 ModeIndex=0,ScenarioIndex=0,GeoIndex=0;
+    int32 Seed=42851,Binding=0;
+    FString ValueAt(const FString& Field,int32 Index) const;
+    void Apply();
+};

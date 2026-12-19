@@ -1,5 +1,6 @@
 #include "HexLandExplorer.h"
 #include "HexLandRuntimeWorld.h"
+#include "HexLandMapHUD.h"
 #include "EngineUtils.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -51,6 +52,8 @@ void AHexLandExplorer::BeginPlay()
     if (Controller) Controller->SetControlRotation(FRotator(-55, 0, 0));
     if (APlayerController* PC = Cast<APlayerController>(Controller))
     {
+        if(FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeCapture"))||
+           FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFlyover")))PC->SetIgnoreLookInput(true);
         PC->bShowMouseCursor = true;
         PC->SetInputMode(FInputModeGameAndUI());
     }
@@ -60,6 +63,18 @@ void AHexLandExplorer::BeginPlay()
 void AHexLandExplorer::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if(Controller&&FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeCapture"))&&
+       !FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeGround")))
+    {
+        SetActorLocation(FVector(0,0,250),false,nullptr,ETeleportType::TeleportPhysics);
+        Controller->SetControlRotation(FRotator(-55,0,0));
+    }
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFlyover"))&&Controller)
+    {
+        const float Time=GetWorld()->GetTimeSeconds();
+        SetActorLocation(FVector(0,0,250),false,nullptr,ETeleportType::TeleportPhysics);
+        Controller->SetControlRotation(FRotator(-55,FMath::Fmod(FMath::Max(0.f,Time-3.f)*45.f,360.f),0));
+    }
     if (!bMovementTest) return;
     TestElapsed += DeltaSeconds;
     if (TestElapsed > 1 && TestElapsed < 3)
@@ -81,6 +96,8 @@ void AHexLandExplorer::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindAxis(TEXT("MoveRight"), this, &AHexLandExplorer::Right);
     Input->BindAxis(TEXT("Turn"), this, &APawn::AddControllerYawInput);
     Input->BindAxis(TEXT("LookUp"), this, &APawn::AddControllerPitchInput);
+    Input->BindKey(EKeys::F1, IE_Pressed, this, &AHexLandExplorer::ToggleMap);
+    Input->BindKey(EKeys::Enter, IE_Pressed, this, &AHexLandExplorer::AdvanceTurn);
     Input->BindKey(EKeys::V, IE_Pressed, this, &AHexLandExplorer::CycleView);
     Input->BindKey(EKeys::B, IE_Pressed, this, &AHexLandExplorer::BuildSettlement);
     Input->BindKey(EKeys::R, IE_Pressed, this, &AHexLandExplorer::BuildRoad);
@@ -99,10 +116,10 @@ void AHexLandExplorer::Right(float Value)
 }
 void AHexLandExplorer::CycleView()
 {
-    View = (View + 1) % 3;
+    View = (View + 1) % 4;
     const bool Runtime=FParse::Param(FCommandLine::Get(),TEXT("HexLandRuntime"));
-    const float Lengths[] = {Runtime?8500.f:850.f, Runtime?2200.f:360.f, 170.f};
-    const float Pitches[] = {-55, -30, 0};
+    const float Lengths[] = {Runtime?8500.f:850.f, Runtime?2200.f:360.f, 170.f, 950.f};
+    const float Pitches[] = {-55, -30, 0, -35};
     if(View==2)
     {
         Camera->AttachToComponent(GetRootComponent(),FAttachmentTransformRules::SnapToTargetNotIncludingScale);
@@ -114,6 +131,16 @@ void AHexLandExplorer::CycleView()
     }
     else
     {
+        if(View==3 && Runtime)
+        {
+            TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+            if(It)
+            {
+                FVector Focus;
+                if(It->GetSettlementFocus(Focus))
+                    SetActorLocation(Focus+FVector(0,0,120),false,nullptr,ETeleportType::TeleportPhysics);
+            }
+        }
         Camera->bUsePawnControlRotation=false;
         Camera->AttachToComponent(Arm,FAttachmentTransformRules::SnapToTargetNotIncludingScale);
         Arm->TargetArmLength=Lengths[View];
@@ -126,6 +153,12 @@ void AHexLandExplorer::CycleView()
 void AHexLandExplorer::Select()
 {
     APlayerController* PC = Cast<APlayerController>(Controller);
+    if(PC)
+        if(auto* HUD=Cast<AHexLandMapHUD>(PC->GetHUD()))
+        {
+            float X,Y;
+            if(PC->GetMousePosition(X,Y)&&HUD->HandleMapClick(X,Y))return;
+        }
     FHitResult Hit;
     bool HitFound=false;
     if(PC && View==2)
@@ -144,6 +177,7 @@ void AHexLandExplorer::Select()
 AHexLandDemoMode::AHexLandDemoMode()
 {
     DefaultPawnClass = AHexLandExplorer::StaticClass();
+    HUDClass = AHexLandMapHUD::StaticClass();
 }
 
 
@@ -171,4 +205,22 @@ AActor* AHexLandDemoMode::ChoosePlayerStart_Implementation(AController* Player)
     if(FParse::Param(FCommandLine::Get(),TEXT("HexLandRuntime")))
         return GetWorld()->SpawnActor<APlayerStart>(FVector(0,0,250),FRotator::ZeroRotator);
     return Super::ChoosePlayerStart_Implementation(Player);
+}
+
+void AHexLandExplorer::ToggleMap()
+{
+    if(auto* PC=Cast<APlayerController>(Controller))
+        if(auto* HUD=Cast<AHexLandMapHUD>(PC->GetHUD()))HUD->ToggleMap();
+}
+void AHexLandExplorer::AdvanceTurn()
+{
+    for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It)It->AdvanceTurn();
+}
+
+void AHexLandExplorer::PossessedBy(AController* NewController)
+{
+    Super::PossessedBy(NewController);
+    if(NewController)NewController->SetControlRotation(FRotator(-55,0,0));
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexLandRuntime")))
+        Arm->bDoCollisionTest=false;
 }
