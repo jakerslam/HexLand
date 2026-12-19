@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import {cloudTexture} from '../atmosphere/driftingClouds';
 import {axialToWorld,generateElevation,sampleTerrainHeight,type WorldGraph,type HexTile} from '@hexlands/world';
 
-/** Presentation-only terrain keeps its shape under the drifting fog. The
- * simulation retains its concealed map until a route discovers each tile. */
+/** Concealed terrain uses a neutral water surface until discovery. Its actual
+ * relief and material must never contribute to the rendered scene. */
 export function fogPresentationWorld(world:WorldGraph,fog:Record<string,HexTile>|undefined){
  if(!fog||!Object.keys(fog).length)return world;
  const visible=structuredClone(world);
  for(const [id,tile] of Object.entries(fog)){
-  visible.tiles[id]={id,q:tile.q,r:tile.r,terrainId:tile.terrainId,deposits:[]};
+  visible.tiles[id]={id,q:tile.q,r:tile.r,terrainId:'lake',deposits:[]};
  }
  visible.elevation=generateElevation(visible,world.elevation?.config);
  return visible;

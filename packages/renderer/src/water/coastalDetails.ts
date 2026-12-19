@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import {seededRandom,type WorldGraph} from '@hexlands/world';
 import {coastlineForWorld} from '../terrain/transitions/coastline';
+import {overlapsConcealedTile} from '../terrain/concealedDetails';
+import type {HexTile} from '@hexlands/world';
 
 type CoastalSite={x:number;y:number;z:number;scale:number;angle:number;rocky:boolean};
 /** Sample the same contour as the beach and water, using visible terrain only. */
@@ -27,8 +29,8 @@ export function coastalDetailSites(world:WorldGraph):CoastalSite[]{
  return result;
 }
 
-export function createCoastalDetails(world:WorldGraph){
- const sites=coastalDetailSites(world),group=new THREE.Group();
+export function createCoastalDetails(world:WorldGraph,concealed?:Record<string,HexTile>){
+ const sites=coastalDetailSites(world).filter(site=>!overlapsConcealedTile(site.x,site.y,concealed,.2*site.scale)),group=new THREE.Group();
  group.name='Shoreline stones and driftwood';
  const stoneGeometry=new THREE.IcosahedronGeometry(1,1);
  stoneGeometry.scale(.095,.073,.13);

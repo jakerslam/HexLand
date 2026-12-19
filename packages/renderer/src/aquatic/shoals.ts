@@ -6,8 +6,9 @@ import type {WorldGraph} from '@hexlands/world';
 import type {NavigableWater} from '../nautical/navigation';
 import type {FishingState} from '@hexlands/engine';
 import {createSmallWaterRipples} from '../nautical/waterDisturbance';
+import {PORT_DOCK} from '../nautical/portDock';
 
-type Site={id:string;habitat:Habitat;fish:SwimmingFish[];label?:THREE.Sprite;ripple?:{x:number;y:number;z:number}};
+type Site={id:string;habitat:Habitat;fish:SwimmingFish[];label?:{element:HTMLSpanElement;x:number;y:number};ripple?:{x:number;y:number;z:number}};
 const hash=(s:string)=>{let n=2166136261;for(const c of s)n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0;};
 let modelRequest:ReturnType<GLTFLoader['loadAsync']>|undefined;
 function reefModel(){
@@ -15,18 +16,17 @@ function reefModel(){
  return modelRequest;
 }
 function numberLabel(n:number){
- const canvas=document.createElement('canvas');canvas.width=canvas.height=96;
- const ctx=canvas.getContext('2d');if(!ctx)return undefined;
- ctx.fillStyle='#eddbac';ctx.beginPath();ctx.arc(48,48,39,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle='#a88b56';ctx.lineWidth=3;ctx.stroke();
- ctx.fillStyle=n===6||n===8?'#ad422d':'#51412e';ctx.font='bold 44px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(n),48,50);
- const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
- const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:false,depthWrite:false,transparent:true}));
- sprite.scale.set(.23,.23,1);sprite.renderOrder=5;return sprite;
+ const label=document.createElement('span');
+ label.className='world-productivity-label'+(n===6||n===8?' world-productivity-label--hot':'');
+ label.textContent=String(n);label.setAttribute('role','img');label.setAttribute('aria-label','Fishing number '+n);
+ return label;
 }
 
+/** The ocean wave sampler returns displacement relative to the waterline. */
+export const fishElevation=(wave:number,depth:number)=>PORT_DOCK.waterline+wave-depth;
+
 /** Shared instanced shoals. Sites are presentation copies of authoritative locations. */
-export function createAquaticShoals(scene:THREE.Scene,world:WorldGraph,water:NavigableWater,fishing?:FishingState,showNumbers=true,debug=false){
+export function createAquaticShoals(scene:THREE.Scene,world:WorldGraph,water:NavigableWater,fishing?:FishingState,showNumbers=true,debug=false,labelHost?:HTMLElement,ambientOceanFish=false){
  const group=new THREE.Group();group.name='Aquatic shoals';scene.add(group);
  const ripples=createSmallWaterRipples(scene,256);
  const outlineGeometry=new THREE.BufferGeometry().setFromPoints(Array.from({length:6},(_,i)=>new THREE.Vector3(Math.cos(i*Math.PI/3),Math.sin(i*Math.PI/3),0)));
@@ -48,12 +48,20 @@ export function createAquaticShoals(scene:THREE.Scene,world:WorldGraph,water:Nav
   const site:Site={id,habitat:h,fish};sites.set(id,site);
   if(number!==undefined&&showNumbers){
    const points=habitatSamples(h).sort((a,b)=>Math.hypot(a.x-h.x,a.y-h.y)-Math.hypot(b.x-h.x,b.y-h.y));
-   const p=points[0];const label=numberLabel(number);
-   if(p&&label){label.position.set(p.x,p.y,.12);group.add(label);site.label=label;}
+   const p=points[0];
+   if(p&&labelHost){const element=numberLabel(number);labelHost.appendChild(element);site.label={element,x:p.x,y:p.y};}
   }
  };
  if(fishing)for(const ground of fishing.grounds){
   const h=coastalHabitat(world,water,ground,used);if(h)add(ground.id,h,ground.number);
+ }
+ if(ambientOceanFish){
+  // Decorative shoals use the same water clearance and swimming controller.
+  const positions=[{x:6.2,y:0},{x:4.8,y:-4.6},{x:2,y:-5.6},{x:-2,y:-5.8},{x:6.6,y:3.8}];
+  for(const [index,position] of positions.entries()){
+   const h=coastalHabitat(world,water,position,used);
+   if(h)add('ambient:'+index,h);
+  }
  }
  // The central fishing lake already has its standard production labels.
  if(fishing)for(const tile of Object.values(world.tiles))if(tile.terrainId==='lake'){
@@ -88,7 +96,7 @@ export function createAquaticShoals(scene:THREE.Scene,world:WorldGraph,water:Nav
   }).catch(error=>console.error('Unable to load aquatic fish model',error)).finally(()=>{loading=false;});
  }
  const remove=(site:Site)=>{
-  if(site.label){site.label.removeFromParent();site.label.material.map?.dispose();site.label.material.dispose();}
+  site.label?.element.remove();
   sites.delete(site.id);
  };
  function syncMissions(ids:readonly string[]){
@@ -129,7 +137,7 @@ export function createAquaticShoals(scene:THREE.Scene,world:WorldGraph,water:Nav
    if(first){
     const phase=(hash(site.id)%1300)/100,age=(time+phase)%13;
     if(age<2.2){
-     if(!site.ripple)site.ripple={x:first.x,y:first.y,z:surface(first.x,first.y)};
+     if(!site.ripple)site.ripple={x:first.x,y:first.y,z:PORT_DOCK.waterline+surface(first.x,first.y)};
      ripplePoints.push({...site.ripple,phase});
     }else site.ripple=undefined;
    }
@@ -140,9 +148,10 @@ export function createAquaticShoals(scene:THREE.Scene,world:WorldGraph,water:Nav
      pathPositions.setXYZ(index*2,f.x,f.y,.055);
      pathPositions.setXYZ(index*2+1,f.x+Math.cos(f.heading)*.25,f.y+Math.sin(f.heading)*.25,.055);
     }
-    dummy.position.set(f.x,f.y,surface(f.x,f.y)-f.depth);
+    const decorative=site.id.startsWith('ambient:');
+    dummy.position.set(f.x,f.y,fishElevation(surface(f.x,f.y),decorative?f.depth*.45:f.depth));
     dummy.rotation.set(f.bank,0,f.heading,'ZYX');
-    const scale=(.56+.14*Math.sin(f.phase))*.5;dummy.scale.setScalar(scale);
+    const scale=(.56+.14*Math.sin(f.phase))*.5*(decorative?1.8:1);dummy.scale.setScalar(scale);
     dummy.updateMatrix();
     for(const mesh of meshes){
      mesh.setMatrixAt(index,dummy.matrix);
@@ -173,5 +182,12 @@ export function createAquaticShoals(scene:THREE.Scene,world:WorldGraph,water:Nav
   const ground=fishing?.grounds.find(g=>g.id===id);if(!ground)return '';
   return 'Fishing ground · '+ground.number+' · Adjacent buildings collect fish on this roll';
  }
- return {group,update,syncMissions,groundAt,highlight,describe,dispose(){disposed=true;active=false;ripples.dispose();outlineGeometry.dispose();outlineMaterial.dispose();debugMaterial.dispose();pathGeometry.dispose();debugGeometries.forEach(g=>g.dispose());for(const site of [...sites.values()])remove(site);group.removeFromParent();geometries.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());meshes.forEach(m=>m.dispose());}};
+ function projectLabels(project:(x:number,y:number,z:number)=>{x:number;y:number},scale:number){
+  for(const site of sites.values())if(site.label){
+   const {element,x,y}=site.label,point=project(x,y,.04);
+   element.style.left=point.x+'px';element.style.top=point.y+'px';
+   element.style.setProperty('--label-scale',String(scale));
+  }
+ }
+ return {group,update,projectLabels,syncMissions,groundAt,highlight,describe,dispose(){disposed=true;active=false;ripples.dispose();outlineGeometry.dispose();outlineMaterial.dispose();debugMaterial.dispose();pathGeometry.dispose();debugGeometries.forEach(g=>g.dispose());for(const site of [...sites.values()])remove(site);group.removeFromParent();geometries.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());meshes.forEach(m=>m.dispose());}};
 }

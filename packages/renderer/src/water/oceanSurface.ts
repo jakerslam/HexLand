@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {createCoastalDetails} from './coastalDetails';
-import type {WorldGraph} from '@hexlands/world';
+import type {WorldGraph,HexTile} from '@hexlands/world';
 import {coastlineForWorld,coastalProfile} from '../terrain/transitions/coastline';
 import {DEFAULT_WAVES,normalizeWaves,WAVE_GLSL,WAVE_VELOCITY_GLSL,sampleOceanWave,type WaveSettings} from '../nautical/oceanWaves';
 export const WATER_DEBUG_VIEWS=['off','height','normal','depth','foam','direction','velocity','coast','reflection','vessels','wake','wind'] as const;
@@ -240,7 +240,7 @@ void main(){
  #include <colorspace_fragment>
 }`;
 
-export function createOceanSurface(world:WorldGraph,input:OceanSettings=DEFAULT_OCEAN){
+export function createOceanSurface(world:WorldGraph,input:OceanSettings=DEFAULT_OCEAN,concealed?:Record<string,HexTile>){
  const settings=normalizeOcean(input),coast=createCoastField(world),quality=settings.quality;
  const size=settings.reflectionResolution||(quality==='ultra'?768:quality==='high'?512:256);
  const target=settings.reflection&&quality!=='low'?new THREE.WebGLRenderTarget(size,size,{type:THREE.UnsignedByteType,depthBuffer:true}):null;
@@ -267,7 +267,7 @@ export function createOceanSurface(world:WorldGraph,input:OceanSettings=DEFAULT_
  // Keep positions in world coordinates for the shared CPU/GPU field.
  geometry.translate(0,0,-.18);
  const material=new THREE.ShaderMaterial({uniforms,vertexShader:VERTEX,fragmentShader:FRAGMENT,side:THREE.FrontSide,transparent:true,depthWrite:false});
- const mesh=new THREE.Mesh(geometry,material);const coastalDetails=createCoastalDetails(world);mesh.add(coastalDetails.group);mesh.name='ContinuousOcean';mesh.frustumCulled=false;mesh.renderOrder=-2;
+ const mesh=new THREE.Mesh(geometry,material);const coastalDetails=createCoastalDetails(world,concealed);mesh.add(coastalDetails.group);mesh.name='ContinuousOcean';mesh.frustumCulled=false;mesh.renderOrder=-2;
  const bedGeometry=new THREE.PlaneGeometry(160,160);bedGeometry.translate(0,0,-.65);
  const bedMaterial=new THREE.ShaderMaterial({uniforms:{...uniforms,uRefraction:{value:settings.refraction}},vertexShader:`
  varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0);}

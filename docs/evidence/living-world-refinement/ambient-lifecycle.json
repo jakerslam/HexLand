@@ -1,0 +1,63 @@
+{
+  "transitionCycles": 3,
+  "transitions": [
+    {
+      "cycle": 0,
+      "ambient": {
+        "audio": {
+          "playingMedia": 4,
+          "contexts": 1,
+          "runningContexts": 1,
+          "startedSources": 5
+        },
+        "render": {
+          "buffers": 1224,
+          "textures": 33
+        }
+      }
+    },
+    {
+      "cycle": 1,
+      "ambient": {
+        "audio": {
+          "playingMedia": 3,
+          "contexts": 1,
+          "runningContexts": 1,
+          "startedSources": 5
+        },
+        "render": {
+          "buffers": 1224,
+          "textures": 33
+        }
+      }
+    },
+    {
+      "cycle": 2,
+      "ambient": {
+        "audio": {
+          "playingMedia": 2,
+          "contexts": 1,
+          "runningContexts": 1,
+          "startedSources": 5
+        },
+        "render": {
+          "buffers": 1225,
+          "textures": 33
+        }
+      }
+    }
+  ],
+  "returned": {
+    "audio": {
+      "playingMedia": 2,
+      "contexts": 1,
+      "runningContexts": 1,
+      "startedSources": 5
+    },
+    "render": {
+      "buffers": 1229,
+      "textures": 33
+    }
+  },
+  "errors": []
+}

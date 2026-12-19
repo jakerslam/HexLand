@@ -182,3 +182,20 @@ The shader retains the existing organic surface shading and skips water tiles.
 The [matched dry and wet inspection](evidence/living-world-interactions/)
 uses the production organic material on a single tile. A browser shader check
 and unit test cover the material hook and wetness lifecycle.
+
+## Concealed terrain and underwater presentation
+
+Undiscovered tiles use a neutral water presentation until revealed. Shore props
+are excluded from concealed hexes, including their geometry margins. Fish swim
+below the waterline and dock decks, and fishing labels use the same screen-space
+style and scale as ordinary production numbers. The live menu coast also hosts
+decorative swimming shoals. The startup loading screen remains unchanged.
+
+## Ambient lifecycle measurements
+
+The [five-minute audio probe](evidence/living-world-refinement/ambient-audio-5-minute.json)
+recorded one audio context and five started sources throughout nine samples with
+no browser errors. The [three-transition probe](evidence/living-world-refinement/ambient-lifecycle.json)
+retained 33 textures and recorded 1,224–1,229 buffers. These are headless
+software-rendered measurements from the preceding build, around one FPS, and do
+not establish physical-device performance or listening quality.

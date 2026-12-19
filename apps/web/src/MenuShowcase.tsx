@@ -69,7 +69,7 @@ function MenuShowcaseScene({staticScene}:{staticScene:boolean}){
  },[ready,staticScene,fallback]);
  return <><div className="menu-showcase" aria-hidden="true">
   {staticScene||fallback?<img className="menu-still" src="/menu-coast.webp" alt="" onLoad={()=>setReady(true)} onError={()=>setReady(true)}/>:
-   <WorldView state={game} mode="inspect" onPick={()=>{}} showIndicators={false} showRoadOutlines={false} showRoadPlayerColors={false} showCompass={false} showPortIndicators={false} showPlacementOptions={false}
+   <WorldView state={game} mode="inspect" ambientOceanFish onPick={()=>{}} showIndicators={false} showRoadOutlines={false} showRoadPlayerColors={false} showCompass={false} showPortIndicators={false} showPlacementOptions={false}
     onFirstFrame={()=>setReady(true)}
     forestOptions={{cameraTilt:50,cameraRotation:18,backgroundColor:'#487f97',showBoundaries:false,showProductivity:false}}
     oceanOptions={{quality:'medium'}} environmentOptions={{dynamicSun:true,dynamicWind:true,speed:.35}}

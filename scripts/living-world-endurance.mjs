@@ -4,6 +4,7 @@ import {playAiTurn} from '../packages/ai/src/index.ts';
 import {mkdirSync,writeFileSync} from 'node:fs';
 
 const minutes=Number(process.env.AMBIENT_MINUTES??30);
+const transitionCycles=Math.max(0,Math.min(20,Math.floor(Number(process.env.AMBIENT_TRANSITION_CYCLES??0)||0)));
 if(!Number.isFinite(minutes)||minutes<=0)throw Error('AMBIENT_MINUTES must be positive');
 const output=process.env.LIVING_WORLD_EVIDENCE??'/tmp/hexland-world-endurance';
 mkdirSync(output,{recursive:true});
@@ -105,7 +106,23 @@ try{
    taskDuration:metrics.find(m=>m.name==='TaskDuration')?.value,scriptDuration:metrics.find(m=>m.name==='ScriptDuration')?.value,renderProbe,dom});
   writeFileSync(output+'/report.json',JSON.stringify({method:'Headless Chromium, software graphics, low preset; optional audio node counts do not measure listening quality or physical hardware',minutes,samples,errors},null,2));
  }while(Date.now()-started<duration);
- await page.getByRole('button',{name:'Return to game'}).click({force:true,timeout:120000});
- console.log('Ambient endurance completed',samples.length,'samples');
+ const transitions=[];
+ const snapshot=()=>page.evaluate(()=>({
+  audio:window.__worldAudioProbe?.snapshot(),
+  render:window.__worldRenderProbe?{buffers:window.__worldRenderProbe.buffers,textures:window.__worldRenderProbe.textures}:undefined
+ }));
+ for(let cycle=0;cycle<transitionCycles;cycle++){
+  const ambient=await snapshot();
+  await page.getByRole('button',{name:'Return to game'}).evaluate(button=>button.click());
+  await page.getByRole('button',{name:'Settings'}).evaluate(button=>button.click());
+  await page.getByRole('button',{name:'Enter ambient view'}).evaluate(button=>button.click());
+  await page.getByRole('button',{name:'Return to game'}).waitFor({state:'visible',timeout:120000});
+  transitions.push({cycle,ambient});
+ }
+ await page.getByRole('button',{name:'Return to game'}).evaluate(button=>button.click());
+ await page.waitForTimeout(1800);
+ const returned=await snapshot();
+ writeFileSync(output+'/lifecycle.json',JSON.stringify({transitionCycles,transitions,returned,errors},null,2));
+ console.log('Ambient endurance completed',samples.length,'samples and',transitions.length,'transition cycles');
  if(errors.length)process.exitCode=1;
 }finally{await browser.close();}
