@@ -19,9 +19,9 @@ export function coastalDetailSites(world:WorldGraph):CoastalSite[]{
   const t=.18+random()*.64,x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,n=a.normal;
   const count=rocky?2+Math.floor(random()*4):2+Math.floor(random()*2);
   for(let i=0;i<count;i++){
-   const outward=.08+random()*(rocky?.62:.28),side=(random()-.5)*.32;
+   const outward=(.08+random()*(rocky?.62:.28))*.5,side=(random()-.5)*.32;
    result.push({x:x+n.x*outward-n.y*side,y:y+n.y*outward+n.x*side,
-    z:-.21-random()*.17,scale:(rocky?.65:.32)+random()*(rocky?1.15:.38),angle:random()*Math.PI*2,rocky});
+    z:-.18-(.03+random()*.17)*.75,scale:((rocky?.65:.32)+random()*(rocky?1.15:.38))*.75,angle:random()*Math.PI*2,rocky});
   }
  }
  return result;

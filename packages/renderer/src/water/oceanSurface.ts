@@ -42,7 +42,7 @@ export function createCoastField(world:WorldGraph):CoastField{
  const sections=coastlineForWorld(world).sections,points=sections.flat();
  const extent=Math.max(8,...points.map(p=>Math.max(Math.abs(p.x),Math.abs(p.y))+5)),size=384,span=extent*2,step=span/size,maxDistance=6;
  const distances=new Float32Array(size*size);distances.fill(maxDistance);
- const rock=new Uint8Array(size*size),widths=new Float32Array(size*size),classicDistances=world.oceanTiles?new Float32Array(size*size).fill(maxDistance):distances,classicWidths=world.oceanTiles?new Float32Array(size*size):widths;
+ const rock=new Uint8Array(size*size),widths=new Float32Array(size*size),classicDistances=distances,classicWidths=widths;
  for(const section of sections)for(let j=0;j<section.length-1;j++){
   const a=section[j]!,b=section[j+1]!,dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy||1;
   const pa=coastalProfile(world,a),pb=coastalProfile(world,b);
@@ -51,22 +51,6 @@ export function createCoastField(world:WorldGraph):CoastField{
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
    const wx=(x+.5)*step-extent,wy=(y+.5)*step-extent,t=Math.max(0,Math.min(1,((wx-a.x)*dx+(wy-a.y)*dy)/len)),dist=Math.hypot(wx-a.x-dx*t,wy-a.y-dy*t),i=y*size+x;
    if(dist<distances[i]!){distances[i]=dist;rock[i]=Math.round(THREE.MathUtils.lerp(pa.rock,pb.rock,t)*255);widths[i]=THREE.MathUtils.lerp(pa.width,pb.width,t);}
-  }
- }
- // Classic shades its ocean from the island's exterior contour. Keep that
- // appearance field for Seafarers too, while retaining the complete coast
- // field for beaches, foam and wave attenuation around every island.
- if(world.oceanTiles){
-  const classicWorld={...world,oceanTiles:false},classicSections=coastlineForWorld(classicWorld).sections;
-  for(const section of classicSections)for(let j=0;j<section.length-1;j++){
-   const a=section[j]!,b=section[j+1]!,dx=b.x-a.x,dy=b.y-a.y,len=dx*dx+dy*dy||1;
-   const pa=coastalProfile(classicWorld,a),pb=coastalProfile(classicWorld,b);
-   const x0=Math.max(0,Math.floor((Math.min(a.x,b.x)-maxDistance+extent)/step)),x1=Math.min(size-1,Math.ceil((Math.max(a.x,b.x)+maxDistance+extent)/step));
-   const y0=Math.max(0,Math.floor((Math.min(a.y,b.y)-maxDistance+extent)/step)),y1=Math.min(size-1,Math.ceil((Math.max(a.y,b.y)+maxDistance+extent)/step));
-   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-    const wx=(x+.5)*step-extent,wy=(y+.5)*step-extent,t=Math.max(0,Math.min(1,((wx-a.x)*dx+(wy-a.y)*dy)/len)),dist=Math.hypot(wx-a.x-dx*t,wy-a.y-dy*t),i=y*size+x;
-    if(dist<classicDistances[i]!){classicDistances[i]=dist;classicWidths[i]=THREE.MathUtils.lerp(pa.width,pb.width,t);}
-   }
   }
  }
  const data=new Uint8Array(size*size*4);

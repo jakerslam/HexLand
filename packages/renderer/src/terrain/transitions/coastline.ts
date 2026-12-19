@@ -36,8 +36,8 @@ export function coastlineForWorld(world:WorldGraph):Coastline{
  for(const connection of Object.values(world.connections)){
   if(connection.kind!=='perimeter')continue;
   const land=connection.adjacentTileIds.map(id=>world.tiles[id]).filter(tile=>tile&&tile.terrainId!=='lake');
-  // The exposed side of land borders either the outside world or an ocean tile.
-  if(land.length!==1||(connection.adjacentTileIds.length>1&&!world.oceanTiles))continue;
+  // All water tiles share the ocean shoreline presentation.
+  if(land.length!==1)continue;
   const tile=land[0];if(!tile)continue;
   const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];if(!a||!b)continue;
   const center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)},cross=(b.x-a.x)*(center.y-a.y)-(b.y-a.y)*(center.x-a.x),from=cross>0?a:b,to=cross>0?b:a,length=Math.hypot(to.x-from.x,to.y-from.y),tangent={x:(to.x-from.x)/length,y:(to.y-from.y)/length},edge={from,to,tileId:tile.id,tangent,normal:{x:tangent.y,y:-tangent.x}};
