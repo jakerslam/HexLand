@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {sampleTerrainInfluences,sampleTerrainSlope,sampleTerrainCurvature,terrainSurfaceWeights,TERRAIN_IDS,TERRAIN_TRANSITION_PRESETS,type TerrainTransitionSettings,type TerrainId,type WorldGraph} from '@hexlands/world';
+import {sampleTerrainInfluences,sampleTerrainSlope,sampleTerrainCurvature,sampleTerrainHeight,terrainSurfaceWeights,TERRAIN_IDS,TERRAIN_TRANSITION_PRESETS,type TerrainTransitionSettings,type TerrainId,type WorldGraph} from '@hexlands/world';
 import {MATERIAL_DEFINITIONS,type MaterialId,type MaterialSettingsById,type MaterialRuntime} from '../../materials/materialRegistry';
 import {vegetationNoise} from '../forest/vegetationPlacement';
 
@@ -27,6 +27,18 @@ export function createTerrainPigmentSampler(world:WorldGraph,overrides:MaterialS
   c.lerp(clay,smooth(.22,.85,slope)*w.clay*.18);
   c.lerp(forestSoil,w.forest*(1-smooth(.25,.8,slope))*(.07+.13*noise));
   c.lerp(wetSand,w.desert*Math.min(1,w.lake*3)*.32);
+  // Sediment bands follow the shared elevation field across logical edges.
+  if(w.clay>.01){
+   const z=sampleTerrainHeight(world,x,y),band=Math.sin(z*48+x*.9-y*.55+Math.sin(y*1.3)*.7);
+   c.multiplyScalar(1+w.clay*band*.19);
+  }
+  if(w.mountain>.01){
+   const z=sampleTerrainHeight(world,x,y);
+   const strata=Math.sin(z*31+x*1.4-y*.8+Math.sin(y*2)*.8);
+   const chips=vegetationNoise(world.seed+119,x*5.1,y*5.1)-.5;
+   c.multiplyScalar(1+w.mountain*(strata*.09+chips*.32));
+   c.lerp(new THREE.Color('#b0a99a'),w.mountain*smooth(.55,1.5,slope)*Math.max(0,strata)*.17);
+  }
   const detail=.95+.08*vegetationNoise(world.seed+51,x*1.6,y*1.6);
   color={r:c.r*detail,g:c.g*detail,b:c.b*detail};cache.set(key,color);return color;
  };

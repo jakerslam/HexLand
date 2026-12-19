@@ -1,3 +1,4 @@
+import type {GeologicalConfig} from './geology';
 import {generateElevation,type WorldElevation,type ElevationConfig} from './elevation';
 export type ResourceId = 'wood' | 'brick' | 'ore' | 'wheat' | 'wool' | 'water';
 export type TerrainId = 'forest' | 'clay' | 'mountain' | 'farmland' | 'pasture' | 'lake' | 'desert';
@@ -6,7 +7,7 @@ export interface Deposit { id: string; resourceId: ResourceId; productivity: num
 export interface HexTile { id: string; q: number; r: number; terrainId: TerrainId; numberToken?:number; additionalNumbers?:number[]; goldField?:true; deposits: Deposit[] }
 export interface WorldNode { id: string; type: NodeType; x: number; y: number; adjacentTileIds: string[]; buildable: boolean }
 export interface WorldConnection { id: string; fromNodeId: string; toNodeId: string; adjacentTileIds: string[]; kind: 'perimeter'|'interior'; buildable: boolean }
-export interface WorldGraph { oceanTiles?: boolean; seed: number; radius: number; tiles: Record<string,HexTile>; nodes: Record<string,WorldNode>; connections: Record<string,WorldConnection>; elevation?:WorldElevation }
+export interface WorldGraph { geology?:GeologicalConfig; oceanTiles?: boolean; seed: number; radius: number; tiles: Record<string,HexTile>; nodes: Record<string,WorldNode>; connections: Record<string,WorldConnection>; elevation?:WorldElevation }
 export interface WorldGenerationOptions {terrainCounts:Partial<Record<TerrainId,number>>;productivityWeights:Partial<Record<number,number>>;productivityTokens?:readonly number[];terrainLayout?:Readonly<Record<string,TerrainId>>;nonProducingTerrains?:readonly TerrainId[]}
 
 const resourceFor: Partial<Record<TerrainId, ResourceId>> = {forest:'wood',clay:'brick',mountain:'ore',farmland:'wheat',pasture:'wool',lake:'water'};
@@ -86,3 +87,5 @@ export * from './explicitWorld';
 
 export * from './weather';
 export * from './atmosphere';
+
+export * from './geology';

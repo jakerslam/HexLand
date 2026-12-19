@@ -1,4 +1,5 @@
 import type {TerrainId,WorldGraph,WorldNode} from './index';
+import {sampleGeologicalRelief} from './geology';
 
 export const ELEVATION_VERSION=1 as const;
 export const SEA_LEVEL=0;
@@ -129,7 +130,7 @@ function tileAt(x:number,y:number){
  return `${rq},${rr}`;
 }
 /** Physical height in board units. Z is up, X east and Y north. Shared triangle edges are continuous. */
-export function sampleTerrainHeight(world:WorldGraph,x:number,y:number):number{
+function sampleBaseTerrainHeight(world:WorldGraph,x:number,y:number):number{
  const field=worldElevation(world),all=surfaceFans(world),id=tileAt(x,y),fan=all.get(id);
  if(!fan||fan.corners.length<3){
   // Continue the shoreline into the seabed, reaching deep water gradually.
@@ -157,6 +158,10 @@ export function sampleTerrainHeight(world:WorldGraph,x:number,y:number):number{
   }
  }
  return SEA_LEVEL;
+}
+/** Shared presentation surface, including continuous geological relief. */
+export function sampleTerrainHeight(world:WorldGraph,x:number,y:number):number{
+ return sampleBaseTerrainHeight(world,x,y)+sampleGeologicalRelief(world,x,y);
 }
 export function sampleTerrainSlope(world:WorldGraph,x:number,y:number,step=.04){
  const dx=(sampleTerrainHeight(world,x+step,y)-sampleTerrainHeight(world,x-step,y))/(2*step);

@@ -15,7 +15,7 @@ export function brickworksSite(world:WorldGraph,tile:HexTile,structures:Record<s
   const e=world.connections[road.connectionId];if(!e?.adjacentTileIds.includes(tile.id))return [];
   const a=world.nodes[e.fromNodeId],b=world.nodes[e.toNodeId];return a&&b?[[a,b] as const]:[];
  });
- const h=(x:number,y:number)=>Math.max(clayHeightAt(x,y,seed,scale),sampleTerrainHeight(world,cx+x,cy+y));
+ const h=(x:number,y:number)=>world.geology?.enabled===false?Math.max(clayHeightAt(x,y,seed,scale),sampleTerrainHeight(world,cx+x,cy+y)):sampleTerrainHeight(world,cx+x,cy+y);
  let best:BrickworksSite|undefined,score=-Infinity;
  for(let i=0;i<60;i++){
   const x=(random()-.5)*.95,y=-.32-random()*.38,wx=cx+x,wy=cy+y;

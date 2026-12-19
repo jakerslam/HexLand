@@ -17,7 +17,7 @@ export function mineEntranceSite(world:WorldGraph,tile:HexTile,composition:Mount
   const edge=world.connections[road.connectionId];if(!edge?.adjacentTileIds.includes(tile.id))return [];
   const a=world.nodes[edge.fromNodeId],b=world.nodes[edge.toNodeId];return a&&b?[[a,b] as const]:[];
  });
- const random=seededRandom(composition.seed^0x7612ab),height=(x:number,y:number)=>mountainSurfaceHeight(x,y,composition.peaks,composition.seed);
+ const random=seededRandom(composition.seed^0x7612ab),height=(x:number,y:number)=>world.geology?.enabled===false?mountainSurfaceHeight(x,y,composition.peaks,composition.seed):sampleTerrainHeight(world,center.x+x,center.y+y);
  let best:MineEntranceSite|undefined,bestScore=-Infinity;
  for(let i=0;i<90;i++){
   const angle=random()*Math.PI*2,radius=.42+random()*.39,x=Math.cos(angle)*radius,y=Math.sin(angle)*radius;
@@ -33,7 +33,7 @@ export function mineEntranceSite(world:WorldGraph,tile:HexTile,composition:Mount
    const base=Math.max(z,sampleTerrainHeight(world,wx,wy));
    const endX=x+downX*.18,endY=y+downY*.18;
    const end=Math.max(height(endX,endY),sampleTerrainHeight(world,center.x+endX,center.y+endY));
-   best={x:wx,y:wy,z:base,angle,trackGrade:Math.max(-2,Math.min(0,(end-base)/.18))};}
+   best={x:wx,y:wy,z:world.geology?.enabled===false?base:.025,angle,trackGrade:Math.max(-2,Math.min(0,(end-base)/.18))};}
  }
  return best;
 }

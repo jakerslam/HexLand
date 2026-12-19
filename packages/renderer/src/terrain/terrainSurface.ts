@@ -7,7 +7,7 @@ export function terrainTileGeometry(world:WorldGraph,tileId:string,shape:THREE.S
  let boundary=shape.getPoints().slice();
  if(boundary.length>1&&boundary[0]!.distanceTo(boundary[boundary.length-1]!)<1e-6)boundary.pop();
  boundary=boundary.flatMap((p,i)=>{const next=boundary[(i+1)%boundary.length]!,steps=Math.max(1,Math.ceil(p.distanceTo(next)/.15));return Array.from({length:steps},(_,j)=>p.clone().lerp(next,j/steps));});
- const positions:number[]=[],normals:number[]=[],uvs:number[]=[],indices:number[]=[],rings=8,n=boundary.length;
+ const positions:number[]=[],normals:number[]=[],uvs:number[]=[],indices:number[]=[],rings=world.geology?.enabled!==false&&(tile.terrainId==='mountain'||tile.terrainId==='clay')?18:8,n=boundary.length;
  const add=(x:number,y:number)=>{
   const wx=x+cx,wy=y+cy,z=sampleTerrainHeight(world,wx,wy),normal=sampleTerrainNormal(world,wx,wy);
   positions.push(x,y,z);normals.push(normal.x,normal.y,normal.z);uvs.push(x,y);
