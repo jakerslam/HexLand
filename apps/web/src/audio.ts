@@ -1,3 +1,5 @@
+import type {AtmosphericState} from '@hexlands/world';
+import {AdaptiveMusicDirector,DEFAULT_MUSIC_CONFIG,validateMusicConfig,musicContext,type MusicConfig,type MusicContext,type MusicTrack} from './adaptiveMusic';
 type SoundKind='dice'|'resource'|'build'|'trade'|'robber'|'victory'|'defeat'|'uiClick'|'sheep'|'saw'|'banditTrail'|'banditGravel'|'banditGrass';
 type MusicScene='menu'|'game';
 
@@ -38,7 +40,47 @@ let soundMaster=1;
 let interfaceMaster=1;
 const soundVolumes:Record<SoundKind,number>={banditTrail:.28,banditGravel:.28,banditGrass:.28,dice:.52,resource:.22,build:.32,trade:.42,robber:.5,victory:.45,defeat:.38,uiClick:.3,sheep:.38,saw:.36};
 
-function currentTrack(){return musicTracks[scene];}
+let adaptiveEnabled=true;
+let adaptiveConfig:MusicConfig=structuredClone(DEFAULT_MUSIC_CONFIG);
+let director=new AdaptiveMusicDirector(adaptiveConfig);
+let selectedTrack:MusicTrack|undefined=adaptiveConfig.tracks[0];
+let profileVolume=1;
+const failedTracks=new Set<string>();
+export function getAdaptiveMusicConfig(){return structuredClone(adaptiveConfig);}
+export function configureAdaptiveMusic(value:unknown){
+ if(!validateMusicConfig(value))return false;
+ adaptiveConfig=structuredClone(value);director=new AdaptiveMusicDirector(adaptiveConfig);failedTracks.clear();
+ selectedTrack=adaptiveConfig.tracks.find(t=>t.id==='bard')??adaptiveConfig.tracks[0];profileVolume=1;
+ if(typeof window!=='undefined')try{window.localStorage?.setItem('hexlands-adaptive-music-v1',JSON.stringify(value));}catch{}
+ return true;
+}
+if(typeof window!=='undefined')try{
+ const saved=window.localStorage?.getItem('hexlands-adaptive-music-v1');
+ if(saved){const parsed=JSON.parse(saved);if(validateMusicConfig(parsed)){adaptiveConfig=parsed;director=new AdaptiveMusicDirector(parsed);selectedTrack=parsed.tracks.find((t:MusicTrack)=>t.id==='bard')??parsed.tracks[0];}}
+}catch{/* Keep the bundled configuration. */}
+const musicGain=()=>musicVolume*musicMaster*(musicDucked?.42:1)*(scene==='game'&&adaptiveEnabled?(selectedTrack?.volume??1)*profileVolume:1);
+function currentTrack(){return scene==='game'&&adaptiveEnabled?selectedTrack?.url:musicTracks[scene];}
+export function setAdaptiveMusicEnabled(value:boolean){
+ if(adaptiveEnabled===value)return;
+ adaptiveEnabled=value;
+ if(scene==='game'){clearMusicInterlude();beginMusic();}
+}
+export function updateAdaptiveMusic(context:MusicContext){
+ if(!adaptiveEnabled||scene!=='game')return;
+ const now=performance.now()/1000,result=director.update(context,now);
+ if(!result.changed)return;
+ profileVolume=result.profile?.volume??1;
+ const next=director.nextTrack(now,failedTracks);
+ if(!next){
+  selectedTrack=undefined;suspendMusic();for(const track of liveMusicTracks)releaseTrack(track);activeMusic=undefined;return;
+ }
+ if(failedTracks.has(next.id)){return;}
+ const changed=selectedTrack?.id!==next.id;selectedTrack=next;
+ if(changed){clearMusicInterlude();beginMusic();}else setMusicVolume(musicMaster);
+}
+export function updateAtmosphereMusic(weather:AtmosphericState,phase:number){updateAdaptiveMusic(musicContext(weather,phase));}
+export function adaptiveMusicDiagnostics(){return {profile:director.profileId,track:selectedTrack?.id,activeInstances:liveMusicTracks.size};}
+
 
 function clearMusicInterlude(){
  if(musicInterlude!==undefined)window.clearTimeout(musicInterlude);
@@ -65,17 +107,18 @@ function beginMusic(){
  if(!musicEnabled||typeof window==='undefined'||document.visibilityState==='hidden')return;
  if(musicInterlude!==undefined)return;
  const url=currentTrack();
+ if(!url)return;
  const startup=window as Window&{hexlandMenuMusic?:HTMLAudioElement};
  if(scene==='menu'&&!activeMusic&&startup.hexlandMenuMusic){
   activeMusic=startup.hexlandMenuMusic;
   delete startup.hexlandMenuMusic;
   liveMusicTracks.add(activeMusic);
-  activeMusic.volume=musicVolume*musicMaster*(musicDucked?.42:1);
+  activeMusic.volume=musicGain();
  }
  if(activeMusic?.src.endsWith(url)){
   if(activeMusic.paused){
    const track=activeMusic;
-   void track.play().then(()=>{if(activeMusic===track)track.volume=musicVolume*musicMaster*(musicDucked?.42:1);}).catch(()=>{});
+   void track.play().then(()=>{if(activeMusic===track)track.volume=musicGain();}).catch(()=>{});
   }
   return;
  }
@@ -84,14 +127,25 @@ function beginMusic(){
  if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);
  musicLevelTimer=undefined;
  const previous=activeMusic;
+ for(const track of [...liveMusicTracks])if(track!==previous)releaseTrack(track);
  const previousVolume=previous?.volume??0;
- const next=new Audio(url);next.loop=scene==='menu';next.preload='auto';next.volume=previous?0:musicVolume*musicMaster*(musicDucked?.42:1);liveMusicTracks.add(next);
+ const next=new Audio(url);next.loop=scene==='menu'||(scene==='game'&&adaptiveEnabled&&!!selectedTrack?.loop);next.preload='auto';next.volume=previous?0:musicGain();liveMusicTracks.add(next);
  activeMusic=next;
+ if(scene==='game'&&adaptiveEnabled&&selectedTrack){
+  const id=selectedTrack.id;
+  next.addEventListener?.('error',()=>{
+   if(activeMusic!==next)return;
+   failedTracks.add(id);releaseTrack(next);activeMusic=undefined;
+   selectedTrack=director.nextTrack(performance.now()/1000,failedTracks);
+   if(selectedTrack)beginMusic();
+  },{once:true});
+ }
  if(scene==='game')next.addEventListener?.('ended',()=>{
   if(activeMusic!==next||!musicEnabled||scene!=='game')return;
   releaseTrack(next);activeMusic=undefined;
+  if(adaptiveEnabled){selectedTrack=director.nextTrack(performance.now()/1000,failedTracks);if(!selectedTrack)return;}
   // Let the world soundscape breathe between complete musical passages.
-  musicInterlude=window.setTimeout(()=>{musicInterlude=undefined;beginMusic();},18000+Math.random()*12000);
+  musicInterlude=window.setTimeout(()=>{musicInterlude=undefined;beginMusic();},1000*(adaptiveEnabled?adaptiveConfig.silenceMin+Math.random()*(adaptiveConfig.silenceMax-adaptiveConfig.silenceMin):18+Math.random()*12));
  },{once:true});
  // Retry once the media is ready, even if the initial play request ran
  // before the browser had enough data to start it.
@@ -104,10 +158,10 @@ function beginMusic(){
    return;
   }
   if(!previous)return;
-  const started=performance.now();
+  const started=performance.now(),fade=scene==='game'&&adaptiveEnabled?Math.max(.05,adaptiveConfig.fadeSeconds)*1000:850;
   musicFadeTimer=window.setInterval(()=>{
-   const progress=Math.min(1,(performance.now()-started)/850);
-   next.volume=musicVolume*musicMaster*(musicDucked?.42:1)*progress;
+   const progress=Math.min(1,(performance.now()-started)/fade);
+   next.volume=musicGain()*progress;
    if(previous)previous.volume=previousVolume*(1-progress);
    if(progress>=1){
     if(musicFadeTimer!==undefined)window.clearInterval(musicFadeTimer);
@@ -163,10 +217,13 @@ function stopEffects(){
 export function setSoundEnabled(value:boolean){effectsEnabled=value;if(!value&&typeof window!=='undefined')stopEffects();}
 export function setInterfaceVolume(value:number){interfaceMaster=Math.max(0,Math.min(1,value));}
 export function setSoundVolume(value:number){soundMaster=Math.max(0,Math.min(1,value));}
-export function setMusicVolume(value:number){musicMaster=Math.max(0,Math.min(1,value));if(!activeMusic||!musicEnabled||activeMusic.paused||musicFadeTimer!==undefined)return;if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);const from=activeMusic.volume,target=musicVolume*musicMaster*(musicDucked?.42:1),started=performance.now();musicLevelTimer=window.setInterval(()=>{const progress=Math.min(1,(performance.now()-started)/180);if(activeMusic)activeMusic.volume=from+(target-from)*progress;if(progress>=1){if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);musicLevelTimer=undefined;}},25);}
+export function setMusicVolume(value:number){musicMaster=Math.max(0,Math.min(1,value));if(!activeMusic||!musicEnabled||activeMusic.paused||musicFadeTimer!==undefined)return;if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);const from=activeMusic.volume,target=musicGain(),started=performance.now();musicLevelTimer=window.setInterval(()=>{const progress=Math.min(1,(performance.now()-started)/180);if(activeMusic)activeMusic.volume=from+(target-from)*progress;if(progress>=1){if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);musicLevelTimer=undefined;}},25);}
 
 export function setMusicEnabled(value:boolean,nextScene:MusicScene='game'){
  const sceneChanged=scene!==nextScene;
+ if(sceneChanged&&nextScene==='game'){
+  director=new AdaptiveMusicDirector(adaptiveConfig);selectedTrack=adaptiveConfig.tracks.find(t=>t.id==='bard')??adaptiveConfig.tracks[0];profileVolume=1;failedTracks.clear();
+ }
  if(sceneChanged||!value)clearMusicInterlude();
  musicEnabled=value;scene=nextScene;
  if(!value){
@@ -204,7 +261,7 @@ export function setMusicDucked(value:boolean){
  musicDucked=value;
  if(!activeMusic||!musicEnabled||activeMusic.paused||musicFadeTimer!==undefined)return;
  if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);
- const from=activeMusic.volume,target=musicVolume*musicMaster*(value?.42:1),started=performance.now();
+ const from=activeMusic.volume,target=musicGain(),started=performance.now();
  musicLevelTimer=window.setInterval(()=>{
   const progress=Math.min(1,(performance.now()-started)/360),eased=progress*progress*(3-2*progress);
   if(activeMusic)activeMusic.volume=from+(target-from)*eased;
@@ -281,4 +338,10 @@ if(typeof window!=='undefined'){
  const resumeGallop=()=>{if(gallopActive)setKnightGallop(true);};
  window.addEventListener('pointerdown',resumeGallop,true);
  window.addEventListener('keydown',resumeGallop,true);
+}
+
+/** Preview through the same music player used during gameplay. */
+export function previewAdaptiveTrack(id:string){
+ const track=adaptiveConfig.tracks.find(t=>t.id===id);if(!track)return false;
+ setMusicEnabled(true,'game');selectedTrack=track;profileVolume=1;failedTracks.delete(id);clearMusicInterlude();beginMusic();return true;
 }

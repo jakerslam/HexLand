@@ -13,7 +13,7 @@ import {usePreviewWorld} from './expeditionPreviewWorld';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
 import {stepExpeditionAI} from '@hexlands/ai';
 import './exploration-test-table.css';
-import {playGameSound,returnToMenuMusic} from './audio';
+import {playGameSound,returnToMenuMusic,updateAtmosphereMusic} from './audio';
 import {HudNavigationIcon} from './HudNavigationIcon';
 import {BuildingUpgradePopup} from './BuildingUpgradePopup';
 import {ExpeditionManual} from './ExpeditionManual';
@@ -310,7 +310,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const needsLocation=isTurnPhase&&['buildSettler','buildCrew','transfer','swap'].includes(effectiveAction);
  const guidance=playing&&humanTurn&&!controlsOpen&&settings?.contextualHints!==false?expeditionGuidance(state):null;
  return <main className={`exploration-test-table ${playing?'game-shell expedition-play':''} ${ambient.active?'ambient-view':''}`}>
-  <section className="exploration-map"><WorldView ambientOrbit={ambient.active&&ambient.orbit} onCameraControls={ambient.bindCamera} state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} enableBoardProbe={import.meta.env.DEV} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onExpeditionShipPick={selectingShip?id=>{const found=ownedShips.find(s=>s.id===id);if(found){setShip(id);setInspectedShipId(id);setSelectingShip(false);}}:undefined} adaptiveResolution={settings?.adaptiveResolution} graphicsQuality={settings?.graphicsQuality}
+  <section className="exploration-map"><WorldView onAtmosphereSample={updateAtmosphereMusic} ambientOrbit={ambient.active&&ambient.orbit} onCameraControls={ambient.bindCamera} state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} enableBoardProbe={import.meta.env.DEV} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onExpeditionShipPick={selectingShip?id=>{const found=ownedShips.find(s=>s.id===id);if(found){setShip(id);setInspectedShipId(id);setSelectingShip(false);}}:undefined} adaptiveResolution={settings?.adaptiveResolution} graphicsQuality={settings?.graphicsQuality}
     worldLighting={settings?.worldLighting} environmentOptions={settings?.environment}
     oceanOptions={{quality:settings?.waterQuality??'high'}} onRenderStats={stressCount?setStressStats:undefined} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
    site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} mode={selectingShip?'selectRoute':state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:playing?0:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={settings?.showCompass??false} showPortIndicators={false}
