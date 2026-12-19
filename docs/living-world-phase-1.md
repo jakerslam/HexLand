@@ -124,3 +124,17 @@ triangle estimates and live buffer/texture counts in endurance samples.
 The probe wraps graphics API calls and adds overhead, so compare results with
 the same probe setting. Counts include shadow passes. CDP task and script
 durations are also recorded. Browser audio is disabled in this automated run.
+
+## Sixty-minute ambient run
+
+The [production-preview endurance report](evidence/living-world-refinement/ambient-60-minute.json)
+contains 102 samples over 3,601 seconds, with no browser errors. It used the
+low preset and software-rendered headless Chromium on the build preceding the
+mine, roof and woodland refinements. The median sampled callback rate was
+0.48 FPS. Heap was approximately 36 MB at the first sample and 65 MB at the
+last. These endpoints do not establish a memory leak or physical GPU
+performance. Audio was disabled, so this run does not establish listening
+comfort. A return to gameplay succeeded at the end.
+
+The 30-minute human relaxation review and final artistic approval remain
+outstanding. Existing recordings show representative short clips.
