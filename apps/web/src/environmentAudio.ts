@@ -214,11 +214,14 @@ export function setEnvironmentAudio(options:{enabled:boolean;volume:number;activ
   if(!context){window.addEventListener('pointerdown',initialize,{once:true});window.addEventListener('keydown',initialize,{once:true});}
   initialize();
  }else{
-  setTerrainHover(null,0);
+  for(const channel of Object.values(hoverChannels)){
+   if(channel.fade!==undefined){window.clearInterval(channel.fade);channel.fade=undefined;}
+   channel.target=0;
+   if(channel.track){channel.track.pause();channel.track.volume=0;}
+  }
   if(bird){bird.pause();bird=undefined;}
   if(treeSwish){treeSwish.pause();treeSwish.currentTime=0;}
   if(gull){gull.pause();gull=undefined;}
-  for(const channel of Object.values(hoverChannels))channel.track?.pause();
   if(context&&suspendTimer===undefined)suspendTimer=window.setTimeout(()=>{
    suspendTimer=undefined;if(context&&(!enabled||!sceneActive))void context.suspend().catch(()=>{});
   },1500);

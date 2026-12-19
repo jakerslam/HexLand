@@ -44,17 +44,41 @@ try{
   function frame(){probe.frames.push({drawCalls:probe.drawCalls,triangles:probe.triangles});if(probe.frames.length>600)probe.frames.shift();probe.drawCalls=0;probe.triangles=0;requestAnimationFrame(frame);}
   requestAnimationFrame(frame);
  });
- await page.addInitScript(({game})=>{
+ if(process.env.AMBIENT_AUDIO_PROBE==='1')await page.addInitScript(()=>{
+  const active=new Set(),contexts=new Set(),sources=new Set();
+  window.__worldAudioProbe={snapshot:()=>({playingMedia:active.size,contexts:contexts.size,runningContexts:[...contexts].filter(c=>c.state==='running').length,startedSources:sources.size})};
+  const play=HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play=function(...args){
+   if(!this.__worldAudioObserved){
+    this.__worldAudioObserved=true;
+    for(const event of ['pause','ended','error','emptied'])this.addEventListener(event,()=>active.delete(this));
+    this.addEventListener('playing',()=>active.add(this));
+   }
+   return play.apply(this,args);
+  };
+  const AudioContextClass=window.AudioContext;
+  if(AudioContextClass)window.AudioContext=class extends AudioContextClass{
+   constructor(...args){super(...args);contexts.add(this);}
+   createBufferSource(){
+    const source=super.createBufferSource(),start=source.start,stop=source.stop;
+    source.start=function(...args){sources.add(source);return start.apply(source,args);};
+    source.stop=function(...args){sources.delete(source);return stop.apply(source,args);};
+    source.addEventListener('ended',()=>sources.delete(source),{once:true});
+    return source;
+   }
+  };
+ });
+ await page.addInitScript(({game,audioProbe})=>{
   localStorage.setItem('hexlands-save',JSON.stringify(game));
-  localStorage.setItem('hexlands-settings',JSON.stringify({graphicsQuality:'low',staticMenu:true,music:false,soundEffects:false,ambienceEnabled:false}));
- },{game});
+  localStorage.setItem('hexlands-settings',JSON.stringify({graphicsQuality:'low',staticMenu:true,music:false,soundEffects:false,ambienceEnabled:audioProbe,weatherAudioEnabled:audioProbe}));
+ },{game,audioProbe:process.env.AMBIENT_AUDIO_PROBE==='1'});
  await page.goto(process.env.HEX_URL??'http://127.0.0.1:4191/',{waitUntil:'domcontentloaded',timeout:120000});
  await page.locator('.menu-loading-screen').waitFor({state:'hidden',timeout:120000});
  await page.getByRole('button',{name:'Load Game'}).click({force:true,timeout:120000});
  await page.getByRole('button',{name:'Load',exact:true}).click({force:true,timeout:120000});
  await page.locator('.world-view:not(.world-view--loading) canvas').waitFor({timeout:90000});
  await page.getByRole('button',{name:'Settings'}).click({force:true,timeout:120000});
- await page.getByRole('button',{name:'Enter ambient view'}).click({force:true,timeout:120000});
+ await page.getByRole('button',{name:'Enter ambient view'}).evaluate(button=>button.click());
  const cdp=await page.context().newCDPSession(page);await cdp.send('Performance.enable');
  await page.evaluate(()=>{
   if(window.__worldRenderProbe){window.__worldRenderProbe.frames.length=0;window.__worldRenderProbe.drawCalls=0;window.__worldRenderProbe.triangles=0;}
@@ -74,11 +98,12 @@ try{
    const frames=p.frames.splice(0),n=frames.length||1,drawCalls=frames.reduce((s,f)=>s+f.drawCalls,0)/n,triangles=frames.reduce((s,f)=>s+f.triangles,0)/n;
    return {drawCalls,triangles,buffers:p.buffers,textures:p.textures,frames:frames.length};
   }):undefined;
-  samples.push({seconds:(Date.now()-started)/1000,frames:intervals.length,
+  const audioProbe=process.env.AMBIENT_AUDIO_PROBE==='1'?await page.evaluate(()=>window.__worldAudioProbe?.snapshot()):undefined;
+  samples.push({audioProbe,seconds:(Date.now()-started)/1000,frames:intervals.length,
    fps:intervals.length?1000*intervals.length/intervals.reduce((a,b)=>a+b,0):null,
    p50:pct(.5),p95:pct(.95),p99:pct(.99),heapBytes:metrics.find(m=>m.name==='JSHeapUsedSize')?.value,
    taskDuration:metrics.find(m=>m.name==='TaskDuration')?.value,scriptDuration:metrics.find(m=>m.name==='ScriptDuration')?.value,renderProbe,dom});
-  writeFileSync(output+'/report.json',JSON.stringify({method:'Headless Chromium, software graphics, low preset; no physical GPU or audio measurements',minutes,samples,errors},null,2));
+  writeFileSync(output+'/report.json',JSON.stringify({method:'Headless Chromium, software graphics, low preset; optional audio node counts do not measure listening quality or physical hardware',minutes,samples,errors},null,2));
  }while(Date.now()-started<duration);
  await page.getByRole('button',{name:'Return to game'}).click({force:true,timeout:120000});
  console.log('Ambient endurance completed',samples.length,'samples');
