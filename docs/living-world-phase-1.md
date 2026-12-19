@@ -254,3 +254,9 @@ to listen to. Human creative approval and listening review remain open.
 Settlement yards now use terrain-sensitive batches for carts, wells, troughs, hay, sacks, baskets, ceramics, clotheslines, signs, tool racks and fences. The [city preview](evidence/living-world-roof/settlement-yards.png) passed Chromium shader checks. Placement avoids roads, neighboring structures and concealed tiles. A deterministic transform and disposal test passed.
 
 Gold-field waterfall audio now fades with camera proximity and pans with camera bearing. Hover retains its stronger cue. Concealed fields contribute no sound. The [browser check](../../scripts/waterfall-audio-browser-check.mjs) verified playback and shutdown in Chromium.
+
+Building instances now share cloned materials within each construction stage.
+This reduces duplicate material objects while keeping ownership tint and
+staggered city upgrades independent. The material-sharing regression test and
+desktop/mobile city inspection passed against the production preview. Frame-rate
+impact has not been measured separately.

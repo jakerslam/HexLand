@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {cityStageDelay} from '../terrain/buildings/instanceMaterials';
 
 type Transition={
  parent:THREE.Group;previous:THREE.Group;city:THREE.Object3D;previousMaterials:THREE.Material[];
@@ -12,11 +13,9 @@ export function createCityUpgradeTransitions(){
  const begin=(parent:THREE.Group,previous:THREE.Group,city:THREE.Object3D,previousMaterials:THREE.Material[],cityMaterials:THREE.Material[],now:number)=>{
   for(let i=transitions.length-1;i>=0;i--)if(transitions[i]!.city===city){finish(transitions[i]!);transitions.splice(i,1);}
   const delays=new Map<THREE.Material,number>();
-  const stages:Record<string,number>={City_Street_Network:0,City_TownHall:.04,City_Residence_A:.08,City_Residence_B:.16,City_Residence_C:.22,City_Marketplace:.26,City_Landmark_Windmill:.30};
   city.traverse(object=>{
    if(!(object instanceof THREE.Mesh))return;
-   let ancestor:THREE.Object3D|null=object,delay=0;
-   while(ancestor&&ancestor!==city){if(ancestor.name in stages){delay=stages[ancestor.name]!;break;}ancestor=ancestor.parent;}
+   const delay=cityStageDelay(object,city);
    for(const material of Array.isArray(object.material)?object.material:[object.material])delays.set(material,delay);
   });
   const materials=[...new Set(cityMaterials)].map(material=>({material,opacity:material.opacity,transparent:material.transparent,depthWrite:material.depthWrite,delay:delays.get(material)??0}));

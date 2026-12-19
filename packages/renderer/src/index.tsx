@@ -84,6 +84,7 @@ import type {RoadProfileId} from './roadProfiles';
 export {ROAD_PROFILES,type RoadProfileId} from './roadProfiles';
 import {coastalTileShape,COASTAL_BEACH_WIDTH} from './terrain/transitions/coastline';
 import {registerAssetDetail,setAssetDetail,reducedAssetDetail} from './terrain/buildings/assetDetail';
+import {cloneInstanceMaterials,cityMaterialStage} from './terrain/buildings/instanceMaterials';
 import {createBuildingWindows} from './terrain/buildings/buildingWindows';
 import {createBuildingFoundation} from './terrain/buildings/buildingFoundation';
 import {buildingBaseHeight,roadNodeHeight,roadSurfaceHeight,terrainSurfaceHeight} from './terrain/terrainPlacement';
@@ -289,24 +290,21 @@ function loadCityComponent(component:StandaloneCityComponent){
  return cityComponentRequests[component]!;
 }
 
+function configureBuildingMaterials(model:THREE.Object3D,tint:string,opacity:number,owned:THREE.Material[],staged=false){
+ cloneInstanceMaterials(model,owned,(material,source)=>{
+  if(/owner[_ ]roof/i.test(source.name)&&material instanceof THREE.MeshStandardMaterial)material.color.set(tint);
+  material.transparent=opacity<1||source.transparent;
+  material.opacity=opacity;
+  material.depthWrite=opacity>=1&&source.depthWrite;
+  material.side=THREE.DoubleSide;
+ },staged?mesh=>cityMaterialStage(mesh,model):undefined);
+}
+
 function cloneVillageModel(tint:string,opacity:number,ownedMaterials:THREE.Material[]){
  const model=cachedVillageModel!.clone(true);
  // The board renderer is Z-up; glTF stores this asset with Y-up coordinates.
  model.rotation.x=Math.PI/2;
- model.traverse(object=>{
-  if(!(object instanceof THREE.Mesh))return;
-  const cloneMaterial=(source:THREE.Material)=>{
-   const material=source.clone();
-   if(/owner[_ ]roof/i.test(source.name)&&(material as THREE.MeshStandardMaterial).color)(material as THREE.MeshStandardMaterial).color.set(tint);
-   material.transparent=opacity<1||source.transparent;
-   material.opacity=opacity;
-   material.depthWrite=opacity>=1&&source.depthWrite;
-   material.side=THREE.DoubleSide;
-   ownedMaterials.push(material);
-   return material;
-  };
-  object.material=Array.isArray(object.material)?object.material.map(cloneMaterial):cloneMaterial(object.material);
- });
+ configureBuildingMaterials(model,tint,opacity,ownedMaterials);
  return model;
 }
 
@@ -328,25 +326,13 @@ function cloneCityModel(tint:string,opacity:number,ownedMaterials:THREE.Material
    for(const child of library.children)child.visible=false;
   }
  }
- model.traverse(object=>{
-  if(!(object instanceof THREE.Mesh))return;
-  const cloneMaterial=(source:THREE.Material)=>{
-   const material=source.clone();
-   if(/owner[_ ]roof/i.test(source.name)&&(material as THREE.MeshStandardMaterial).color)(material as THREE.MeshStandardMaterial).color.set(tint);
-   material.transparent=opacity<1||source.transparent;material.opacity=opacity;material.depthWrite=opacity>=1&&source.depthWrite;material.side=THREE.DoubleSide;ownedMaterials.push(material);return material;
-  };
-  object.material=Array.isArray(object.material)?object.material.map(cloneMaterial):cloneMaterial(object.material);
- });
+ configureBuildingMaterials(model,tint,opacity,ownedMaterials,true);
  return model;
 }
 
 function cloneStandaloneCityComponent(component:StandaloneCityComponent,tint:string,opacity:number,ownedMaterials:THREE.Material[]){
  const model=cachedCityComponents[component]!.clone(true);model.rotation.x=Math.PI/2;
- model.traverse(object=>{
-  if(!(object instanceof THREE.Mesh))return;
-  const cloneMaterial=(source:THREE.Material)=>{const material=source.clone();if(/owner[_ ]roof/i.test(source.name)&&(material as THREE.MeshStandardMaterial).color)(material as THREE.MeshStandardMaterial).color.set(tint);material.transparent=opacity<1||source.transparent;material.opacity=opacity;material.depthWrite=opacity>=1&&source.depthWrite;material.side=THREE.DoubleSide;ownedMaterials.push(material);return material;};
-  object.material=Array.isArray(object.material)?object.material.map(cloneMaterial):cloneMaterial(object.material);
- });
+ configureBuildingMaterials(model,tint,opacity,ownedMaterials);
  return model;
 }
 
@@ -951,7 +937,18 @@ export function WorldView({state,mode,ambientOceanFish=false,productionEvents,ex
   const cityPreviewModels=new WeakMap<THREE.Group,{model:THREE.Group;materials:THREE.Material[];color:string}>();
   const roofRunoff=createRoofRunoff(scene),roofSurface=createRoofSurface(),joinery=createBuildingJoinery();
   const joineryMeshes=new Set<THREE.Mesh>();let showJoinery=camera.zoom>2.1;
-  const buildingRegistry=new EntityRegistry<THREE.Group>(object=>scene.add(object),object=>scene.remove(object),object=>{object.traverse(child=>{if(!(child instanceof THREE.Mesh))return;if(child.userData.sharedBuildingWindows){windowMeshes.delete(child);return;}if(child.userData.sharedBuildingJoinery){joineryMeshes.delete(child);return;}if(child.userData.sharedContactShadow)return;if(child.userData.ownedFoundation){child.geometry.dispose();const index=geometries.indexOf(child.geometry);if(index>=0)geometries.splice(index,1);}for(const item of Array.isArray(child.material)?child.material:[child.material]){item.dispose();const index=materials.indexOf(item);if(index>=0)materials.splice(index,1);}});});
+  const buildingRegistry=new EntityRegistry<THREE.Group>(object=>scene.add(object),object=>scene.remove(object),object=>{
+   const owned=new Set<THREE.Material>();
+   object.traverse(child=>{
+    if(!(child instanceof THREE.Mesh))return;
+    if(child.userData.sharedBuildingWindows){windowMeshes.delete(child);return;}
+    if(child.userData.sharedBuildingJoinery){joineryMeshes.delete(child);return;}
+    if(child.userData.sharedContactShadow)return;
+    if(child.userData.ownedFoundation){child.geometry.dispose();const index=geometries.indexOf(child.geometry);if(index>=0)geometries.splice(index,1);}
+    for(const item of Array.isArray(child.material)?child.material:[child.material])owned.add(item);
+   });
+   for(const item of owned){item.dispose();const index=materials.indexOf(item);if(index>=0)materials.splice(index,1);}
+  });
   let animateEntityCreation=false;const createRoadObject=(road:GameState['roads'][string])=>{
    if(road.bridge){
     const bridge=createBridgePresentation(runtimeState.world,road.connectionId,t=>roadSurfaceHeight(runtimeState.world,road.connectionId,t,runtimeState.structures,placementOptions),runtimeState.players.find(p=>p.id===road.ownerId)?.color??'#a79678',portDockAssetReady?cachedPortDockModel:null);
