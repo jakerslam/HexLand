@@ -1,6 +1,6 @@
 import type {TerrainId,WorldGraph,WorldNode} from './index';
 import {sampleGeologicalRelief} from './geology';
-import {sampleLayeredRelief,carveRiverValleys} from './geographicalLayers';
+import {sampleLayeredRelief,carveRiverValleys,sampleProjectedGeography} from './geographicalLayers';
 
 export const ELEVATION_VERSION=1 as const;
 export const SEA_LEVEL=0;
@@ -132,6 +132,8 @@ function tileAt(x:number,y:number){
 }
 /** Physical height in board units. Z is up, X east and Y north. Shared triangle edges are continuous. */
 export function sampleBaseTerrainHeight(world:WorldGraph,x:number,y:number):number{
+ const projected=sampleProjectedGeography(world,x,y);
+ if(projected)return projected.baseElevationMeters/world.geographicalProjection!.metersPerBoardUnit;
  const field=worldElevation(world),all=surfaceFans(world),id=tileAt(x,y),fan=all.get(id);
  if(!fan||fan.corners.length<3){
   // Continue the shoreline into the seabed, reaching deep water gradually.
@@ -162,7 +164,7 @@ export function sampleBaseTerrainHeight(world:WorldGraph,x:number,y:number):numb
 }
 /** Shared presentation surface, including continuous geological relief. */
 export function sampleTerrainHeight(world:WorldGraph,x:number,y:number):number{
- return carveRiverValleys(world,x,y,sampleBaseTerrainHeight(world,x,y)+sampleGeologicalRelief(world,x,y)+sampleLayeredRelief(world,x,y));
+ return carveRiverValleys(world,x,y,sampleBaseTerrainHeight(world,x,y)+(world.geographicalProjection?0:sampleGeologicalRelief(world,x,y))+sampleLayeredRelief(world,x,y));
 }
 export function sampleTerrainSlope(world:WorldGraph,x:number,y:number,step=.04){
  const dx=(sampleTerrainHeight(world,x+step,y)-sampleTerrainHeight(world,x-step,y))/(2*step);

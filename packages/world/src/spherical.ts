@@ -101,7 +101,13 @@ export function generatePlanet(input:PlanetOptions):Planet{
  }
  const terrain:Record<PlanetBiome,TerrainId>={ocean:'lake',coast:'pasture',tundra:'pasture',desert:'desert',grassland:'pasture',forest:'forest',mountain:'mountain'};
  const scale=Math.sqrt(cells.length/(4*Math.PI));
- const layers=generateGeographicalLayers(cells.map(c=>({id:c.id,terrain:terrain[geography[c.id]!.biome],
+ const min=elevations.reduce((v,e)=>Math.min(v,e.value),Infinity),max=elevations.reduce((v,e)=>Math.max(v,e.value),-Infinity);
+ const bands=options.geographyConfig.bands,low=bands[0]![0],high=bands[4]![1];
+ const layers=generateGeographicalLayers(cells.map(c=>({id:c.id,
+  elevationTargetMeters:geography[c.id]!.elevation<=seaLevel?
+   low*(seaLevel-geography[c.id]!.elevation)/Math.max(1e-9,seaLevel-min):
+   high*(geography[c.id]!.elevation-seaLevel)/Math.max(1e-9,max-seaLevel),
+  terrain:terrain[geography[c.id]!.biome],
   position:c.position.map(v=>v*scale) as unknown as SphereVector,neighbors:c.neighbors})),options.seed,options.geographyConfig);
  return {version:1,seed:options.seed,options,topology,geography,seaLevel,layers};
 }

@@ -108,3 +108,19 @@ node --import tsx --test packages/engine/src/sphericalExpansions.test.ts package
 ```
 
 The tests compare initial states and legal actions for the standard expansions, replay Cities & Knights commands, and check expedition setup, replay and hidden-information projections. Three paired Cities & Knights AI games completed with matching winners and random state for seeds 123–125.
+
+## Layered native terrain refinement
+
+The runtime bridge supplies shared terrain pigment, slope-aware vegetation and
+sampled road heights. Unreal uses vertex colors with a native ground material
+and a world-space animated water material for layered oceans. Run
+`Content/Python/create_layered_ground.py` through the editor Python commandlet
+to regenerate these local assets. The generated assets remain excluded from Git.
+
+The standalone planet viewer supports snapshot comparison, cell diagnostics
+and optional grid boundaries. The native runtime can enable a preset with
+`-HexGeography=rollingCountryside`. Ground inspection captures are in
+`experiments/engine-evaluation/results/world-refinement`. They use the same
+seed and view selection procedure, with different terrain and vegetation.
+These captures do not establish full standard-map migration or native PCG
+or hydrological simulation.

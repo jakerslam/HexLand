@@ -68,8 +68,12 @@ void AHexLandRuntimeWorld::BeginPlay()
         Ocean->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
         Ocean->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane")));
         Ocean->SetActorScale3D(FVector(2000,2000,1));
-        if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Surfaces/M_ocean")))
-            Ocean->GetStaticMeshComponent()->SetMaterial(0,Mat);
+        UMaterialInterface* Mat=nullptr;
+        FString GeographyName;
+        if(FParse::Value(FCommandLine::Get(),TEXT("HexGeography="),GeographyName))
+            Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_water"));
+        if(!Mat) Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Surfaces/M_ocean"));
+        if(Mat) Ocean->GetStaticMeshComponent()->SetMaterial(0,Mat);
         Ocean->SetActorEnableCollision(false);
     }
     auto Body=MakeShared<FJsonObject>();
@@ -92,7 +96,9 @@ void AHexLandRuntimeWorld::Request(const FString& Route,const TSharedPtr<FJsonOb
     FString Json;
     FJsonSerializer::Serialize(Body.ToSharedRef(),TJsonWriterFactory<>::Create(&Json));
     auto Http=FHttpModule::Get().CreateRequest();
-    Http->SetURL(TEXT("http://127.0.0.1:47933")+Route);
+    int32 BridgePort=47933;
+    FParse::Value(FCommandLine::Get(),TEXT("HexBridgePort="),BridgePort);
+    Http->SetURL(FString::Printf(TEXT("http://127.0.0.1:%d"),BridgePort)+Route);
     Http->SetVerb(TEXT("POST"));
     Http->SetHeader(TEXT("Content-Type"),TEXT("application/json"));
     Http->SetContentAsString(Json);
@@ -221,9 +227,21 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
         Actor->AddInstanceComponent(Mesh);
         Mesh->RegisterComponent();
         Mesh->SetCollisionProfileName(TEXT("BlockAll"));
-        Mesh->CreateMeshSection(0,Vertices,Triangles,Normals,UV,TArray<FColor>(),Tangents,true);
+        const TArray<TSharedPtr<FJsonValue>>* Pigments=nullptr;
+        TArray<FLinearColor> Colors;
+        if(Tile->TryGetArrayField(TEXT("pigments"),Pigments)&&Pigments->Num()==Vertices.Num())
+        {
+            for(const auto& Color:*Pigments)
+            {
+                const auto& C=Color->AsArray();
+                Colors.Add(FLinearColor(C[0]->AsNumber(),C[1]->AsNumber(),C[2]->AsNumber(),1));
+            }
+        }
+        Mesh->CreateMeshSection_LinearColor(0,Vertices,Triangles,Normals,UV,Colors,Tangents,true,false);
         FString Biome=Tile->GetStringField(TEXT("biome"));
-        auto* Mat=LoadObject<UMaterialInterface>(nullptr,*(TEXT("/Game/Generated/Ground/M_")+Biome));
+        UMaterialInterface* Mat=nullptr;
+        if(Colors.Num()) Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_layered"));
+        if(!Mat) Mat=LoadObject<UMaterialInterface>(nullptr,*(TEXT("/Game/Generated/Ground/M_")+Biome));
         if(!Mat) Mat=LoadObject<UMaterialInterface>(nullptr,*(TEXT("/Game/Generated/Surfaces/M_")+Biome));
         if(Mat) Mesh->SetMaterial(0,Mat);
         Managed.Add(Actor);
@@ -318,7 +336,14 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
         auto* Mesh=LoadObject<UStaticMesh>(nullptr,City?TEXT("/Game/Generated/Preview/city"):TEXT("/Game/Generated/Preview/village"));
         if(!Mesh) continue;
         const float Scale=(City?1050.f:720.f)/FMath::Max(1.f,Mesh->GetBounds().BoxExtent.GetMax()*2);
-        Place(TEXT("structure:")+O->GetStringField(TEXT("nodeId")),Mesh,PointObject(O),FVector(Scale),FRotator::ZeroRotator);
+        const FString Key=TEXT("structure:")+O->GetStringField(TEXT("nodeId"));
+        Place(Key,Mesh,PointObject(O),FVector(Scale),FRotator::ZeroRotator);
+        if(O->HasField(TEXT("foundation")))
+        {
+            auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube"));
+            Place(Key+TEXT(":foundation"),Cube,PointObject(O)-FVector(0,0,35),
+                FVector(Scale*Mesh->GetBounds().BoxExtent.X*2/100,Scale*Mesh->GetBounds().BoxExtent.Y*2/100,.7),FRotator::ZeroRotator);
+        }
     }
     for(const auto& V:Data->GetArrayField(TEXT("roads")))
     {
@@ -327,9 +352,20 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
         FVector Delta=B-A;
         const FString Key=TEXT("road:")+O->GetStringField(TEXT("connectionId"));
         auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube"));
-        Place(Key,Cube,(A+B)/2+FVector(0,0,30),FVector(Delta.Size()/100,1.3,.4),Delta.Rotation());
+        const TArray<TSharedPtr<FJsonValue>>* Path=nullptr;
         bool Bridge=false;
-        if(O->TryGetBoolField(TEXT("bridge"),Bridge)&&Bridge)
+        O->TryGetBoolField(TEXT("bridge"),Bridge);
+        if(!Bridge&&O->TryGetArrayField(TEXT("path"),Path)&&Path->Num()>1)
+        {
+            for(int32 I=1;I<Path->Num();I++)
+            {
+                FVector Start=Point((*Path)[I-1]->AsArray()),End=Point((*Path)[I]->AsArray()),D=End-Start;
+                Place(Key+FString::Printf(TEXT(":segment:%d"),I),Cube,(Start+End)/2+FVector(0,0,30),
+                    FVector(D.Size()/100,1.3,.4),D.Rotation());
+            }
+        }
+        else Place(Key,Cube,(A+B)/2+FVector(0,0,30),FVector(Delta.Size()/100,1.3,.4),Delta.Rotation());
+        if(Bridge)
         {
             FVector Side=FVector::CrossProduct(Delta.GetSafeNormal2D(),FVector::UpVector);
             for(int32 S=-1;S<=1;S+=2)

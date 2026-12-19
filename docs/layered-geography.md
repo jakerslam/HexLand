@@ -75,12 +75,13 @@ terrain. They do not establish physical mobile performance.
 
 ## Limits and extension points
 
-The spherical sampler is continuous in Cartesian coordinates. A projected
-regional board still uses a local interpolated height field. Independently
-extracted overlapping boards can differ at their edges because scenario
-classifications and neighborhood context differ. Seamless planetary streaming,
-fully resolved spherical ground meshes and native Unreal visual validation
-remain outstanding. Native foliage, hydrology and geological simulation
+The standalone planetary regional viewer samples a shared spatial field with a
+neighborhood halo. Overlapping regional views agree on elevation and surface
+composition. Standard game scenarios retain their authoritative terrain and
+scenario-specific local classification. Seamless planetary streaming and fully
+curved regional meshes remain outstanding.
+
+Native foliage, hydrology and geological simulation
 remain development areas. Surface and vegetation variation are presentation
 data and do not create new authoritative resources or interactions.
 

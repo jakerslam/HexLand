@@ -1,5 +1,5 @@
 import type {GeologicalConfig} from './geology';
-import type {GeographicalLayers,GeographicalRiver} from './geographicalLayers';
+import type {GeographicalLayers,GeographicalRiver,SphericalGeographyProjection} from './geographicalLayers';
 import {generateElevation,type WorldElevation,type ElevationConfig} from './elevation';
 export type ResourceId = 'wood' | 'brick' | 'ore' | 'wheat' | 'wool' | 'water';
 export type TerrainId = 'forest' | 'clay' | 'mountain' | 'farmland' | 'pasture' | 'lake' | 'desert';
@@ -12,7 +12,7 @@ export interface SphericalRegionBinding {
  generatorVersion:1; planetId:string; planetSeed:number; resolution:number; radiusMeters:number;
  centerCellId:string; tileToCell:Record<string,string>; nodeToVertex:Record<string,string>; connectionToEdge:Record<string,string>; boundaryCellIds:string[];
 }
-export interface WorldGraph { geographicalRivers?:GeographicalRiver[]; geographicalLayers?:GeographicalLayers; sphericalRegion?:SphericalRegionBinding; geology?:GeologicalConfig; oceanTiles?: boolean; seed: number; radius: number; tiles: Record<string,HexTile>; nodes: Record<string,WorldNode>; connections: Record<string,WorldConnection>; elevation?:WorldElevation }
+export interface WorldGraph { geographicalProjection?:SphericalGeographyProjection; geographicalRivers?:GeographicalRiver[]; geographicalLayers?:GeographicalLayers; sphericalRegion?:SphericalRegionBinding; geology?:GeologicalConfig; oceanTiles?: boolean; seed: number; radius: number; tiles: Record<string,HexTile>; nodes: Record<string,WorldNode>; connections: Record<string,WorldConnection>; elevation?:WorldElevation }
 export interface WorldGenerationOptions {terrainCounts:Partial<Record<TerrainId,number>>;productivityWeights:Partial<Record<number,number>>;productivityTokens?:readonly number[];terrainLayout?:Readonly<Record<string,TerrainId>>;nonProducingTerrains?:readonly TerrainId[]}
 
 const resourceFor: Partial<Record<TerrainId, ResourceId>> = {forest:'wood',clay:'brick',mountain:'ore',farmland:'wheat',pasture:'wool',lake:'water'};

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateWorld,applyGeographicalLayers,flatGeographyInputs,generateGeographicalLayers,geographyPreset,GEOGRAPHY_PRESETS,validateGeographyConfig,sampleTerrainHeight,sampleLayeredSurface,axialToWorld,generatePlanet,sampleSphericalLayers,attachRiverValleys,SURFACES} from './index';
+import {generateWorld,applyGeographicalLayers,flatGeographyInputs,generateGeographicalLayers,geographyPreset,GEOGRAPHY_PRESETS,validateGeographyConfig,sampleTerrainHeight,sampleLayeredSurface,axialToWorld,generatePlanet,sampleSphericalLayers,createRegionalView,attachRiverValleys,SURFACES} from './index';
 
 const world=()=>generateWorld(42,2,{terrainCounts:{forest:4,farmland:4,pasture:4,clay:3,mountain:3,desert:1},productivityWeights:{5:1}});
 test('presets validate and generation is independent of input order',()=>{
@@ -58,4 +58,25 @@ test('river valley presentation preserves the scenario course and creates a down
  for(let i=1;i<river.points.length;i++)assert.ok(river.points[i]!.height<river.points[i-1]!.height);
  const p=river.points[1]!;
  assert.ok(sampleTerrainHeight(w,p.x,p.y)<=p.height+1e-6);
+});
+test('overlapping planetary charts sample the same elevation and surface',()=>{
+ const planet=generatePlanet({seed:725,resolution:3});
+ const first=Object.keys(planet.topology.cells)[120]!,neighbor=planet.topology.cells[first]!.neighbors[0]!;
+ const a=createRegionalView(planet,first,2).world,b=createRegionalView(planet,neighbor,2).world;
+ const pa=a.geographicalProjection!,pb=b.geographicalProjection!;
+ const direction=planet.topology.cells[first]!.position;
+ const dot=(u:readonly number[],v:readonly number[])=>u.reduce((n,x,i)=>n+x*v[i]!,0);
+ const chart=(p:typeof pa)=>[dot(direction,p.east)/dot(direction,p.origin)/p.spacing,dot(direction,p.north)/dot(direction,p.origin)/p.spacing] as const;
+ const [ax,ay]=chart(pa),[bx,by]=chart(pb);
+ assert.ok(Math.abs(sampleTerrainHeight(a,ax,ay)-sampleTerrainHeight(b,bx,by))<1e-8);
+ const sa=sampleLayeredSurface(a,ax,ay)!,sb=sampleLayeredSurface(b,bx,by)!;
+ for(const s of SURFACES)assert.ok(Math.abs(sa[s]-sb[s])<1e-8);
+});
+test('diagnostics identify scenario overrides separately from physical slopes',()=>{
+ const config=geographyPreset('classicBalanced');config.neighbors.terrain={forest:{pasture:0}};config.maxNeighborSlope=.001;
+ const cells=[{id:'a',terrain:'forest' as const,position:[0,0,0] as const,neighbors:['b']},
+  {id:'b',terrain:'pasture' as const,position:[1,0,0] as const,neighbors:['a']}];
+ const d=generateGeographicalLayers(cells,22,config).diagnostics;
+ assert.ok(d.issues.some(i=>i.code==='scenarioAdjacency'&&i.severity==='scenarioOverride'));
+ assert.ok(d.issues.some(i=>i.code==='steepTransition'&&i.severity==='aesthetic'));
 });

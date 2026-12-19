@@ -22,7 +22,7 @@ export interface GeographyConfig {
  reliefMeters:Record<Topography,number>;
  rules:GeographyRule[];
  neighbors:{terrain:Partial<Record<TerrainId,Partial<Record<TerrainId,number>>>>; bandStepWeights:number[]; formAffinity:number; forms?:Partial<Record<Topography,Partial<Record<Topography,number>>>>};
- clustering:number; transitionStrength:number; detail:number;
+ clustering:number; transitionStrength:number; detail:number; maxNeighborSlope?:number;
 }
 const table=<T>(values:TerrainTable<T>):TerrainTable<T>=>values;
 export const DEFAULT_GEOGRAPHY:GeographyConfig={
@@ -39,7 +39,7 @@ export const DEFAULT_GEOGRAPHY:GeographyConfig={
   {terrain:'forest',forms:['rugged','steep'],surfaceBoost:{rock:2},vegetationScale:.65}],
  neighbors:{terrain:{forest:{forest:1.8},mountain:{mountain:2},clay:{clay:1.6},farmland:{pasture:1.3},pasture:{farmland:1.3}},
   bandStepWeights:[1,.8,.3,.12,.03],formAffinity:1.4},
- clustering:.65,transitionStrength:.7,detail:.7
+ clustering:.8,transitionStrength:.85,detail:.7,maxNeighborSlope:.65
 };
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
 const smooth=(n:number)=>{const t=clamp(n,0,1);return t*t*(3-2*t);};
@@ -57,7 +57,7 @@ export function validateGeographyConfig(c:GeographyConfig):void{
  const weight=(n:unknown)=>finite(n)&&(n as number)>=0&&(n as number)<=1000;
  if(!c||c.version!==1||!Array.isArray(c.bands)||c.bands.length!==5||
   c.bands.some((b,i)=>!Array.isArray(b)||b.length!==2||!b.every(finite)||b[0]!>=b[1]!||(i>0&&b[0]!==c.bands[i-1]![1]))||
-  c.bands[0]![1]!==0||!finite(c.metersPerBoardUnit)||c.metersPerBoardUnit<=0||
+  c.bands[0]![1]!==0||(c.maxNeighborSlope!==undefined&&(!finite(c.maxNeighborSlope)||c.maxNeighborSlope<=0))||!finite(c.metersPerBoardUnit)||c.metersPerBoardUnit<=0||
   ![c.clustering,c.transitionStrength,c.detail].every(n=>finite(n)&&n>=0&&n<=1))throw Error('Invalid geographical ranges.');
  for(const terrain of GEOGRAPHICAL_TERRAINS){
   const b=c.elevationWeights?.[terrain],f=c.formWeights?.[terrain],s=c.surfaces?.[terrain];
@@ -87,12 +87,13 @@ export function validateGeographyConfig(c:GeographyConfig):void{
   if(!possible)throw Error('No permitted elevation and form for '+terrain);
  }
 }
-export interface GeographyInputCell {id:string; randomKey?:string; terrain:TerrainId; position:readonly [number,number,number]; neighbors:string[]}
+export interface GeographyInputCell {id:string; randomKey?:string; elevationTargetMeters?:number; terrain:TerrainId; position:readonly [number,number,number]; neighbors:string[]}
 export interface GeographicalCell {
  id:string; gameplayType:TerrainId; baseElevationBand:Band; baseElevationMeters:number; topography:Topography;
  localReliefMeters:number; surfaces:Record<Surface,number>; vegetationScale:number;
 }
-export interface GeographyDiagnostics {warnings:string[]; hardFailures:string[]; bands:number[]; forms:Record<Topography,number>}
+export interface GeographyIssue {code:'scenarioAdjacency'|'steepTransition';severity:'scenarioOverride'|'aesthetic';cells:[string,string];message:string}
+export interface GeographyDiagnostics {warnings:string[]; hardFailures:string[]; issues:GeographyIssue[]; bands:number[]; forms:Record<Topography,number>}
 export interface GeographicalLayers {version:1; seed:number; config:GeographyConfig; cells:Record<string,GeographicalCell>; diagnostics:GeographyDiagnostics}
 const stableHash=(s:string)=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;};
 const ruleMatches=(r:GeographyRule,t:TerrainId,b:number,f:Topography)=> (!r.terrain||r.terrain===t)&&b>=(r.minBand??0)&&b<=(r.maxBand??4)&&(!r.forms||r.forms.includes(f));
@@ -109,6 +110,12 @@ export function generateGeographicalLayers(input:GeographyInputCell[],seed:numbe
  const ordered=input.slice().sort((a,b)=>a.id.localeCompare(b.id)),byId=new Map(ordered.map(c=>[c.id,c]));
  for(const c of ordered)if(!GEOGRAPHICAL_TERRAINS.includes(c.terrain)||c.position.some(n=>!Number.isFinite(n))||c.neighbors.some(n=>!byId.has(n)))throw Error('Invalid geographical cell.');
  const cells:Record<string,GeographicalCell>={},broad=new Map<string,number>();
+ const jitter=(c:GeographyInputCell,salt:number)=>{
+  const [x,y,z]=c.position;
+  const spatial=geographicalNoise(seed^salt,x*.36+7,y*.36+13,z*.36+19);
+  const local=hash(seed^stableHash(c.randomKey??c.id),salt,17);
+  return local*(1-config.clustering*.8)+spatial*config.clustering*.8;
+ };
  for(const c of ordered){const [x,y,z]=c.position;
   broad.set(c.id,.72*geographicalNoise(seed,x*.27,y*.27,z*.27)+.28*geographicalNoise(seed^731,x*.72,y*.72,z*.72));}
  const bands=new Map<string,number>();
@@ -118,17 +125,21 @@ export function generateGeographicalLayers(input:GeographyInputCell[],seed:numbe
   for(const c of ordered){
    const weights=config.elevationWeights[c.terrain].map((w,b)=>{
     if(!w)return 0;
+    const target=c.elevationTargetMeters;
+    const range=config.bands[b]!;
+    const targetDistance=target===undefined?0:Math.max(range[0]-target,target-range[1],0)/Math.max(1,range[1]-range[0]);
+    const targetPreference=Math.exp(-targetDistance*5);
     const broadPreference=Math.exp(-Math.abs(b-(broad.get(c.id)!*4))*config.clustering*2);
     const neighbor=c.neighbors.reduce((sum,id)=>{
      const other=bands.get(id);if(other===undefined)return sum;
      const affinity=config.neighbors.terrain[c.terrain]?.[byId.get(id)!.terrain]??1;
      return sum+Math.log(Math.max(.001,config.neighbors.bandStepWeights[Math.abs(b-other)]!))*Math.min(4,affinity);
     },0)/Math.max(1,c.neighbors.length);
-    return w*broadPreference*Math.exp(neighbor*config.transitionStrength);
+    return w*targetPreference*broadPreference*Math.exp(neighbor*config.transitionStrength);
    });
    // Exclude bands which cannot support any permitted form.
    for(let b=0;b<5;b++)if(!config.formWeights[c.terrain].some((w,f)=>w>0&&!config.rules.some(r=>r.forbid&&ruleMatches(r,c.terrain,b,TOPOGRAPHIES[f]!))))weights[b]=0;
-   next.set(c.id,pick(weights,hash(seed^stableHash(c.randomKey??c.id),pass,17)));
+   next.set(c.id,pick(weights,jitter(c,17+pass*23)));
   }
   bands.clear();for(const [id,b] of next)bands.set(id,b);
  }
@@ -146,7 +157,7 @@ export function generateGeographicalLayers(input:GeographyInputCell[],seed:numbe
     },0)/Math.max(1,c.neighbors.length);
     return w*Math.exp(affinity*config.transitionStrength);
    });
-   next.set(c.id,pick(weights,hash(seed^stableHash(c.randomKey??c.id),71,31)));
+   next.set(c.id,pick(weights,jitter(c,71)));
   }
   forms.clear();for(const [id,f] of next)forms.set(id,f);
  }
@@ -171,17 +182,19 @@ export function generateGeographicalLayers(input:GeographyInputCell[],seed:numbe
     return w*factor;
    });
    if(!weights.some(Boolean))throw Error('Conflicting neighboring topography constraints at '+c.id);
-   assigned.set(c.id,pick(weights,hash(seed^stableHash(c.randomKey??c.id),71,31)));
+   assigned.set(c.id,pick(weights,jitter(c,71)));
   }
   forms.clear();for(const [id,f] of assigned)forms.set(id,f);
  }
- const diagnostics:GeographyDiagnostics={warnings:[],hardFailures:[],bands:[0,0,0,0,0],
+ const diagnostics:GeographyDiagnostics={warnings:[],hardFailures:[],issues:[],bands:[0,0,0,0,0],
   forms:{flat:0,gentlyRolling:0,rolling:0,hilly:0,rugged:0,steep:0}};
  for(const c of ordered){
   const band=bands.get(c.id)! as Band;
   const form=TOPOGRAPHIES[forms.get(c.id)!]!;
   const [min,max]=config.bands[band]!;
-  const elevation=min+(max-min)*(.2+.6*broad.get(c.id)!);
+  const natural=min+(max-min)*(.2+.6*broad.get(c.id)!);
+  const elevation=c.elevationTargetMeters===undefined?natural:
+   clamp(c.elevationTargetMeters*.9+natural*.1,min+1e-6,max-1e-6);
   const surfaces=Object.fromEntries(SURFACES.map(s=>[s,config.surfaces[c.terrain][s]??0])) as Record<Surface,number>;
   let vegetationScale=1;
   for(const r of config.rules)if(ruleMatches(r,c.terrain,band,form)){
@@ -197,10 +210,16 @@ export function generateGeographicalLayers(input:GeographyInputCell[],seed:numbe
  }
  for(const c of ordered)for(const n of c.neighbors)if(c.id<n){
   const other=byId.get(n)!;
+  const issue=(code:GeographyIssue['code'],severity:GeographyIssue['severity'],message:string)=>{
+   diagnostics.issues.push({code,severity,cells:[c.id,n],message});
+   diagnostics.warnings.push(message+': '+c.id+' / '+n);
+  };
   if(config.neighbors.terrain[c.terrain]?.[other.terrain]===0||config.neighbors.terrain[other.terrain]?.[c.terrain]===0)
-   diagnostics.warnings.push('Scenario adjacency overrides preference: '+c.id+' / '+n);
-  if(Math.abs(cells[c.id]!.baseElevationBand-cells[n]!.baseElevationBand)>2)
-   diagnostics.warnings.push('Large elevation transition: '+c.id+' / '+n);
+   issue('scenarioAdjacency','scenarioOverride','Scenario adjacency overrides preference');
+  const distance=Math.hypot(...c.position.map((v,i)=>v-other.position[i]!))*config.metersPerBoardUnit;
+  const difference=Math.abs(cells[c.id]!.baseElevationMeters-cells[n]!.baseElevationMeters);
+  if(distance>0&&difference/distance>(config.maxNeighborSlope??.65))
+   issue('steepTransition','aesthetic','Steep base elevation transition ('+Math.round(difference)+' m)');
  }
  return {version:1,seed,config:structuredClone(config),cells,diagnostics};
 }
@@ -279,6 +298,8 @@ function nearbyLayers(world:WorldGraph,x:number,y:number){
  return list;
 }
 export function sampleLayeredRelief(world:WorldGraph,x:number,y:number):number{
+ const projected=sampleProjectedGeography(world,x,y);
+ if(projected)return projected.reliefMeters/world.geographicalProjection!.metersPerBoardUnit;
  const layers=world.geographicalLayers;if(!layers)return 0;
  const list=nearbyLayers(world,x,y),sum=list.reduce((n,v)=>n+v.weight,0);if(!sum)return 0;
  const amplitude=list.reduce((n,v)=>n+v.cell.localReliefMeters*v.weight*(v.cell.gameplayType==='lake'?0:1),0)/sum;
@@ -287,6 +308,8 @@ export function sampleLayeredRelief(world:WorldGraph,x:number,y:number):number{
  return amplitude*(n*.75+fine*.25*layers.config.detail)/layers.config.metersPerBoardUnit;
 }
 export function sampleLayeredSurface(world:WorldGraph,x:number,y:number,slope=0):Record<Surface,number>|undefined{
+ const projected=sampleProjectedGeography(world,x,y);
+ if(projected)return projected.surfaces;
  if(!world.geographicalLayers)return undefined;
  const list=nearbyLayers(world,x,y),out=Object.fromEntries(SURFACES.map(s=>[s,0])) as Record<Surface,number>;
  let total=0,water=0;
@@ -303,26 +326,63 @@ export function layeredSurfaceChannels(s:Record<Surface,number>):[number,number,
  return [s.grass,s.fertileSoil+s.earth+s.clay,s.rock+s.gravel,s.sand];
 }
 
-/** Sample a spherical field in Cartesian coordinates. Independent regions use
- * the same planet field and kernel, including across the poles and longitude seam. */
-export function sampleSphericalLayers(planet:import('./spherical').Planet,direction:readonly [number,number,number]){
+export type GeographyVector=readonly [number,number,number];
+export interface SphericalGeographySample {position:GeographyVector;baseElevationMeters:number;localReliefMeters:number;surfaces:Record<Surface,number>}
+export interface SphericalGeographyProjection {
+ seed:number; scale:number; metersPerBoardUnit:number; origin:GeographyVector; east:GeographyVector; north:GeographyVector;
+ spacing:number; samples:SphericalGeographySample[];
+}
+const sphericalIndexes=new WeakMap<readonly SphericalGeographySample[],{scale:number;buckets:Map<string,SphericalGeographySample[]>}>();
+function nearbySphericalSamples(samples:readonly SphericalGeographySample[],scale:number,p:number[]){
+ let index=sphericalIndexes.get(samples);
+ if(!index||index.scale!==scale){
+  const buckets=new Map<string,SphericalGeographySample[]>();
+  for(const sample of samples){
+   const key=sample.position.map(v=>Math.floor(v*scale/2.15)).join(',');
+   const bucket=buckets.get(key)??[];bucket.push(sample);buckets.set(key,bucket);
+  }
+  index={scale,buckets};sphericalIndexes.set(samples,index);
+ }
+ const [x,y,z]=p.map(v=>Math.floor(v*scale/2.15)) as [number,number,number],near:SphericalGeographySample[]=[];
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++){
+  const bucket=index.buckets.get([x+i,y+j,z+k].join(','));if(bucket)near.push(...bucket);
+ }
+ return near;
+}
+/** Sample the canonical planetary field in Cartesian coordinates. */
+export function sampleSphericalField(samples:readonly SphericalGeographySample[],seed:number,scale:number,direction:GeographyVector){
  const length=Math.hypot(...direction);if(!Number.isFinite(length)||length===0)throw Error('Invalid direction.');
- const p=direction.map(v=>v/length),scale=Math.sqrt(Object.keys(planet.topology.cells).length/(4*Math.PI));
+ const p=direction.map(v=>v/length);
  const surfaces=Object.fromEntries(SURFACES.map(s=>[s,0])) as Record<Surface,number>;
  let elevation=0,relief=0,total=0;
- for(const cell of Object.values(planet.topology.cells)){
+ for(const cell of nearbySphericalSamples(samples,scale,p)){
   const d=Math.hypot(...cell.position.map((v,i)=>(v-p[i]!)*scale));
   if(d>=2.15)continue;
-  const w=(1-(d/2.15)**2)**3,g=planet.layers.cells[cell.id]!;
-  total+=w;elevation+=w*g.baseElevationMeters;relief+=w*g.localReliefMeters;
-  for(const s of SURFACES)surfaces[s]+=w*g.surfaces[s];
+  const w=(1-(d/2.15)**2)**3;
+  total+=w;elevation+=w*cell.baseElevationMeters;relief+=w*cell.localReliefMeters;
+  for(const s of SURFACES)surfaces[s]+=w*cell.surfaces[s];
  }
- if(!total)throw Error('No spherical field coverage.');
+ if(!total)return undefined;
  for(const s of SURFACES)surfaces[s]/=total;
- const noise=geographicalNoise(planet.seed^1321,p[0]!*scale*.9,p[1]!*scale*.9,p[2]!*scale*.9)*2-1;
- return {baseElevationMeters:elevation/total,reliefMeters:relief/total*noise,surfaces};
+ const n=geographicalNoise(seed^1321,p[0]!*scale*.9,p[1]!*scale*.9,p[2]!*scale*.9)*2-1;
+ const fine=geographicalNoise(seed^937,p[0]!*scale*2.3,p[1]!*scale*2.3,p[2]!*scale*2.3)*2-1;
+ return {baseElevationMeters:elevation/total,reliefMeters:relief/total*(n*.8+fine*.2),surfaces};
 }
-
+export function sampleSphericalLayers(planet:import('./spherical').Planet,direction:GeographyVector){
+ const samples=Object.values(planet.topology.cells).map(c=>({...planet.layers.cells[c.id]!,position:c.position}));
+ const result=sampleSphericalField(samples,planet.seed,Math.sqrt(samples.length/(4*Math.PI)),direction);
+ if(!result)throw Error('No spherical field coverage.');return result;
+}
+/** Regional charts share the same planet-space function and a small halo of
+ * canonical samples. The chart axes only convert local coordinates to directions. */
+const lastProjectionSample=new WeakMap<WorldGraph,{x:number;y:number;value:ReturnType<typeof sampleSphericalField>}>();
+export function sampleProjectedGeography(world:WorldGraph,x:number,y:number){
+ const p=world.geographicalProjection;if(!p)return undefined;
+ const cached=lastProjectionSample.get(world);if(cached?.x===x&&cached.y===y)return cached.value;
+ const d=p.origin.map((v,i)=>v+p.spacing*(p.east[i]!*x+p.north[i]!*y)) as unknown as GeographyVector;
+ const value=sampleSphericalField(p.samples,p.seed,p.scale,d);
+ lastProjectionSample.set(world,{x,y,value});return value;
+}
 export interface GeographicalRiver {width:number;points:{x:number;y:number;height:number}[]}
 /** Carve a shallow valley along an existing scenario river. The course remains
  * authoritative; this field only changes the presentation surface. */

@@ -38,5 +38,13 @@ export function createRegionalView(planet:Planet,cellId:string,radius=2):Regiona
   cells[id]={...structuredClone(cell),id};
  }
  world=attachGeographicalLayers(world,{...planet.layers,cells});
+ // Include a two-ring halo so independently extracted charts sample identical
+ // planetary values even at their edges.
+ const halo=new Set(Object.values(sourceCellByTile));
+ for(let ring=0;ring<3;ring++)for(const id of [...halo])
+  for(const neighbor of planet.topology.cells[id]!.neighbors)halo.add(neighbor);
+ world.geographicalProjection={seed:planet.seed,scale:Math.sqrt(Object.keys(planet.topology.cells).length/(4*Math.PI)),
+  metersPerBoardUnit:planet.layers.config.metersPerBoardUnit,origin:p,east:u,north:v,spacing,
+  samples:[...halo].sort().map(id=>({...planet.layers.cells[id]!,position:planet.topology.cells[id]!.position}))};
  return {region:{id:`region:${planet.seed}:${cellId}:${radius}`,kind:'region',parentId:cellId,coordinateSystem:'axial'},world,sourceCellByTile};
 }

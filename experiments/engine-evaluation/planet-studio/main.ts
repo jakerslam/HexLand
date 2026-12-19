@@ -97,6 +97,23 @@ for(let i=0;i<1800;i++){random=(Math.imul(random,1664525)+1013904223)>>>0;const 
 const starGeometry=new THREE.BufferGeometry();starGeometry.setAttribute('position',new THREE.Float32BufferAttribute(stars,3));
 scene.add(new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0x91aabd,size:.045,sizeAttenuation:true})));
 const colors:Record<PlanetBiome,number>={ocean:0x347e9d,coast:0xc5ad70,tundra:0xb7c5b3,desert:0xbe9256,grassland:0x85a35e,forest:0x497953,mountain:0x858785};
+let grid:THREE.LineSegments|undefined;
+let saved:{config:GeographyConfig;seed:string;preset:string}|undefined,showingSaved=false;
+const compare=document.querySelector<HTMLButtonElement>('#compare')!;
+const compareStatus=document.querySelector<HTMLElement>('#compare-status')!;
+document.querySelector('#snapshot')!.addEventListener('click',()=>{
+ saved={config:structuredClone(config),seed:field('seed').value,preset:preset.value};showingSaved=false;
+ compare.disabled=false;compare.textContent='Show saved view';compareStatus.textContent='Snapshot saved for this session.';
+});
+let alternate:typeof saved;
+compare.addEventListener('click',()=>{
+ if(!saved)return;
+ const next=showingSaved?alternate:saved;if(!next)return;
+ if(!showingSaved)alternate={config:structuredClone(config),seed:field('seed').value,preset:preset.value};
+ config=structuredClone(next.config);field('seed').value=next.seed;preset.value=next.preset;showConfig();
+ showingSaved=!showingSaved;compare.textContent=showingSaved?'Show current view':'Show saved view';regenerate();
+});
+document.querySelector('#grid')!.addEventListener('change',()=>{if(grid)grid.visible=field('grid').checked;});
 let planet:Planet,globe:THREE.Mesh|undefined,selection:THREE.LineLoop|undefined;
 let cellIds:string[]=[],selectedId:string|undefined;
 let closeRegionalScene:(()=>void)|undefined;
@@ -157,17 +174,21 @@ const info=document.getElementById('info')!;
 function regenerate(){
  selectedId=undefined;regionButton.disabled=true;regionPanel.hidden=true;closeRegionalScene?.();
  planet=generatePlanet({geographyConfig:config,seed:Number(field('seed').value),radiusMeters:Number(field('radius').value),resolution:Number(field('resolution').value),oceanCoverage:Number(field('ocean').value),mountainDensity:Number(field('mountain').value),climate:Number(field('climate').value)});
+ if(grid){scene.remove(grid);grid.geometry.dispose();(grid.material as THREE.Material).dispose();grid=undefined;}
  if(globe){scene.remove(globe);globe.geometry.dispose();(globe.material as THREE.Material).dispose();}
  if(selection){scene.remove(selection);selection.geometry.dispose();(selection.material as THREE.Material).dispose();selection=undefined;}
  const positions:number[]=[],colorsOut:number[]=[],normals:number[]=[];cellIds=[];
- const cornerHeights=new Map<string,number[]>();
+ const cornerHeights=new Map<string,number[]>(),cornerColors=new Map<string,THREE.Color[]>();
+ const overlay=document.querySelector<HTMLSelectElement>('#overlay')!.value;
+ const gridPoints:number[]=[];
  const cellHeight=(id:string)=>Math.max(0,planet.layers.cells[id]!.baseElevationMeters)*.001;
  for(const c of Object.values(planet.topology.cells))for(const v of c.vertices){
   const values=cornerHeights.get(v)??[];values.push(cellHeight(c.id));cornerHeights.set(v,values);
+  const shades=cornerColors.get(v)??[];shades.push(new THREE.Color(colors[planet.geography[c.id]!.biome]));cornerColors.set(v,shades);
  }
  for(const c of Object.values(planet.topology.cells)){
   const g=planet.geography[c.id]!,height=cellHeight(c.id);
-  const layer=planet.layers.cells[c.id]!,overlay=document.querySelector<HTMLSelectElement>('#overlay')!.value;
+  const layer=planet.layers.cells[c.id]!;
   const dominant=SURFACES.reduce((a,b)=>layer.surfaces[a]>=layer.surfaces[b]?a:b);
   const slope=c.neighbors.reduce((max,id)=>Math.max(max,Math.abs(planet.layers.cells[id]!.baseElevationMeters-layer.baseElevationMeters)),0)/20;
   const warned=planet.layers.diagnostics.warnings.some(w=>w.split(' ').includes(c.id)||w.endsWith(c.id));
@@ -186,13 +207,18 @@ function regenerate(){
    const corner=(id:string)=>{const h=cornerHeights.get(id)!;return new THREE.Vector3(...planet.topology.vertices[id]!.position).multiplyScalar(1+h.reduce((a,b)=>a+b,0)/h.length);};
    const a=corner(c.vertices[i]!),b=corner(c.vertices[(i+1)%c.vertices.length]!);
    const face=new THREE.Vector3().subVectors(a,center).cross(new THREE.Vector3().subVectors(b,center)).normalize();
-   for(const p of [center,a,b]){positions.push(p.x,p.y,p.z);const n=p.clone().normalize().lerp(face,.55).normalize();normals.push(n.x,n.y,n.z);colorsOut.push(color.r,color.g,color.b);}
+   const cornerColor=(id:string)=>{const shades=cornerColors.get(id)!;return shades.reduce((sum,c)=>sum.add(c),new THREE.Color(0,0,0)).multiplyScalar(1/shades.length);};
+   const vertexColors=overlay==='gameplay'?[color,cornerColor(c.vertices[i]!),cornerColor(c.vertices[(i+1)%c.vertices.length]!)]:[color,color,color];
+   for(const [j,p] of [center,a,b].entries()){positions.push(p.x,p.y,p.z);const n=p.clone().normalize().lerp(face,overlay==='gameplay'?.12:.4).normalize();normals.push(n.x,n.y,n.z);const shade=vertexColors[j]!;colorsOut.push(shade.r,shade.g,shade.b);}
+   const ga=a.clone().multiplyScalar(1.0006),gb=b.clone().multiplyScalar(1.0006);gridPoints.push(ga.x,ga.y,ga.z,gb.x,gb.y,gb.z);
    cellIds.push(c.id);
   }
  }
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
  geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colorsOut,3));
  globe=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,side:THREE.DoubleSide}));
+ grid=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(gridPoints,3)),new THREE.LineBasicMaterial({color:0x293d4a,transparent:true,opacity:.5}));
+ grid.visible=field('grid').checked;scene.add(grid);
  scene.add(globe);info.textContent=`${Object.keys(planet.topology.cells).length} cells · ${planet.layers.diagnostics.warnings.length} geography warnings · select a cell`;
 }
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
@@ -206,6 +232,11 @@ canvas.addEventListener('pointerup',e=>{
  if(selection){scene.remove(selection);selection.geometry.dispose();(selection.material as THREE.Material).dispose();}
  selectedId=cell.id;regionButton.disabled=false;
  const layer=planet.layers.cells[cell.id]!;
+ const issues=planet.layers.diagnostics.issues.filter(issue=>issue.cells.includes(cell.id));
+ document.querySelector('#cell-details')!.textContent=JSON.stringify({cell:cell.id,position:cell.position,
+  biome:g.biome,geography:layer,neighbors:cell.neighbors,issues,
+  rules:config.rules.filter(r=>(!r.terrain||r.terrain===layer.gameplayType)&&layer.baseElevationBand>=(r.minBand??0)&&layer.baseElevationBand<=(r.maxBand??4)&&(!r.forms||r.forms.includes(layer.topography))),
+  weights:{elevation:config.elevationWeights[layer.gameplayType],topography:config.formWeights[layer.gameplayType]}},null,2);
  const pts=cell.vertices.map(v=>new THREE.Vector3(...planet.topology.vertices[v]!.position).multiplyScalar(1.006));
  selection=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffda62}));
  scene.add(selection);info.textContent=`${id} · ${g.biome} · elevation ${g.elevation.toFixed(3)} · temperature ${g.temperature.toFixed(2)} · moisture ${g.moisture.toFixed(2)} · ${cell.neighbors.length} neighbors · ${layer.baseElevationMeters.toFixed(1)} m · ${layer.topography} · ${g.resource??'no resource'}`;
