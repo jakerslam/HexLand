@@ -269,3 +269,6 @@ the robber leaves. Commuters retain their road journeys. Concealed fields never
 show their workers. Reduced motion applies the change immediately. Unit tests
 cover these transitions, and a blocked-field production preview loaded in
 Chromium without browser errors.
+Field movement now checks the nearest hex directly instead of scanning every
+tile for each attempted step. A regression test compares the result with the
+full scan across the board and its edges.
