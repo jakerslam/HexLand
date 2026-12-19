@@ -97,3 +97,15 @@ yards. Nearby rubble is excluded from both work areas. The
 [mine](evidence/living-world-roof/mine.png) and
 [brickworks](evidence/living-world-roof/brickworks.png) images show the
 production terrain layers in isolated inspection scenes.
+
+## Woodland and production feedback
+
+Woodland colonies now mix fern fronds, moss, exposed roots and occasional
+fallen boughs. The [close-up](evidence/living-world-roof/woodland.png) shows the
+production geometry in an isolated inspection scene.
+
+Resource gains with a known visible source now produce short, restrained
+source accents synchronized with the existing inventory flights. They use one
+bounded instanced mesh, respect concealed tiles and reduced motion, and do not
+change resource accounting. The renderer test covers timing, limits, concealment
+and disposal.

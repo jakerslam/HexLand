@@ -6,7 +6,7 @@ import type {Road,Structure} from '@hexlands/engine';
 import {buildingFootprintsForTile,overlapsBuildingFootprint} from './buildingFootprint';
 import {terrainSurfaceHeight} from './terrainPlacement';
 
-type DetailKind='woodland'|'meadow'|'dry'|'field';
+type DetailKind='woodland'|'fern'|'moss'|'meadow'|'dry'|'field';
 export type LandscapeDetail={id:string;tileId:string;kind:DetailKind;x:number;y:number;angle:number;scale:number;tint:number};
 
 /** Clustered colonies, independently seeded per tile and stable across updates. */
@@ -39,7 +39,8 @@ export function landscapeDetailPlacements(world:WorldGraph,structures:Record<str
     const lx=cx+(random()-.5)*.24,ly=cy+(random()-.5)*.22,x=center.x+lx,y=center.y+ly;
     const rotation=random()*Math.PI*2,scale=.72+random()*.5,tint=.82+random()*.18;
     if(Math.sqrt(3)*Math.abs(lx)+Math.abs(ly)>Math.sqrt(3)*.88||Math.abs(ly)>.75||overlapsBuildingFootprint(footprints,x,y,.10)||nearRoad(x,y))continue;
-    result.push({id:tile.id+':'+colony+':'+i,tileId:tile.id,kind,x,y,angle:rotation,scale,tint});
+    const detail=kind==='woodland'?(colony===0&&i===0?'woodland':i===1?'moss':'fern'):kind;
+    result.push({id:tile.id+':'+colony+':'+i,tileId:tile.id,kind:detail,x,y,angle:rotation,scale,tint});
    }
   }
  }
@@ -60,14 +61,32 @@ function detailGeometry(kind:DetailKind){
   const g=new THREE.IcosahedronGeometry(1,0);g.scale(a,b,c);add(g,color,x,y,z);
  };
  if(kind==='woodland'){
-  // A small fallen bough and bracket mushrooms.
+  // A fallen bough, exposed roots, moss and a ring of fern fronds.
   add(cylinder(.018,.025,.17,7), '#715239',0,0,.027,0,Math.PI/2);
   add(cylinder(.008,.013,.08,5),'#866548',.018,.025,.04,.85,0);
   oval(-.045,0,.04,.016,.025,.013,'#667746');
+  for(let i=0;i<3;i++){
+   const a=i*2.1+.3;
+   add(cylinder(.003,.009,.056,5),'#765538',-.06+Math.cos(a)*.018,Math.sin(a)*.018,.014,0,Math.PI/2,a);
+  }
+ }else if(kind==='fern'){
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI*2/6+.2,dx=Math.cos(a),dy=Math.sin(a),cx=0,cy=0;
+   add(cylinder(.0015,.002,.046,4),'#637d38',cx+dx*.012,cy+dy*.012,.027,0,Math.PI/3,a);
+   for(let j=1;j<=2;j++)for(const side of [-1,1]){
+    const leaf=new THREE.IcosahedronGeometry(1,0);leaf.scale(.010-j*.001,.0038,.0028);
+    add(leaf,j===1?'#789447':'#8b9e52',cx+dx*j*.009-dy*side*.004,cy+dy*j*.009+dx*side*.004,.020+j*.004,0,0,a+side*.72);
+   }
+  }
   for(const [x,y] of [[.02,-.045],[.048,-.038]]){
    add(cylinder(.004,.005,.022,5),'#d3bd91',x!,y!,.012);
    add(new THREE.SphereGeometry(.015,7,4,0,Math.PI*2,0,Math.PI/2).rotateX(Math.PI/2),'#b77b43',x!,y!,.022);
   }
+ }else if(kind==='moss'){
+  oval(0,0,.011,.038,.028,.016,'#617b37');
+  oval(.026,.012,.009,.022,.021,.012,'#738844');
+  oval(-.022,.014,.01,.023,.016,.012,'#718a40');
+  for(let i=0;i<4;i++){const a=i*1.57;oval(Math.cos(a)*.023,Math.sin(a)*.02,.021,.006,.005,.005,'#859951');}
  }else if(kind==='meadow'){
   for(let i=0;i<5;i++){
    const a=i*2.4,x=Math.cos(a)*.034,y=Math.sin(a)*.034;
@@ -101,7 +120,7 @@ function detailGeometry(kind:DetailKind){
 
 export function createLandscapeDetails(world:WorldGraph,hidden:ReadonlySet<string>,structures:Record<string,Structure>,roads:Record<string,Road>){
  const group=new THREE.Group(),material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
- const kinds:DetailKind[]=['woodland','meadow','dry','field'],geometries=Object.fromEntries(kinds.map(k=>[k,detailGeometry(k)])) as Record<DetailKind,THREE.BufferGeometry>;
+ const kinds:DetailKind[]=['woodland','fern','moss','meadow','dry','field'],geometries=Object.fromEntries(kinds.map(k=>[k,detailGeometry(k)])) as Record<DetailKind,THREE.BufferGeometry>;
  let concealed=hidden,meshes:THREE.InstancedMesh[]=[],quality:GraphicsPreset='high';
  const applyQuality=()=>{
   const fraction=quality==='low'?.45:quality==='medium'?.75:1;
