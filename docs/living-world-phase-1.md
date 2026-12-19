@@ -88,3 +88,12 @@ uses the production village mesh.
 Farmland now reserves small clearings along exposed field boundaries for
 bundled sheaves and a rake. The same seeded placement determines crop clearance
 and the batched props, while roads and buildings remain unobstructed.
+
+Mountain surfaces blend sampled terrain normals with a small amount of face
+normal, reducing stretched triangular lighting on ridges. Mine portals are
+placed on outward slopes clear of buildings and roads, with downhill-graded
+tracks. Clay regions can contain brick kilns and drying stacks in clear working
+yards. Nearby rubble is excluded from both work areas. The
+[mine](evidence/living-world-roof/mine.png) and
+[brickworks](evidence/living-world-roof/brickworks.png) images show the
+production terrain layers in isolated inspection scenes.

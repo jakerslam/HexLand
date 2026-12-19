@@ -1,3 +1,4 @@
+import {brickworksSite,createBrickworksGeometry,type BrickworksSite} from './brickworks';
 import {sampleTerrainHeight} from '@hexlands/world';
 import {createContactShadowResources} from '../../lighting/contactShadows';
 import * as THREE from 'three';
@@ -55,8 +56,13 @@ function makeSurfaceGeometry(world:WorldGraph,roads:RoadSegment[],reliefScale:nu
 }
 
 export function createClayLayer(world:WorldGraph,roads:Record<string,Road>,options:ClayRenderOptions={},materialRuntime?:MaterialRuntime):ClayLayer{
- const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],reliefScale=clamp(options.reliefScale??1,.7,1.45),rubble:ClayRubble[]=[],roadSegments=options.showInfrastructure===false?[]:Object.values(roads).map(road=>{const connection=world.connections[road.connectionId];if(!connection)return null;const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];return a&&b?{a,b}:null;}).filter((segment):segment is RoadSegment=>segment!==null);
- for(const tile of Object.values(world.tiles))if(tile.terrainId==='clay')rubble.push(...composeClay(world,tile,{rubbleDensity:options.rubbleDensity,reliefScale,structures:options.showInfrastructure===false?{}:options.structures}).rubble);
+ const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],reliefScale=clamp(options.reliefScale??1,.7,1.45),rubble:ClayRubble[]=[],kilns:BrickworksSite[]=[],roadSegments=options.showInfrastructure===false?[]:Object.values(roads).map(road=>{const connection=world.connections[road.connectionId];if(!connection)return null;const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];return a&&b?{a,b}:null;}).filter((segment):segment is RoadSegment=>segment!==null);
+ for(const tile of Object.values(world.tiles))if(tile.terrainId==='clay'){
+  const site=brickworksSite(world,tile,options.showInfrastructure===false?{}:options.structures??{},options.showInfrastructure===false?{}:roads,reliefScale);
+  if(site)kilns.push(site);
+  const debris=composeClay(world,tile,{rubbleDensity:options.rubbleDensity,reliefScale,structures:options.showInfrastructure===false?{}:options.structures}).rubble;
+  rubble.push(...debris.filter(rock=>!site||Math.hypot(rock.x-site.x,rock.y-site.y)>.24));
+ }
  const surface=makeSurfaceGeometry(world,roadSegments,reliefScale),surfaceMaterial=materialRuntime?.standard('terrain.clay',{tint:'#ffffff'},{color:'#ffffff',vertexColors:true,roughness:1,metalness:0,side:THREE.DoubleSide})??new THREE.MeshStandardMaterial({color:'#ffffff',vertexColors:true,roughness:1,metalness:0,side:THREE.DoubleSide});
  materials.push(surfaceMaterial);
  if(surface.solid){geometries.push(surface.solid);const mesh=new THREE.Mesh(surface.solid,surfaceMaterial);mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);}
@@ -66,6 +72,13 @@ export function createClayLayer(world:WorldGraph,roads:Record<string,Road>,optio
   const geometry=new THREE.IcosahedronGeometry(1,0),vertexColors=new Float32Array(geometry.attributes.position.count*3);vertexColors.fill(1);geometry.setAttribute('color',new THREE.BufferAttribute(vertexColors,3));geometries.push(geometry);
   const addRubble=(items:ClayRubble[],fade:boolean)=>{if(!items.length)return;const material=materialRuntime?.standard('terrain.gravel',{tint:'#ffffff'},{color:'#ffffff',flatShading:true,vertexColors:true,transparent:fade,opacity:fade?.34:1,depthWrite:!fade})??new THREE.MeshLambertMaterial({color:'#ffffff',flatShading:true,transparent:fade,opacity:fade?.34:1,depthWrite:!fade});materials.push(material);const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();mesh.castShadow=!fade;mesh.receiveShadow=false;for(const [index,rock] of items.entries()){dummy.position.set(rock.x,rock.y,rock.z+sampleTerrainHeight(world,rock.x,rock.y));dummy.rotation.set((index%3)*.08,(index%2)*.1,rock.rotation);dummy.scale.set(rock.size,rock.size*.78,rock.size*.56);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);mesh.setColorAt(index,rubbleColors[rock.colorIndex]);}mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);};
   addRubble(groups[0],false);addRubble(groups[1],true);
+ }
+ if(kilns.length){
+  const geometry=createBrickworksGeometry(),material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+  geometries.push(geometry);materials.push(material);
+  const mesh=new THREE.InstancedMesh(geometry,material,kilns.length),dummy=new THREE.Object3D();
+  kilns.forEach((site,i)=>{dummy.position.set(site.x,site.y,site.z);dummy.rotation.z=site.angle;dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});
+  mesh.castShadow=true;mesh.receiveShadow=true;mesh.raycast=()=>{};group.add(mesh);
  }
  return{group,geometries,materials,rubbleCount:rubble.length};
 }

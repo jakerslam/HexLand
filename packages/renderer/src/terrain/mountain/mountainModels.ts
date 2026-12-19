@@ -46,8 +46,24 @@ function faceColor(height:number,slope:number,x:number,y:number,edge:number,seed
 }
 
 export function createMountainGeometry(peaks:MountainPeak[],seed:number,snowCoverage:number){
- const positions:number[]=[],colors:number[]=[],uvs:number[]=[],radialSteps=34,angularSteps=72,maxHeight=Math.max(.1,...peaks.map(peak=>peak.height));
- const pushTriangle=(a:[number,number,number],b:[number,number,number],c:[number,number,number],color:THREE.Color)=>{for(const point of [a,b,c]){positions.push(point[0],point[1],point[2]);colors.push(color.r,color.g,color.b);uvs.push(point[0]*.85,point[1]*.85);}};
+ const positions:number[]=[],colors:number[]=[],uvs:number[]=[],normals:number[]=[],normalCache=new Map<string,THREE.Vector3>(),radialSteps=34,angularSteps=72,maxHeight=Math.max(.1,...peaks.map(peak=>peak.height));
+ const surfaceNormal=(x:number,y:number)=>{
+  const key=x.toFixed(5)+','+y.toFixed(5);let normal=normalCache.get(key);
+  if(!normal){
+   const e=.018,dx=(mountainSurfaceHeight(x+e,y,peaks,seed)-mountainSurfaceHeight(x-e,y,peaks,seed))/(2*e),
+    dy=(mountainSurfaceHeight(x,y+e,peaks,seed)-mountainSurfaceHeight(x,y-e,peaks,seed))/(2*e);
+   normal=new THREE.Vector3(-dx,-dy,1).normalize();normalCache.set(key,normal);
+  }
+  return normal;
+ };
+ const pushTriangle=(a:[number,number,number],b:[number,number,number],c:[number,number,number],color:THREE.Color)=>{
+  const face=new THREE.Vector3().subVectors(new THREE.Vector3(...b),new THREE.Vector3(...a))
+   .cross(new THREE.Vector3().subVectors(new THREE.Vector3(...c),new THREE.Vector3(...a))).normalize();
+  for(const point of [a,b,c]){
+   positions.push(point[0],point[1],point[2]);colors.push(color.r,color.g,color.b);uvs.push(point[0]*.85,point[1]*.85);
+   const normal=surfaceNormal(point[0],point[1]).clone().lerp(face,.22).normalize();normals.push(normal.x,normal.y,normal.z);
+  }
+ };
  const addFace=(a:[number,number,number],b:[number,number,number],c:[number,number,number])=>{
   const x=(a[0]+b[0]+c[0])/3,y=(a[1]+b[1]+c[1])/3,height=(a[2]+b[2]+c[2])/3,highest=Math.max(a[2],b[2],c[2]),lowest=Math.min(a[2],b[2],c[2]),span=Math.max(.018,Math.hypot(c[0]-a[0],c[1]-a[1])),slope=(highest-lowest)/span,edge=(Math.sqrt(3)*Math.abs(x)+Math.abs(y))/Math.sqrt(3),color=faceColor(height,slope,x,y,edge,seed,snowCoverage,maxHeight);
   // Estimate local sky occlusion from surrounding slopes at a broad enough
@@ -66,7 +82,7 @@ export function createMountainGeometry(peaks:MountainPeak[],seed:number,snowCove
  for(let ring=0;ring<radialSteps-1;ring++)for(let sector=0;sector<angularSteps;sector++){
   const next=(sector+1)%angularSteps,inner=rings[ring][sector],innerNext=rings[ring][next],outer=rings[ring+1][sector],outerNext=rings[ring+1][next];addFace(inner,outer,outerNext);addFace(inner,outerNext,innerNext);
  }
- const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();geometry.computeBoundingSphere();return geometry;
+ const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));geometry.computeBoundingSphere();return geometry;
 }
 
 export function createMountainBoulderGeometry(){
