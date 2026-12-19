@@ -59,6 +59,69 @@ export function createSettlementDetails(scene:THREE.Scene){
   mergeGeometries([painted(box(0,0,.10,.018,.018,.20),timber),
    painted(box(0,0,.20,.042,.042,.05),'#b9985c'),painted(box(0,0,.23,.055,.055,.012),'#51473a')])!
  ];
+ // Small, function-specific yards share the same palette and one instance
+ // batch per prop. These are the runtime counterparts of the source library.
+ const join=(parts:THREE.BufferGeometry[])=>{const result=mergeGeometries(parts)!;parts.forEach(p=>p.dispose());return result;};
+ const rounded=(x:number,y:number,z:number,a:number,b:number,c:number,color:string)=>
+  painted(new THREE.SphereGeometry(1,8,5).scale(a,b,c).translate(x,y,z),color);
+ const fence=(stone:boolean)=>join(stone?
+  Array.from({length:8},(_,i)=>painted(box((i%4-1.5)*.075,0,.023+Math.floor(i/4)*.044,.071,.054,.041),i%3?'#938775':'#a99b83')):
+  [...[-.13,0,.13].map(x=>painted(box(x,0,.085,.018,.018,.17),timber)),
+   ...[.05,.12].map(z=>painted(box(0,0,z,.29,.014,.023),fresh))]);
+ const wheel=(x:number,y:number)=>painted(new THREE.TorusGeometry(.041,.008,5,10).rotateX(Math.PI/2).translate(x,y,.045),timber);
+ const cart=join([
+  painted(box(0,0,.092,.19,.13,.035),fresh),
+  ...[-.061,.061].map(y=>painted(box(0,y,.123,.20,.012,.061),timber)),
+  ...[-.04,.04].map(y=>painted(box(.13,y,.085,.16,.013,.014),timber)),
+  wheel(-.02,-.08),wheel(-.02,.08)
+ ]);
+ const well=join([
+  painted(new THREE.CylinderGeometry(.085,.10,.082,10,1,true).rotateX(Math.PI/2).translate(0,0,.041),'#9c9079'),
+  painted(new THREE.TorusGeometry(.086,.012,5,12).translate(0,0,.083),'#b5a78d'),
+  cylinder(0,0,.025,.075,.008,'#486d70'),
+  ...[-.09,.09].map(x=>painted(box(x,0,.15,.017,.02,.23),timber)),
+  painted(box(0,0,.26,.24,.10,.028),fresh)
+ ]);
+ const trough=join([
+  ...[-.075,.075].map(x=>painted(box(x,0,.025,.03,.09,.05),timber)),
+  painted(box(0,0,.055,.22,.09,.028),fresh),
+  ...[-.045,.045].map(y=>painted(box(0,y,.077,.23,.014,.046),timber)),
+  painted(box(0,0,.079,.20,.073,.006),'#638c8a')
+ ]);
+ const hay=join([
+  rounded(0,0,.055,.091,.061,.058,'#b49a53'),
+  ...[-.046,.046].map(x=>painted(new THREE.TorusGeometry(.05,.005,4,10).rotateY(Math.PI/2).translate(x,0,.055),'#79613a'))
+ ]);
+ const sacks=join([
+  ...[-.046,.046].flatMap((x,i)=>[
+   rounded(x,0,.05+i*.009,.044,.039,.052,'#ae946a'),
+   cylinder(x,0,.098+i*.009,.018,.014,timber)
+  ])
+ ]);
+ const basket=join([
+  painted(new THREE.CylinderGeometry(.057,.042,.063,10,1,true).rotateX(Math.PI/2).translate(0,0,.033),'#9e7947'),
+  painted(new THREE.TorusGeometry(.056,.007,4,10).translate(0,0,.064),fresh),
+  painted(new THREE.TorusGeometry(.04,.004,4,10).rotateY(Math.PI/2).translate(0,0,.065),timber)
+ ]);
+ const ceramics=join([
+  ...[-.034,.038].flatMap((x,i)=>[
+   rounded(x,0,.035,.029,.029,.036,i?'#a87955':'#b48b64'),
+   cylinder(x,0,.065,.014,.022,'#ae805b')
+  ])
+ ]);
+ const clothesline=join([
+  ...[-.15,.15].map(x=>painted(box(x,0,.105,.014,.014,.21),timber)),
+  painted(box(0,0,.20,.30,.006,.006),'#91764f'),
+  ...[-.09,0,.09].map((x,i)=>painted(box(x,0,.151,.062,.008,.091),['#c3af86','#a77756','#929b72'][i]!))
+ ]);
+ const sign=join([painted(box(0,0,.078,.016,.016,.156),timber),painted(box(0,0,.145,.095,.02,.052),fresh)]);
+ const toolRack=join([
+  ...[-.085,.085].map(x=>painted(box(x,0,.075,.018,.024,.15),timber)),
+  painted(box(0,0,.12,.20,.018,.023),fresh),
+  ...[-.05,0,.05].flatMap((x,i)=>[painted(box(x,-.012,.086,.009,.009,.13),timber),
+   painted(box(x,-.012,.148,.035,.018,.02),i?'#65635a':'#77736a')])
+ ]);
+ extra.push(cart,well,trough,hay,sacks,basket,ceramics,clothesline,sign,toolRack,fence(false),fence(true));
  const materials=[new THREE.MeshStandardMaterial({color:'#a17849',roughness:.9}),new THREE.MeshStandardMaterial({color:'#84623c',roughness:.88}),new THREE.MeshStandardMaterial({color:'#52483b',roughness:.65,metalness:.25})];
  materials.push(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}));
  const extraMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92});materials.push(extraMaterial);
@@ -70,7 +133,7 @@ export function createSettlementDetails(scene:THREE.Scene){
  const sync=(state:GameState)=>{
   const structures=Object.values(state.structures),roads=Object.keys(state.roads).map(id=>state.world.connections[id]).filter(Boolean);
   let crates=0,barrels=0,benches=0,planters=0;
-  const extraCounts=[0,0,0,0];
+  const extraCounts=extra.map(()=>0);
   const place=(mesh:THREE.InstancedMesh,index:number,x:number,y:number,z:number,angle:number)=>{
    dummy.position.set(x,y,z);dummy.rotation.set(0,0,angle);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
   };
@@ -88,8 +151,9 @@ export function createSettlementDetails(scene:THREE.Scene){
      return Math.hypot(x-a.x-t*dx,y-a.y-t*dy)<.18;
     }))continue;
     const tile=logicalTerrainAt(state.world,x,y);
+    if(!tile||tile.terrainId==='lake'||state.expansion?.fogTiles?.[tile.id])continue;
     const z=tile?terrainSurfaceHeight(state.world,x,y,[tile.id]):sampleTerrainHeight(state.world,x,y);
-    if(crates<256)place(meshes[0]!,crates++,x,y,z+.012,angle);
+    if((structure.level===2||seed%3===0)&&crates<256)place(meshes[0]!,crates++,x,y,z+.012,angle);
     if(structure.level===2&&barrels<256){
      const bx=x+Math.cos(angle+Math.PI/2)*.13,by=y+Math.sin(angle+Math.PI/2)*.13;
      place(meshes[1]!,barrels,bx,by,z+.012,angle);place(meshes[2]!,barrels++,bx,by,z+.012,angle);
@@ -106,6 +170,8 @@ export function createSettlementDetails(scene:THREE.Scene){
      const pz=(ptile?terrainSurfaceHeight(state.world,px,py,[ptile.id]):sampleTerrainHeight(state.world,px,py))+.012;
      if(clear&&seed%2&&benches<256)place(meshes[3]!,benches++,px,py,pz,angle);
      else if(clear&&planters<256)place(meshes[4]!,planters++,px,py,pz,angle);
+    }
+    if(structure.level===2||seed%3===0){
      // Reserve a separate position for a developed settlement's working yard.
      const ex=node.x+Math.cos(angle-.68)*radius,ey=node.y+Math.sin(angle-.68)*radius;
      const clearExtra=!structures.some(s=>s!==structure&&Math.hypot((state.world.nodes[s.nodeId]?.x??Infinity)-ex,(state.world.nodes[s.nodeId]?.y??Infinity)-ey)<.48)&&!roads.some(road=>{
@@ -114,8 +180,11 @@ export function createSettlementDetails(scene:THREE.Scene){
       return Math.hypot(ex-a.x-t*dx,ey-a.y-t*dy)<.19;
      });
      const etile=logicalTerrainAt(state.world,ex,ey);
-     if(clearExtra&&etile&&etile.terrainId!=='lake'){
-      const kind=seed%4,count=extraCounts[kind]!;
+     if(clearExtra&&etile&&etile.terrainId!=='lake'&&!state.expansion?.fogTiles?.[etile.id]){
+      const terrain=tile.terrainId;
+      const choices=terrain==='farmland'?[0,7,8,9,13]:terrain==='pasture'?[6,8,10,14,15]:
+       terrain==='forest'?[0,9,13,14,15]:[1,2,3,5,10,11,12,15];
+      const kind=choices[seed%choices.length]!,count=extraCounts[kind]!;
       if(count<256){place(meshes[5+kind]!,count,ex,ey,terrainSurfaceHeight(state.world,ex,ey,[etile.id])+.012,angle);extraCounts[kind]=count+1;}
      }
     }
