@@ -142,7 +142,7 @@ export function createAquaticShoals(scene:THREE.Scene,world:WorldGraph,water:Nav
     }
     dummy.position.set(f.x,f.y,surface(f.x,f.y)-f.depth);
     dummy.rotation.set(f.bank,0,f.heading,'ZYX');
-    const scale=.56+.14*Math.sin(f.phase);dummy.scale.setScalar(scale);
+    const scale=(.56+.14*Math.sin(f.phase))*.5;dummy.scale.setScalar(scale);
     dummy.updateMatrix();
     for(const mesh of meshes){
      mesh.setMatrixAt(index,dummy.matrix);
