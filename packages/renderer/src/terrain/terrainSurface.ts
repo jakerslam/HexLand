@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {sampleTerrainHeight,sampleBaseTerrainHeight,sampleGeologicalRelief,sampleTerrainNormal,sampleTerrainSlope,getDownhillDirection,sampleTerrainInfluences,sampleVegetationSuitability,sampleGeologicalExposure,dominantVisualTerrain,logicalTerrainAt,TERRAIN_TRANSITION_PRESETS,type TerrainId,type TerrainTransitionSettings,type WorldGraph} from '@hexlands/world';
+import {sampleTerrainHeight,sampleBaseTerrainHeight,sampleLayeredRelief,sampleGeologicalRelief,sampleTerrainNormal,sampleTerrainSlope,getDownhillDirection,sampleTerrainInfluences,sampleVegetationSuitability,sampleGeologicalExposure,dominantVisualTerrain,logicalTerrainAt,TERRAIN_TRANSITION_PRESETS,type TerrainId,type TerrainTransitionSettings,type WorldGraph} from '@hexlands/world';
 
 /** Tessellated coastal outline, sampled from the same world field as placement. */
 export function terrainTileGeometry(world:WorldGraph,tileId:string,shape:THREE.Shape){
@@ -61,7 +61,7 @@ export function conformTerrainRelief(world:WorldGraph,group:THREE.Group,owned:TH
     colors.setXYZ(i,THREE.MathUtils.lerp(pigment.r,colors.getX(i),t),THREE.MathUtils.lerp(pigment.g,colors.getY(i),t),THREE.MathUtils.lerp(pigment.b,colors.getZ(i),t));
    }
    const saddle=sampleGeologicalRelief(world,point.x,point.y);
-   const ground=sampleBaseTerrainHeight(world,point.x,point.y);
+   const ground=sampleBaseTerrainHeight(world,point.x,point.y)+sampleLayeredRelief(world,point.x,point.y);
    // Union the detailed surface with the saddle. The original peak geometry
    // stays untouched wherever it rises above the connecting ground.
    const fill=Math.max(0,saddle+.012-point.z);

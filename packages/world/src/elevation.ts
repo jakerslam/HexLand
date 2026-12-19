@@ -1,5 +1,6 @@
 import type {TerrainId,WorldGraph,WorldNode} from './index';
 import {sampleGeologicalRelief} from './geology';
+import {sampleLayeredRelief,carveRiverValleys} from './geographicalLayers';
 
 export const ELEVATION_VERSION=1 as const;
 export const SEA_LEVEL=0;
@@ -141,7 +142,7 @@ export function sampleBaseTerrainHeight(world:WorldGraph,x:number,y:number):numb
    squaredDistance=Math.min(squaredDistance,dx*dx+dy*dy);
   }
   const distance=Math.sqrt(squaredDistance);
-  return -field.config.verticalScale*Math.min(3,Number.isFinite(distance)?distance*2:3);
+  return -(world.geographicalLayers?8/world.geographicalLayers.config.metersPerBoardUnit:field.config.verticalScale)*Math.min(3,Number.isFinite(distance)?distance*2:3);
  }
  const dx=x-fan.center.x,dy=y-fan.center.y;
  for(let i=0;i<fan.corners.length;i++){
@@ -161,7 +162,7 @@ export function sampleBaseTerrainHeight(world:WorldGraph,x:number,y:number):numb
 }
 /** Shared presentation surface, including continuous geological relief. */
 export function sampleTerrainHeight(world:WorldGraph,x:number,y:number):number{
- return sampleBaseTerrainHeight(world,x,y)+sampleGeologicalRelief(world,x,y);
+ return carveRiverValleys(world,x,y,sampleBaseTerrainHeight(world,x,y)+sampleGeologicalRelief(world,x,y)+sampleLayeredRelief(world,x,y));
 }
 export function sampleTerrainSlope(world:WorldGraph,x:number,y:number,step=.04){
  const dx=(sampleTerrainHeight(world,x+step,y)-sampleTerrainHeight(world,x-step,y))/(2*step);

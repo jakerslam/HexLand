@@ -10,7 +10,7 @@ import {createFishingWorld,createFishingState,drawFish,FISH_COSTS,type FishingSt
 export * from './rivers';
 export * from './merchantTrains';
 export * from './fishing';
-import { generateWorld, seededRandom,createWorldClock,advanceWorldClock,analyzeMaritimeGeography,generateElevation,updateWorldElevation,type HexTile,type WorldClockState,type WorldClockConfig, type ResourceId, type WorldGraph } from '@hexlands/world';
+import { attachRiverValleys,applyGeographicalLayers,type GeographyConfig,generateWorld, seededRandom,createWorldClock,advanceWorldClock,analyzeMaritimeGeography,generateElevation,updateWorldElevation,type HexTile,type WorldClockState,type WorldClockConfig, type ResourceId, type WorldGraph } from '@hexlands/world';
 import { validateClassicDefinition,type ClassicRuleDefinition, RESOURCE_IDS, RULESET,ISLAND_CROSSING,SEAFARERS_WORLD,WONDERS_SCENARIO,OFFICIAL_WONDERS,resolveSeafarersModules,createSeafarersWorldGeneration,resolveWonderBalance,INTEGRATED_WONDER_BALANCE,seafarersPresetModules,type SeafarersPreset,type WonderBalance,type SeafarersModules } from '@hexlands/content';
 import {longestMaritimeRoute,longestMaritimeRoutePath,shipPlacementReason,shipMovementReason,type ShipRoute,type MaritimeRouteState} from './maritimeRoutes';
 import {createNewShoresWorld,newShoresPorts,NEW_SHORES_HOME,NEW_SHORES_ROBBER,NEW_SHORES_PIRATE,NEW_SHORES_LAND_IDS} from './headingNewShores';
@@ -278,7 +278,7 @@ export function supportsSphericalStandardMode(ruleset:string,preset?:string):boo
  if(ruleset==='classic'||ruleset==='citiesKnights'||ruleset==='tradersBarbarians'||ruleset==='explorersPirates')return true;
  return ruleset==='seafarers'&&(!preset||['newShores','fourIslands','throughDesert','forgottenTribe','fogIslands','newWorld','officialWonders','cloth','pirate','integrated','maritime','exploration','wonders','custom'].includes(preset));
 }
-export function createGame(options: { sphericalWorld?:SphericalWorldConfig; classicDefinition?:ClassicRuleDefinition; seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers'|'citiesKnights'|'tradersBarbarians';tradersScenario?:'rivers'|'merchantTrains'|'caravans'|'fishing'|'barbarianAttack'|'tradersTrade';seafarersModules?:Partial<SeafarersModules>;seafarersPreset?:SeafarersPreset;clothSetup?:'fixed'|'variable';newWorldPortSetup?:'players'|'automatic';wonderBalance?:Partial<WonderBalance>; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
+export function createGame(options: { geographyConfig?:GeographyConfig; sphericalWorld?:SphericalWorldConfig; classicDefinition?:ClassicRuleDefinition; seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers'|'citiesKnights'|'tradersBarbarians';tradersScenario?:'rivers'|'merchantTrains'|'caravans'|'fishing'|'barbarianAttack'|'tradersTrade';seafarersModules?:Partial<SeafarersModules>;seafarersPreset?:SeafarersPreset;clothSetup?:'fixed'|'variable';newWorldPortSetup?:'players'|'automatic';wonderBalance?:Partial<WonderBalance>; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
   const seed = options.seed ?? 1;
   const definitions = options.players ?? [{ name: 'You', controller: 'human' as const }, { name: 'Rowan', controller: 'ai' as const }, { name: 'Ash', controller: 'ai' as const }, { name: 'Oak', controller: 'ai' as const }];
   if (!options.preview && (definitions.length < 3 || definitions.length > 4)) throw new Error('Classic Catan requires three or four players.');
@@ -341,6 +341,7 @@ export function createGame(options: { sphericalWorld?:SphericalWorldConfig; clas
     }
     refreshFogWorld(world);
   }
+  if(options.geographyConfig)Object.assign(world,applyGeographicalLayers(world,options.geographyConfig));
   const players: Player[] = definitions.map((definition, index) => ({ id: `p${index + 1}`, name: definition.name, color: definition.color ?? colors[index % colors.length]!, controller: definition.controller, strategy: definition.strategy ?? 'balanced', resources: emptyInventory(), victoryPoints: 0, developmentCards: [], knightsPlayed: 0 }));
   if(newWorld)pirateTileId=Object.values(world.tiles).find(t=>t.terrainId==='lake')?.id;
   if(officialCloth)pirateTileId=CLOTH_PIRATE;
@@ -397,6 +398,7 @@ export function createGame(options: { sphericalWorld?:SphericalWorldConfig; clas
     placeNavalStartingHarbors(initial);
   }
   if(initial.expansion&&modules.neutralVillages)initial.expansion.cloth=officialCloth?createOfficialCloth(world):createClothState(initial,islandLayout!.fogLandTileIds);
+  if(initial.rivers)attachRiverValleys(world,initial.rivers.courses);
   return initial;
 }
 
@@ -437,6 +439,7 @@ function revealRouteFog(state:GameState,connectionId:string,playerId:string){
   }
   if(previousWorld.elevation)state.world.elevation=updateWorldElevation(state.world,previousWorld.elevation,ids);
   else state.world.elevation=generateElevation(state.world);
+  if(previousWorld.geographicalLayers)Object.assign(state.world,applyGeographicalLayers(state.world,previousWorld.geographicalLayers.config));
 }
 export function wonderRequirement(state:GameState,playerId:string,requirement:typeof WONDERS_SCENARIO.wonders[number]['requirement']){
   const buildings=Object.values(state.structures).filter(s=>s.ownerId===playerId);

@@ -137,6 +137,39 @@
       "reuse": [
         "Native client experiments"
       ]
+    },
+    {
+      "id": "world.layered-geography",
+      "purpose": "Independent physical elevation, topography and surface fields",
+      "owner": "packages/world",
+      "implementation": "packages/world/src/geographicalLayers.ts",
+      "modes": [
+        "classic",
+        "seafarers",
+        "citiesKnights",
+        "tradersBarbarians",
+        "explorersPirates"
+      ],
+      "dependencies": [
+        "world.flat"
+      ],
+      "configuration": "GeographyConfig",
+      "tests": [
+        "packages/world/src/geographicalLayers.test.ts",
+        "packages/engine/src/layeredGeography.test.ts"
+      ],
+      "functional": "integrated",
+      "visual": "opt-in Three.js and Planet Studio",
+      "limitations": [
+        "Spherical regional boards are locally interpolated",
+        "Native Unreal integration awaits rebuilt visual validation",
+        "Original terrain remains the default pending artistic approval"
+      ],
+      "reuse": [
+        "Production renderer",
+        "Planet Studio",
+        "Unreal runtime bridge"
+      ]
     }
   ]
 }

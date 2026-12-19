@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {bindClassicSphereRegion,dispatch,legalActions,type GameState,type GameCommand} from '../../../packages/engine/src/index';
 import {terrainSurfaceHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
 import {makeInteractiveFixture} from '../src/fixture';
-import {axialToWorld} from '../../../packages/world/src/index';
+import {axialToWorld,attachRiverValleys,applyGeographicalLayers,GEOGRAPHY_PRESETS,geographyPreset,type GeographyPreset} from '../../../packages/world/src/index';
 import {riverCourseCurve} from '../../../packages/renderer/src/riverPresentation';
 import {vegetationForWorld,tileAtVegetationPoint} from '../../../packages/renderer/src/terrain/forest/vegetationPlacement';
 
@@ -55,6 +55,11 @@ const server=createServer(async(req,res)=>{
    if(input.spherical===true){
     try{bindClassicSphereRegion(state.world,{seed,resolution:3,radiusMeters:1000000});}
     catch{reply(400,{error:'No equivalent spherical region for this board size'});return;}
+   }
+   if(input.geographyPreset!==undefined){
+    if(!GEOGRAPHY_PRESETS.includes(input.geographyPreset as GeographyPreset)){reply(400,{error:'Invalid geography preset'});return;}
+    Object.assign(state.world,applyGeographicalLayers(state.world,geographyPreset(input.geographyPreset)));
+    if(state.rivers)attachRiverValleys(state.world,state.rivers.courses);
    }
    sessions.set(id,state);
    const terrain=input.terrain===true?Object.values(state.world.tiles).map(tile=>{

@@ -16,7 +16,7 @@ export function parseExpeditionReplay(value:unknown):ExpeditionReplay {
 }
 
 export default function ExpeditionReplayViewer({replay,onClose}:{replay:ExpeditionReplay;onClose:()=>void}){
- const [initial]=useState(()=>replay.initialState?structuredClone(replay.initialState):createExplorationScenario(replay.scenario,replay.seed,replay.players,replay.sphericalWorld));
+ const [initial]=useState(()=>replay.initialState?structuredClone(replay.initialState):createExplorationScenario(replay.scenario,replay.seed,replay.players,replay.sphericalWorld,replay.geographyConfig));
  const [state,setState]=useState<ExpeditionState>(initial),[frame,setFrame]=useState(0),[playing,setPlaying]=useState(false),[error,setError]=useState('');
  const {view,renderState,harborRotations}=usePreviewWorld(state,state.players[0]!);
  const seek=(next:number)=>{

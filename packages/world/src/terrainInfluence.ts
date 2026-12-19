@@ -105,7 +105,8 @@ export function sampleTerrainCurvature(world:WorldGraph,x:number,y:number,step=.
 export function sampleVegetationSuitability(world:WorldGraph,x:number,y:number,settings:TerrainTransitionSettings=TERRAIN_TRANSITION_PRESETS.classic){
  const w=sampleTerrainInfluences(world,x,y,settings),slope=sampleTerrainSlope(world,x,y).gradient;
  const spill=w.forest+(1-w.forest)*settings.vegetation;
- return clamp(w.forest*spill/(1+slope*1.8)*(1-w.lake),0,1);
+ const id=logicalTerrainAt(world,x,y)?.id,scale=id?world.geographicalLayers?.cells[id]?.vegetationScale??1:1;
+ return clamp(w.forest*spill/(1+slope*1.8)*(1-w.lake)*scale,0,1);
 }
 export function sampleGeologicalExposure(world:WorldGraph,x:number,y:number,settings:TerrainTransitionSettings=TERRAIN_TRANSITION_PRESETS.classic){
  const w=sampleTerrainInfluences(world,x,y,settings),slope=sampleTerrainSlope(world,x,y).gradient;

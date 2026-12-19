@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {sampleTerrainInfluences,sampleTerrainSlope,sampleTerrainCurvature,sampleTerrainHeight,sampleGeologicalRelief,terrainSurfaceWeights,TERRAIN_IDS,TERRAIN_TRANSITION_PRESETS,type TerrainTransitionSettings,type TerrainId,type WorldGraph} from '@hexlands/world';
+import {sampleLayeredSurface,layeredSurfaceChannels,sampleTerrainInfluences,sampleTerrainSlope,sampleTerrainCurvature,sampleTerrainHeight,sampleGeologicalRelief,terrainSurfaceWeights,TERRAIN_IDS,TERRAIN_TRANSITION_PRESETS,type TerrainTransitionSettings,type TerrainId,type WorldGraph} from '@hexlands/world';
 import {MATERIAL_DEFINITIONS,type MaterialId,type MaterialSettingsById,type MaterialRuntime} from '../../materials/materialRegistry';
 import {vegetationNoise} from '../forest/vegetationPlacement';
 import {foothillGrass,foothillTurfColor} from '../mountain/foothillGrass';
@@ -22,6 +22,16 @@ export function createTerrainPigmentSampler(world:WorldGraph,overrides:MaterialS
   const key=`${Math.round(x*10000)},${Math.round(y*10000)}`;let color=cache.get(key);if(color)return color;
   const {weights:w,slope}=field(x,y),c=new THREE.Color(0,0,0);
   for(const id of TERRAIN_IDS){c.r+=palette[id].r*w[id];c.g+=palette[id].g*w[id];c.b+=palette[id].b*w[id];}
+  const surface=sampleLayeredSurface(world,x,y,slope);
+  if(surface){
+   const shades:[THREE.Color,number][]=[
+    [palette.pasture,surface.grass],[palette.farmland,surface.fertileSoil],
+    [forestSoil,surface.earth],[palette.clay,surface.clay],[palette.desert,surface.sand],
+    [exposedRock,surface.rock+surface.gravel]];
+   const mixed=new THREE.Color(0,0,0);
+   for(const [shade,weight] of shades){mixed.r+=shade.r*weight;mixed.g+=shade.g*weight;mixed.b+=shade.b*weight;}
+   c.lerp(mixed,.58*(1-w.lake));
+  }
   // Shared world-space exposure keeps pigment continuous across tile edges.
   const noise=vegetationNoise(world.seed+83,x*1.2,y*1.2),smooth=(a:number,b:number,v:number)=>THREE.MathUtils.smoothstep(v,a,b);
   c.lerp(exposedRock,smooth(.3,1.15,slope)*settings.geology*(w.pasture+w.forest)*.55);
@@ -101,7 +111,8 @@ export function createOrganicGround(world:WorldGraph,runtime:MaterialRuntime,ove
   const key=`${Math.round(x*10000)},${Math.round(y*10000)}`;
   let values=weightCache.get(key);if(values)return values;
   const {weights:w,slope}=field(x,y);
-  values=terrainSurfaceWeights(w,slope,settings.geology);
+  const surface=sampleLayeredSurface(world,x,y,slope);
+  values=surface?layeredSurfaceChannels(surface):terrainSurfaceWeights(w,slope,settings.geology);
   if(w.mountain>.001){
    const grass=foothillGrass(sampleGeologicalRelief(world,x,y),slope);
    const cover=values[2]*grass;

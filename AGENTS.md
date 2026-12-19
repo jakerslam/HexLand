@@ -26,3 +26,5 @@
 - Preserve approved visuals. Compare matched views and inspect ground-level quality alongside strategic views.
 - For bounded changes, run deterministic tests, check relevant native builds and visual evidence, document limitations, and commit verified work. Keep deployment and production changes subject to existing release gates.
 - Use `docs/world-foundation.md` and `docs/capability-registry.json` for the current implementation and reproducible workflows.
+
+- Extend `GeographyConfig` and shared world-space sampling for physical geography. Preserve scenario terrain IDs and gameplay legality. Validate flat and spherical sampling and keep visual presets opt-in pending artistic approval. See `docs/layered-geography.md`.

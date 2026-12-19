@@ -1,3 +1,5 @@
+import {DEFAULT_GEOGRAPHY,generateGeographicalLayers,type GeographyConfig,type GeographicalLayers} from './geographicalLayers';
+import type {TerrainId} from './index';
 
 export type SphereVector = readonly [number, number, number];
 export interface SphereVertex {id:string; position:SphereVector}
@@ -67,8 +69,8 @@ export function spherePath(topology:SphereTopology,from:string,to:string,passabl
 
 export type PlanetBiome='ocean'|'coast'|'tundra'|'desert'|'grassland'|'forest'|'mountain';
 export interface PlanetCell {cellId:string; elevation:number; temperature:number; moisture:number; biome:PlanetBiome; resource?:'wood'|'ore'|'wheat'|'brick'|'wool'; downstream?:string}
-export interface PlanetOptions {seed:number; radiusMeters?:number; resolution?:number; oceanCoverage?:number; mountainDensity?:number; climate?:number}
-export interface Planet {version:1; seed:number; options:Required<PlanetOptions>; topology:SphereTopology; geography:Record<string,PlanetCell>; seaLevel:number}
+export interface PlanetOptions {seed:number; geographyConfig?:GeographyConfig; radiusMeters?:number; resolution?:number; oceanCoverage?:number; mountainDensity?:number; climate?:number}
+export interface Planet {version:1; layers:GeographicalLayers; seed:number; options:Required<PlanetOptions>; topology:SphereTopology; geography:Record<string,PlanetCell>; seaLevel:number}
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 function noise(x:number,y:number,z:number,seed:number):number{
  const hash=(a:number,b:number,c:number)=>{let h=Math.imul(a,374761393)^Math.imul(b,668265263)^Math.imul(c,2147483647)^seed;h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295;};
@@ -78,7 +80,7 @@ function noise(x:number,y:number,z:number,seed:number):number{
 }
 /** Continuous seeded noise keeps continents coherent across cell boundaries. */
 export function generatePlanet(input:PlanetOptions):Planet{
- const options:Required<PlanetOptions>={seed:input.seed,radiusMeters:input.radiusMeters??1000000,resolution:input.resolution??2,oceanCoverage:input.oceanCoverage??0.62,mountainDensity:input.mountainDensity??0.18,climate:input.climate??0.5};
+ const options:Required<PlanetOptions>={seed:input.seed,geographyConfig:input.geographyConfig??DEFAULT_GEOGRAPHY,radiusMeters:input.radiusMeters??1000000,resolution:input.resolution??2,oceanCoverage:input.oceanCoverage??0.62,mountainDensity:input.mountainDensity??0.18,climate:input.climate??0.5};
  if(!Number.isSafeInteger(options.seed)||!Number.isFinite(options.radiusMeters)||options.radiusMeters<=0||![options.oceanCoverage,options.mountainDensity,options.climate].every(n=>Number.isFinite(n)&&n>=0&&n<=1))throw new RangeError('Invalid planet settings.');
  const topology=createSphereTopology(options.resolution),cells=Object.values(topology.cells),geography:Record<string,PlanetCell>={};
  const field=(p:SphereVector,s:number,scale:number)=>noise(p[0]*scale+11,p[1]*scale+19,p[2]*scale+7,s);
@@ -97,5 +99,9 @@ export function generatePlanet(input:PlanetOptions):Planet{
   const lower=c.neighbors.filter(n=>geography[n]!.elevation<geography[c.id]!.elevation).sort((a,b)=>geography[a]!.elevation-geography[b]!.elevation||a.localeCompare(b))[0];
   if(lower)geography[c.id]!.downstream=lower;
  }
- return {version:1,seed:options.seed,options,topology,geography,seaLevel};
+ const terrain:Record<PlanetBiome,TerrainId>={ocean:'lake',coast:'pasture',tundra:'pasture',desert:'desert',grassland:'pasture',forest:'forest',mountain:'mountain'};
+ const scale=Math.sqrt(cells.length/(4*Math.PI));
+ const layers=generateGeographicalLayers(cells.map(c=>({id:c.id,terrain:terrain[geography[c.id]!.biome],
+  position:c.position.map(v=>v*scale) as unknown as SphereVector,neighbors:c.neighbors})),options.seed,options.geographyConfig);
+ return {version:1,seed:options.seed,options,topology,geography,seaLevel,layers};
 }

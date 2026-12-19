@@ -1,3 +1,4 @@
+import type {GeographyConfig} from '@hexlands/world';
 import { seededRandom, type HexTile, type ResourceId, type WorldGraph,type SphericalRegionBinding } from '@hexlands/world';
 import {advanceMission,createMissionTrack,lairHero,missionPoints,spiceAdvantages,type ExplorationSite,type Mission,type MissionTrack} from './explorationMissions';
 
@@ -42,6 +43,8 @@ export interface ExplorationBoard {
   numberBags:Record<ExplorationRegion,number[]>;
 }
 export interface ExpeditionState {
+  geographyConfig?:GeographyConfig;
+  geographySeed?:number;
   sphericalRegion?:SphericalRegionBinding;
   scenario:ExplorationScenario; board:ExplorationBoard; players:string[]; activePlayerId:string;
   phase:'setup'|'awaitRoll'|'discard'|'placePirate'|'tradeBuild'|'movement'|'finished'; setup?:ExpeditionSetup; winnerId?:string; activeShipId?:string; wallets:Record<string,ExpeditionWallet>;

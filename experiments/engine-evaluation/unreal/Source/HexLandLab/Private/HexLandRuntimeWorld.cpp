@@ -80,6 +80,9 @@ void AHexLandRuntimeWorld::BeginPlay()
     Body->SetNumberField(TEXT("radius"),Radius);
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("spherical"),FParse::Param(FCommandLine::Get(),TEXT("HexSphere")));
+    FString Geography;
+    if (FParse::Value(FCommandLine::Get(), TEXT("HexGeography="), Geography))
+        Body->SetStringField(TEXT("geographyPreset"), Geography);
     Request(TEXT("/session"),Body,true);
 }
 void AHexLandRuntimeWorld::Request(const FString& Route,const TSharedPtr<FJsonObject>& Body,bool bWorld)

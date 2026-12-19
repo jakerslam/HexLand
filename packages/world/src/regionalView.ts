@@ -1,4 +1,5 @@
 import {axialToWorld,generateWorld,type TerrainId,type WorldGraph} from './index';
+import {attachGeographicalLayers,type GeographicalLayers} from './geographicalLayers';
 import {nearestSphereCell,type Planet,type SphereVector,type PlanetBiome} from './spherical';
 
 export interface GeographyRef {
@@ -30,6 +31,12 @@ export function createRegionalView(planet:Planet,cellId:string,radius=2):Regiona
  }
  let seed=planet.seed|0;
  for(const char of cellId)seed=Math.imul(seed^char.charCodeAt(0),16777619);
- const world=generateWorld(seed,radius,{terrainCounts:{pasture:1},terrainLayout:layout,productivityWeights:{5:1},nonProducingTerrains:['lake']});
+ let world=generateWorld(seed,radius,{terrainCounts:{pasture:1},terrainLayout:layout,productivityWeights:{5:1},nonProducingTerrains:['lake']});
+ const cells:GeographicalLayers['cells']={};
+ for(const [id,source] of Object.entries(sourceCellByTile)){
+  const cell=planet.layers.cells[source]!;
+  cells[id]={...structuredClone(cell),id};
+ }
+ world=attachGeographicalLayers(world,{...planet.layers,cells});
  return {region:{id:`region:${planet.seed}:${cellId}:${radius}`,kind:'region',parentId:cellId,coordinateSystem:'axial'},world,sourceCellByTile};
 }

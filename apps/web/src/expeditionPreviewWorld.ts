@@ -1,6 +1,6 @@
 import {useMemo} from 'react';
 import {createGame,explorationView,type ExpeditionState,type GameState} from '@hexlands/engine';
-import {createWorldFromTiles,type HexTile} from '@hexlands/world';
+import {createWorldFromTiles,applyGeographicalLayers,type HexTile} from '@hexlands/world';
 import type {ExpeditionProfile} from './gameSaves';
 const players=['p1','p2','p3','p4'];
 /** A read-only adapter for the existing world renderer. Its terrain is built
@@ -12,10 +12,11 @@ export function usePreviewWorld(state:ExpeditionState,viewerId:string,profiles?:
   const unknown:HexTile[]=view.board.unknownTileIds.map(id=>{
    const [q,r]=id.split(',').map(Number);return {id,q:q!,r:r!,terrainId:'lake',deposits:[]};
   });
-  return createWorldFromTiles(0,[...Object.values(view.board.known),...unknown]);
+  const world=createWorldFromTiles(state.geographySeed??0,[...Object.values(view.board.known),...unknown]);
+  return state.geographyConfig?applyGeographicalLayers(world,state.geographyConfig):world;
  // The board's known tile set changes only on discovery.
  // eslint-disable-next-line react-hooks/exhaustive-deps
- },[key]);
+ },[key,state.geographyConfig,state.geographySeed]);
  const neutralIds=view.setup?.neutralPlayerIds??[];
  const base=useMemo(()=>{
   const palette=['#376db6','#b54e43','#8b5bb2','#d08d39'];
