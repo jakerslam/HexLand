@@ -5,7 +5,8 @@
     "finished": true,
     "turns": 61,
     "round": 19,
-    "winner": "p2"
+    "winner": "p2",
+    "error": null
   },
   {
     "ruleset": "seafarers",
@@ -13,7 +14,8 @@
     "finished": true,
     "turns": 147,
     "round": 48,
-    "winner": "p1"
+    "winner": "p1",
+    "error": null
   },
   {
     "ruleset": "citiesKnights",
@@ -21,7 +23,8 @@
     "finished": true,
     "turns": 149,
     "round": 48,
-    "winner": "p3"
+    "winner": "p3",
+    "error": null
   },
   {
     "ruleset": "tradersBarbarians",
@@ -29,7 +32,8 @@
     "finished": true,
     "turns": 94,
     "round": 30,
-    "winner": "p2"
+    "winner": "p2",
+    "error": null
   },
   {
     "ruleset": "explorersPirates",
@@ -38,6 +42,218 @@
     "finished": true,
     "steps": 212,
     "turn": 23,
+    "winner": "p3",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "pirateLairs",
+    "seed": 42851,
+    "finished": true,
+    "steps": 639,
+    "turn": 50,
+    "winner": "p3",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "fish",
+    "seed": 42851,
+    "finished": true,
+    "steps": 801,
+    "turn": 86,
+    "winner": "p3",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "spices",
+    "seed": 42851,
+    "finished": true,
+    "steps": 830,
+    "turn": 74,
+    "winner": "p3",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "explorersPirates",
+    "seed": 42851,
+    "finished": true,
+    "steps": 970,
+    "turn": 76,
+    "winner": "p2",
+    "error": null
+  },
+  {
+    "ruleset": "classic",
+    "seed": 42852,
+    "finished": true,
+    "turns": 68,
+    "round": 21,
+    "winner": "p3",
+    "error": null
+  },
+  {
+    "ruleset": "seafarers",
+    "seed": 42852,
+    "finished": true,
+    "turns": 224,
+    "round": 73,
+    "winner": "p3",
+    "error": null
+  },
+  {
+    "ruleset": "citiesKnights",
+    "seed": 42852,
+    "finished": true,
+    "turns": 184,
+    "round": 60,
+    "winner": "p1",
+    "error": null
+  },
+  {
+    "ruleset": "tradersBarbarians",
+    "seed": 42852,
+    "finished": true,
+    "turns": 61,
+    "round": 19,
+    "winner": "p2",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "landHo",
+    "seed": 42852,
+    "finished": true,
+    "steps": 271,
+    "turn": 28,
+    "winner": "p2",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "pirateLairs",
+    "seed": 42852,
+    "finished": true,
+    "steps": 496,
+    "turn": 45,
+    "winner": "p1",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "fish",
+    "seed": 42852,
+    "finished": true,
+    "steps": 484,
+    "turn": 43,
+    "winner": "p2",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "spices",
+    "seed": 42852,
+    "finished": true,
+    "steps": 566,
+    "turn": 55,
+    "winner": "p2",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "explorersPirates",
+    "seed": 42852,
+    "finished": true,
+    "steps": 660,
+    "turn": 67,
+    "winner": "p2",
+    "error": null
+  },
+  {
+    "ruleset": "classic",
+    "seed": 42853,
+    "finished": true,
+    "turns": 117,
+    "round": 38,
+    "winner": "p1",
+    "error": null
+  },
+  {
+    "ruleset": "seafarers",
+    "seed": 42853,
+    "finished": true,
+    "turns": 361,
+    "round": 119,
+    "winner": "p2",
+    "error": null
+  },
+  {
+    "ruleset": "citiesKnights",
+    "seed": 42853,
+    "finished": true,
+    "turns": 97,
+    "round": 31,
+    "winner": "p3",
+    "error": null
+  },
+  {
+    "ruleset": "tradersBarbarians",
+    "seed": 42853,
+    "finished": true,
+    "turns": 77,
+    "round": 24,
+    "winner": "p3",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "landHo",
+    "seed": 42853,
+    "finished": true,
+    "steps": 267,
+    "turn": 29,
+    "winner": "p3",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "pirateLairs",
+    "seed": 42853,
+    "finished": true,
+    "steps": 506,
+    "turn": 44,
+    "winner": "p3",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "fish",
+    "seed": 42853,
+    "finished": true,
+    "steps": 650,
+    "turn": 62,
+    "winner": "p3",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "spices",
+    "seed": 42853,
+    "finished": true,
+    "steps": 526,
+    "turn": 47,
+    "winner": "p3",
+    "error": null
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "explorersPirates",
+    "seed": 42853,
+    "finished": true,
+    "steps": 680,
+    "turn": 62,
     "winner": "p3",
     "error": null
   }
