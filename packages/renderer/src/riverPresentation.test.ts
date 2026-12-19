@@ -11,3 +11,16 @@ test('river banks and floating leaves are reproducible and disposable',()=>{
  for(const g of river.geometries)g.dispose();
  for(const m of river.materials)m.dispose();
 });
+
+test('river surfaces carry slope-based rapid data and support reduced motion',()=>{
+ const game=createGame({seed:42851,ruleset:'tradersBarbarians',tradersScenario:'rivers'});
+ const river=createRiverPresentation(game.world,game.rivers!.courses,(x,y)=>x*.5+y*.3);
+ const surfaces=river.group.children.filter(c=>c.type==='Mesh') as import('three').Mesh[];
+ assert.ok(surfaces.some(m=>m.geometry.getAttribute('rapid')));
+ for(const m of surfaces){
+  const rapid=m.geometry.getAttribute('rapid');if(!rapid)continue;
+  for(let i=0;i<rapid.count;i++)assert.ok(rapid.getX(i)>=0&&rapid.getX(i)<=1);
+ }
+ river.update(10,false);river.disposeInstances();
+ river.geometries.forEach(g=>g.dispose());river.materials.forEach(m=>m.dispose());
+});

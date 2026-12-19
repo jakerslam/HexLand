@@ -1553,7 +1553,7 @@ export function WorldView({state,mode,expeditionHarbors,expeditionShips,onExpedi
    pointerWake.update(pointerWakePoints,wakeTime,oceanSettings.wakeLifetime,oceanSettings.wakeIntensity,(x,y)=>isNavigablePoint(navigableWater,{x,y},.01),pointerWakeTravel,(x,y)=>oceanSurface?.sampleHeight(x,y,oceanTime)??0);
   }
   desertDust.update(environmentClock.time,windTravelDirection,motionEnabled?windIntensity:0);
-  river?.update(environmentClock.time);
+  river?.update(environmentClock.time,motionEnabled);
   fireflies.update(environmentClock.time,lightingMode==='dayNight'?THREE.MathUtils.clamp(1-env.sunIntensity/1.65,0,1):0,windTravelDirection,motionEnabled);
   meadowWildlife.update(environmentClock.time,motionEnabled);
   settlementWildlife.update(environmentClock.time,motionEnabled);

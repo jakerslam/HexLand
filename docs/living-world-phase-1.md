@@ -72,3 +72,10 @@ The deer has a continuous tapered torso, flank markings, hoof shapes and
 branched antlers. The [wildlife inspection](evidence/living-world-wildlife/)
 includes an isolated production-mesh image and five-second motion clip.
 Full gameplay-scale movement and habitat behavior still need human review.
+
+River currents now use the elevation difference along each authored course to
+orient flow and shade steeper sections with animated crests. Small foam flecks
+are batched and follow the sampled surface. Reduced motion disables moving
+flecks and freezes the current. The existing terrain does not provide a
+canonical waterfall drop, so no artificial falls are placed. Shader compilation
+was checked in an isolated Chromium scene and slope data is covered by tests.

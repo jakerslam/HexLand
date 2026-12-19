@@ -13,18 +13,22 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
  const flowTime={value:0};
  water.onBeforeCompile=shader=>{
   shader.uniforms.riverTime=flowTime;
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 riverUv;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nriverUv=uv;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float riverTime; varying vec2 riverUv;')
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 riverUv; attribute float rapid; varying float riverRapid;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nriverUv=uv; riverRapid=rapid;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float riverTime; varying vec2 riverUv; varying float riverRapid;')
    .replace('#include <color_fragment>',`#include <color_fragment>
     float ripple=sin(riverUv.x*32.0-riverTime*2.0+sin(riverUv.y*8.0));
     float glimmer=smoothstep(.83,1.0,ripple)*sin(riverUv.y*3.14159);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.49,.76,.77),glimmer*.32);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.49,.76,.77),glimmer*(.32+riverRapid*.28));
+    float crest=sin(riverUv.x*77.0-riverTime*3.5+sin(riverUv.y*12.0)*1.8);
+    float froth=smoothstep(.75,1.0,crest)*sin(riverUv.y*3.14159)*riverRapid;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.85,.80),froth*.65);
    `);
  };
  water.customProgramCacheKey=()=> 'hexland-river-current';
  materials.push(bank,water);
  const bankSites:{x:number;y:number;z:number;angle:number;scale:number}[]=[];
+ const rapids:{x:number;y:number;z:number;dx:number;dy:number;slope:number;phase:number;direction:number}[]=[];
  const leaves:{curve:THREE.CatmullRomCurve3;course:readonly string[];phase:number}[]=[];
  for(const course of courses){
   if(course.length<2)continue;
@@ -52,9 +56,27 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
    }
    if(i%5===0)leaves.push({curve,course,phase:t});
   }
-  const samples=course.length*18;
+  const samples=course.length*18,curveLength=curve.getLength();
+  const surfaceAt=(t:number)=>{
+   const p=curve.getPoint(Math.max(0,Math.min(1,t))),id=nearestTile(p.x,p.y);
+   return height(p.x,p.y,id);
+  };
+  const direction=surfaceAt(0)>=surfaceAt(1)?1:-1;
+  const strengths=Array.from({length:samples+1},(_,i)=>{
+   const t=i/samples,lo=Math.max(0,t-.018),hi=Math.min(1,t+.018);
+   const a=curve.getPoint(lo),b=curve.getPoint(hi);
+   const slope=(surfaceAt(lo)-surfaceAt(hi))*direction/Math.max(.001,a.distanceTo(b));
+   return THREE.MathUtils.smoothstep(slope,.065,.24);
+  });
+  for(let i=2;i<samples-2;i+=3){
+   if(strengths[i]!>.25){
+    const phase=i/samples,p=curve.getPoint(phase),d=curve.getTangent(phase),epsilon=.01;
+    const slope=(surfaceAt(phase+epsilon)-surfaceAt(phase-epsilon))/Math.max(.001,curveLength*epsilon*2);
+    rapids.push({x:p.x,y:p.y,z:surfaceAt(phase),dx:d.x,dy:d.y,slope,phase,direction});
+   }
+  }
   for(const [width,offset,material] of [[.24,.032,bank],[.17,.047,water]] as const){
-   const vertices:number[]=[],indices:number[]=[],uvs:number[]=[];
+   const vertices:number[]=[],indices:number[]=[],uvs:number[]=[],rapidValues:number[]=[];
    for(let i=0;i<=samples;i++){
     const t=i/samples,p=curve.getPoint(t),d=curve.getTangent(t);
     const tileId=course.reduce((best,id)=>{
@@ -65,11 +87,11 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
     for(const sign of [-1,1]){
      const x=p.x-sign*d.y*w,y=p.y+sign*d.x*w;
      vertices.push(x,y,height(x,y,tileId)+offset);
-     uvs.push(t*course.length,sign<0?0:1);
+     uvs.push((direction>0?t:1-t)*course.length,sign<0?0:1);rapidValues.push(strengths[i]!);
     }
     if(i<samples){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
    }
-   const geometry=new THREE.BufferGeometry();geometry.setIndex(indices);geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();
+   const geometry=new THREE.BufferGeometry();geometry.setIndex(indices);geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setAttribute('rapid',new THREE.Float32BufferAttribute(rapidValues,1));geometry.computeVertexNormals();
    geometries.push(geometry);const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;group.add(mesh);
   }
  }
@@ -94,15 +116,35 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
  const leafGeometry=new THREE.CircleGeometry(1,7).scale(.036,.016,1),leafMaterial=new THREE.MeshStandardMaterial({color:'#8b9951',side:THREE.DoubleSide,roughness:.8});
  geometries.push(leafGeometry);materials.push(leafMaterial);
  const floatingLeaves=new THREE.InstancedMesh(leafGeometry,leafMaterial,leaves.length);floatingLeaves.frustumCulled=false;floatingLeaves.raycast=()=>{};group.add(floatingLeaves);
- const update=(time:number)=>{
-  flowTime.value=time;
+ // Small, elongated foam flecks travel downstream only on sufficiently steep
+ // sections of the existing surface. They share one instanced draw.
+ const foamGeometry=new THREE.CircleGeometry(1,7);
+ const foamMaterial=new THREE.MeshBasicMaterial({color:'#b9d9d2',transparent:true,opacity:.65,depthWrite:false,side:THREE.DoubleSide});
+ geometries.push(foamGeometry);materials.push(foamMaterial);
+ const foam=new THREE.InstancedMesh(foamGeometry,foamMaterial,rapids.length*2);
+ foam.frustumCulled=false;foam.raycast=()=>{};group.add(foam);
+ const update=(time:number,motion=true)=>{
+  if(!motion)time=0;
+  flowTime.value=time;foam.visible=motion;
+  rapids.forEach(({x,y,z,dx,dy,slope,phase,direction},i)=>{
+   for(let j=0;j<2;j++){
+    const cycle=(time*.16+phase*7+j*.5)%1;
+    const travel=direction*(cycle-.5)*.035,side=j===0?-.055:.055;
+    dummy.position.set(x+dx*travel-dy*side,y+dy*travel+dx*side,z+slope*travel+.055);
+    dummy.rotation.set(0,0,Math.atan2(dy,dx));
+    const fade=Math.sin(cycle*Math.PI);
+    dummy.scale.set(.045*fade,.009*fade,1);dummy.updateMatrix();foam.setMatrixAt(i*2+j,dummy.matrix);
+   }
+  });
+  foam.instanceMatrix.needsUpdate=true;
+
   leaves.forEach(({curve,course,phase},i)=>{
    const t=Math.min(.98,Math.max(.02,(phase+time*.008)%1)),p=curve.getPoint(t),tileId=course[Math.min(course.length-1,Math.floor(t*course.length))]!;
    dummy.position.set(p.x,p.y,height(p.x,p.y,tileId)+.06);dummy.rotation.set(0,0,time*.12+i);dummy.scale.setScalar(1);dummy.updateMatrix();floatingLeaves.setMatrixAt(i,dummy.matrix);
   });floatingLeaves.instanceMatrix.needsUpdate=true;
  };
  update(0);
- return {group,geometries,materials,update,disposeInstances(){plants.dispose();floatingLeaves.dispose();}};
+ return {group,geometries,materials,update,disposeInstances(){plants.dispose();floatingLeaves.dispose();foam.dispose();}};
 }
 
 export function createBridgePresentation(world:WorldGraph,connectionId:string,
