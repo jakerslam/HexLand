@@ -32,3 +32,12 @@ test('mixed transitions respect their own strength',()=>{
  w.geology={...w.geology,mixed:1};
  assert.ok(sampleGeologicalRelief(w,.75,Math.sqrt(3)/4)>0);
 });
+test('default saddles follow connected regions and leave isolated tiles untouched',()=>{
+ const w=make();
+ for(const id of ['0,0','1,0','0,1','-1,1'])w.tiles[id]!.terrainId='mountain';
+ for(const [x,y] of [[.75,Math.sqrt(3)/4],[0,Math.sqrt(3)/2],[-.75,Math.sqrt(3)/4]]){
+  assert.ok(sampleGeologicalRelief(w,x!,y!)>0);
+ }
+ const isolated=make();isolated.tiles['0,0']!.terrainId='mountain';
+ assert.equal(sampleGeologicalRelief(isolated,0,0),0);
+});
