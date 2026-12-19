@@ -1620,7 +1620,7 @@ export function WorldView({state,mode,ambientOceanFish=false,productionEvents,ex
   const wildlifeStimulus=terrainInteraction.wildlifeStimulus(now/1000);
   meadowWildlife.update(environmentClock.time,motionEnabled,wildlifeStimulus);
   woodlandBirds.update(environmentClock.time,lightingMode==='dayNight'?THREE.MathUtils.clamp(env.sunIntensity/1.65,0,1):1,motionEnabled,
-   wildlifeDensityRef.current*(quality==='low'?.4:quality==='medium'?.7:1));
+   wildlifeDensityRef.current*(quality==='low'?.4:quality==='medium'?.7:1),wildlifeStimulus);
   shoreDucks.update(environmentClock.time,motionEnabled,(x,y)=>oceanSurface?.sampleHeight(x,y,oceanTime)??0,
    wildlifeDensityRef.current*(quality==='low'?.4:quality==='medium'?.7:1));
   settlementWildlife.update(environmentClock.time,motionEnabled,wildlifeStimulus);
