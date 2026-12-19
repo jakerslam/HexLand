@@ -11,3 +11,5 @@ unreal/Content/Generated/
 unreal/Intermediate/
 unreal/Saved/
 unreal/DerivedDataCache/
+web-build/
+godot/generated/

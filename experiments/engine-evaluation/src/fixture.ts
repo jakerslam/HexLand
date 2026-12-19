@@ -11,17 +11,18 @@ const overrides:Record<string,TerrainId>={
  '0,0':'farmland','0,1':'farmland','1,-1':'pasture','1,0':'pasture',
  '2,-2':'lake','2,-1':'lake','2,0':'lake','3,-2':'lake','3,-1':'lake','3,0':'lake','3,1':'lake'
 };
-export function makeFixture(radius=3):GameState{
+export function makeFixture(radius=3,seed=SEED):GameState{
  if(![2,3,4,8].includes(radius))throw new Error('Use radius 2, 3, 4 or 8');
  const layout:Record<string,TerrainId>={};
  for(let q=-radius;q<=radius;q++)for(let r=Math.max(-radius,-q-radius);r<=Math.min(radius,-q+radius);r++){
   const id=q+','+r;
-  layout[id]=overrides[id]??(q>=2?'lake':q<0?(r<0?'forest':'clay'):r>1?'farmland':'pasture');
+  const roll=((Math.imul(q+113,374761393)^Math.imul(r+79,668265263)^seed)>>>0);
+  layout[id]=overrides[id]??(q>=2?'lake':q<0?(r<0?(roll%4===0?'pasture':'forest'):(roll%3===0?'mountain':'clay')):r>1?'farmland':'pasture');
  }
- const world=generateWorld(SEED,radius,{terrainCounts:{pasture:1},productivityWeights:{5:1},terrainLayout:layout});
+ const world=generateWorld(seed,radius,{terrainCounts:{pasture:1},productivityWeights:{5:1},terrainLayout:layout});
  world.geology=structuredClone(DEFAULT_GEOLOGY);
  world.oceanTiles=true;
- const game=createGame({seed:SEED,ruleset:'classic',preview:true,players:[{name:'Blue',controller:'human'},{name:'Red',controller:'human'}]});
+ const game=createGame({seed,ruleset:'classic',preview:true,players:[{name:'Blue',controller:'human'},{name:'Red',controller:'human'}]});
  game.world=world;game.structures={};game.roads={};game.ports=[];game.robberTileId='-3,0';
  const nodes=Object.values(world.nodes).filter(n=>n.type==='vertex');
  const used=new Set<string>();
@@ -46,8 +47,8 @@ export function makeFixture(radius=3):GameState{
 }
 
 // A disposable action-phase fixture for testing the production command adapter.
-export function makeInteractiveFixture(radius=3):GameState {
- const s=makeFixture(radius);
+export function makeInteractiveFixture(radius=3,seed=SEED):GameState {
+ const s=makeFixture(radius,seed);
  s.phase='playing';s.turnStep='actions';s.activePlayerIndex=0;
  for(const key of Object.keys(s.players[0]!.resources) as (keyof typeof s.players[0]['resources'])[]){
   const amount=Math.min(8,s.bank[key]);s.players[0]!.resources[key]=amount;s.bank[key]-=amount;
@@ -62,8 +63,8 @@ export const ASSETS={
  wagon:'/assets/cities-knights/models/covered-wagon.glb',fish:'/assets/aquatic/reef-fish.glb'
 } as const;
 export type AssetKey=keyof typeof ASSETS;
-export function portableScene(radius=3){
- const game=makeFixture(radius),world=game.world;
+export function portableScene(radius=3,seed=SEED,game=makeFixture(radius,seed)){
+ const world=game.world;
  const tiles=Object.values(world.tiles).map(t=>({id:t.id,q:t.q,r:t.r,terrain:t.terrainId,center:axialToWorld(t.q,t.r)}));
  // Each tile is sampled on concentric hex rings. Coordinates are X/Y ground,
  // Z up, in world units. Shared height samples are deterministic.
@@ -99,7 +100,7 @@ export function portableScene(radius=3){
   }
   return {course,vertices,triangles};
  });
- return {schema:'hexland-benchmark-v1',rivers,seed:SEED,radius,coordinates:'X/Y ground, Z up; world units',tiles,meshes,structures,roads,riverCourses:game.rivers!.courses,assets:ASSETS,instances,
+ return {schema:'hexland-benchmark-v1',rivers,seed,radius,coordinates:'X/Y ground, Z up; world units',tiles,meshes,structures,roads,riverCourses:game.rivers!.courses,assets:ASSETS,instances,
   environment:{sun:[-4,-6,10],ambient:1.5,weather:'clear',time:'noon'},
   cameras:{world:[10,-13,15],settlement:[4,-6,6],ground:[3,-5,2.5]}};
 }

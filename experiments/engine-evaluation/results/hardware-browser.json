@@ -1,0 +1,62 @@
+{
+  "host": {
+    "cpu": "Apple M3 Pro",
+    "arch": "arm64",
+    "memory": 19327352832
+  },
+  "results": [
+    {
+      "kind": "godot-web",
+      "startupMs": 15249,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)",
+      "visibility": "visible",
+      "frames": 300,
+      "p50": 8.299999999999272,
+      "p95": 9.5,
+      "p99": 10.399999999999636,
+      "jsHeap": 15880010,
+      "transferBytes": 37117973,
+      "canvas": [
+        1280,
+        800
+      ],
+      "errors": []
+    },
+    {
+      "kind": "three-production",
+      "startupMs": 14420,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)",
+      "visibility": "visible",
+      "frames": 300,
+      "p50": 8.299999999999272,
+      "p95": 9.5,
+      "p99": 10.300000000001091,
+      "jsHeap": 107186521,
+      "transferBytes": 14138557,
+      "canvas": [
+        1280,
+        800
+      ],
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ]
+    },
+    {
+      "kind": "three-portable",
+      "startupMs": 7334,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)",
+      "visibility": "visible",
+      "frames": 300,
+      "p50": 8.300000000001091,
+      "p95": 9.800000000001091,
+      "p99": 10.300000000001091,
+      "jsHeap": 29507222,
+      "transferBytes": 8397100,
+      "canvas": [
+        1280,
+        800
+      ],
+      "errors": []
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # HexLand engine evaluation
 
+**Phase II is implemented.** See the [Godot launch guide and results](phase-ii.md). The Phase I notes below describe the earlier evaluation state.
+
 This is an isolated experiment. Production gameplay, saves, rendering and deployment remain unchanged.
 
 ## Decision
