@@ -165,3 +165,11 @@ small amount of sand. Both use a shared bounded pool with wind and age-based
 decay, and stop when reduced motion is enabled. Concealed terrain never
 emits particles. The [leaf close-up](evidence/living-world-interactions/leaf-disturbance.png)
 shows the production particle geometry in an isolated Three.js scene.
+
+## Water around docks
+
+Visible port docks now have a shared, wave-following water-contact layer.
+Its subtle broken glints follow the dock footprint and shared wind direction.
+The [shader inspection](evidence/living-world-coasts/pier-water.png) uses a
+simple dock proxy. The layer is bounded to 32 ports and respects concealed
+terrain. Tests cover placement, height sampling and disposal.
