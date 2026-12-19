@@ -42,3 +42,40 @@ test('menu music retries after a gesture and pauses in the background',async()=>
   }
  }
 });
+
+test('game music leaves a silent interlude and cancels it when switching scenes',async()=>{
+ const original=new Map(['window','document','Audio'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+ const timers=new Map();let nextTimer=1;
+ const host=Object.assign(new EventTarget(),{
+  setTimeout:(fn,delay)=>{const id=nextTimer++;timers.set(id,{fn,delay});return id;},
+  clearTimeout:id=>timers.delete(id),setInterval:()=>1,clearInterval:()=>{}
+ });
+ const doc=Object.assign(new EventTarget(),{visibilityState:'visible'}),tracks=[];
+ class FakeAudio extends EventTarget{
+  paused=true;volume=0;loop=false;currentTime=0;
+  constructor(src){super();this.src=src;tracks.push(this);}
+  play(){this.paused=false;return Promise.resolve();}
+  pause(){this.paused=true;}
+  removeAttribute(name){if(name==='src')this.src='';}
+ }
+ for(const [key,value] of Object.entries({window:host,document:doc,Audio:FakeAudio}))
+  Object.defineProperty(globalThis,key,{value,configurable:true});
+ try{
+  setMusicEnabled(true,'game');await Promise.resolve();
+  const game=tracks[0];assert.equal(game.loop,false);
+  game.dispatchEvent(new Event('ended'));
+  assert.equal(timers.size,1);
+  const [{fn,delay}]=timers.values();assert.ok(delay>=18000&&delay<=30000);
+  timers.clear();fn();await Promise.resolve();
+  assert.equal(tracks.length,2);
+  tracks[1].dispatchEvent(new Event('ended'));assert.equal(timers.size,1);
+  setMusicEnabled(true,'menu');await Promise.resolve();
+  assert.equal(timers.size,0);assert.equal(tracks.at(-1).loop,true);
+ }finally{
+  setMusicEnabled(false,'menu');
+  for(const [key,descriptor] of original){
+   if(descriptor)Object.defineProperty(globalThis,key,descriptor);
+   else Reflect.deleteProperty(globalThis,key);
+  }
+ }
+});

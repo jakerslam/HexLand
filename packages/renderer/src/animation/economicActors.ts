@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type {GameEvent,GameState} from '@hexlands/engine';
 import {sampleTerrainHeight,logicalTerrainAt,type ResourceId} from '@hexlands/world';
 import {createWorker,poseWorker,setWorkerCargo,setWorkerAppearance} from './workerModel';
-import {createConstructionActivity} from './constructionActivity';
+import {createConstructionActivity,constructionSite} from './constructionActivity';
 import {setResourceWorksite} from './resourceWorksite';
 import {terrainSurfaceHeight} from '../terrain/terrainPlacement';
 import {developmentDisplays,developmentDisplaySite} from '../cities/developmentPresentation';
@@ -39,10 +39,11 @@ export function createEconomicActors(scene:THREE.Scene){
    const targetId=display?.nodeId??event.targetId;
    if(!targetId)continue;
    const building=['SettlementConstructed','SettlementUpgraded','CityWallBuilt','MetropolisPlaced','CityImproved'].includes(event.type);
-   if(building&&!constructionSites.has(targetId)){construction.enqueue(state,targetId,now,displaySite);constructionSites.add(targetId);}
+   const site=constructionSite(state,displaySite?{...event,targetId:targetId}:event,displaySite);
+   if(site&&!constructionSites.has(targetId)){construction.enqueue(site,now);constructionSites.add(targetId);}
    const tile=event.sourceTileId?state.world.tiles[event.sourceTileId]:undefined,node=state.world.nodes[targetId],resource=Object.keys(event.resources??{})[0] as ResourceId|undefined;
    const delivery=event.type==='ResourcesProduced'&&tile&&node&&resource&&resource in materials;
-   const builder=event.type==='RoadConstructed'||building;
+   const builder=event.type==='RoadConstructed'||event.type==='BridgeConstructed'||event.type==='WonderBuilt'||building;
    if(!delivery&&!builder)continue;
    let from:{x:number;y:number},to:{x:number;y:number};
    if(delivery){

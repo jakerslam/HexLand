@@ -1,0 +1,44 @@
+[
+  {
+    "ruleset": "classic",
+    "seed": 42851,
+    "finished": true,
+    "turns": 61,
+    "round": 19,
+    "winner": "p2"
+  },
+  {
+    "ruleset": "seafarers",
+    "seed": 42851,
+    "finished": true,
+    "turns": 147,
+    "round": 48,
+    "winner": "p1"
+  },
+  {
+    "ruleset": "citiesKnights",
+    "seed": 42851,
+    "finished": true,
+    "turns": 149,
+    "round": 48,
+    "winner": "p3"
+  },
+  {
+    "ruleset": "tradersBarbarians",
+    "seed": 42851,
+    "finished": true,
+    "turns": 94,
+    "round": 30,
+    "winner": "p2"
+  },
+  {
+    "ruleset": "explorersPirates",
+    "scenario": "landHo",
+    "seed": 42851,
+    "finished": true,
+    "steps": 212,
+    "turn": 23,
+    "winner": "p3",
+    "error": null
+  }
+]

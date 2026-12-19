@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           mapfile -t tests < <(find packages apps -name node_modules -prune -o -name dist -prune -o -name '*.test.ts' -print)
-          node --import tsx --test "${tests[@]}" scripts/audio.test.mjs scripts/manual-diagram.test.mjs scripts/version-presentation.test.mjs scripts/release-version.test.mjs scripts/rule-coverage.test.mjs
+          node --import tsx --test "${tests[@]}" scripts/audio.test.mjs scripts/audio-perspective.test.mjs scripts/manual-diagram.test.mjs scripts/version-presentation.test.mjs scripts/release-version.test.mjs scripts/rule-coverage.test.mjs
       - name: Test invitation authorization against Redis
         run: |
           sudo apt-get update -qq

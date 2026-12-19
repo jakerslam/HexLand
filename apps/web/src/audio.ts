@@ -29,6 +29,7 @@ let musicLevelTimer:number|undefined;
 let unlockListenerInstalled=false;
 let removeUnlockListener:(()=>void)|undefined;
 let musicRequest=0;
+let musicInterlude:number|undefined;
 let musicDucked=false;
 const liveMusicTracks=new Set<HTMLAudioElement>();
 const musicVolume=.24;
@@ -39,11 +40,17 @@ const soundVolumes:Record<SoundKind,number>={banditTrail:.28,banditGravel:.28,ba
 
 function currentTrack(){return musicTracks[scene];}
 
+function clearMusicInterlude(){
+ if(musicInterlude!==undefined)window.clearTimeout(musicInterlude);
+ musicInterlude=undefined;
+}
+
 function releaseTrack(track:HTMLAudioElement){
  track.pause();track.removeAttribute('src');liveMusicTracks.delete(track);
 }
 
 function suspendMusic(){
+ clearMusicInterlude();
  musicRequest++;
  if(musicFadeTimer!==undefined)window.clearInterval(musicFadeTimer);
  if(musicLevelTimer!==undefined)window.clearInterval(musicLevelTimer);
@@ -56,6 +63,7 @@ function suspendMusic(){
 
 function beginMusic(){
  if(!musicEnabled||typeof window==='undefined'||document.visibilityState==='hidden')return;
+ if(musicInterlude!==undefined)return;
  const url=currentTrack();
  const startup=window as Window&{hexlandMenuMusic?:HTMLAudioElement};
  if(scene==='menu'&&!activeMusic&&startup.hexlandMenuMusic){
@@ -77,8 +85,14 @@ function beginMusic(){
  musicLevelTimer=undefined;
  const previous=activeMusic;
  const previousVolume=previous?.volume??0;
- const next=new Audio(url);next.loop=true;next.preload='auto';next.volume=previous?0:musicVolume*musicMaster*(musicDucked?.42:1);liveMusicTracks.add(next);
+ const next=new Audio(url);next.loop=scene==='menu';next.preload='auto';next.volume=previous?0:musicVolume*musicMaster*(musicDucked?.42:1);liveMusicTracks.add(next);
  activeMusic=next;
+ if(scene==='game')next.addEventListener?.('ended',()=>{
+  if(activeMusic!==next||!musicEnabled||scene!=='game')return;
+  releaseTrack(next);activeMusic=undefined;
+  // Let the world soundscape breathe between complete musical passages.
+  musicInterlude=window.setTimeout(()=>{musicInterlude=undefined;beginMusic();},18000+Math.random()*12000);
+ },{once:true});
  // Retry once the media is ready, even if the initial play request ran
  // before the browser had enough data to start it.
  next.addEventListener?.('canplay',()=>{
@@ -153,6 +167,7 @@ export function setMusicVolume(value:number){musicMaster=Math.max(0,Math.min(1,v
 
 export function setMusicEnabled(value:boolean,nextScene:MusicScene='game'){
  const sceneChanged=scene!==nextScene;
+ if(sceneChanged||!value)clearMusicInterlude();
  musicEnabled=value;scene=nextScene;
  if(!value){
   musicRequest++;removeUnlockListener?.();

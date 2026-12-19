@@ -56,3 +56,21 @@ export function roadVehiclePath(
  }
  return undefined;
 }
+
+const smooth=(t:number)=>{const x=Math.max(0,Math.min(1,t));return x*x*(3-2*x);};
+const turnToward=(from:number,to:number,t:number)=>from+Math.atan2(Math.sin(to-from),Math.cos(to-from))*t;
+
+/** A visual journey starts and stops at rest; distance drives wheels and gait.
+ * Heading uses the shortest turn, including when a wagon reverses direction. */
+export function sampleVehicleJourney(route:VehicleRoute,progress:number,startHeading:number){
+ const t=Math.max(0,Math.min(1,progress));
+ // Reserve a little time for steering before the cart starts rolling.
+ const travel=smooth((t-.12)/.88);
+ const pose=sampleVehicleRoute(route,route.length*travel);
+ const heading=route.length>1e-7?turnToward(startHeading,pose.heading,smooth(t/.22)):startHeading;
+ return {...pose,heading,travel};
+}
+
+export function vehicleJourneyDuration(distance:number){
+ return Math.max(650,Math.min(2400,450+Math.max(0,distance)*850));
+}

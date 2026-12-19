@@ -36,16 +36,41 @@ export function createSettlementDetails(scene:THREE.Scene){
   ...Array.from({length:5},(_,i)=>painted(new THREE.IcosahedronGeometry(.027,0).translate(-.085+i*.043,0,.09),'#648142')),
   ...Array.from({length:5},(_,i)=>painted(new THREE.IcosahedronGeometry(.014,0).translate(-.085+i*.043,0,.12+Math.sin(i*2)*.008),'#d5a456'))
  ])!;
+ // Lightweight counterparts of the editable settlement prop collections.
+ const timber='#84623c',fresh='#b58b53',canvas='#c1a97d',foliage='#648142';
+ const cylinder=(x:number,y:number,z:number,r:number,h:number,color:string,lying=false)=>{
+  const g=new THREE.CylinderGeometry(r,r*.94,h,8).rotateX(Math.PI/2);
+  if(lying)g.rotateY(Math.PI/2);
+  return painted(g.translate(x,y,z),color);
+ };
+ const extra=[
+  mergeGeometries([...[0,1,2,3,4,5].map((_,i)=>{
+   const row=i<3?0:i<5?1:2,col=i-[0,3,5][row]!;
+   return cylinder((col-(2-row)/2)*.042,0,.021+row*.036,.021,.15,timber,true);
+  })])!,
+  mergeGeometries([
+   ...[-.13,.13].flatMap(x=>[-.07,.07].map(y=>painted(box(x,y,.12,.016,.016,.24),timber))),
+   painted(box(0,0,.10,.30,.16,.022),fresh),painted(box(0,0,.245,.34,.20,.018),canvas)
+  ])!,
+  mergeGeometries([
+   painted(box(0,0,.017,.22,.16,.034),timber),
+   ...Array.from({length:6},(_,i)=>painted(new THREE.IcosahedronGeometry(.027,0).translate((i%3-1)*.065,(Math.floor(i/3)-.5)*.075,.05),foliage))
+  ])!,
+  mergeGeometries([painted(box(0,0,.10,.018,.018,.20),timber),
+   painted(box(0,0,.20,.042,.042,.05),'#b9985c'),painted(box(0,0,.23,.055,.055,.012),'#51473a')])!
+ ];
  const materials=[new THREE.MeshStandardMaterial({color:'#a17849',roughness:.9}),new THREE.MeshStandardMaterial({color:'#84623c',roughness:.88}),new THREE.MeshStandardMaterial({color:'#52483b',roughness:.65,metalness:.25})];
  materials.push(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9}));
- const meshes=[wood,barrel,rings,bench,planter].map((geometry,i)=>{
-  const mesh=new THREE.InstancedMesh(geometry,materials[i]!,256);
+ const extraMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92});materials.push(extraMaterial);
+ const meshes=[wood,barrel,rings,bench,planter,...extra].map((geometry,i)=>{
+  const mesh=new THREE.InstancedMesh(geometry,i<5?materials[i]!:extraMaterial,256);
   mesh.count=0;mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.raycast=()=>{};scene.add(mesh);return mesh;
  });
  const dummy=new THREE.Object3D();
  const sync=(state:GameState)=>{
   const structures=Object.values(state.structures),roads=Object.keys(state.roads).map(id=>state.world.connections[id]).filter(Boolean);
   let crates=0,barrels=0,benches=0,planters=0;
+  const extraCounts=[0,0,0,0];
   const place=(mesh:THREE.InstancedMesh,index:number,x:number,y:number,z:number,angle:number)=>{
    dummy.position.set(x,y,z);dummy.rotation.set(0,0,angle);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);
   };
@@ -81,11 +106,24 @@ export function createSettlementDetails(scene:THREE.Scene){
      const pz=(ptile?terrainSurfaceHeight(state.world,px,py,[ptile.id]):sampleTerrainHeight(state.world,px,py))+.012;
      if(clear&&seed%2&&benches<256)place(meshes[3]!,benches++,px,py,pz,angle);
      else if(clear&&planters<256)place(meshes[4]!,planters++,px,py,pz,angle);
+     // Reserve a separate position for a developed settlement's working yard.
+     const ex=node.x+Math.cos(angle-.68)*radius,ey=node.y+Math.sin(angle-.68)*radius;
+     const clearExtra=!structures.some(s=>s!==structure&&Math.hypot((state.world.nodes[s.nodeId]?.x??Infinity)-ex,(state.world.nodes[s.nodeId]?.y??Infinity)-ey)<.48)&&!roads.some(road=>{
+      if(!road)return false;const a=state.world.nodes[road.fromNodeId],b=state.world.nodes[road.toNodeId];if(!a||!b)return false;
+      const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((ex-a.x)*dx+(ey-a.y)*dy)/(dx*dx+dy*dy||1)));
+      return Math.hypot(ex-a.x-t*dx,ey-a.y-t*dy)<.19;
+     });
+     const etile=logicalTerrainAt(state.world,ex,ey);
+     if(clearExtra&&etile&&etile.terrainId!=='lake'){
+      const kind=seed%4,count=extraCounts[kind]!;
+      if(count<256){place(meshes[5+kind]!,count,ex,ey,terrainSurfaceHeight(state.world,ex,ey,[etile.id])+.012,angle);extraCounts[kind]=count+1;}
+     }
     }
     break;
    }
   }
   [crates,barrels,barrels,benches,planters].forEach((count,i)=>{meshes[i]!.count=count;meshes[i]!.instanceMatrix.needsUpdate=true;});
+  extraCounts.forEach((count,i)=>{meshes[i+5]!.count=count;meshes[i+5]!.instanceMatrix.needsUpdate=true;});
  };
  return {sync,dispose(){for(const mesh of meshes){mesh.removeFromParent();mesh.dispose();mesh.geometry.dispose();}for(const material of materials)material.dispose();}};
 }

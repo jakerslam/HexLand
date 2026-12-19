@@ -18,3 +18,21 @@ The endurance runner `scripts/living-world-endurance.mjs` samples animation fram
 ## Remaining limitations
 
 This is an incremental implementation. The full requested artistic pass is incomplete. Additional authored terrain and shoreline variants, larger settlement prop families, architectural and construction refinements, coordinated cargo and vehicle activity, wildlife species, spatial audio mixing and musical pacing need further work. The studio has existing environment scenes and lighting controls but lacks the full 18-scene golden collection and dedicated composition controls. Matched historical before/after captures, physical-device testing, full audio review and 60-minute endurance measurements remain outstanding.
+
+## Refinement pass
+
+- Clustered landscape details now include fallen boughs, mushrooms, meadow flowers, dry scrub and field stones. Placement is deterministic, avoids occupied footprints and roads, and excludes concealed tiles.
+- Deer and settlement hens use bounded, shared instanced geometry and intermittent movement. Reduced motion stops their movement. Their placement and animation have no gameplay effect.
+- The editable settlement detail library now contains 20 collections. Regenerate the Blender source and individual GLBs with `/Applications/Blender.app/Contents/MacOS/Blender -b -P scripts/blender/build-settlement-details.py`. The runtime uses lightweight procedural counterparts for crates, barrels, benches, planters, firewood, stalls, gardens and lanterns.
+- Trade wagons and merchant trains now animate along their presentation journeys with distance-based wheel rotation and synchronized draft-horse gait. The authoritative transport state remains unchanged.
+- Construction feedback distinguishes infrastructure and building work, with staged material handling and completion.
+- Gameplay music pauses for a randomized 18–30 seconds between passages. Menu music retains its existing restart behavior.
+- The Environment Lab includes 18 named golden-scene fixtures with fixed seeds, lighting and weather settings. `scripts/living-world-golden-check.mjs` captures the production renderer. Set `HEX_URL`, `CHROMIUM_PATH` and `LIVING_WORLD_EVIDENCE` as needed. `GOLDEN_SCENES` optionally filters names separated by a vertical bar.
+
+## Remaining limitations after refinement
+
+The added settlement GLBs are editable originals. Runtime counterparts are simplified and do not cover every exported prop. Wildlife uses lightweight whole-body motion and does not yet have individually articulated gaits. The full requested shoreline, river, roof runoff, spatial audio and architectural craftsmanship pass remains incomplete. Human review of artistic quality, motion and sound remains necessary. Browser screenshots and software-rendered frame callbacks do not establish physical-device performance or subjective comfort.
+
+The Environment Lab also exposes a golden-scene world seed, vegetation density and detail, and deer and hen density. Low and medium graphics presets reduce landscape-detail and wildlife instance counts. The shared camera sample adjusts procedural woodland, coast and settlement ambience to nearby visible terrain. River banks include instanced reeds and stones, with floating leaves following the river curve.
+
+The [refinement evidence](evidence/living-world-refinement/) includes eight scene captures, the 18-scene browser report, a five-minute software-rendered ambient run and one deterministic victory smoke test per game mode. The endurance run used the build immediately before the final river, audio perspective and density controls. Frame callbacks are not a GPU throughput measurement. The smoke test covers one seed per mode and the Land Ho! scenario for Explorers & Pirates.

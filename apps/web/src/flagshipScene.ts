@@ -3,8 +3,8 @@ import {generateElevation,type TerrainId} from '@hexlands/world';
 import {setPreviewTerrain} from './galleryWorld';
 
 /** Reproducible art fixture. It is never loaded as a playable match. */
-export function createFlagshipScene(){
- const game=createGame({seed:42851,players:[{name:'Blue',controller:'human'},{name:'Red',controller:'ai'},{name:'Gold',controller:'ai'}]});
+export function createFlagshipScene(seed=42851){
+ const game=createGame({seed,players:[{name:'Blue',controller:'human'},{name:'Red',controller:'ai'},{name:'Gold',controller:'ai'}]});
  const terrain:Record<string,TerrainId>={
   '-2,0':'forest','-2,1':'forest','-2,2':'pasture',
   '-1,-1':'forest','-1,0':'pasture','-1,1':'farmland','-1,2':'farmland',

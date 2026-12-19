@@ -11,7 +11,8 @@ test('settlement details are deterministic presentation instances and dispose cl
  const before=JSON.stringify(game),scene=new THREE.Scene(),details=createSettlementDetails(scene);
  details.sync(game);
  const meshes=scene.children.filter((o):o is THREE.InstancedMesh=>o instanceof THREE.InstancedMesh);
- assert.equal(meshes.length,5);
+ assert.equal(meshes.length,9);
+ assert.ok(meshes.every(mesh=>Number.isFinite(mesh.geometry.getAttribute('position').count)));
  assert.ok(meshes[0]!.count>0);
  const matrices=meshes.map(m=>Array.from(m.instanceMatrix.array));
  details.sync(game);

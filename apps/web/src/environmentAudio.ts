@@ -2,6 +2,7 @@
 type EnvironmentMix={woodland:number;coast:number;settlement:number;night:number;river?:number};
 let context:AudioContext|undefined;
 let enabled=false,volume=.5,sceneActive=false;
+let perspective:Pick<EnvironmentMix,'woodland'|'coast'|'settlement'>|undefined;
 let mix:EnvironmentMix={woodland:0,coast:0,settlement:0,night:0};
 let layers:{wind:GainNode;coast:GainNode;woodland:GainNode;settlement:GainNode;river:GainNode}|undefined;
 let birdsTimer:number|undefined,bird:HTMLAudioElement|undefined,suspendTimer:number|undefined;
@@ -117,7 +118,8 @@ function apply(){
  const t=context.currentTime;
  const target=enabled&&sceneActive?volume:0;
  for(const [key,gain] of Object.entries(layers)){
-  const level=key==='wind'?.018:key==='coast'?.034*mix.coast:key==='woodland'?.012*mix.woodland:key==='river'?.025*(mix.river??0):.009*mix.settlement;
+  const local=perspective??mix;
+  const level=key==='wind'?.018:key==='coast'?.034*local.coast:key==='woodland'?.012*local.woodland:key==='river'?.025*(mix.river??0):.009*local.settlement;
   gain.gain.setTargetAtTime(target*level,t,.8);
  }
 }
@@ -150,6 +152,9 @@ function scheduleBirds(){
   bird=new Audio('/audio/birds.ogg');bird.volume=Math.min(.12,.045*volume*mix.woodland);
   void bird.play().catch(()=>{});
  },18000);
+}
+export function setAudioPerspective(next:Pick<EnvironmentMix,'woodland'|'coast'|'settlement'>|undefined){
+ perspective=next;apply();
 }
 export function setEnvironmentAudio(options:{enabled:boolean;volume:number;active:boolean;seafaring?:boolean;rain?:number;storm?:number;thunderVolume?:number;mix:EnvironmentMix}){
  const changed=enabled!==options.enabled||sceneActive!==options.active;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createVehicleRoute,roadVehiclePath,sampleVehicleRoute,wheelAngle} from './vehicleMotion';
+import {createVehicleRoute,roadVehiclePath,sampleVehicleRoute,sampleVehicleJourney,vehicleJourneyDuration,wheelAngle} from './vehicleMotion';
 
 test('vehicle routes preserve endpoints and round corners',()=>{
  const route=createVehicleRoute([{x:0,y:0},{x:1,y:0},{x:1,y:1}],.2);
@@ -21,4 +21,19 @@ test('vehicle paths use connected roads and reject disconnected networks',()=>{
  },connections:{ab:{fromNodeId:'a',toNodeId:'b'},bc:{fromNodeId:'b',toNodeId:'c'}}};
  assert.deepEqual(roadVehiclePath(world,{ab:true,bc:true},'from','to'),[{x:0,y:0},{x:1,y:0},{x:2,y:0}]);
  assert.equal(roadVehiclePath(world,{ab:true},'from','to'),undefined);
+});
+
+
+test('journeys turn by the shortest angle and ease distance from rest',()=>{
+ const route=createVehicleRoute([{x:0,y:0},{x:-1,y:-.01}]);
+ const start=Math.PI-.01,first=sampleVehicleJourney(route,0,start);
+ assert.equal(first.distance,0);assert.equal(first.heading,start);
+ const turn=sampleVehicleJourney(route,.18,start);
+ assert.ok(Math.abs(turn.heading-start)<.04);
+ const early=sampleVehicleJourney(route,.3,start),middle=sampleVehicleJourney(route,.5,start);
+ assert.ok(early.distance<middle.distance);
+ const end=sampleVehicleJourney(route,1,start);
+ assert.equal(end.distance,route.length);assert.ok(Math.abs(end.x+1)<1e-8);
+ assert.ok(vehicleJourneyDuration(3)>vehicleJourneyDuration(.1));
+ assert.equal(sampleVehicleJourney(createVehicleRoute([]),.5,1).heading,1);
 });

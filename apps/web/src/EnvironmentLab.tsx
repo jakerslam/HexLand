@@ -4,6 +4,7 @@ import {LIGHTING_SCENES,type LightingScene,WEATHER_IDS,WEATHER_CONFIGS,type Weat
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
 import {createOceanScene} from './OceanLab';
 import {createFlagshipScene} from './flagshipScene';
+import {GOLDEN_SCENES,createGoldenScene} from './livingWorldScenes';
 import {setPreviewTerrain} from './galleryWorld';
 import './ocean-lab.css';
 
@@ -17,6 +18,8 @@ const WIND:[keyof EnvironmentConfig,string,number,number,number][]=[
  ['windOrigin','Wind origin',0,360,1],['prevailingWind','Prevailing wind',0,360,1],['minWind','Minimum intensity',0,2,.05],['maxWind','Maximum intensity',0,2,.05],['variation','Direction variation',0,180,1],['changeSeconds','Change interval',10,300,1],['intensitySeconds','Intensity interval',5,300,1],['maxTurnRate','Maximum turn rate',.01,30,.1],['gustSeconds','Gust duration',1,60,1],['gustInterval','Gust interval',5,300,1],['gustStrength','Gust strength',0,1,.01],['calmProbability','Calm probability',0,1,.01],['calmSeconds','Calm duration',1,120,1]
 ];
 export function EnvironmentLab({onBack}:{onBack:()=>void}){
+ const [golden,setGolden]=useState('');
+ const [worldSeed,setWorldSeed]=useState(42851),[vegetation,setVegetation]=useState(1),[detail,setDetail]=useState(1),[wildlife,setWildlife]=useState(1);
  const [config,setConfig]=useState<EnvironmentConfig>({...ENVIRONMENT_DEFAULTS}),[scene,setScene]=useState<typeof SCENES[number]>(SCENES[0]),[paused,setPaused]=useState(false),[time,setTime]=useState(0),[scrub,setScrub]=useState<number|undefined>(),[rotation,setRotation]=useState(18),[tilt,setTilt]=useState(38),[zoom,setZoom]=useState(1.7),[error,setError]=useState('');
  const [labQuality,setLabQuality]=useState<GraphicsPreset|'custom'>('custom');
  const [previewHour,setPreviewHour]=useState(12),[lightingPreview,setLightingPreview]=useState<'environment'|'dayNight'>('environment');
@@ -25,6 +28,7 @@ export function EnvironmentLab({onBack}:{onBack:()=>void}){
  const [probe,setProbe]=useState({x:0,y:0});
  const atmosphere=sampleAtmosphere(config.seed,probe,lightingPreview==='dayNight'?previewHour/24:live.time/90,config.weatherMode);
  const game=useMemo(()=>{
+  const fixture=GOLDEN_SCENES.find(item=>item.name===golden);if(fixture)return createGoldenScene(fixture,worldSeed);
   if(scene==='Flagship environment')return createFlagshipScene();
   if(scene==='City'||scene==='Farmland'||scene==='Pasture'){
    const g=createOceanScene('Village coastline');
@@ -33,7 +37,7 @@ export function EnvironmentLab({onBack}:{onBack:()=>void}){
    g.world.elevation=generateElevation(g.world);return g;
   }
   return createOceanScene(scene);
- },[scene]),file=useRef<HTMLInputElement>(null),canvas=useRef<HTMLCanvasElement|null>(null);
+ },[scene,golden,worldSeed]),file=useRef<HTMLInputElement>(null),canvas=useRef<HTMLCanvasElement|null>(null);
  const litGame=useMemo(()=>({...game,worldClock:game.worldClock?{...game.worldClock,elapsedMinutes:0,config:{...game.worldClock.config,startMinute:previewHour*60,mode:'frozen' as const}}:undefined}),[game,previewHour]);
  const stats=useRef<ForestRenderStats|null>(null),results=useRef<object[]>([]),[bench,setBench]=useState<number|null>(null),[recording,setRecording]=useState(false);
  const cases=useMemo(()=>[
@@ -91,8 +95,12 @@ export function EnvironmentLab({onBack}:{onBack:()=>void}){
  };
  const importConfig=async(f?:File)=>{if(!f)return;try{const raw=JSON.parse(await f.text());if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error();setConfig(normalizeEnvironment(raw));setError('');}catch{setError('Invalid environment JSON.');}};
  return <main className="ocean-lab"><header><button onClick={onBack}>‹ Art Studio</button><b>Environment Lab</b><span>Production renderer</span><button onClick={()=>{setPaused(!paused);setScrub(undefined);}}> {paused?'Resume':'Pause'}</button></header>
- <section className="ocean-stage"><WorldView state={litGame} graphicsQuality={labQuality==='custom'?undefined:labQuality} worldLighting={lightingPreview==='dayNight'?'dayNight':undefined} constructionPreview={constructionPreview} workerPreview={workerPreview} cityUpgradePreview={cityUpgradePreview} measureGpu mode="inspect" onPick={()=>{}} showPortIndicators={scene!=='Flagship environment'} showIndicators={scene!=='Flagship environment'} environmentOptions={config} environmentPaused={paused} animationPaused={paused} environmentTime={scrub} onEnvironmentSample={setLive} showCompass forestOptions={{gallery:true,zoom,cameraTilt:tilt,cameraRotation:rotation,showBoundaries:false,showProductivity:scene!=='Flagship environment'}} oceanLab onRenderStats={s=>stats.current=s} onCapture={c=>capture.current=c} onCanvas={c=>canvas.current=c}/></section>
- <aside><h2>Environment</h2><label>Scene<select value={scene} onChange={e=>setScene(e.target.value as typeof scene)}>{SCENES.map(s=><option key={s}>{s}</option>)}</select></label>
+ <section className="ocean-stage"><WorldView state={litGame} wildlifeDensity={wildlife} graphicsQuality={labQuality==='custom'?undefined:labQuality} worldLighting={lightingPreview==='dayNight'?'dayNight':undefined} constructionPreview={constructionPreview} workerPreview={workerPreview} cityUpgradePreview={cityUpgradePreview} measureGpu mode="inspect" onPick={()=>{}} showPortIndicators={scene!=='Flagship environment'} showIndicators={scene!=='Flagship environment'} environmentOptions={config} environmentPaused={paused} animationPaused={paused} environmentTime={scrub} onEnvironmentSample={setLive} showCompass={!golden} forestOptions={{gallery:true,zoom,density:vegetation,detailDensity:detail,cameraTilt:tilt,cameraRotation:rotation,showBoundaries:false,showProductivity:scene!=='Flagship environment'}} oceanLab={!golden} onRenderStats={s=>stats.current=s} onCapture={c=>capture.current=c} onCanvas={c=>canvas.current=c}/></section>
+ <aside><h2>Environment</h2><label>Golden scene<select value={golden} onChange={e=>{
+  const name=e.target.value;setGolden(name);const fixture=GOLDEN_SCENES.find(item=>item.name===name);
+  if(fixture){setConfig({...ENVIRONMENT_DEFAULTS,lightingScene:fixture.lighting,weatherMode:fixture.weather});setZoom(fixture.layout==='transport'||fixture.layout==='mixed'?1.2:2.35);setRotation(18);setTilt(38);setLightingPreview('environment');}
+ }}>{<option value="">Custom scene</option>}{GOLDEN_SCENES.map(item=><option key={item.name}>{item.name}</option>)}</select></label>
+ <label>Scene<select value={scene} onChange={e=>{setGolden('');setScene(e.target.value as typeof scene);}}>{SCENES.map(s=><option key={s}>{s}</option>)}</select></label>
  <label>Graphics quality<select value={labQuality} onChange={e=>setLabQuality(e.target.value as typeof labQuality)}>{(['custom','low','medium','high','ultra'] as const).map(q=><option key={q}>{q}</option>)}</select></label>
  <label>Preset<select value={config.preset} onChange={e=>setConfig(environmentPreset(e.target.value as EnvironmentPreset))}>{PRESETS.map(p=><option key={p}>{p}</option>)}</select></label>
  <label>Lighting scene<select value={config.lightingScene} onChange={e=>{
@@ -110,6 +118,12 @@ export function EnvironmentLab({onBack}:{onBack:()=>void}){
  <label>Camera rotation<input type="range" min="0" max="360" value={rotation} onChange={e=>setRotation(+e.target.value)}/></label>
  <label>Camera tilt<input type="range" min="0" max="75" value={tilt} onChange={e=>setTilt(+e.target.value)}/></label>
  <label>Zoom<input type="range" min=".5" max="5" step=".05" value={zoom} onChange={e=>setZoom(+e.target.value)}/></label>
+ <details><summary>Landscape composition</summary>
+ <label>Golden scene seed<input type="number" value={worldSeed} onChange={e=>setWorldSeed(Math.max(0,Math.min(2147483647,Math.trunc(Number(e.target.value)||0))))}/></label>
+ <label>Vegetation density<input type="range" min="0" max="2" step=".05" value={vegetation} onChange={e=>setVegetation(+e.target.value)}/></label>
+ <label>Vegetation detail<input type="range" min="0" max="2" step=".05" value={detail} onChange={e=>setDetail(+e.target.value)}/></label>
+ <label>Deer and hen density<input type="range" min="0" max="1" step=".05" value={wildlife} onChange={e=>setWildlife(+e.target.value)}/></label>
+ </details>
  <details open><summary>Solar lighting</summary><label>Lighting source<select value={lightingPreview} onChange={e=>setLightingPreview(e.target.value as typeof lightingPreview)}><option value="environment">Environment controls</option><option value="dayNight">World clock</option></select></label><label>World hour <span>{previewHour}:00</span><input type="range" min="0" max="23" value={previewHour} onChange={e=>setPreviewHour(+e.target.value)}/></label>{toggle('dynamicSun','Moving sun')}{(['morning','midday','afternoon','golden'] as const).map((p,i)=><button key={p} onClick={()=>update({dynamicSun:false,solarStart:[90,180,255,280][i]!,solarElevation:[30,72,42,25][i]!})}>{p}</button>)}{SOLAR.map(range)}<label>Shadow resolution<select value={config.shadowResolution} onChange={e=>update({shadowResolution:+e.target.value})}>{[1024,2048,3072].map(n=><option key={n}>{n}</option>)}</select></label><label>Rotation<select value={config.rotation} onChange={e=>update({rotation:+e.target.value as 1|-1})}><option value={1}>Clockwise</option><option value={-1}>Counterclockwise</option></select></label></details>
  <details open><summary>Wind</summary>{toggle('dynamicWind','Dynamic wind')}{WIND.map(range)}<label>Seed<input type="number" value={config.seed} onChange={e=>update({seed:+e.target.value})}/></label></details>
  <details><summary>Time and motion</summary>{toggle('reducedMotion','Reduced motion')}<label>Preview time (seconds)<input type="range" min="0" max={config.cycleSeconds} value={scrub??0} onChange={e=>{setScrub(+e.target.value);setPaused(true);setTime(+e.target.value);}}/></label><button onClick={()=>{setScrub(undefined);setPaused(false);}}>Resume live</button></details>
