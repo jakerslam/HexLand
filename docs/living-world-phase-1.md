@@ -3,7 +3,7 @@
 ## Implemented
 
 - Ambient view pauses AI and automatic turns, hides the HUD and provides fullscreen, gentle orbit, saved viewpoints, a bounded camera tour and following for visible boats and the bandit boss. Manual pointer input stops a tour or follow.
-- Seeded clover, woodland litter, butterflies, rabbits and nighttime fireflies are presentation only. Wildlife respects undiscovered tiles and reduced motion.
+- Seeded clover, woodland litter, butterflies, small woodland birds, rabbits and nighttime fireflies are presentation only. Wildlife respects undiscovered tiles and reduced motion.
 - Settlement crates, barrels, benches and flower boxes use batched geometry and avoid roads and neighboring structures. Editable Blender sources and individual GLB exports are available in `assets/blender/hexland-settlement-details.blend` and `apps/web/public/assets/buildings/settlement-details/`. The runtime uses matching lightweight procedural geometry. Regenerate with `scripts/blender/build-settlement-details.py`.
 - Residents can follow short road segments. River surfaces have moving highlights and seabed shading varies between sandy and rocky coast.
 - Lighting scene presets include morning, midday, overcast, rainfall, golden hour, twilight, night and storm. Weather and lighting remain independently adjustable.
@@ -214,3 +214,5 @@ merchant wagons and active trade caravans.
 The [ambient follow browser check](evidence/living-world-refinement/ambient-follow.json)
 passed in Classic and Rivers on a production preview. It selected a resident
 and returned to normal viewing. The check used headless Chromium.
+
+Small woodland birds now perch and make short flights over grassy terrain. Their wings articulate in the shared instanced shader, with daylight, fog and reduced-motion controls. A deterministic unit test and a Chromium woodland scene check passed. Individual bird motion has not received a close-up human review.

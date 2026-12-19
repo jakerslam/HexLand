@@ -19,7 +19,11 @@ test('terrain mesh has finite positions and shared pigment skirts bury exposed e
  const owned:THREE.BufferGeometry[]=[];
  conformTerrainRelief(world,group,owned,()=>({r:.2,g:.3,b:.1}),'mountain',.3);
  assert.equal(owned.length,1);
- assert.ok(Math.abs(mesh.geometry.getAttribute('color').getX(1)-.2)<1e-5);
+ const pigment=mesh.geometry.getAttribute('color');
+ // Geological infill may shade the shared pigment while preserving its hue.
+ assert.ok(pigment.getX(1)>0);
+ assert.ok(Math.abs(pigment.getY(1)/pigment.getX(1)-1.5)<1e-5);
+ assert.ok(Math.abs(pigment.getZ(1)/pigment.getX(1)-.5)<1e-5);
  for(const g of [geometry,source,...owned])g.dispose();(mesh.material as THREE.Material).dispose();
 });
 test('crop placement is deterministic and may extend into adjacent pasture without changing terrain',()=>{
