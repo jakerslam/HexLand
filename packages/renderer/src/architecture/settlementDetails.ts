@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {GameState} from '@hexlands/engine';
 import {logicalTerrainAt,sampleTerrainHeight} from '@hexlands/world';
 import {terrainSurfaceHeight} from '../terrain/terrainPlacement';
+import {settlementApproaches} from './settlementApproaches';
 
 function hash(value:string){let h=2166136261;for(const c of value)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
 function box(x:number,y:number,z:number,a:number,b:number,c:number){
@@ -131,7 +132,7 @@ export function createSettlementDetails(scene:THREE.Scene){
  });
  const dummy=new THREE.Object3D();
  const sync=(state:GameState)=>{
-  const structures=Object.values(state.structures),roads=Object.keys(state.roads).map(id=>state.world.connections[id]).filter(Boolean);
+  const structures=Object.values(state.structures),roadIds=Object.keys(state.roads),roads=roadIds.map(id=>state.world.connections[id]).filter(Boolean);
   let crates=0,barrels=0,benches=0,planters=0;
   const extraCounts=extra.map(()=>0);
   const place=(mesh:THREE.InstancedMesh,index:number,x:number,y:number,z:number,angle:number)=>{
@@ -139,10 +140,12 @@ export function createSettlementDetails(scene:THREE.Scene){
   };
   for(const structure of structures){
    const node=state.world.nodes[structure.nodeId];if(!node)continue;
+   const approachClear=settlementApproaches(state.world,node.id,roadIds);
    const seed=hash(node.id),radius=structure.level===2?.57:.44;
    for(let attempt=0;attempt<6;attempt++){
     const angle=(seed/4294967296+attempt/6)*Math.PI*2;
     const x=node.x+Math.cos(angle)*radius,y=node.y+Math.sin(angle)*radius;
+    if(!approachClear(x,y))continue;
     if(structures.some(s=>s!==structure&&Math.hypot((state.world.nodes[s.nodeId]?.x??Infinity)-x,(state.world.nodes[s.nodeId]?.y??Infinity)-y)<.48))continue;
     if(roads.some(road=>{
      if(!road)return false;
@@ -156,11 +159,13 @@ export function createSettlementDetails(scene:THREE.Scene){
     if((structure.level===2||seed%3===0)&&crates<256)place(meshes[0]!,crates++,x,y,z+.012,angle);
     if(structure.level===2&&barrels<256){
      const bx=x+Math.cos(angle+Math.PI/2)*.13,by=y+Math.sin(angle+Math.PI/2)*.13;
-     place(meshes[1]!,barrels,bx,by,z+.012,angle);place(meshes[2]!,barrels++,bx,by,z+.012,angle);
+     if(approachClear(bx,by,.28)){
+      place(meshes[1]!,barrels,bx,by,z+.012,angle);place(meshes[2]!,barrels++,bx,by,z+.012,angle);
+     }
     }
     if(structure.level===2){
      const px=node.x+Math.cos(angle+.48)*radius,py=node.y+Math.sin(angle+.48)*radius;
-     const clear=!structures.some(s=>s!==structure&&Math.hypot((state.world.nodes[s.nodeId]?.x??Infinity)-px,(state.world.nodes[s.nodeId]?.y??Infinity)-py)<.48)&&!roads.some(road=>{
+     const clear=approachClear(px,py)&&!structures.some(s=>s!==structure&&Math.hypot((state.world.nodes[s.nodeId]?.x??Infinity)-px,(state.world.nodes[s.nodeId]?.y??Infinity)-py)<.48)&&!roads.some(road=>{
       if(!road)return false;
       const a=state.world.nodes[road.fromNodeId],b=state.world.nodes[road.toNodeId];if(!a||!b)return false;
       const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((px-a.x)*dx+(py-a.y)*dy)/(dx*dx+dy*dy)));
@@ -174,7 +179,7 @@ export function createSettlementDetails(scene:THREE.Scene){
     if(structure.level===2||seed%3===0){
      // Reserve a separate position for a developed settlement's working yard.
      const ex=node.x+Math.cos(angle-.68)*radius,ey=node.y+Math.sin(angle-.68)*radius;
-     const clearExtra=!structures.some(s=>s!==structure&&Math.hypot((state.world.nodes[s.nodeId]?.x??Infinity)-ex,(state.world.nodes[s.nodeId]?.y??Infinity)-ey)<.48)&&!roads.some(road=>{
+     const clearExtra=approachClear(ex,ey,.3)&&!structures.some(s=>s!==structure&&Math.hypot((state.world.nodes[s.nodeId]?.x??Infinity)-ex,(state.world.nodes[s.nodeId]?.y??Infinity)-ey)<.48)&&!roads.some(road=>{
       if(!road)return false;const a=state.world.nodes[road.fromNodeId],b=state.world.nodes[road.toNodeId];if(!a||!b)return false;
       const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((ex-a.x)*dx+(ey-a.y)*dy)/(dx*dx+dy*dy||1)));
       return Math.hypot(ex-a.x-t*dx,ey-a.y-t*dy)<.19;

@@ -272,3 +272,7 @@ Chromium without browser errors.
 Field movement now checks the nearest hex directly instead of scanning every
 tile for each attempted step. A regression test compares the result with the
 full scan across the board and its edges.
+
+Settlement yards now reserve walking corridors along connected roads. Crates,
+barrels, seating and work-yard props avoid these approaches, including their
+offset positions. Placement tests cover connected and unconnected roads.
