@@ -43,7 +43,10 @@ function animalGeometry(kind:Animal){
   oval(-.079,0,.12,.023,.018,.016,'#d0b78d');
   for(const side of [-1,1]){
    for(const [x,z] of [[-.050,.126],[-.025,.132],[.002,.131],[.027,.126],[-.034,.113],[-.006,.115]]){
-    oval(x!,side*.032,z!, .006,.0025,.004,'#d4b78a');
+    const nx=x!/.092,fullness=1+.18*Math.cos((nx+.55)*Math.PI*1.6);
+    const nz=(z!-.105+nx*.004)/(.043*fullness);
+    const surfaceY=.036*fullness*Math.sqrt(Math.max(0,1-nx*nx-nz*nz));
+    oval(x!,side*(surfaceY-.0004),z!, .0055,.0018,.0035,'#d4b78a');
    }
   }
   joint=[.045,0,.11,3];
