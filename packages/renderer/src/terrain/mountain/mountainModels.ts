@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import type {MountainPeak} from './mountainComposition';
 import {MOUNTAIN_PALETTE} from './mountainPalette';
+import {foothillGrass} from './foothillGrass';
 
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 const smoothstep=(a:number,b:number,value:number)=>{const t=clamp((value-a)/(b-a),0,1);return t*t*(3-2*t);};
 const ROCK_COLORS=MOUNTAIN_PALETTE.rock.map(color=>new THREE.Color(color));
 const SNOW_COLORS=MOUNTAIN_PALETTE.snow.map(color=>new THREE.Color(color));
 const CLIFF_COLOR=new THREE.Color('#555d60'),HIGH_ALTITUDE_COLOR=new THREE.Color('#b5b3a9'),MOSS_COLOR=new THREE.Color(MOUNTAIN_PALETTE.moss);
+const FOOTHILL_TURF=new THREE.Color('#83994f');
 
 /** Seeded shared height query used by both the landform mesh and scree placement. */
 export function mountainSurfaceHeight(x:number,y:number,peaks:MountainPeak[],seed:number){
@@ -42,6 +44,7 @@ function faceColor(height:number,slope:number,x:number,y:number,edge:number,seed
  const snowField=.5+.23*Math.sin(x*4.8+y*2.3+seed*.00031)+.17*Math.sin(y*6.2-x*3.7+seed*.00019)+.1*Math.sin(x*2.2-y*5.1+seed*.00013);
  const snowLine=1-snowCoverage*.9,snowMask=smoothstep(snowLine-.1,snowLine+.1,snowField*.38+elevation*.62)*smoothstep(.42,.66,elevation);
  if(snowMask>0)color.lerp(SNOW_COLORS[Math.floor(variation*SNOW_COLORS.length)],snowMask*.82);
+ color.lerp(FOOTHILL_TURF,foothillGrass(elevation*2.5,slope)*.92);
  return color;
 }
 

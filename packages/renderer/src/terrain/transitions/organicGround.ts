@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import {sampleTerrainInfluences,sampleTerrainSlope,sampleTerrainCurvature,sampleTerrainHeight,terrainSurfaceWeights,TERRAIN_IDS,TERRAIN_TRANSITION_PRESETS,type TerrainTransitionSettings,type TerrainId,type WorldGraph} from '@hexlands/world';
+import {sampleTerrainInfluences,sampleTerrainSlope,sampleTerrainCurvature,sampleTerrainHeight,sampleGeologicalRelief,terrainSurfaceWeights,TERRAIN_IDS,TERRAIN_TRANSITION_PRESETS,type TerrainTransitionSettings,type TerrainId,type WorldGraph} from '@hexlands/world';
 import {MATERIAL_DEFINITIONS,type MaterialId,type MaterialSettingsById,type MaterialRuntime} from '../../materials/materialRegistry';
 import {vegetationNoise} from '../forest/vegetationPlacement';
+import {foothillGrass} from '../mountain/foothillGrass';
 
 const ids:Record<TerrainId,MaterialId>={forest:'terrain.forest-soil',farmland:'terrain.agricultural-soil',pasture:'terrain.grass',clay:'terrain.clay',mountain:'terrain.mountain-rock',desert:'terrain.desert-sand',lake:'water.deep'};
 
@@ -39,6 +40,11 @@ export function createTerrainPigmentSampler(world:WorldGraph,overrides:MaterialS
     c.multiplyScalar(1+w.mountain*(strata*.14+chips*.45));
     c.lerp(highStone,w.mountain*smooth(1.35,2.1,z+chips*.22)*.72);
    }
+  }
+  if(w.mountain>.001){
+   const grass=foothillGrass(sampleGeologicalRelief(world,x,y),slope);
+   const turf=palette.pasture.clone().multiplyScalar(.88+.16*noise);
+   c.lerp(turf,w.mountain*grass*.92);
   }
   const detail=.95+.08*vegetationNoise(world.seed+51,x*1.6,y*1.6);
   color={r:c.r*detail,g:c.g*detail,b:c.b*detail};cache.set(key,color);return color;
@@ -96,6 +102,11 @@ export function createOrganicGround(world:WorldGraph,runtime:MaterialRuntime,ove
   let values=weightCache.get(key);if(values)return values;
   const {weights:w,slope}=field(x,y);
   values=terrainSurfaceWeights(w,slope,settings.geology);
+  if(w.mountain>.001){
+   const grass=foothillGrass(sampleGeologicalRelief(world,x,y),slope);
+   const cover=values[2]*grass;
+   values[0]+=cover;values[2]-=cover;
+  }
   // Concave terrain and woodland litter retain a little ambient shade.
   const curvature=sampleTerrainCurvature(world,x,y);
   values.push(THREE.MathUtils.clamp(Math.max(0,curvature)*.035+w.forest*.035,0,.13));
