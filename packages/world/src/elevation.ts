@@ -130,7 +130,7 @@ function tileAt(x:number,y:number){
  return `${rq},${rr}`;
 }
 /** Physical height in board units. Z is up, X east and Y north. Shared triangle edges are continuous. */
-function sampleBaseTerrainHeight(world:WorldGraph,x:number,y:number):number{
+export function sampleBaseTerrainHeight(world:WorldGraph,x:number,y:number):number{
  const field=worldElevation(world),all=surfaceFans(world),id=tileAt(x,y),fan=all.get(id);
  if(!fan||fan.corners.length<3){
   // Continue the shoreline into the seabed, reaching deep water gradually.

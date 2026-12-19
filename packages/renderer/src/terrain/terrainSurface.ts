@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {sampleTerrainHeight,sampleTerrainNormal,sampleTerrainSlope,getDownhillDirection,sampleTerrainInfluences,sampleVegetationSuitability,sampleGeologicalExposure,dominantVisualTerrain,logicalTerrainAt,TERRAIN_TRANSITION_PRESETS,type TerrainId,type TerrainTransitionSettings,type WorldGraph} from '@hexlands/world';
+import {sampleTerrainHeight,sampleBaseTerrainHeight,sampleGeologicalRelief,sampleTerrainNormal,sampleTerrainSlope,getDownhillDirection,sampleTerrainInfluences,sampleVegetationSuitability,sampleGeologicalExposure,dominantVisualTerrain,logicalTerrainAt,TERRAIN_TRANSITION_PRESETS,type TerrainId,type TerrainTransitionSettings,type WorldGraph} from '@hexlands/world';
 
 /** Tessellated coastal outline, sampled from the same world field as placement. */
 export function terrainTileGeometry(world:WorldGraph,tileId:string,shape:THREE.Shape){
@@ -60,7 +60,20 @@ export function conformTerrainRelief(world:WorldGraph,group:THREE.Group,owned:TH
     const pigment=pigmentAt(point.x,point.y),t=THREE.MathUtils.smoothstep(point.z,.035,.3);
     colors.setXYZ(i,THREE.MathUtils.lerp(pigment.r,colors.getX(i),t),THREE.MathUtils.lerp(pigment.g,colors.getY(i),t),THREE.MathUtils.lerp(pigment.b,colors.getZ(i),t));
    }
-   point.z+=sampleTerrainHeight(world,point.x,point.y);
+   const saddle=sampleGeologicalRelief(world,point.x,point.y);
+   const ground=sampleBaseTerrainHeight(world,point.x,point.y);
+   // Union the detailed surface with the saddle. The original peak geometry
+   // stays untouched wherever it rises above the connecting ground.
+   const fill=Math.max(0,saddle+.012-point.z);
+   if(colors&&saddle>0&&fill>0){
+    // Carry fine sediment and exposed stone variation across the new infill.
+    const amount=THREE.MathUtils.smoothstep(fill,0,.07);
+    const strata=Math.sin(saddle*37+point.x*2.3-point.y*1.7);
+    const grain=Math.sin(point.x*29+point.y*19)*Math.sin(point.y*23-point.x*11);
+    const tone=1+amount*(strata*(reliefType==='clay'?.14:.09)+grain*.11);
+    colors.setXYZ(i,colors.getX(i)*tone,colors.getY(i)*tone,colors.getZ(i)*tone);
+   }
+   point.z=saddle>0?Math.max(point.z,saddle+.012)+ground:point.z+ground;
    point.applyMatrix4(inverse);positions.setXYZ(i,point.x,point.y,point.z);
   }
   positions.needsUpdate=true;geometry.computeVertexNormals();geometry.computeBoundingSphere();

@@ -125,7 +125,7 @@ function sampleGeologicalConnections(world:WorldGraph,x:number,y:number,c:Geolog
   if(d>=1)continue;
   const crest=Math.pow(1-d,.82);
   const grain=1+.11*Math.sin(x*13+y*9+r.phase)+.06*Math.sin(x*23-y*17);
-  const amplitude=r.mixed?.13:r.kind==='mountain'?.36:.15;
+  const amplitude=r.mixed?.17:r.kind==='mountain'?.58:.22;
   height=Math.max(height,amplitude*strength*crest*grain);
  }
  return height;

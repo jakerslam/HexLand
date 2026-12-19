@@ -1,5 +1,5 @@
 import type {Structure} from '@hexlands/engine';
-import {sampleTerrainHeight,type WorldGraph} from '@hexlands/world';
+import {sampleTerrainHeight,sampleBaseTerrainHeight,sampleGeologicalRelief,type WorldGraph} from '@hexlands/world';
 import {clayHeightAt,clayReliefForTile,clayTileSeed} from './clay/clayComposition';
 import {composeMountain,type MountainPeak} from './mountain/mountainComposition';
 import {mountainSurfaceHeight} from './mountain/mountainModels';
@@ -27,7 +27,10 @@ export function terrainSurfaceHeight(world:WorldGraph,x:number,y:number,tileIds:
    height=Math.max(height,mountainSurfaceHeight(localX,localY,composition.peaks,composition.seed));
   }else if(tile.terrainId==='clay')height=Math.max(height,clayHeightAt(localX,localY,clayTileSeed(world,tile),clayReliefForTile(tile,options.clayReliefScale)));
  }
- return height+sampleTerrainHeight(world,x,y);
+ // The connecting saddle fills only the space below the detailed mesh.
+ // Existing peaks remain at their original elevation.
+ const saddle=sampleGeologicalRelief(world,x,y);
+ return Math.max(height,saddle)+sampleBaseTerrainHeight(world,x,y);
 }
 
 /** Seats a building into the highest point under its footprint without altering terrain. */
