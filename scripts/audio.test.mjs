@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {restartMenuMusic,setMusicEnabled} from '../apps/web/src/audio.ts';
+import {restartMenuMusic,setMusicEnabled,setSoundEnabled,playGameSound} from '../apps/web/src/audio.ts';
 
 test('menu music retries after a gesture and pauses in the background',async()=>{
  const original=new Map(['window','document','Audio'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
@@ -77,5 +77,29 @@ test('game music leaves a silent interlude and cancels it when switching scenes'
    if(descriptor)Object.defineProperty(globalThis,key,descriptor);
    else Reflect.deleteProperty(globalThis,key);
   }
+ }
+});
+
+test('construction hammer strikes leave 300 milliseconds of silence',()=>{
+ const original=new Map(['window','document','Audio'].map(key=>[key,Object.getOwnPropertyDescriptor(globalThis,key)]));
+ const timers=[],played=[];
+ const host={setTimeout:(callback,delay)=>{timers.push({callback,delay});return timers.length;},clearTimeout:()=>{}};
+ class FakeAudio extends EventTarget{
+  constructor(src){super();this.src=src;}
+  play(){played.push(this.src);return Promise.resolve();}
+  pause(){}
+ }
+ Object.defineProperty(globalThis,'window',{value:host,configurable:true});
+ Object.defineProperty(globalThis,'document',{value:{hidden:false},configurable:true});
+ Object.defineProperty(globalThis,'Audio',{value:FakeAudio,configurable:true});
+ try{
+  setSoundEnabled(true);playGameSound('build');
+  assert.deepEqual(timers.map(t=>t.delay),[640,1280]);
+  assert.equal(played.length,1);
+  timers.forEach(t=>t.callback());
+  assert.deepEqual(played,['/audio/hammer-strike-1.wav','/audio/hammer-strike-2.wav','/audio/hammer-strike-1.wav']);
+ }finally{
+  setSoundEnabled(false);
+  for(const [key,descriptor] of original){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}
  }
 });

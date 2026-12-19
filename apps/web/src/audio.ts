@@ -283,8 +283,9 @@ export function playGameSound(kind:SoundKind){
  };
  if(kind==='build'){
   play();
-  scheduleEffect(()=>play('/audio/hammer-strike-2.wav'),480+Math.random()*100);
-  scheduleEffect(()=>play('/audio/hammer-strike-1.wav'),980+Math.random()*140);
+  // Each strike lasts 340 ms. Leave 300 ms of silence between strikes.
+  scheduleEffect(()=>play('/audio/hammer-strike-2.wav'),640);
+  scheduleEffect(()=>play('/audio/hammer-strike-1.wav'),1280);
   return;
  }
  if(kind==='sheep'){
