@@ -1,5 +1,7 @@
 # Native Unreal preview
 
+For the runtime client, spherical world studio and current limitations, see [the world foundation guide](../../../docs/world-foundation.md).
+
 Unreal 5.9 runs the isolated HexLand preview on Apple M3 Pro using Metal SM6. The project includes a native character demo, editor automation, a local simulation bridge and a Sequencer flyover. The production Three.js game and Godot experiment remain unchanged.
 
 ## Launch
@@ -35,7 +37,7 @@ WASD moves the character, mouse input rotates the view, V cycles strategic, sett
 
 ## Simulation bridge
 
-Run `bash experiments/engine-evaluation/unreal/run-bridge.sh`. In a second terminal run `node experiments/engine-evaluation/unreal/smoke.mjs`. The editor Python script `Content/Python/verify_simulation.py` also passed against that bridge using the Unreal Python commandlet. It verifies an authoritative upgrade, rejection without state mutation, and reconciliation of the corresponding actor. The helper supports roads and settlements as well. This is an editor integration. The runtime click currently identifies a hit and does not submit commands. Runtime HTTP integration remains to be implemented.
+Run `bash experiments/engine-evaluation/unreal/run-bridge.sh`. In a second terminal run `node experiments/engine-evaluation/unreal/smoke.mjs`. The editor Python script `Content/Python/verify_simulation.py` also passed against that bridge using the Unreal Python commandlet. It verifies an authoritative upgrade, rejection without state mutation, and reconciliation of the corresponding actor. The helper supports roads and settlements as well. The editor helper is separate from the native runtime integration. The runtime client can submit construction commands through the same local bridge. See the world foundation guide.
 
 ## Local editor automation
 
@@ -74,7 +76,7 @@ Run `"$UE" "$LAB/HexLandLab.uproject" /Game/Generated/HexLandPreview -game -wind
 | Water | A native plane and material are visible. Water plugin, buoyancy, rivers and shoreline behavior remain unverified. |
 | PCG, Niagara, volumetric clouds, Control Rig, navigation, MetaSounds | Engine toolsets are available. No rendered feature tests in this preview. |
 | Runtime terrain | Imported procedural HexLand geometry works. Runtime Landscape generation and dynamic terrain updates remain unverified. |
-| Simulation | Editor Python bridge smoke test passed. Native runtime command submission remains pending. |
+| Simulation | Editor Python and native runtime construction smoke tests passed. |
 | MCP | Local initialization and toolset discovery verified. |
 
 ## Distribution and recommendation

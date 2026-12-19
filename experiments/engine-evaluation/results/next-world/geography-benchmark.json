@@ -1,0 +1,55 @@
+{
+  "node": "v24.22.1",
+  "platform": "darwin",
+  "arch": "arm64",
+  "results": [
+    {
+      "resolution": 1,
+      "cells": 42,
+      "planetMs": 3.530875000000009,
+      "queries100Ms": 0.824416000000042,
+      "pathMs": 0.10083399999996345,
+      "pathLength": 5,
+      "regionMs": 3.02883300000002,
+      "classicMs": null,
+      "saveMs": null,
+      "heapDeltaBytes": -9804744
+    },
+    {
+      "resolution": 2,
+      "cells": 162,
+      "planetMs": 3.6348750000000223,
+      "queries100Ms": 0.5947089999999662,
+      "pathMs": 0.06979100000000926,
+      "pathLength": 7,
+      "regionMs": 1.3656670000000304,
+      "classicMs": null,
+      "saveMs": null,
+      "heapDeltaBytes": 700448
+    },
+    {
+      "resolution": 3,
+      "cells": 642,
+      "planetMs": 16.02841699999999,
+      "queries100Ms": 0.6540830000000142,
+      "pathMs": 0.25337500000000546,
+      "pathLength": 14,
+      "regionMs": 2.2191250000000196,
+      "classicMs": 28.31245899999999,
+      "saveMs": 0.6992910000000165,
+      "heapDeltaBytes": 7874408
+    },
+    {
+      "resolution": 4,
+      "cells": 2562,
+      "planetMs": 58.48895900000002,
+      "queries100Ms": 0.3256250000000023,
+      "pathMs": 0.6339159999999993,
+      "pathLength": 28,
+      "regionMs": 7.3777090000000385,
+      "classicMs": 39.34749999999997,
+      "saveMs": 0.42395800000002737,
+      "heapDeltaBytes": 31404056
+    }
+  ]
+}

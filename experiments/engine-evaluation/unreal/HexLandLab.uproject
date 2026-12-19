@@ -60,6 +60,10 @@
       "TargetAllowList": [
         "Editor"
       ]
+    },
+    {
+      "Name": "ProceduralMeshComponent",
+      "Enabled": true
     }
   ],
   "Modules": [

@@ -16,3 +16,13 @@
 
 - New functionality must preserve existing artistic quality unless a demonstrably superior replacement has been implemented and approved. Before substantial visual changes, capture the baseline and compare matching seeds, camera angles and lighting. Keep approved implementations available until human artistic approval. Technical simplification alone does not establish visual improvement.
 - Optional environmental effects must fail gracefully without blocking gameplay loading. Record visual evidence and unresolved regressions in the graphical quality registry.
+
+## Long-term world and client development
+
+- Keep the Three.js production client working while developing the Unreal client in `experiments/engine-evaluation/unreal`. Engine clients consume authoritative simulation results through documented contracts.
+- Prefer appropriately licensed, established engine capabilities and reusable assets. Record provenance before incorporating external material.
+- Preserve flat maps and explicit topology. Spherical cells have variable adjacency. Keep physical and presentation scales separate.
+- Extend shared capabilities before adding mode-specific duplicates. Validate declarative definitions and keep executable rules in the engine.
+- Preserve approved visuals. Compare matched views and inspect ground-level quality alongside strategic views.
+- For bounded changes, run deterministic tests, check relevant native builds and visual evidence, document limitations, and commit verified work. Keep deployment and production changes subject to existing release gates.
+- Use `docs/world-foundation.md` and `docs/capability-registry.json` for the current implementation and reproducible workflows.

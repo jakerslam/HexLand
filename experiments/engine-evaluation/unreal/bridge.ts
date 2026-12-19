@@ -1,9 +1,12 @@
 // Local editor experiment. The TypeScript engine owns all state and validation.
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-import {dispatch,legalActions,type GameState,type GameCommand} from '../../../packages/engine/src/index';
+import {bindClassicSphereRegion,dispatch,legalActions,type GameState,type GameCommand} from '../../../packages/engine/src/index';
 import {terrainSurfaceHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
 import {makeInteractiveFixture} from '../src/fixture';
+import {axialToWorld} from '../../../packages/world/src/index';
+import {riverCourseCurve} from '../../../packages/renderer/src/riverPresentation';
+import {vegetationForWorld,tileAtVegetationPoint} from '../../../packages/renderer/src/terrain/forest/vegetationPlacement';
 
 const sessions = new Map<string,GameState>();
 function snapshot(state:GameState) {
@@ -16,7 +19,21 @@ function snapshot(state:GameState) {
   return {...r,from:[a.x,a.y,terrainSurfaceHeight(state.world,a.x,a.y,a.adjacentTileIds)],
    to:[b.x,b.y,terrainSurfaceHeight(state.world,b.x,b.y,b.adjacentTileIds)]};
  });
- return {structures,roads};
+ const playerId=state.players[0]!.id;
+ const actions=legalActions(state).filter(a=>a.playerId===playerId&&['upgrade','buildSettlement','buildRoad'].includes(a.type));
+ const targets=actions.map(command=>{
+  if(command.type==='buildRoad'){
+   const e=state.world.connections[command.connectionId]!,a=state.world.nodes[e.fromNodeId]!,b=state.world.nodes[e.toNodeId]!;
+   const x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+   return {command,x,y,z:terrainSurfaceHeight(state.world,x,y,e.adjacentTileIds)};
+  }
+  if(command.type==='buildSettlement'||command.type==='upgrade'){
+   const n=state.world.nodes[command.nodeId]!;
+   return {command,x:n.x,y:n.y,z:terrainSurfaceHeight(state.world,n.x,n.y,n.adjacentTileIds)};
+  }
+  throw new Error('Unexpected action');
+ });
+ return {structures,roads,actions,targets};
 }
 const server=createServer(async(req,res)=>{
  const reply=(status:number,data:unknown)=>{
@@ -32,9 +49,50 @@ const server=createServer(async(req,res)=>{
    const seed=input.seed??42851;
    if(!Number.isSafeInteger(seed)){reply(400,{error:'Invalid seed'});return;}
    if(sessions.size>=16)sessions.delete(sessions.keys().next().value!);
-   const state=makeInteractiveFixture(3,seed),id=randomUUID();
+   const radius=input.radius??3;
+   if(![2,3,4,8].includes(radius)){reply(400,{error:'Invalid radius'});return;}
+   const state=makeInteractiveFixture(radius,seed),id=randomUUID();
+   if(input.spherical===true){
+    try{bindClassicSphereRegion(state.world,{seed,resolution:3,radiusMeters:1000000});}
+    catch{reply(400,{error:'No equivalent spherical region for this board size'});return;}
+   }
    sessions.set(id,state);
-   reply(200,{id,seed,...snapshot(state)});return;
+   const terrain=input.terrain===true?Object.values(state.world.tiles).map(tile=>{
+    const center=axialToWorld(tile.q,tile.r),vertices:number[][]=[],triangles:number[][]=[],sides=36,rings=8;
+    const add=(x:number,y:number)=>vertices.push([x,y,tile.terrainId==='lake'?-.18:terrainSurfaceHeight(state.world,x,y,[tile.id])]);
+    add(center.x,center.y);
+    for(let ring=1;ring<=rings;ring++)for(let j=0;j<sides;j++){
+     const edge=Math.floor(j/6),u=(j%6)/6,a=edge*Math.PI/3,b=(edge+1)*Math.PI/3;
+     add(center.x+(Math.cos(a)*(1-u)+Math.cos(b)*u)*ring/rings,center.y+(Math.sin(a)*(1-u)+Math.sin(b)*u)*ring/rings);
+    }
+    for(let j=0;j<sides;j++)triangles.push([0,1+j,1+(j+1)%sides]);
+    for(let ring=1;ring<rings;ring++)for(let j=0;j<sides;j++){
+     const a=1+(ring-1)*sides+j,b=1+(ring-1)*sides+(j+1)%sides;
+     triangles.push([a,a+sides,b],[b,a+sides,b+sides]);
+    }
+    return {id:tile.id,biome:tile.terrainId,vertices,triangles};
+   }):undefined;
+   const vegetation=input.terrain===true?vegetationForWorld(state.world,{density:.6}).filter(v=>
+    Object.values(state.structures).every(s=>{const n=state.world.nodes[s.nodeId]!;return Math.hypot(n.x-v.x,n.y-v.y)>.55;})
+   ).map(v=>({...v,z:terrainSurfaceHeight(state.world,v.x,v.y,[v.tileId])})):undefined;
+   const rivers=input.terrain===true?(state.rivers?.courses??[]).filter(c=>c.length>=2).map(course=>{
+    const curve=riverCourseCurve(state.world,course),vertices:number[][]=[],water:number[][]=[],banks:number[][]=[];
+    const samples=72;
+    for(let i=0;i<=samples;i++){
+     const p=curve.getPoint(i/samples),d=curve.getTangent(i/samples),width=.15+.025*Math.sin(i*.37);
+     for(const side of [-1.5,-1,0,1,1.5]){
+      const x=p.x-side*d.y*width,y=p.y+side*d.x*width;
+      const tile=tileAtVegetationPoint(state.world,x,y);
+      vertices.push([x,y,terrainSurfaceHeight(state.world,x,y,tile?[tile.id]:[])+.025]);
+     }
+     if(i<samples)for(let j=0;j<4;j++){
+      const a=i*5+j,faces=[[a,a+5,a+1],[a+1,a+5,a+6]];
+      (j===0||j===3?banks:water).push(...faces);
+     }
+    }
+    return {vertices,water,banks};
+   }):undefined;
+   reply(200,{schema:'hexland-runtime-v1',id,seed,radius,sphericalRegion:state.world.sphericalRegion,terrain,vegetation,rivers,...snapshot(state)});return;
   }
   const state=sessions.get(input.id);
   if(!state){reply(404,{error:'Unknown session'});return;}
@@ -49,7 +107,7 @@ const server=createServer(async(req,res)=>{
    const result=dispatch(state,command);
    if(!result.ok){reply(400,{error:result.reason});return;}
    sessions.set(input.id,result.state);
-   reply(200,snapshot(result.state));return;
+   reply(200,{...snapshot(result.state),events:result.state.events.slice(state.events.length)});return;
   }
   reply(404,{error:'Unknown route'});
  }catch{reply(400,{error:'Invalid request'});}

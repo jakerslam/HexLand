@@ -16,6 +16,7 @@ public:
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
+    void CycleView();
 private:
     UPROPERTY() TObjectPtr<USpringArmComponent> Arm;
     UPROPERTY() TObjectPtr<UCameraComponent> Camera;
@@ -26,8 +27,10 @@ private:
     FVector TestStart = FVector::ZeroVector;
     void Forward(float Value);
     void Right(float Value);
-    void CycleView();
     void Select();
+    void BuildSettlement();
+    void BuildRoad();
+    void Upgrade();
 };
 
 UCLASS()
@@ -36,4 +39,6 @@ class HEXLANDLAB_API AHexLandDemoMode : public AGameModeBase
     GENERATED_BODY()
 public:
     AHexLandDemoMode();
+    virtual void StartPlay() override;
+    virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
 };

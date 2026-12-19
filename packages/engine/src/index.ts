@@ -8,8 +8,8 @@ import {createFishingWorld,createFishingState,drawFish,FISH_COSTS,type FishingSt
 export * from './rivers';
 export * from './merchantTrains';
 export * from './fishing';
-import { generateWorld, seededRandom,createWorldClock,advanceWorldClock,analyzeMaritimeGeography,generateElevation,updateWorldElevation,type HexTile,type WorldClockState,type WorldClockConfig, type ResourceId, type WorldGraph } from '@hexlands/world';
-import { RESOURCE_IDS, RULESET,ISLAND_CROSSING,SEAFARERS_WORLD,WONDERS_SCENARIO,OFFICIAL_WONDERS,resolveSeafarersModules,createSeafarersWorldGeneration,resolveWonderBalance,INTEGRATED_WONDER_BALANCE,seafarersPresetModules,type SeafarersPreset,type WonderBalance,type SeafarersModules } from '@hexlands/content';
+import { createSphereTopology,matchSphereRegion,generateWorld, seededRandom,createWorldClock,advanceWorldClock,analyzeMaritimeGeography,generateElevation,updateWorldElevation,type HexTile,type WorldClockState,type WorldClockConfig, type ResourceId, type WorldGraph } from '@hexlands/world';
+import { validateClassicDefinition,type ClassicRuleDefinition, RESOURCE_IDS, RULESET,ISLAND_CROSSING,SEAFARERS_WORLD,WONDERS_SCENARIO,OFFICIAL_WONDERS,resolveSeafarersModules,createSeafarersWorldGeneration,resolveWonderBalance,INTEGRATED_WONDER_BALANCE,seafarersPresetModules,type SeafarersPreset,type WonderBalance,type SeafarersModules } from '@hexlands/content';
 import {longestMaritimeRoute,longestMaritimeRoutePath,shipPlacementReason,shipMovementReason,type ShipRoute,type MaritimeRouteState} from './maritimeRoutes';
 import {createNewShoresWorld,newShoresPorts,NEW_SHORES_HOME,NEW_SHORES_ROBBER,NEW_SHORES_PIRATE,NEW_SHORES_LAND_IDS} from './headingNewShores';
 import {createFourIslandsWorld,fourIslandsPorts,FOUR_ISLANDS_HOME,FOUR_ISLANDS_PIRATE} from './fourIslands';
@@ -66,6 +66,7 @@ export interface GameState {
   worldClock?:WorldClockState;
   expansion?:{id:'island-crossing-v1'|'seafarers-world-v1';modules?:SeafarersModules;preset?:SeafarersPreset;clothSetup?:'fixed'|'variable';clothRobberPending?:true;portSetup?:{mode:'players';remaining:Omit<Port,'connectionId'>[]};cloth?:ClothState;fogTiles?:Record<string,HexTile>;pirateIslandTileIds?:string[];pirateFortressNodeId?:string;wonders?:Record<string,{ownerId:string;level:number;nodeId?:string}>;homeTileId?:string;homeIslands?:Record<string,string[]>;ships:Record<string,ShipRoute>;pirateTileId:string;movedShipTurn?:number;awardedIslands:Record<string,string[]>};
   pendingTrade?:PlayerTradeOffer;
+  classicDefinition?:ClassicRuleDefinition;
   formatVersion: typeof GAME_STATE_FORMAT_VERSION; seed: number; rulesetId: string; rulesetVersion: string;
   world: WorldGraph; players: Player[]; structures: Record<string, Structure>; roads: Record<string, Road>;
   bank: Record<ResourceId, number>; ports: Port[]; robberTileId: string; developmentDeck: DevelopmentCardType[];
@@ -222,6 +223,7 @@ export function seafarersVictoryTarget(state:GameState){
 }
 /** Point threshold for this player. Some scenarios also require a specific objective. */
 export function victoryTargetForPlayer(state:GameState,playerId:string){
+ if(state.classicDefinition)return state.classicDefinition.victory.requiredPoints;
  return state.merchantTrains?.variant==='caravans'?RULESET.victory.requiredPoints:
   state.merchantTrains?12:state.tradersTrade?13:state.barbarianAttack?12:
   state.fishing?.bootOwnerId===playerId?11:state.citiesKnights?CITIES_KNIGHTS.requiredPoints:
@@ -267,10 +269,30 @@ function violatesSettlementSpacing(state: GameState, nodeId: string) {
   return false;
 }
 
-export function createGame(options: { seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers'|'citiesKnights'|'tradersBarbarians';tradersScenario?:'rivers'|'merchantTrains'|'caravans'|'fishing'|'barbarianAttack'|'tradersTrade';seafarersModules?:Partial<SeafarersModules>;seafarersPreset?:SeafarersPreset;clothSetup?:'fixed'|'variable';newWorldPortSetup?:'players'|'automatic';wonderBalance?:Partial<WonderBalance>; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
+export interface SphericalWorldConfig {seed:number;resolution:number;radiusMeters:number;centerCellId?:string}
+/** Bind the canonical Classic board to an equivalent planetary patch. Terrain and rules remain scenario-defined. */
+export function bindClassicSphereRegion(world:WorldGraph,config:SphericalWorldConfig):void {
+
+    if(!Number.isSafeInteger(config.seed)||!Number.isFinite(config.radiusMeters)||config.radiusMeters<=0)throw new Error('Invalid spherical world configuration.');
+    const topology=createSphereTopology(config.resolution);
+    const ids=Object.keys(topology.cells);
+    const start=((config.seed%ids.length)+ids.length)%ids.length;
+    const candidates=config.centerCellId?[config.centerCellId]:[...ids.slice(start),...ids.slice(0,start)];
+    let region:ReturnType<typeof matchSphereRegion>=null;
+    for(const id of candidates){region=matchSphereRegion(topology,world,id);if(region)break;}
+    if(!region)throw new Error('No graph-equivalent spherical region for this Classic board.');
+    world.sphericalRegion={generatorVersion:1,planetId:`planet:1:${config.seed}:${config.resolution}`,planetSeed:config.seed,
+      resolution:config.resolution,radiusMeters:config.radiusMeters,centerCellId:region.centerCellId,
+      tileToCell:region.tileToCell,nodeToVertex:region.nodeToVertex,connectionToEdge:region.connectionToEdge,boundaryCellIds:region.boundaryCellIds};
+}
+export function createGame(options: { sphericalWorld?:SphericalWorldConfig; classicDefinition?:ClassicRuleDefinition; seed?: number; radius?: number; startingPlayerIndex?: number; preview?: boolean; ruleset?:'classic'|'seafarers'|'citiesKnights'|'tradersBarbarians';tradersScenario?:'rivers'|'merchantTrains'|'caravans'|'fishing'|'barbarianAttack'|'tradersTrade';seafarersModules?:Partial<SeafarersModules>;seafarersPreset?:SeafarersPreset;clothSetup?:'fixed'|'variable';newWorldPortSetup?:'players'|'automatic';wonderBalance?:Partial<WonderBalance>; worldClock?:Partial<WorldClockConfig>; players?: { name: string; color?: string; controller: Controller; strategy?: string }[] } = {}): GameState {
   const seed = options.seed ?? 1;
   const definitions = options.players ?? [{ name: 'You', controller: 'human' as const }, { name: 'Rowan', controller: 'ai' as const }, { name: 'Ash', controller: 'ai' as const }, { name: 'Oak', controller: 'ai' as const }];
   if (!options.preview && (definitions.length < 3 || definitions.length > 4)) throw new Error('Classic Catan requires three or four players.');
+  if(options.classicDefinition){
+    validateClassicDefinition(options.classicDefinition);
+    if(options.ruleset&&options.ruleset!=='classic')throw new Error('Classic definitions require the Classic ruleset.');
+  }
   const seafarers=options.ruleset==='seafarers';
   const citiesKnights=options.ruleset==='citiesKnights';
   const trade=options.ruleset==='tradersBarbarians'&&options.tradersScenario==='tradersTrade';
@@ -291,6 +313,10 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   const generation = islandLayout?islandLayout.generation:options.preview ? { terrainCounts: { forest: 4, farmland: 4, mountain: 3, clay: 3, pasture: 4, lake: 1, desert: 1 }, productivityWeights: RULESET.generation.productivityWeights } : RULESET.generation;
   const modules=options.seafarersPreset?seafarersPresetModules(options.seafarersPreset,options.seafarersModules):resolveSeafarersModules(options.seafarersModules);
   const world = fixedPirate?createPirateIslandsWorld(seed):officialWonders?createWondersWorld(seed):newWorld?createNewWorld(seed):officialCloth?createClothWorld(seed,options.clothSetup==='variable'):forgotten?createForgottenWorld(seed):fogIslands?createFogIslandsWorld(seed):throughDesert?createDesertWorld(seed):fourIslands?createFourIslandsWorld(seed):newShores?createNewShoresWorld(seed):trade?createTradersTradeWorld(seed):attack?createAttackWorld(seed):fishing?createFishingWorld(seed):trains?createMerchantTrainsWorld(seed):rivers?createRiversWorld(seed):generateWorld(seed, seafarers?ISLAND_CROSSING.radius:options.radius ?? RULESET.world.defaultRadius, generation);
+  if(options.sphericalWorld){
+    if(options.ruleset&&options.ruleset!=='classic')throw new Error('Spherical scenario binding is currently supported only for Classic.');
+    bindClassicSphereRegion(world,options.sphericalWorld);
+  }
   if(seafarers)world.oceanTiles=true;
   if(islandLayout&&!fixedPirate&&!newWorld&&!officialWonders&&modules.gold&&!officialCloth&&!forgotten&&!newShores&&!fourIslands&&!throughDesert&&!fogIslands){
     for(const id of [islandLayout.pirateIslandTileIds[0],islandLayout.fogLandTileIds[0]]){
@@ -335,7 +361,7 @@ export function createGame(options: { seed?: number; radius?: number; startingPl
   const clockwise = players.map((_, index) => (startingPlayerIndex + index) % players.length);
   const setupOrder = officialCloth?[...clockwise,...[...clockwise].reverse(),...clockwise]:Array.from({ length: RULESET.mechanics.setupSettlementsPerPlayer }, (_, round) => round % 2 ? [...clockwise].reverse() : clockwise).flat();
   const initial:GameState={
-    formatVersion: GAME_STATE_FORMAT_VERSION, ...(seafarers?{wonderBalance:resolveWonderBalance(options.wonderBalance??(['wonders','officialWonders'].includes(options.seafarersPreset??'')?{}:INTEGRATED_WONDER_BALANCE))}:{}), seed, rulesetId: trade?'hexland-traders-trade':attack?'hexland-barbarian-attack':fishing?'hexland-fishing':caravans?'hexland-caravans':trains?'hexland-merchant-trains':rivers?'hexland-rivers':citiesKnights?CITIES_KNIGHTS.id:seafarers?'hexland-seafarers':RULESET.id, rulesetVersion: traders?'1.0.0':citiesKnights?CITIES_KNIGHTS.version:seafarers?SEAFARERS_WORLD.id:RULESET.version, world, players,worldClock:createWorldClock(options.worldClock),
+    formatVersion: GAME_STATE_FORMAT_VERSION, ...(options.classicDefinition?{classicDefinition:structuredClone(options.classicDefinition)}:{}), ...(seafarers?{wonderBalance:resolveWonderBalance(options.wonderBalance??(['wonders','officialWonders'].includes(options.seafarersPreset??'')?{}:INTEGRATED_WONDER_BALANCE))}:{}), seed, rulesetId: options.classicDefinition?.id??(trade?'hexland-traders-trade':attack?'hexland-barbarian-attack':fishing?'hexland-fishing':caravans?'hexland-caravans':trains?'hexland-merchant-trains':rivers?'hexland-rivers':citiesKnights?CITIES_KNIGHTS.id:seafarers?'hexland-seafarers':RULESET.id), rulesetVersion: options.classicDefinition?.version??( traders?'1.0.0':citiesKnights?CITIES_KNIGHTS.version:seafarers?SEAFARERS_WORLD.id:RULESET.version), world, players,worldClock:createWorldClock(options.worldClock),
     ...(trade?{tradersTrade:createTradersTradeState(world,seed,players.map(p=>p.id))}:{}),
     ...(attack?{barbarianAttack:createAttackState(world,players.map(p=>p.id))}:{}),
     ...(trains?{merchantTrains:createMerchantTrainsState(caravans?'caravans':undefined)}:{}),

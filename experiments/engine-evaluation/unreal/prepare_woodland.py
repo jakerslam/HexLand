@@ -14,7 +14,8 @@ for species,tree in trees.items():
     bpy.ops.object.delete(use_global=False)
     p=tree['positions']; c=tree['colors']
     verts=[(p[i],-p[i+1],p[i+2]) for i in range(0,len(p),3)]
-    faces=[(i,i+1,i+2) for i in range(0,len(verts),3)]
+    # Reflecting the source Y axis reverses winding. Restore outward normals.
+    faces=[(i,i+2,i+1) for i in range(0,len(verts),3)]
     mesh=bpy.data.meshes.new(species);mesh.from_pydata(verts,[],faces);mesh.update()
     obj=bpy.data.objects.new(species,mesh);bpy.context.collection.objects.link(obj)
     for name in ('wood','leaf'):

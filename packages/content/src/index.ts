@@ -32,3 +32,5 @@ function isResource(value:string):value is ResourceId{return(RESOURCE_IDS as str
 export * from './citiesKnights';
 
 export * from './characters';
+
+export * from './declarativeRules';
