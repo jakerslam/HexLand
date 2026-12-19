@@ -1,5 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {WorldCameraControls} from '@hexlands/renderer';
+import {ambientTourDuration,ambientTourStops,type TourLocation} from './ambientTour';
 
 /** Presentation-only controls. No game state is stored or changed here. */
 export function useAmbientView(){
@@ -7,13 +8,14 @@ export function useAmbientView(){
  const [touring,setTouring]=useState(false);
  const [following,setFollowing]=useState('');
  const tourFrame=useRef<number>();
+ const tourActive=useRef(false);
  const camera=useRef<WorldCameraControls|null>(null);
  const bindCamera=useCallback((controls:WorldCameraControls|null)=>{camera.current=controls;},[]);
  const saveView=(key:string)=>{try{const view=camera.current?.capture();if(view){localStorage.setItem('hexland-viewpoint-'+key,JSON.stringify(view));return true;}}catch{}return false;};
- const restoreView=(key:string)=>{try{const saved=localStorage.getItem('hexland-viewpoint-'+key);if(saved)camera.current?.restore(JSON.parse(saved));}catch{}};
+ const restoreView=(key:string)=>{try{const saved=localStorage.getItem('hexland-viewpoint-'+key);if(saved){stopTour();camera.current?.animateTo(JSON.parse(saved),900);}}catch{}};
  const stopTour=useCallback(()=>{
   if(tourFrame.current!==undefined)cancelAnimationFrame(tourFrame.current);
-  tourFrame.current=undefined;setTouring(false);setFollowing('');
+  tourFrame.current=undefined;tourActive.current=false;camera.current?.cancelAnimation();setTouring(false);setFollowing('');
  },[]);
  const subjects=useCallback(()=>camera.current?.subjects()??[],[]);
  const follow=(id:string)=>{
@@ -35,34 +37,29 @@ export function useAmbientView(){
   };
   tourFrame.current=requestAnimationFrame(step);
  };
- const startTour=(locations:readonly {x:number;y:number}[])=>{
+ const startTour=(locations:readonly TourLocation[])=>{
   stopTour();setOrbit(false);
   const controls=camera.current;
   if(!controls||!locations.length)return;
-  const start=controls.capture();
-  const stops=[start,...locations.slice(0,5).map(location=>({...start,...location})) ,start];
-  let started:number|undefined,lastUpdate=0;
-  const step=(now:number)=>{
-   started??=now;
-   const progress=Math.min(1,(now-started)/((stops.length-1)*6000));
-   if(now-lastUpdate>=50||progress===1){
-    const position=progress*(stops.length-1),index=Math.min(stops.length-2,Math.floor(position));
-    const from=stops[index]!,to=stops[index+1]!,fraction=position-index;
-    const eased=fraction*fraction*(3-2*fraction);
-    controls.restore({...start,x:from.x+(to.x-from.x)*eased,y:from.y+(to.y-from.y)*eased});
-    lastUpdate=now;
-   }
-   if(progress<1)tourFrame.current=requestAnimationFrame(step);
-   else {tourFrame.current=undefined;setTouring(false);}
+  const stops=ambientTourStops(controls.capture(),locations);
+  let index=0;tourActive.current=true;setTouring(true);
+  const step=()=>{
+   if(!tourActive.current)return;
+   if(index>=stops.length-1){tourActive.current=false;setTouring(false);return;}
+   const from=stops[index++]!,to=stops[index]!;
+   controls.animateTo(to,ambientTourDuration(from,to),step);
   };
-  setTouring(true);tourFrame.current=requestAnimationFrame(step);
+  step();
  };
  useEffect(()=>{
-  const key=(event:KeyboardEvent)=>{if(event.key==='Escape'){stopTour();setActive(false);setOrbit(false);}};
+  const key=(event:KeyboardEvent)=>{
+   if(event.key==='Escape'){stopTour();setActive(false);setOrbit(false);}
+   else if(['+','=','-','Home'].includes(event.key)){stopTour();setOrbit(false);}
+  };
   const change=()=>setFullscreen(!!document.fullscreenElement);
-  const manual=(event:Event)=>{if(event.target instanceof HTMLCanvasElement&&tourFrame.current!==undefined)stopTour();};
+  const manual=(event:Event)=>{if(event.target instanceof HTMLCanvasElement){if(tourFrame.current!==undefined||tourActive.current)stopTour();setOrbit(false);}};
   window.addEventListener('keydown',key);document.addEventListener('fullscreenchange',change);window.addEventListener('pointerdown',manual,true);window.addEventListener('wheel',manual,{capture:true,passive:true});
-  return()=>{window.removeEventListener('keydown',key);document.removeEventListener('fullscreenchange',change);window.removeEventListener('pointerdown',manual,true);window.removeEventListener('wheel',manual,true);if(tourFrame.current!==undefined)cancelAnimationFrame(tourFrame.current);};
+  return()=>{window.removeEventListener('keydown',key);document.removeEventListener('fullscreenchange',change);window.removeEventListener('pointerdown',manual,true);window.removeEventListener('wheel',manual,true);if(tourFrame.current!==undefined)cancelAnimationFrame(tourFrame.current);tourActive.current=false;camera.current?.cancelAnimation();};
  },[stopTour]);
  const exit=()=>{stopTour();setActive(false);setOrbit(false);if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});};
  const toggleFullscreen=()=>{
@@ -71,7 +68,7 @@ export function useAmbientView(){
  };
  return {active,orbit,fullscreen,touring,following,subjects,follow,startTour,stopTour,enter:()=>setActive(true),exit,setOrbit,toggleFullscreen,bindCamera,saveView,restoreView};
 }
-export function AmbientControls({view,locations=[],reducedMotion=false,worldKey='world',ambience,music,lowPower,onAmbience,onMusic,onLowPower}:{view:ReturnType<typeof useAmbientView>;locations?:readonly {x:number;y:number}[];reducedMotion?:boolean;worldKey?:string;ambience?:boolean;music?:boolean;lowPower?:boolean;onAmbience?:(v:boolean)=>void;onMusic?:(v:boolean)=>void;onLowPower?:(v:boolean)=>void}){
+export function AmbientControls({view,locations=[],reducedMotion=false,worldKey='world',ambience,music,lowPower,onAmbience,onMusic,onLowPower}:{view:ReturnType<typeof useAmbientView>;locations?:readonly TourLocation[];reducedMotion?:boolean;worldKey?:string;ambience?:boolean;music?:boolean;lowPower?:boolean;onAmbience?:(v:boolean)=>void;onMusic?:(v:boolean)=>void;onLowPower?:(v:boolean)=>void}){
  const [saved,setSaved]=useState(false);
  const [followOptions,setFollowOptions]=useState<{id:string;label:string}[]>([]);
  const getSubjects=view.subjects;

@@ -51,6 +51,13 @@ test('tilted and rotated panning remains bounded',()=>{
  assert.ok(a.x<bounds.maxX+1&&a.y<bounds.maxY+1);
 });
 
+test('rotated top-down views use the rotated viewport extent',()=>{
+ const bounds=playableMapBounds(world());
+ const a=clampMapTarget({x:999,y:0},bounds,3,1,0,0);
+ const b=clampMapTarget({x:999,y:0},bounds,3,1,0,Math.PI/2);
+ assert.ok(b.x>a.x);
+});
+
 test('focus tiles frame the starting island without restricting map bounds',()=>{
  const w=world();
  const all=Object.keys(w.tiles);

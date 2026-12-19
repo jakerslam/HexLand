@@ -44,7 +44,7 @@ export function playableMapBounds(world:WorldGraph,hiddenTileIds:readonly string
 
 /** Keep the viewport on the board, with a small margin around its coast. */
 export function clampMapTarget(target:{x:number;y:number},bounds:MapBounds,halfWidth:number,halfHeight:number,tilt:number,rotation:number,padding=1){
- const topDown=tilt<Math.PI/360,angle=topDown?0:rotation,cos=Math.cos(angle),sin=Math.sin(angle);
+ const cos=Math.cos(rotation),sin=Math.sin(rotation);
  const groundHeight=halfHeight/Math.max(.25,Math.cos(tilt));
  const extentX=Math.abs(cos)*halfWidth+Math.abs(sin)*groundHeight;
  const extentY=Math.abs(sin)*halfWidth+Math.abs(cos)*groundHeight;
