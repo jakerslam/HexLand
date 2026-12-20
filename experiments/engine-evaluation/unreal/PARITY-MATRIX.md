@@ -91,3 +91,15 @@ validates each placement and the existing expedition AI resolves other players.
 All five scenarios pass interactive setup fixtures. A native Land Ho! automated
 match completed in 76 commands with one terrain build. Human full-match
 usability and individual scenario visual review remain unverified.
+
+### Expedition mission presentation
+
+The native client displays revealed fish shoals, pirate lairs, spice markets and
+the pirate using the migrated production assets. Resolved lairs disappear.
+Occupied ships show a generic cargo load, which follows the ship's authored
+movement path. Hidden sites never produce markers. The
+[focused fish shoal capture](../results/standard-unreal/expedition-mission-focus.png)
+comes from a native combined-scenario run. Seed 123 completed in 341 commands
+with one terrain build, winner p1 on turn 75. The run exposed and prompted fixes
+for fishing rolls, pirate victim selection, and corner-adjacent mission actions.
+Individual cargo shape, docking and visual scale still need review.

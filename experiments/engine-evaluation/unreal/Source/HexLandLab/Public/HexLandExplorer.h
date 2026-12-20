@@ -19,6 +19,7 @@ public:
     virtual void Tick(float DeltaSeconds) override;
     void CycleView();
     void FitBoard(FVector Center, FVector Extent);
+    void FocusReview(FVector Center);
     float StrategicDistance=10500;
     FVector StrategicLocation=FVector::ZeroVector;
     float DesiredArmLength=850;

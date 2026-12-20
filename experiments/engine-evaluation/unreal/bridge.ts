@@ -1,5 +1,6 @@
 import {nativeRoadSections} from './nativeRoad';
 import {nativeMountainPigment} from './nativeMountain';
+import {nativeMissionMarkers} from './nativeExpeditionVisuals';
 import {nativeSurfaceHeight as terrainSurfaceHeight,nativeBuildingBaseHeight} from './nativeTerrain';
 import {cavalryPlacement,cavalryRoadPath} from './nativeCavalry';
 import {createWheatStudyGeometry} from './cropStudy';
@@ -251,7 +252,30 @@ function snapshot(map:StandardMap) {
    }
   }
  }else if(map.kind==='expedition'){
-  for(const ship of Object.values(map.state.ships))edgeUnit(ship.id,'ships/hexland-sail-ship',ship.routeId,ship.ownerId);
+  for(const ship of Object.values(map.state.ships)){
+   edgeUnit(ship.id,'ships/hexland-sail-ship',ship.routeId,ship.ownerId);
+   // A generic load communicates that the vessel is occupied without
+   // exposing cargo contents through a resource-specific model.
+   if(Object.values(map.state.cargo).some(c=>c.location.kind==='ship'&&c.location.id===ship.id)){
+    const e=world.connections[ship.routeId];if(!e)continue;
+    const a=world.nodes[e.fromNodeId]!,b=world.nodes[e.toNodeId]!;
+    add('cargo:'+ship.id,'buildings/settlement-details/supply-sacks',(a.x+b.x)/2,(a.y+b.y)/2,.04,-1,165);
+   }
+  }
+  // Match the web client's public mission markers. Never inspect a site's
+  // type before its tile is revealed, and remove conquered lairs.
+  for(const {tileId,kind,asset:key} of nativeMissionMarkers(map.state)){
+   const tile=world.tiles[tileId];if(!tile)continue;
+   const {x,y}=axialToWorld(tile.q,tile.r);
+   add('mission:'+tileId,key,x,y,kind==='fish'?-.07:terrainSurfaceHeight(world,x,y,[tileId])+.015,-1,
+    kind==='lair'?850:kind==='fish'?650:850);
+  }
+  const pirate=map.state.pirateTileId&&map.state.board.known[map.state.pirateTileId];
+  if(pirate){
+   const {x,y}=axialToWorld(pirate.q,pirate.r);
+   add('expedition-pirate','seafarers/pirate',x,y,-.14,
+    map.state.pirateOwnerId?map.state.players.indexOf(map.state.pirateOwnerId):-1,700);
+  }
  }
  const ports=(state?.ports??[]).flatMap(port=>{
   const e=world.connections[port.connectionId];if(!e)return [];
@@ -468,7 +492,17 @@ const server=createServer(async(req,res)=>{
      const a=world.nodes[edge.fromNodeId]!,b=world.nodes[edge.toNodeId]!,x=(a.x+b.x)/2,y=(a.y+b.y)/2;
      return [projectPlacement(world,{x,y,z:-.14})];
     });
-    if(points.length>1)motionPaths.push({id:command.shipId,points});
+    if(points.length>1){
+     motionPaths.push({id:command.shipId,points});
+     if(Object.values(map.state.cargo).some(c=>c.location.kind==='ship'&&c.location.id===command.shipId)){
+      const cargoPoints=[previousRoute,...(command.viaRouteIds??[]),command.routeId].flatMap(id=>{
+       const edge=world.connections[id];if(!edge)return [];
+       const a=world.nodes[edge.fromNodeId]!,b=world.nodes[edge.toNodeId]!;
+       return [projectPlacement(world,{x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:.04})];
+      });
+      motionPaths.push({id:'cargo:'+command.shipId,points:cargoPoints});
+     }
+    }
    }
    const terrain=revealedTerrain(map,previousUnknown);
    reply(200,{...nativeResponse(input.id,map),motionPaths,...(terrain.length?{revealedTerrain:terrain}:{})});return;

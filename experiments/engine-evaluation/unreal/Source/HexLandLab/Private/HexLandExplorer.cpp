@@ -193,6 +193,15 @@ void AHexLandExplorer::FitBoard(FVector Center, FVector Extent)
     bCameraTransition=false;
     if(Controller)Controller->SetControlRotation(FRotator(-55,0,0));
 }
+void AHexLandExplorer::FocusReview(FVector Center)
+{
+    SetActorLocation(Center+FVector(0,0,180),false,nullptr,ETeleportType::TeleportPhysics);
+    Arm->bDoCollisionTest=false;
+    Arm->TargetArmLength=2400;
+    DesiredArmLength=2400;
+    bCameraTransition=false;
+    if(Controller)Controller->SetControlRotation(FRotator(-48,45,0));
+}
 void AHexLandExplorer::CycleView()
 {
     const int32 Previous=View;

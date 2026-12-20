@@ -5,6 +5,7 @@ import {stepExpeditionAI} from '../../../packages/ai/src/index';
 import {createStandardMap,standardWorld} from './standardMaps';
 import {expeditionChoices} from './expeditionChoices';
 import {choiceTarget} from './choiceTargets';
+import {isDeepStrictEqual} from 'node:util';
 
 test('expedition menu offers executable movement and build commands without mutating state',()=>{
  const map=createStandardMap({mode:'explorersPirates',scenario:'landHo',seed:123,radius:3,geography:'legacy',binding:'flat'});
@@ -42,4 +43,25 @@ test('all expedition scenarios support interactive, geographically selectable se
   }
   assert.equal(state.phase,'awaitRoll',scenario);
  }
+});
+
+test('combined expedition exposes the AI-tested human mission choices',()=>{
+ const map=createStandardMap({mode:'explorersPirates',scenario:'explorersPirates',seed:123,radius:3,geography:'legacy',binding:'flat'},false,true);
+ if(map.kind!=='expedition')throw Error('Expected expedition');
+ let state=map.state;
+ const seen=new Set<string>();
+ for(let i=0;i<180&&state.phase!=='finished';i++){
+  const next=stepExpeditionAI(state);
+  assert.ok(next.command,next.error);
+  const command=next.command!;
+  if(command.playerId==='p1'&&!['rollProduction','beginMovement','endTurn','offerTrade'].includes(command.type)){
+   const normalize=(v:unknown)=>JSON.parse(JSON.stringify(v));
+   assert.ok(expeditionChoices(state).some(c=>isDeepStrictEqual(normalize(c.command),normalize(command))),JSON.stringify(command));
+   seen.add(command.type);
+  }
+  state=next.state;
+ }
+ assert.ok(seen.has('rollFish'));
+ assert.ok(seen.has('placePirate'));
+ assert.ok(seen.has('placeCrew'));
 });

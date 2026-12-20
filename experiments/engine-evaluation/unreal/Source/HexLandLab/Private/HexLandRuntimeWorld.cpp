@@ -494,6 +494,28 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
         UpdateTerrainTiles(*Revealed);
     Reconcile(Data);
     BeginUnitMotions(Data);
+    if(!bMissionCaptureRequested&&FParse::Param(FCommandLine::Get(),TEXT("HexMissionCapture")))
+    {
+        if(const TArray<TSharedPtr<FJsonValue>>* Units;Data->TryGetArrayField(TEXT("units"),Units))
+            for(const auto& Unit:*Units)
+                if(Unit->AsObject()->GetStringField(TEXT("id")).StartsWith(TEXT("mission:")))
+                {
+                    bMissionCaptureRequested=true;
+                    if(FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest")))
+                    {
+                        if(auto* Pawn=Cast<AHexLandExplorer>(UGameplayStatics::GetPlayerPawn(GetWorld(),0)))
+                            Pawn->FocusReview(PointObject(Unit->AsObject()));
+                        TWeakObjectPtr<AHexLandRuntimeWorld> Weak(this);
+                        FTimerHandle Capture,Resume;
+                        GetWorldTimerManager().SetTimer(Capture,FTimerDelegate::CreateLambda([]()
+                        {FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("HexMissionVisual.png"),false,false);}),1,false);
+                        GetWorldTimerManager().SetTimer(Resume,FTimerDelegate::CreateLambda([Weak]()
+                        {if(Weak.IsValid())Weak->AdvanceTest();}),2,false);
+                        return;
+                    }
+                    break;
+                }
+    }
     bool bSaved=false;
     if(Data->TryGetBoolField(TEXT("saved"),bSaved)&&bSaved)StatusLine=TEXT("Quick save complete  |  ")+StatusLine;
     UE_LOG(LogTemp,Display,TEXT("HexLand runtime reconciled %d legal targets"),Targets.Num());
