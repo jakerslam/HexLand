@@ -49,11 +49,27 @@ export function expeditionChoices(s:ExpeditionState){
   }
   for(const c of cargo)for(const to of locations)if(c.location.kind!==to.kind)add({type:'transfer',playerId,cargoId:c.id,to});
  }
- const seen=new Set<string>();
+ const seen=new Set<string>(),unknown=new Set(Object.keys(s.board.concealed));
+ // Prioritize routes toward the public fog boundary without inspecting its terrain.
+ const atNode=new Map<string,string[]>();
+ for(const route of Object.values(s.board.routes))for(const node of route.ends){
+  const edges=atNode.get(node)??[];edges.push(route.id);atNode.set(node,edges);
+ }
+ const distance=new Map<string,number>(),queue:string[]=[];
+ for(const route of Object.values(s.board.routes))
+  if(route.ends.some(n=>s.board.corners[n]?.tiles.some(t=>unknown.has(t)))){
+   distance.set(route.id,0);queue.push(route.id);
+  }
+ for(let i=0;i<queue.length;i++){
+  const id=queue[i]!,route=s.board.routes[id]!;
+  for(const node of route.ends)for(const next of atNode.get(node)??[])
+   if(!distance.has(next)){distance.set(next,distance.get(id)!+1);queue.push(next);}
+ }
+ const priority=(c:ExpeditionCommand)=>c.type==='move'?1000-(distance.get(c.routeId)??1000):0;
  return candidates.filter(c=>{
   const key=JSON.stringify(c);if(seen.has(key))return false;seen.add(key);
   return dispatchExpedition(s,c).ok;
- }).map(command=>{
+ }).sort((a,b)=>priority(b)-priority(a)).map(command=>{
   const {type,playerId:_,...details}=command;
   const suffix=Object.values(details).map(v=>typeof v==='object'?JSON.stringify(v):String(v)).join(' · ');
   return {command,label:type.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase())+(suffix?' · '+suffix:'')};

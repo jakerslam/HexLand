@@ -15,6 +15,12 @@ struct FHexLandTarget
     TSharedPtr<FJsonObject> Command;
     FVector Position = FVector::ZeroVector;
 };
+struct FHexUnitMotion
+{
+    TWeakObjectPtr<AActor> Actor;
+    TArray<FVector> Points;
+    float Elapsed=0,Duration=0;
+};
 
 UCLASS()
 class HEXLANDLAB_API AHexLandRuntimeWorld : public AActor
@@ -36,15 +42,23 @@ public:
     void QuickSave();
     void QuickLoad();
     void ShowPlanet();
-    void SetPlanetView(bool Enabled) { bPlanetView=Enabled; }
+    void SetPlanetView(bool Enabled);
     bool IsPlanetView() const { return bPlanetView; }
     bool GetSettlementFocus(FVector& Position) const;
 private:
     UPROPERTY() TObjectPtr<UBoxComponent> Floor;
     UPROPERTY() TObjectPtr<AActor> PlanetActor;
     UPROPERTY() TObjectPtr<AActor> OceanActor;
+    UPROPERTY() TArray<TObjectPtr<AActor>> Clouds;
+    TArray<FVector> CloudOrigins;
+    float CloudTime=0,CloudSpan=0,CloudCenterX=0;
+    TMap<FString,FHexUnitMotion> UnitMotions;
+    TMap<FString,float> UnitHeadings;
+    void BeginUnitMotions(const TSharedPtr<FJsonObject>& Data);
+    void CreateClouds(const TSharedPtr<FJsonObject>& Bounds,int32 Seed);
     UPROPERTY() TArray<TObjectPtr<AActor>> Managed;
     UPROPERTY() TMap<FString,TObjectPtr<AActor>> Construction;
+    UPROPERTY() TMap<FString,TObjectPtr<AActor>> TerrainTiles;
     UPROPERTY() TArray<TObjectPtr<UHierarchicalInstancedStaticMeshComponent>> Vegetation;
     TArray<TPair<FVector,int32>> ProductionLabels;
     TArray<TPair<FVector,FString>> PortLabels;
@@ -60,7 +74,10 @@ private:
     FVector TravelStart=FVector::ZeroVector,TravelEnd=FVector::ZeroVector;
     FString TravelIdle;
     float TravelElapsed=0,TravelDuration=0;
+    float RobberHeading=0;
+    bool bHasRobberHeading=false;
     int32 TestStep = 0;
+    bool bTestMotionIssued=false;
     int32 TerrainBuildCount = 0;
     void AdvanceTest();
     FString Session;
@@ -68,5 +85,6 @@ private:
     void Receive(FHttpRequestPtr Request, FHttpResponsePtr Response, bool bSuccess, bool bWorld);
     void ReceivePlanet(FHttpResponsePtr Response,bool bSuccess);
     void GenerateTerrain(const TSharedPtr<FJsonObject>& Data);
+    void UpdateTerrainTiles(const TArray<TSharedPtr<FJsonValue>>& Tiles);
     void Reconcile(const TSharedPtr<FJsonObject>& Data);
 };

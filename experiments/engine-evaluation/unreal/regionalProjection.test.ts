@@ -23,4 +23,8 @@ test('planet atlas is deterministic, finite and contains valid triangles',()=>{
  assert.equal(a.vertices.length,a.colors.length);
  assert.ok(a.vertices.every(v=>v.every(Number.isFinite)));
  assert.ok(a.triangles.every(t=>t.every(i=>i>=0&&i<a.vertices.length)));
+ const tile=Object.keys(world.sphericalRegion!.tileToCell)[0]!;
+ const masked=planetPresentation(world,new Set([tile]));
+ assert.deepEqual(masked.vertices,a.vertices);
+ assert.notDeepEqual(masked.colors,a.colors);
 });

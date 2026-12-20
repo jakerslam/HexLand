@@ -23,6 +23,10 @@ Press F1 for the catalog. Click the left or right side of a row to cycle its val
 
 The bridge listens on loopback. Set `HEX_UNREAL_PORT` when starting it and pass the matching `-HexBridgePort=PORT` to Unreal if the default 47933 is in use. It is a development adapter, not a multiplayer service.
 
+The native client uses one human and shared AI for standard games. Expedition setup is preplaced and subsequent opponents use the shared visible-information policy. Cities & Knights studio fixtures remain hotseat demonstrations. The Actions panel exposes additional validated decisions. Expedition ship moves animate along the submitted route, while authoritative state changes immediately. Unknown tiles use layered cloud sprites. Revealing a tile updates its terrain locally.
+
+Pass `-HexAtmosphere` to preview the optional drifting cloud layer. It uses original translucent sprites, avoids collision and is hidden in globe view. It remains opt-in pending artistic approval. Generate and import its assets with `migration/create_cloud_textures.py` and `Content/Python/import_clouds.py`.
+
 ## Inventory and import
 
 - [Registry](migration/registry.json) inventories 257 GLBs, 81 editable Blender sources, 17 procedural families and supporting files. It records source hashes, intended destinations, actual imported mesh and animation paths, import status and known limitations.
@@ -51,9 +55,20 @@ The [comparison directory](../results/standard-unreal/) contains native and Thre
 node --import tsx --test experiments/engine-evaluation/unreal/standardMaps.test.ts
 pnpm exec tsc --noEmit -p experiments/engine-evaluation/tsconfig.json
 pnpm typecheck
+node experiments/engine-evaluation/unreal/smoke-modes.mjs
 ```
 
 Tests exercise all catalog selections, concealed-terrain independence, spherical binding and the existence of native mesh and animation packages. Native editor compilation and bridge command smoke tests were also performed.
+
+Seed 123 completed a native automated Classic match in 63 commands with one terrain build using `-HexRuntimeMatchTest`. This is an automated interaction test, and the winning player may be an AI. The bridge smoke test completes a turn in each mode. `-HexShipMotionTest` exercises a native expedition ship move.
+
+The [ship motion recording](../results/standard-unreal/expedition-ship-motion.mp4) and [close-up](../results/standard-unreal/expedition-ship-motion.png) come from the native Land Ho! runtime at seed 123. The recording uses deterministic cinematic frame capture and is unsuitable for measuring performance.
+
+### Native and browser measurements
+
+[Native profile](../results/standard-unreal/native-classic-profile.json) records one run each with and without clouds on an M3 Pro, Metal SM6, 1280 × 800, with a 60 fps cap. The last 300 of 1200 captured frames averaged 18.10 ms without clouds and 18.29 ms with clouds. The GPU counter averaged 17.96 and 18.14 ms respectively. Draw-call counters were unavailable. This is a single-run observation.
+
+[Three.js profile](../results/standard-unreal/three-classic-profile.json) uses visible Chrome on the same GPU, the same initial Classic seed and a 1280 × 800 render target. Camera framing is approximate. Browser RAF intervals and native capped frame times are different measurements and cannot establish a direct speedup. Run `benchmark-standard-three.mjs` with the evaluation Vite server on port 47939. Native captures use `-HexRuntimeCapture -csvCaptureFrames=1200 -csvCompression=0 '-ExecCmds=t.MaxFPS 60'`; summarize with `summarize-runtime-profile.py`.
 
 The comparison directory includes `classic-flyover.mp4`, captured from the native runtime using `-HexRuntimeFlyover -benchmark -deterministic -fps=30 -benchmarkseconds=12 -dumpmovie`. It is a cinematic recording, and its frame rate is not a performance measurement.
 
@@ -84,3 +99,14 @@ Set `HEX_CHROME_PATH` if using an installed Chrome instead of Playwright Chromiu
 The [fitted board](../results/standard-unreal/classic-fitted-camera.png) and [globe overview](../results/standard-unreal/globe-seed123.png) are native runtime captures. The globe uses a simplified colored cell mesh. Seamless zoom between globe and regional terrain, matched hardware performance benchmarks, comprehensive expansion playthroughs and full visual parity remain open.
 
 Native inspection is an experimental presentation of existing state. A complete playable Unreal replacement and graphical superiority have not been established.
+
+| Capability | Three.js reference | Unreal status |
+| --- | --- | --- |
+| Scenario construction | Production shared engine | Functionally equivalent at the bridge for catalog generation |
+| Classic actions and turn progression | Production UI | Partial, automated native match finishes |
+| Expansion decisions | Production UI | Partial, one bridge turn per mode verified |
+| Flat and spherical topology | Shared world graph | Shared graph and regional projection; globe is a separate overview |
+| Materials and terrain | Production visual reference | Partial; native materials and terrain differ |
+| Animation | Production animation | 18 rigid models restored as rigid-skin clips; per-asset visual review remains |
+| Environmental effects | Production weather and wildlife | Water and optional clouds, with weather, wildlife and lighting transitions incomplete |
+| Performance | Production browser renderer | One hardware sample per native configuration; broader matched benchmarks remain |

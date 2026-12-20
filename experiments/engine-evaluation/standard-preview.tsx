@@ -8,7 +8,8 @@ import {createStandardMap,standardWorld,standardStructures,type StandardMode} fr
 const query=new URLSearchParams(location.search);
 const mode=(query.get('mode')??'classic') as StandardMode;
 const defaults:Record<StandardMode,string>={classic:'standard',seafarers:'newShores',citiesKnights:'standard',tradersBarbarians:'merchantTrains',explorersPirates:'landHo'};
-const map=createStandardMap({mode,scenario:query.get('scenario')??defaults[mode],seed:Number(query.get('seed')??123),radius:3,geography:'legacy',binding:'flat'});
+const interactive=query.get('setup')==='interactive';
+const map=createStandardMap({mode,scenario:query.get('scenario')??defaults[mode],seed:Number(query.get('seed')??123),radius:3,geography:'legacy',binding:'flat'},!interactive,interactive);
 const onPick=()=>{};
 const camera=(controls:WorldCameraControls|null)=>{
  if(!controls)return;

@@ -1,0 +1,20 @@
+{
+  "host": {
+    "cpu": "Apple M3 Pro",
+    "arch": "arm64",
+    "memory": 19327352832
+  },
+  "startupMs": 7391,
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)",
+  "visibility": "visible",
+  "frames": 300,
+  "p50": 8.300000000001091,
+  "p95": 8.5,
+  "p99": 10.299999999999272,
+  "canvas": [
+    1280,
+    800
+  ],
+  "jsHeap": 77699701,
+  "method": "Visible Chrome, 1280x800 render target, seed 123 initial setup, approximate camera match; RAF frame intervals in ms."
+}

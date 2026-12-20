@@ -114,11 +114,15 @@
     },
     {
       "id": "client.unreal.runtime",
-      "purpose": "Generate native terrain and reconcile validated construction",
+      "purpose": "Present shared game state in Unreal with regional projection and incremental entity updates",
       "owner": "experiments/engine-evaluation/unreal",
       "implementation": "experiments/engine-evaluation/unreal/Source/HexLandLab/Private/HexLandRuntimeWorld.cpp",
       "modes": [
-        "classic"
+        "classic",
+        "seafarers",
+        "citiesKnights",
+        "tradersBarbarians",
+        "explorersPirates"
       ],
       "dependencies": [
         "world.flat",
@@ -126,13 +130,18 @@
       ],
       "configuration": "HexLandRuntime command-line flags",
       "tests": [
-        "experiments/engine-evaluation/unreal/smoke.mjs"
+        "experiments/engine-evaluation/unreal/smoke.mjs",
+        "experiments/engine-evaluation/unreal/smoke-modes.mjs",
+        "experiments/engine-evaluation/unreal/regionalProjection.test.ts",
+        "experiments/engine-evaluation/unreal/rigidAnimation.test.ts"
       ],
       "functional": "prototype",
       "visual": "prototype",
       "limitations": [
         "Local bridge required",
-        "Native water uses a plane"
+        "Globe transition and native visuals remain experimental",
+        "Expansion interactions and cinematic presentation are incomplete",
+        "Native water and atmosphere differ from the production renderer"
       ],
       "reuse": [
         "Native client experiments"

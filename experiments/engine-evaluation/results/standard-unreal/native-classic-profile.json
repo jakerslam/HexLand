@@ -1,0 +1,73 @@
+{
+  "host": {
+    "cpu": "Apple M3 Pro",
+    "memoryGiB": 18,
+    "backend": "Unreal Metal SM6"
+  },
+  "scene": "Classic seed 123, initial setup, 1280x800, HexRuntimeCapture, t.MaxFPS 60",
+  "method": "Single native run per configuration; 1200 CSV frames, final 300 sampled. Includes capture overhead. GPU counters as reported by Unreal; draw calls unavailable. Three.js uses a separate browser RAF measurement and is not a direct GPU timing comparison.",
+  "baseline": {
+    "sampleFrames": 300,
+    "capturedFrames": 1200,
+    "units": "milliseconds except draw calls",
+    "FrameTime": {
+      "mean": 18.102767333333333,
+      "p50": 18.125,
+      "p95": 18.7349,
+      "p99": 18.992
+    },
+    "GameThreadTime": {
+      "mean": 1.328183,
+      "p50": 1.3126,
+      "p95": 1.4865,
+      "p99": 1.562
+    },
+    "RenderThreadTime": {
+      "mean": 18.097251,
+      "p50": 18.1297,
+      "p95": 18.7437,
+      "p99": 19.014
+    },
+    "GPUTime": {
+      "mean": 17.959166333333332,
+      "p50": 18.0608,
+      "p95": 18.3681,
+      "p99": 18.5251
+    },
+    "RHI/DrawCalls": {
+      "status": "unavailable"
+    }
+  },
+  "atmosphere": {
+    "sampleFrames": 300,
+    "capturedFrames": 1200,
+    "units": "milliseconds except draw calls",
+    "FrameTime": {
+      "mean": 18.288261333333335,
+      "p50": 18.3,
+      "p95": 18.9545,
+      "p99": 19.2213
+    },
+    "GameThreadTime": {
+      "mean": 1.379095,
+      "p50": 1.3588,
+      "p95": 1.5678,
+      "p99": 1.6355
+    },
+    "RenderThreadTime": {
+      "mean": 18.281738666666666,
+      "p50": 18.2891,
+      "p95": 18.9596,
+      "p99": 19.23
+    },
+    "GPUTime": {
+      "mean": 18.139006333333334,
+      "p50": 18.2171,
+      "p95": 18.5462,
+      "p99": 18.7261
+    },
+    "RHI/DrawCalls": {
+      "status": "unavailable"
+    }
+  }
+}

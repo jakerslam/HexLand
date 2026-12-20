@@ -5,9 +5,9 @@ import {expeditionChoices} from './expeditionChoices';
 // Local editor experiment. The TypeScript engine owns all state and validation.
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-import {bindClassicSphereRegion,dispatch,dispatchExpedition,legalActions,currentPlayer,commandRejectionReason,type GameCommand,type ExpeditionCommand} from '../../../packages/engine/src/index';
-import {RULESET} from '../../../packages/content/src/index';
-import {playAiTurn,resolveAiDiscards} from '../../../packages/ai/src/index';
+import {bindClassicSphereRegion,dispatch,dispatchExpedition,legalActions,currentPlayer,commandRejectionReason,expeditionVictoryPoints,type GameCommand,type ExpeditionCommand} from '../../../packages/engine/src/index';
+import {playAiTurn,resolveAiDiscards,resolveAiCitiesDecisions,resolveAiWagonVotes,
+ evaluateTradeResponse,evaluateGoodsTradeResponse,stepExpeditionAI} from '../../../packages/ai/src/index';
 import {terrainSurfaceHeight,buildingBaseHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
 import {makeInteractiveFixture} from '../src/fixture';
 import {standardCatalog,createStandardMap,standardWorld,standardStructures,standardRoads,standardPlayer,type StandardMap,type StandardMapOptions} from './standardMaps';
@@ -62,6 +62,54 @@ try{
 }catch{/* Static assets remain available if the optional migration is absent. */}
 function asset(id:string){return imported.get('assets/'+id)??'';}
 
+function terrainTile(world:ReturnType<typeof standardWorld>,tile:ReturnType<typeof standardWorld>['tiles'][string],unknown:ReadonlySet<string>){
+    const center=axialToWorld(tile.q,tile.r),vertices:number[][]=[],triangles:number[][]=[],sides=36,rings=8;
+    const pigments:number[][]=[];
+    const palette={grass:0x85a55d,fertileSoil:0xb69a55,earth:0x776044,clay:0xb47a4e,sand:0xcab47b,gravel:0x99917a,rock:0x777f83};
+    const linear=(v:number)=>{v/=255;return v<.04045?v/12.92:((v+.055)/1.055)**2.4;};
+    const add=(x:number,y:number)=>{
+     vertices.push(projectRegionalPoint(world,x,y,unknown.has(tile.id)?-.18:tile.terrainId==='lake'?-.18:terrainSurfaceHeight(world,x,y,[tile.id])));
+     if(!unknown.has(tile.id)&&tile.terrainId!=='lake'){
+      const slope=world.geographicalLayers?sampleTerrainSlope(world,x,y).gradient:0;
+      const surface=world.geographicalLayers?sampleLayeredSurface(world,x,y,slope)!:undefined;
+      if(!surface){
+       const base:Record<string,number>={forest:0x507448,farmland:0xb99a48,pasture:0x93af62,clay:0xb77c51,desert:0xcbb17c,mountain:0x777f83};
+       const height=terrainSurfaceHeight(world,x,y,[tile.id]);
+       const value=tile.terrainId==='mountain'&&height<.22?0x637b48:(base[tile.terrainId]??0x85a55d);
+       pigments.push([linear((value>>16)&255),linear((value>>8)&255),linear(value&255),1]);return;
+      }
+      const rgb=[0,0,0];
+      for(const key of Object.keys(palette) as (keyof typeof palette)[]){
+       const hex=palette[key];for(let k=0;k<3;k++)rgb[k]!+=linear((hex>>(16-k*8))&255)*surface[key];
+      }
+      pigments.push([...rgb,1]);
+     }
+    };
+    add(center.x,center.y);
+    for(let ring=1;ring<=rings;ring++)for(let j=0;j<sides;j++){
+     const edge=Math.floor(j/6),u=(j%6)/6,a=edge*Math.PI/3,b=(edge+1)*Math.PI/3;
+     add(center.x+(Math.cos(a)*(1-u)+Math.cos(b)*u)*ring/rings,center.y+(Math.sin(a)*(1-u)+Math.sin(b)*u)*ring/rings);
+    }
+    for(let j=0;j<sides;j++)triangles.push([0,1+j,1+(j+1)%sides]);
+    for(let ring=1;ring<rings;ring++)for(let j=0;j<sides;j++){
+     const a=1+(ring-1)*sides+j,b=1+(ring-1)*sides+(j+1)%sides;
+     triangles.push([a,a+sides,b],[b,a+sides,b+sides]);
+    }
+    return {id:tile.id,biome:unknown.has(tile.id)?'fog':tile.terrainId,number:unknown.has(tile.id)?undefined:tile.numberToken,vertices,triangles,...(pigments.length?{pigments}:{})};
+
+}
+
+function unknownTiles(map:StandardMap){
+ return new Set(Object.keys(map.kind==='expedition'?map.state.board.concealed:map.state.expansion?.fogTiles??{}));
+}
+function revealedTerrain(map:StandardMap,previous:ReadonlySet<string>){
+ const unknown=unknownTiles(map),revealed=[...previous].filter(id=>!unknown.has(id));
+ if(!revealed.length)return [];
+ map.worldCache=undefined;
+ const world=standardWorld(map);
+ return revealed.flatMap(id=>world.tiles[id]?[terrainTile(world,world.tiles[id]!,unknown)]:[]);
+}
+
 function snapshot(map:StandardMap) {
  const world=standardWorld(map),state=map.kind==='game'?map.state:undefined;
  const structures=standardStructures(map).map(s=>{
@@ -98,7 +146,7 @@ function snapshot(map:StandardMap) {
  const edgeUnit=(id:string,key:string,edgeId:string,owner:string)=>{
   const e=world.connections[edgeId];if(!e)return;
   const a=world.nodes[e.fromNodeId]!,b=world.nodes[e.toNodeId]!,x=(a.x+b.x)/2,y=(a.y+b.y)/2;
-  add(id,key,x,y,terrainSurfaceHeight(world,x,y,e.adjacentTileIds),map.kind==='game'?map.state.players.findIndex(p=>p.id===owner):map.state.players.indexOf(owner));
+  add(id,key,x,y,-.14,map.kind==='game'?map.state.players.findIndex(p=>p.id===owner):map.state.players.indexOf(owner));
  };
  if(state){
   const atNode=(id:string,key:string,nodeId:string,size:number,owner=-1)=>{
@@ -165,8 +213,11 @@ function snapshot(map:StandardMap) {
   actions.find(a=>a.type==='rollDice'||a.type==='endTurn');
  const player=state?.players.find(p=>p.id===(state.players.some(x=>x.controller==='ai')?'p1':playerId));
  const status=state&&player?{phase:state.phase,step:state.turnStep,active:currentPlayer(state).name,
-  resources:player.resources,victoryPoints:player.victoryPoints,developmentCards:player.developmentCards.length}:undefined;
- const choices=state?gameChoices(state,state.rulesetId===RULESET.id&&state.players.some(p=>p.controller==='ai')?'p1':playerId):map.kind==='expedition'?expeditionChoices(map.state):[];
+  resources:player.resources,victoryPoints:player.victoryPoints,developmentCards:player.developmentCards.length}:
+  map.kind==='expedition'?{phase:map.state.phase,step:'Turn '+map.state.turnNumber,active:map.state.activePlayerId,
+   resources:map.state.wallets.p1!.resources,gold:map.state.wallets.p1!.gold,
+   victoryPoints:expeditionVictoryPoints(map.state,'p1')}:undefined;
+ const choices=state?gameChoices(state,state.players.some(p=>p.controller==='ai')?'p1':playerId):map.kind==='expedition'?expeditionChoices(map.state):[];
  const project=(p:number[])=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!);
  const projectedRoads=world.sphericalRegion?roads.map(r=>({...r,from:project(r.from!),to:project(r.to!),path:r.path?.map(project)})):roads;
  return {structures:structures.map(p=>projectPlacement(world,p)),roads:projectedRoads,
@@ -210,7 +261,7 @@ const server=createServer(async(req,res)=>{
     if(restoredMap){map=restoredMap;delete map.worldCache;}
     else if(input.mode){
      const options:StandardMapOptions={mode:input.mode,scenario:input.scenario??'standard',seed,radius,geography:input.geographyPreset??'legacy',binding:input.spherical?'spherical':'flat'};
-     const interactive=input.interactiveSetup===true&&input.mode==='classic';
+     const interactive=input.interactiveSetup===true&&input.mode!=='explorersPirates';
      map=createStandardMap(options,!interactive,interactive);
     }else{
      const state=makeInteractiveFixture(radius,seed);
@@ -232,41 +283,7 @@ const server=createServer(async(req,res)=>{
    const structures=standardStructures(map);
    sessions.set(id,map);
    const unknown=map.kind==='expedition'?new Set(Object.keys(map.state.board.concealed)):new Set(Object.keys(state?.expansion?.fogTiles??{}));
-   const terrain=input.terrain===true?Object.values(world.tiles).map(tile=>{
-    const center=axialToWorld(tile.q,tile.r),vertices:number[][]=[],triangles:number[][]=[],sides=36,rings=8;
-    const pigments:number[][]=[];
-    const palette={grass:0x85a55d,fertileSoil:0xb69a55,earth:0x776044,clay:0xb47a4e,sand:0xcab47b,gravel:0x99917a,rock:0x777f83};
-    const linear=(v:number)=>{v/=255;return v<.04045?v/12.92:((v+.055)/1.055)**2.4;};
-    const add=(x:number,y:number)=>{
-     vertices.push(projectRegionalPoint(world,x,y,unknown.has(tile.id)?-.18:tile.terrainId==='lake'?-.18:terrainSurfaceHeight(world,x,y,[tile.id])));
-     if(!unknown.has(tile.id)&&tile.terrainId!=='lake'){
-      const slope=world.geographicalLayers?sampleTerrainSlope(world,x,y).gradient:0;
-      const surface=world.geographicalLayers?sampleLayeredSurface(world,x,y,slope)!:undefined;
-      if(!surface){
-       const base:Record<string,number>={forest:0x507448,farmland:0xb99a48,pasture:0x93af62,clay:0xb77c51,desert:0xcbb17c,mountain:0x777f83};
-       const height=terrainSurfaceHeight(world,x,y,[tile.id]);
-       const value=tile.terrainId==='mountain'&&height<.22?0x637b48:(base[tile.terrainId]??0x85a55d);
-       pigments.push([linear((value>>16)&255),linear((value>>8)&255),linear(value&255),1]);return;
-      }
-      const rgb=[0,0,0];
-      for(const key of Object.keys(palette) as (keyof typeof palette)[]){
-       const hex=palette[key];for(let k=0;k<3;k++)rgb[k]!+=linear((hex>>(16-k*8))&255)*surface[key];
-      }
-      pigments.push([...rgb,1]);
-     }
-    };
-    add(center.x,center.y);
-    for(let ring=1;ring<=rings;ring++)for(let j=0;j<sides;j++){
-     const edge=Math.floor(j/6),u=(j%6)/6,a=edge*Math.PI/3,b=(edge+1)*Math.PI/3;
-     add(center.x+(Math.cos(a)*(1-u)+Math.cos(b)*u)*ring/rings,center.y+(Math.sin(a)*(1-u)+Math.sin(b)*u)*ring/rings);
-    }
-    for(let j=0;j<sides;j++)triangles.push([0,1+j,1+(j+1)%sides]);
-    for(let ring=1;ring<rings;ring++)for(let j=0;j<sides;j++){
-     const a=1+(ring-1)*sides+j,b=1+(ring-1)*sides+(j+1)%sides;
-     triangles.push([a,a+sides,b],[b,a+sides,b+sides]);
-    }
-    return {id:tile.id,biome:unknown.has(tile.id)?'fog':tile.terrainId,number:unknown.has(tile.id)?undefined:tile.numberToken,vertices,triangles,...(pigments.length?{pigments}:{})};
-   }):undefined;
+   const terrain=input.terrain===true?Object.values(world.tiles).map(tile=>terrainTile(world,tile,unknown)):undefined;
    const vegetation=input.terrain===true?vegetationForWorld(world,{density:.6,...(world.geographicalLayers?{transitions:TERRAIN_TRANSITION_PRESETS.natural}:{})}).filter(v=>!unknown.has(v.tileId)).filter(v=>
     structures.every(s=>{const n=world.nodes[s.nodeId]!;return Math.hypot(n.x-v.x,n.y-v.y)>.55;})
    ).map(v=>({...v,z:terrainSurfaceHeight(world,v.x,v.y,[v.tileId])})):undefined;
@@ -335,7 +352,7 @@ const server=createServer(async(req,res)=>{
   const map=sessions.get(input.id);
   if(!map){reply(404,{error:'Unknown session'});return;}
   if(req.url==='/snapshot'){reply(200,snapshot(map));return;}
-  if(req.url==='/planet'){reply(200,planetPresentation(standardWorld(map)));return;}
+  if(req.url==='/planet'){reply(200,planetPresentation(standardWorld(map),unknownTiles(map)));return;}
   if(req.url==='/save'){
    mkdirSync(saveDirectory,{recursive:true});
    const {worldCache:_,...persisted}=map;
@@ -350,33 +367,63 @@ const server=createServer(async(req,res)=>{
     (!['rollProduction','beginMovement','endTurn'].includes(command.type)&&!expeditionChoices(map.state).some(c=>JSON.stringify(c.command)===JSON.stringify(command)))){
     reply(400,{error:'Unsupported expedition command'});return;
    }
+   const previousUnknown=unknownTiles(map);
+   const previousRoute=command.type==='move'?map.state.ships[command.shipId]?.routeId:undefined;
    const result=dispatchExpedition(map.state,command);
    if(!result.ok){reply(400,{error:result.reason});return;}
    map.state=result.state;map.worldCache=undefined;
-   reply(200,snapshot(map));return;
+   // The same visible-information policy used by the web client controls the
+   // other expedition players. Yield at every decision belonging to p1.
+   for(let i=0;i<250&&map.state.phase!=='finished';i++){
+    const actor=map.state.pendingTrade?.to??Object.keys(map.state.pendingDiscards)[0]??map.state.activePlayerId;
+    if(actor==='p1')break;
+    const next=stepExpeditionAI(map.state);
+    if(!next.command||next.state===map.state)break;
+    map.state=next.state;map.worldCache=undefined;
+   }
+   const motionPaths=[];
+   if(command.type==='move'&&previousRoute){
+    const world=standardWorld(map);
+    const points=[previousRoute,...(command.viaRouteIds??[]),command.routeId].flatMap(id=>{
+     const edge=world.connections[id];if(!edge)return [];
+     const a=world.nodes[edge.fromNodeId]!,b=world.nodes[edge.toNodeId]!,x=(a.x+b.x)/2,y=(a.y+b.y)/2;
+     return [projectPlacement(world,{x,y,z:-.14})];
+    });
+    if(points.length>1)motionPaths.push({id:command.shipId,points});
+   }
+   const terrain=revealedTerrain(map,previousUnknown);
+   reply(200,{...snapshot(map),motionPaths,...(terrain.length?{revealedTerrain:terrain}:{})});return;
   }
   const state=map.state,playerId=Object.keys(state.pendingDiscards)[0]??standardPlayer(map);
   if(req.url==='/actions'){
    reply(200,{actions:legalActions(state,playerId).filter(a=>['upgrade','buildSettlement','buildRoad','buildShip'].includes(a.type))});return;
   }
   if(req.url==='/command'){
+   const previousUnknown=unknownTiles(map);
    const command=input.command as GameCommand;
-   const interactiveClassic=state.rulesetId===RULESET.id&&state.players.some(p=>p.controller==='ai');
+   const interactive=state.players.some(p=>p.controller==='ai');
    const customDiscard=command?.type==='discardResources'&&!commandRejectionReason(state,command);
-   const choice=customDiscard||(command&&gameChoices(state,interactiveClassic?'p1':playerId).some(c=>JSON.stringify(c.command)===JSON.stringify(command)));
-   if(!command||command.playerId!==(interactiveClassic?'p1':playerId)||
+   const choice=customDiscard||(command&&gameChoices(state,interactive?'p1':playerId).some(c=>JSON.stringify(c.command)===JSON.stringify(command)));
+   if(!command||command.playerId!==(interactive?'p1':playerId)||
     (!choice&&!['upgrade','buildSettlement','buildRoad','buildShip','rollDice','endTurn'].includes(command.type))){reply(400,{error:'Unsupported command'});return;}
    const result=dispatch(state,command);
    if(!result.ok){reply(400,{error:result.reason});return;}
-   map.state=resolveAiDiscards(result.state);
-   if(state.rulesetId===RULESET.id&&state.players.some(p=>p.controller==='ai')){
-    for(let i=0;i<30&&map.state.phase!=='finished'&&currentPlayer(map.state).controller==='ai';i++){
+   map.state=resolveAiWagonVotes(resolveAiCitiesDecisions(resolveAiDiscards(result.state)));
+   if(interactive){
+    for(let i=0;i<60&&map.state.phase!=='finished';i++){
+     const response=evaluateTradeResponse(map.state)??evaluateGoodsTradeResponse(map.state);
+     if(response){
+      const resolved=dispatch(map.state,response);
+      if(resolved.ok){map.state=resolved.state;continue;}
+     }
+     if(currentPlayer(map.state).controller!=='ai')break;
      const next=playAiTurn(map.state,20);
      if(next===map.state)break;
      map.state=next;
     }
    }
-   reply(200,{...snapshot(map),events:result.state.events.slice(state.events.length)});return;
+   const terrain=revealedTerrain(map,previousUnknown);
+   reply(200,{...snapshot(map),...(terrain.length?{revealedTerrain:terrain}:{}),events:result.state.events.slice(state.events.length)});return;
   }
   reply(404,{error:'Unknown route'});
  }catch{reply(400,{error:'Invalid request'});}
