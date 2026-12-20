@@ -101,3 +101,37 @@ void AHexTournamentMode::TickStudioCapture()
     bStudioFinished=true;
     UE_LOG(LogTemp,Display,TEXT("TOURNAMENT_STUDIO_CAPTURE_COMPLETE %s"),*StudioLabel);
 }
+
+// A slow, repeatable ground-level camera move for environment review.
+void AHexTournamentMode::TickStudioMovie()
+{
+    APlayerController* PC=GetWorld()->GetFirstPlayerController();
+    if(!PC || !PC->GetPawn() || StudioMovieFrame>=120) return;
+    const double Now=FPlatformTime::Seconds();
+    if(!StudioMovieCamera)
+    {
+        StudioMovieCamera=GetWorld()->SpawnActor<ACameraActor>();
+        if(!StudioMovieCamera) return;
+        StudioMovieCamera->GetCameraComponent()->bConstrainAspectRatio=false;
+        StudioMovieCamera->GetCameraComponent()->SetFieldOfView(65);
+        IFileManager::Get().MakeDirectory(*(FPaths::ProjectSavedDir()/TEXT("TournamentCapture")/StudioMovieLabel),true);
+        PC->SetViewTarget(StudioMovieCamera);
+        StudioMovieStart=Now;
+        StudioMovieNext=Now+3;
+    }
+    const double T=FMath::Clamp((Now-StudioMovieStart-3)/8,0.0,1.0);
+    const double Ease=T*T*(3-2*T);
+    const FVector P=FMath::Lerp(FVector(-6500,1400,650),FVector(-7300,2150,720),Ease);
+    const FVector Target=FMath::Lerp(FVector(-10000,4500,1850),FVector(-10300,4800,1850),Ease);
+    StudioMovieCamera->SetActorLocationAndRotation(P,(Target-P).Rotation());
+    if(Now>=StudioMovieNext && !FScreenshotRequest::IsScreenshotRequested())
+    {
+        const FString File=FPaths::ProjectSavedDir()/TEXT("TournamentCapture")/StudioMovieLabel/
+            FString::Printf(TEXT("MovieFrame%05d.png"),StudioMovieFrame);
+        FScreenshotRequest::RequestScreenshot(File,false,false);
+        ++StudioMovieFrame;
+        StudioMovieNext=Now+1.0/15.0;
+        if(StudioMovieFrame==120)
+            UE_LOG(LogTemp,Display,TEXT("TOURNAMENT_STUDIO_MOVIE_COMPLETE %s"),*StudioMovieLabel);
+    }
+}

@@ -56,4 +56,9 @@ private:
     bool bStudioCaptured=false, bStudioFinished=false;
     TArray<double> StudioFrameMs;
     void TickStudioCapture();
+    FString StudioMovieLabel;
+    UPROPERTY() TObjectPtr<class ACameraActor> StudioMovieCamera;
+    double StudioMovieStart=0, StudioMovieNext=0;
+    int32 StudioMovieFrame=0;
+    void TickStudioMovie();
 };

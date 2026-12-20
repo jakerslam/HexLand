@@ -148,6 +148,7 @@ void AHexTournamentMode::StartPlay()
     Super::StartPlay();
     FParse::Value(FCommandLine::Get(),TEXT("TournamentCapture="),CaptureVariant);
     FParse::Value(FCommandLine::Get(),TEXT("TournamentStudioCapture="),StudioLabel);
+    FParse::Value(FCommandLine::Get(),TEXT("TournamentStudioMovie="),StudioMovieLabel);
     if(!CaptureVariant.IsEmpty())
         IFileManager::Get().MakeDirectory(*(FPaths::ProjectSavedDir()/TEXT("TournamentCapture")/CaptureVariant),true);
 }
@@ -156,6 +157,7 @@ void AHexTournamentMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     if(!StudioLabel.IsEmpty()) TickStudioCapture();
+    if(!StudioMovieLabel.IsEmpty()) { TickStudioMovie(); return; }
     if(!bRPGTestFinished && FParse::Param(FCommandLine::Get(),TEXT("TournamentRPGTest")))
     {
         APlayerController* Controller=GetWorld()->GetFirstPlayerController();
