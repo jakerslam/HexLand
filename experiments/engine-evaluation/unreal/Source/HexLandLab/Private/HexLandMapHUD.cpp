@@ -21,6 +21,14 @@ static TArray<int32> TradeGoods(const AHexLandRuntimeWorld& World)
 }
 static const TCHAR* TradeGoodNames[]={TEXT("Wood"),TEXT("Brick"),TEXT("Ore"),TEXT("Wheat"),TEXT("Wool"),
     TEXT("Paper"),TEXT("Cloth"),TEXT("Coin"),TEXT("Gold")};
+static TArray<int32> TargetRows(const AHexLandRuntimeWorld& World)
+{
+    TArray<int32> Rows;
+    for(const int32 I:World.GetTargetOptions())
+        if(World.GetChoices().IsValidIndex(I)&&!World.GetChoices()[I]->HasField(TEXT("secondaryTarget")))
+        {Rows.Add(I);if(Rows.Num()>=8)break;}
+    return Rows;
+}
 
 float AHexLandMapHUD::UiScale() const
 {
@@ -141,11 +149,14 @@ void AHexLandMapHUD::DrawHUD()
             }
             if(It->IsTargeting()&&!It->GetTargetOptions().IsEmpty())
             {
-                UiRect(Panel,20,170,470,45+35*It->GetTargetOptions().Num());
-                UiText(TEXT("Choose an action at this location"),Gold,32,177,GEngine->GetSmallFont(),1,false);
-                for(int32 I=0;I<It->GetTargetOptions().Num();I++)
+                const auto Rows=TargetRows(**It);
+                const bool HasSecond=Rows.Num()<It->GetTargetOptions().Num();
+                UiRect(Panel,20,170,470,45+35*Rows.Num());
+                UiText(HasSecond?TEXT("Choose the second location on the map"):TEXT("Choose an action at this location"),
+                    Gold,32,177,GEngine->GetSmallFont(),1,false);
+                for(int32 I=0;I<Rows.Num();I++)
                 {
-                    const int32 Index=It->GetTargetOptions()[I];
+                    const int32 Index=Rows[I];
                     if(!It->GetChoices().IsValidIndex(Index))continue;
                     UiRect(FLinearColor(.12,.17,.19,1),30,205+I*35,450,31);
                     UiText(It->GetChoices()[Index]->GetStringField(TEXT("label")),FLinearColor::White,40,212+I*35,GEngine->GetSmallFont(),1,false);
@@ -337,7 +348,7 @@ bool AHexLandMapHUD::HandleMapClick(float X,float Y)
         {
             if(Canvas&&X>=20&&X<=160&&Y>=UiHeight()-55&&Y<=UiHeight()-17)
             {It->CancelTargeting();return true;}
-            const auto& Options=It->GetTargetOptions();
+            const auto Options=TargetRows(**It);
             if(X>=20&&X<=490&&Y>=170&&Y<205+35*Options.Num())
             {
                 const int32 Row=int32((Y-205)/35);

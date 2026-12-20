@@ -1,6 +1,7 @@
 import {legalActions,commandRejectionReason,progressOptions,attackCardChoices,currentPlayer,wagonDecisionPlayer,type GameState,type GameCommand} from '../../../packages/engine/src/index';
 import {wagonDestinations} from '../../../packages/engine/src/merchantTrains';
 import {classicChoices} from './classicChoices';
+import {pairedRoadChoices} from './pairedChoices';
 
 /** Project engine-validated decisions into native menu entries. */
 export function gameChoices(state:GameState,playerId:string){
@@ -47,5 +48,5 @@ export function gameChoices(state:GameState,playerId:string){
   const suffix=Object.entries(details).map(([k,v])=>`${k}: ${typeof v==='object'?JSON.stringify(v):v}`).join(' · ');
   base.push({command,label:label+(suffix?' · '+suffix:'')});
  }
- return base;
+ return [...base,...pairedRoadChoices(state,base)];
 }

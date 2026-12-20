@@ -8,6 +8,7 @@ import {planetPresentation} from './planetPresentation';
 import {projectRegionalPoint,projectPlacement} from './regionalProjection';
 import {gameChoices} from './gameChoices';
 import {choiceTarget} from './choiceTargets';
+import {secondaryChoice} from './pairedChoices';
 import {expeditionChoices} from './expeditionChoices';
 // Local editor experiment. The TypeScript engine owns all state and validation.
 import {createServer} from 'node:http';
@@ -310,7 +311,10 @@ function snapshot(map:StandardMap) {
  const projectedRoads=world.sphericalRegion?roads.map(r=>({...r,from:project(r.from!),to:project(r.to!),path:r.path?.map(project)})):roads;
  return {playerColors:state?.players.map(p=>p.color)??[],structures:structures.map(p=>projectPlacement(world,p)),roads:projectedRoads,
   units:units.map(p=>projectPlacement(world,p)),ports:ports.map(p=>projectPlacement(world,p)),actions,
-  targets:targets.map(p=>projectPlacement(world,p)),turnCommand,status,tradeInfo,choices:choices.map(c=>({...c,target:choiceTarget(world,c.command)})),options:map.options};
+  targets:targets.map(p=>projectPlacement(world,p)),turnCommand,status,tradeInfo,choices:choices.map(c=>{
+   const second=state?secondaryChoice(c.command as GameCommand):undefined;
+   return {...c,target:choiceTarget(world,c.command),...(second?{secondaryTarget:choiceTarget(world,second)}:{})};
+  }),options:map.options};
 }
 
 const saveDirectory=resolve('experiments/engine-evaluation/unreal/Saved/HexLandSessions');
@@ -354,7 +358,11 @@ const server=createServer(async(req,res)=>{
     else if(input.mode){
      const options:StandardMapOptions={mode:input.mode,scenario:input.scenario??'standard',seed,radius,geography:input.geographyPreset??'legacy',binding:input.spherical?'spherical':'flat'};
    const interactive=input.interactiveSetup===true;
-     map=createStandardMap(options,!interactive,interactive);
+     map=createStandardMap(options,input.nativePairFixture===true||!interactive,interactive);
+     if(input.nativePairFixture===true&&options.mode==='classic'&&map.kind==='game'){
+      map.state.activePlayerIndex=0;map.state.phase='playing';map.state.turnStep='actions';map.state.turnCount=3;
+      map.state.players[0]!.developmentCards.push({id:'native-pair-test',type:'roadBuilding',boughtTurn:0,played:false});
+     }
     }else{
      const state=makeInteractiveFixture(radius,seed);
      if(input.spherical===true)bindClassicSphereRegion(state.world,{seed,resolution:3,radiusMeters:1000000});

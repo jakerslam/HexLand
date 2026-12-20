@@ -239,6 +239,7 @@ void AHexLandRuntimeWorld::BeginPlay()
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
     Body->SetBoolField(TEXT("interactiveSetup"),true);
     Body->SetBoolField(TEXT("nativeAutoplay"),FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest")));
+    Body->SetBoolField(TEXT("nativePairFixture"),FParse::Param(FCommandLine::Get(),TEXT("HexPairTest")));
     Body->SetBoolField(TEXT("loadProfileFixture"),FParse::Param(FCommandLine::Get(),TEXT("HexProfileFixture")));
     Body->SetBoolField(TEXT("spherical"),FParse::Param(FCommandLine::Get(),TEXT("HexSphere")));
     FString Geography;
@@ -524,6 +525,7 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
        FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest"))||
        FParse::Param(FCommandLine::Get(),TEXT("HexShipMotionTest"))||
        FParse::Param(FCommandLine::Get(),TEXT("HexKnightMotionTest"))||
+       FParse::Param(FCommandLine::Get(),TEXT("HexPairTest"))||
        FParse::Param(FCommandLine::Get(),TEXT("HexTargetingTest"))) AdvanceTest();
     if(bWorld&&FParse::Param(FCommandLine::Get(),TEXT("HexPlanetCapture")))
     {
@@ -1331,6 +1333,19 @@ void AHexLandRuntimeWorld::SelectAt(const FVector& Position)
     bSelected=true;
     if(IsTargeting())
     {
+        // Once the first card location is selected, its second locations
+        // are independently selectable on the map.
+        int32 Second=INDEX_NONE;double SecondDistance=160;
+        for(const int32 I:TargetOptions)
+        {
+            const TSharedPtr<FJsonObject>* Target=nullptr;
+            if(Choices.IsValidIndex(I)&&Choices[I]->TryGetObjectField(TEXT("secondaryTarget"),Target))
+            {
+                const double D=FVector::Dist2D(PointObject(*Target),Position);
+                if(D<SecondDistance){SecondDistance=D;Second=I;}
+            }
+        }
+        if(Second!=INDEX_NONE){SubmitChoice(Second);return;}
         int32 Best=INDEX_NONE;
         double Distance=300;
         FVector BestPosition=FVector::ZeroVector;
@@ -1353,7 +1368,7 @@ void AHexLandRuntimeWorld::SelectAt(const FVector& Position)
                Choices[I]->TryGetObjectField(TEXT("target"),Target)&&
                FVector::Dist2D(PointObject(*Target),BestPosition)<20)TargetOptions.Add(I);
         }
-        if(TargetOptions.Num()==1)SubmitChoice(Best);
+        if(TargetOptions.Num()==1&&!Choices[Best]->HasField(TEXT("secondaryTarget")))SubmitChoice(Best);
         return;
     }
     const FHexLandTarget* Closest=nullptr;
@@ -1406,6 +1421,26 @@ void AHexLandRuntimeWorld::BuildSelected(const FString& Type)
 
 void AHexLandRuntimeWorld::AdvanceTest()
 {
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexPairTest")))
+    {
+        if(bPairTestIssued)
+        {
+            UE_LOG(LogTemp,Display,TEXT("HEX_PAIR_TEST submitted two locations and reconciled"));
+            FPlatformMisc::RequestExit(false);return;
+        }
+        for(int32 I=0;I<Choices.Num();I++)
+        {
+            const TSharedPtr<FJsonObject> *First=nullptr,*Second=nullptr;
+            if(!Choices[I]->TryGetObjectField(TEXT("target"),First)||
+               !Choices[I]->TryGetObjectField(TEXT("secondaryTarget"),Second))continue;
+            if(!BeginTargeting(I))continue;
+            SelectAt(PointObject(*First));
+            if(!bBusy)SelectAt(PointObject(*Second));
+            if(bBusy){bPairTestIssued=true;return;}
+        }
+        UE_LOG(LogTemp,Error,TEXT("HEX_PAIR_TEST no selectable pair"));
+        FPlatformMisc::RequestExit(false);return;
+    }
     const bool MatchTest=FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeMatchTest"));
     const bool FullTest=FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest"));
     const bool ShipTest=FParse::Param(FCommandLine::Get(),TEXT("HexShipMotionTest"));
@@ -1736,7 +1771,11 @@ void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD,UCanvas* Canvas)
     };
     if(IsTargeting())
     {
-        for(const auto& Choice:Choices)
+        TSet<FIntPoint> Drawn;
+        bool ChoosingSecond=false;
+        for(const int32 I:TargetOptions)
+            if(Choices.IsValidIndex(I)&&Choices[I]->HasField(TEXT("secondaryTarget")))ChoosingSecond=true;
+        if(!ChoosingSecond)for(const auto& Choice:Choices)
         {
             const TSharedPtr<FJsonObject>* Target=nullptr;
             FVector2D Screen;
@@ -1744,8 +1783,24 @@ void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD,UCanvas* Canvas)
                Choice->TryGetObjectField(TEXT("target"),Target)&&
                PC->ProjectWorldLocationToScreen(PointObject(*Target)+FVector(0,0,45),Screen))
             {
+                const FIntPoint Pixel(FMath::RoundToInt(Screen.X/4),FMath::RoundToInt(Screen.Y/4));
+                if(Drawn.Contains(Pixel))continue;
+                Drawn.Add(Pixel);
                 HUD->DrawRect(FLinearColor(.12,.10,.04),Screen.X-8,Screen.Y-8,16,16);
                 HUD->DrawRect(FLinearColor(1,.75,.18),Screen.X-5,Screen.Y-5,10,10);
+            }
+        }
+        for(const int32 I:TargetOptions)
+        {
+            const TSharedPtr<FJsonObject>* Target=nullptr;FVector2D Screen;
+            if(Choices.IsValidIndex(I)&&Choices[I]->TryGetObjectField(TEXT("secondaryTarget"),Target)&&
+               PC->ProjectWorldLocationToScreen(PointObject(*Target)+FVector(0,0,45),Screen))
+            {
+                const FIntPoint Pixel(FMath::RoundToInt(Screen.X/4),FMath::RoundToInt(Screen.Y/4));
+                if(Drawn.Contains(Pixel))continue;
+                Drawn.Add(Pixel);
+                HUD->DrawRect(FLinearColor(.12,.10,.04),Screen.X-9,Screen.Y-9,18,18);
+                HUD->DrawRect(FLinearColor(.3,.85,1),Screen.X-6,Screen.Y-6,12,12);
             }
         }
     }

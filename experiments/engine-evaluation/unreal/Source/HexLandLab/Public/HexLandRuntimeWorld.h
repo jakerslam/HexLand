@@ -119,6 +119,7 @@ private:
     bool bKnightTestReady=false;
     bool bTargetTestIssued=false;
     bool bMissionCaptureRequested=false;
+    bool bPairTestIssued=false;
     int32 TerrainBuildCount = 0;
     void AdvanceTest();
     FString Session;

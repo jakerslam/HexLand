@@ -103,3 +103,14 @@ comes from a native combined-scenario run. Seed 123 completed in 341 commands
 with one terrain build, winner p1 on turn 75. The run exposed and prompted fixes
 for fishing rolls, pirate victim selection, and corner-adjacent mission actions.
 Individual cargo shape, docking and visual scale still need review.
+
+### Paired card choices
+
+Road Building now supports two sequentially legal roads, including a second
+road connected through the first. Native card targeting shows the first
+locations in gold and the second locations in blue. A player may still choose
+one road where the rules permit. Inventor's two tile choices use the same
+interaction. The engine validates the final command.
+
+The native `-HexPairTest` fixture selected both roads and reconciled the result.
+Unit tests also check Cities & Knights Road Building pairs against the engine.
