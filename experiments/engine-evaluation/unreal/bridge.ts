@@ -9,7 +9,8 @@ import {playAiTurn,resolveAiDiscards} from '../../../packages/ai/src/index';
 import {terrainSurfaceHeight,buildingBaseHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
 import {makeInteractiveFixture} from '../src/fixture';
 import {standardCatalog,createStandardMap,standardWorld,standardStructures,standardRoads,standardPlayer,type StandardMap,type StandardMapOptions} from './standardMaps';
-import {readFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
+import {resolve} from 'node:path';
 import {createDistantWheatGeometry} from '../../../packages/renderer/src/terrain/farmland/FarmlandTile';
 import {createGrassTuftGeometry} from '../../../packages/renderer/src/terrain/pasture/pastureModels';
 import {composeFarmland} from '../../../packages/renderer/src/terrain/farmland/farmlandComposition';
@@ -148,6 +149,8 @@ function snapshot(map:StandardMap) {
  return {structures,roads,units,ports,actions,targets,turnCommand,status,choices,options:map.options};
 }
 
+const saveDirectory=resolve('experiments/engine-evaluation/unreal/Saved/HexLandSessions');
+const saveFile=resolve(saveDirectory,'quick-save.json');
 const server=createServer(async(req,res)=>{
  const reply=(status:number,data:unknown)=>{
   res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});
@@ -160,6 +163,18 @@ const server=createServer(async(req,res)=>{
   const input=JSON.parse(body||'{}');
   if(req.url==='/catalog'){reply(200,standardCatalog);return;}
   if(req.url==='/session'){
+   let restoredMap:StandardMap|undefined;
+   if(input.loadQuickSave===true){
+    try{
+     const saved=JSON.parse(readFileSync(saveFile,'utf8')) as {schema:string;map:StandardMap};
+     if(saved.schema!=='hexland-unreal-save-v1'||!saved.map?.options||!['game','expedition'].includes(saved.map.kind))throw Error('Unsupported save');
+     // Reconstruct through the same terrain response path used by new sessions.
+     input.seed=saved.map.options.seed;input.radius=saved.map.options.radius;
+     input.mode=saved.map.options.mode;input.scenario=saved.map.options.scenario;
+     input.geographyPreset=saved.map.options.geography;input.spherical=saved.map.options.binding==='spherical';
+     restoredMap=saved.map;
+    }catch{reply(400,{error:'No compatible quick save is available.'});return;}
+   }
    const seed=input.seed??42851;
    if(!Number.isSafeInteger(seed)){reply(400,{error:'Invalid seed'});return;}
    if(sessions.size>=16)sessions.delete(sessions.keys().next().value!);
@@ -167,7 +182,8 @@ const server=createServer(async(req,res)=>{
    if(![2,3,4,8].includes(radius)){reply(400,{error:'Invalid radius'});return;}
    let map:StandardMap;
    try {
-    if(input.mode){
+    if(restoredMap){map=restoredMap;delete map.worldCache;}
+    else if(input.mode){
      const options:StandardMapOptions={mode:input.mode,scenario:input.scenario??'standard',seed,radius,geography:input.geographyPreset??'legacy',binding:input.spherical?'spherical':'flat'};
      const interactive=input.interactiveSetup===true&&input.mode==='classic';
      map=createStandardMap(options,!interactive,interactive);
@@ -289,6 +305,13 @@ const server=createServer(async(req,res)=>{
    if(!result.ok){reply(400,{error:result.reason});return;}
    map.state=result.state;map.worldCache=undefined;
    reply(200,snapshot(map));return;
+  }
+  if(req.url==='/save'){
+   mkdirSync(saveDirectory,{recursive:true});
+   const {worldCache:_,...persisted}=map;
+   writeFileSync(saveFile+'.tmp',JSON.stringify({schema:'hexland-unreal-save-v1',map:persisted}));
+   renameSync(saveFile+'.tmp',saveFile);
+   reply(200,{...snapshot(map),saved:true});return;
   }
   const state=map.state,playerId=standardPlayer(map);
   if(req.url==='/actions'){

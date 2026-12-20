@@ -31,6 +31,8 @@ public:
     bool CanAdvanceTurn() const { return TurnCommand.IsValid() && !bBusy; }
     const TArray<TSharedPtr<FJsonObject>>& GetChoices() const { return Choices; }
     void SubmitChoice(int32 Index);
+    void QuickSave();
+    void QuickLoad();
     bool GetSettlementFocus(FVector& Position) const;
 private:
     UPROPERTY() TObjectPtr<UBoxComponent> Floor;

@@ -43,6 +43,10 @@ void AHexLandMapHUD::DrawHUD()
     DrawText(TEXT("Click a marker to select  |  B  Settlement   U  Upgrade   R  Road   |   Enter  Roll / end turn   |   F1  Maps   V  Camera"),FLinearColor::White,20,20,GEngine->GetSmallFont(),1,false);
     if(!bOpen)
     {
+        DrawRect(FLinearColor(.16,.22,.25,1),170,Canvas->ClipY-55,110,38);
+        DrawText(TEXT("Quick save"),FLinearColor::White,180,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
+        DrawRect(FLinearColor(.16,.22,.25,1),290,Canvas->ClipY-55,110,38);
+        DrawText(TEXT("Quick load"),FLinearColor::White,300,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
         DrawRect(FLinearColor(.16,.22,.25,1),20,Canvas->ClipY-55,140,38);
         DrawText(bChoices?TEXT("Close actions"):TEXT("Actions"),FLinearColor::White,32,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
         if(bChoices)
@@ -98,6 +102,12 @@ void AHexLandMapHUD::DrawHUD()
 }
 bool AHexLandMapHUD::HandleMapClick(float X,float Y)
 {
+    if(!bOpen&&Canvas&&X>=170&&X<=400&&Y>=Canvas->ClipY-55&&Y<=Canvas->ClipY-17)
+    {
+        TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+        if(It){if(X<=280)It->QuickSave();else if(X>=290)It->QuickLoad();}
+        return true;
+    }
     if(!bOpen&&Canvas&&X>=20&&X<=160&&Y>=Canvas->ClipY-55&&Y<=Canvas->ClipY-17)
     {bChoices=!bChoices;ChoicePage=0;return true;}
     if(!bOpen&&bChoices&&X>=20&&X<=490&&Y>=90&&Y<=450)

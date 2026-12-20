@@ -151,6 +151,8 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
         GenerateTerrain(Data);
     }
     Reconcile(Data);
+    bool bSaved=false;
+    if(Data->TryGetBoolField(TEXT("saved"),bSaved)&&bSaved)StatusLine=TEXT("Quick save complete  |  ")+StatusLine;
     UE_LOG(LogTemp,Display,TEXT("HexLand runtime reconciled %d legal targets"),Targets.Num());
     if(FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeTest"))) AdvanceTest();
     if(bWorld&&FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeCapture")))
@@ -706,6 +708,21 @@ void AHexLandRuntimeWorld::AdvanceTurn()
     Body->SetStringField(TEXT("id"),Session);
     Body->SetObjectField(TEXT("command"),TurnCommand);
     Request(TEXT("/command"),Body,false);
+}
+void AHexLandRuntimeWorld::QuickSave()
+{
+    if(bBusy||Session.IsEmpty())return;
+    auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("id"),Session);
+    Request(TEXT("/save"),Body,false);
+}
+void AHexLandRuntimeWorld::QuickLoad()
+{
+    if(bBusy)return;
+    auto Body=MakeShared<FJsonObject>();
+    Body->SetBoolField(TEXT("loadQuickSave"),true);
+    Body->SetBoolField(TEXT("terrain"),true);
+    Request(TEXT("/session"),Body,true);
 }
 void AHexLandRuntimeWorld::SubmitChoice(int32 Index)
 {
