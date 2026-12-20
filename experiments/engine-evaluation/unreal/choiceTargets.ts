@@ -5,10 +5,12 @@ import {projectPlacement} from './regionalProjection';
 /** Resolve only the public destination of a validated choice. Never inspect concealed terrain. */
 export function choiceTarget(world:WorldGraph,command:object){
  const c=command as Record<string,unknown>;
+ const details=c.choices&&typeof c.choices==='object'?c.choices as Record<string,unknown>:{};
+ const single=(v:unknown)=>Array.isArray(v)&&v.length===1&&typeof v[0]==='string'?v[0]:undefined;
  let x:number,y:number,tiles:string[];
- const nodeId=typeof c.nodeId==='string'?c.nodeId:undefined;
- const edgeId=[c.connectionId,c.routeId,c.edgeId].find((v):v is string=>typeof v==='string');
- const tileId=typeof c.tileId==='string'?c.tileId:undefined;
+ const nodeId=[c.nodeId,details.nodeId].find((v):v is string=>typeof v==='string');
+ const edgeId=[c.connectionId,c.routeId,c.edgeId,single(details.connectionIds),single(c.roadConnectionIds)].find((v):v is string=>typeof v==='string');
+ const tileId=[c.tileId,single(details.tileIds)].find((v):v is string=>typeof v==='string');
  if(nodeId&&world.nodes[nodeId]){
   const n=world.nodes[nodeId]!;x=n.x;y=n.y;tiles=n.adjacentTileIds;
  }else if(edgeId&&world.connections[edgeId]){

@@ -18,8 +18,10 @@ export function expeditionChoices(s:ExpeditionState){
   for(const tileId of s.pirateSeaTileIds)add({type:'placePirate',playerId,tileId});
  }else if(s.phase==='tradeBuild'){
   add({type:'beginMovement',playerId});add({type:'rollFish',playerId});
+  for(const resource of ['wood','brick','ore','wheat','wool'] as const)add({type:'buyResource',playerId,resource});
   for(const l of locations){add({type:'buildSettler',playerId,at:l});add({type:'buildCrew',playerId,at:l});}
   for(const x of Object.values(s.settlements))if(x.ownerId===playerId)add({type:'buildHarbor',playerId,nodeId:x.nodeId});
+  for(const nodeId of Object.keys(s.board.corners))add({type:'buildSettlement',playerId,nodeId});
   for(const r of Object.values(s.board.routes)){
    if(r.ends.some(n=>harbors.some(h=>h.nodeId===n)||Object.values(s.settlements).some(x=>x.ownerId===playerId&&x.nodeId===n)||Object.entries(s.roads).some(([id,p])=>p===playerId&&s.board.routes[id]?.ends.includes(n))))
     add({type:'buildRoad',playerId,routeId:r.id});

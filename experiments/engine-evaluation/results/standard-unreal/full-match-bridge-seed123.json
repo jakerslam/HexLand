@@ -1,0 +1,42 @@
+[
+  {
+    "mode": "classic",
+    "scenario": "standard",
+    "seed": 123,
+    "steps": 85,
+    "finished": true,
+    "unexposed": {}
+  },
+  {
+    "mode": "seafarers",
+    "scenario": "newShores",
+    "seed": 123,
+    "steps": 178,
+    "finished": true,
+    "unexposed": {}
+  },
+  {
+    "mode": "citiesKnights",
+    "scenario": "standard",
+    "seed": 123,
+    "steps": 190,
+    "finished": true,
+    "unexposed": {}
+  },
+  {
+    "mode": "tradersBarbarians",
+    "scenario": "rivers",
+    "seed": 123,
+    "steps": 45,
+    "finished": true,
+    "unexposed": {}
+  },
+  {
+    "mode": "explorersPirates",
+    "scenario": "landHo",
+    "seed": 123,
+    "steps": 72,
+    "finished": true,
+    "unexposed": {}
+  }
+]

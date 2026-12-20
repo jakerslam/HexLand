@@ -94,7 +94,7 @@ Set `HEX_CHROME_PATH` if using an installed Chrome instead of Playwright Chromiu
 | Animation | Rigid-part clips and existing skinned clips can play on native components. The robber travels between positions with a run clip and terrain tracing. Precise horse and rider attachment, cargo and construction transitions remain incomplete. |
 | Environment | Native lighting, water normals, terrain materials and foliage are present. Cloud motion, audio, wildlife, weather and fine environmental animation need further integration. |
 | Visual quality | Coast and ownership treatment are implemented. Production indicators and port labels use simple native HUD text. Water, terrain detail, foliage, object scale and lighting differ from the web renderer. |
-| Validation | Native Classic automation completed 40 commands with one terrain build at seed 123. Import success does not establish per-asset visual fidelity. Collision, all attachments, material correctness, LOD behavior and every native placement remain unverified. |
+| Validation | Native full-match automation completes representative matches in all five modes at seed 123 with one terrain build per match. Import success does not establish per-asset visual fidelity. Collision, all attachments, material correctness, LOD behavior and every native placement remain unverified. |
 
 The [fitted board](../results/standard-unreal/classic-fitted-camera.png) and [globe overview](../results/standard-unreal/globe-seed123.png) are native runtime captures. The globe uses a simplified colored cell mesh. Seamless zoom between globe and regional terrain, matched hardware performance benchmarks, comprehensive expansion playthroughs and full visual parity remain open.
 
@@ -104,7 +104,7 @@ Native inspection is an experimental presentation of existing state. A complete 
 | --- | --- | --- |
 | Scenario construction | Production shared engine | Functionally equivalent at the bridge for catalog generation |
 | Classic actions and turn progression | Production UI | Partial, automated native match finishes |
-| Expansion decisions | Production UI | Partial, one bridge turn per mode verified |
+| Expansion decisions | Production UI | Partial, representative full native automated matches finish; other scenarios and manual play remain unverified |
 | Flat and spherical topology | Shared world graph | Shared graph and regional projection; globe is a separate overview |
 | Materials and terrain | Production visual reference | Partial; native materials and terrain differ |
 | Animation | Production animation | 18 rigid models restored as rigid-skin clips; per-asset visual review remains |
@@ -131,3 +131,43 @@ reduces the overhead specular hotspot but its soft noise still needs artistic
 approval. Use `-HexOceanStudy` to enable it; the existing water remains the
 default. Regenerate the native material with
 `Content/Python/create_ocean_study.py` using the Unreal Python commandlet.
+
+### Native match and trading validation
+
+The full-match runner drives commands exposed by the normal native UI using the
+shared AI policy. The bridge checks that each suggested command is among the
+visible choices, and the native client submits it through the usual command
+endpoint. The [native report](../results/standard-unreal/full-match-native-seed123.json)
+records the final status and terrain build count. This is automated interaction,
+not a human playthrough or proof of all scenario rules.
+
+Player trades use a native offer/request panel with partner selection. The
+engine validates the offer and resolves AI responses. Cities & Knights uses
+commodity-aware offers; Expedition uses its own gold bundle format. The
+[trade smoke report](../results/standard-unreal/trade-smoke.json) verifies
+valid offers and rejection without state changes for invalid offers in each
+mode. The Cities & Knights HUD also shows commodities, development levels,
+barbarian position and progress-card count.
+
+With the bridge running and the editor module built:
+
+```sh
+HEX_MATCH_REPORT=/tmp/native-matches.json node experiments/engine-evaluation/unreal/run-native-matches.mjs
+node experiments/engine-evaluation/unreal/smoke-full-matches.mjs
+node experiments/engine-evaluation/unreal/smoke-trades.mjs
+```
+
+### Terrain material study
+
+The [baseline](../results/standard-unreal/classic-ground-baseline-seed123.png)
+and [study](../results/standard-unreal/classic-ground-study-seed123.png) use the
+same Classic seed, camera, lighting and viewport. The study adds world-space
+pigment variation, fine grain and a subtle normal from an original packed
+texture. Broad patches remain subject to artistic approval. Enable
+`-HexGroundStudy` to inspect it; the existing material remains the default.
+
+Regenerate the source texture with
+`python3 migration/create_ground_study_texture.py` from the Unreal lab
+directory. Run `Content/Python/create_ground_study.py` through the Unreal
+Python commandlet with `-AllowCommandletRendering`. Check the log for material
+compilation warnings even when the commandlet reports success.

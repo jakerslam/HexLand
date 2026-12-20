@@ -6,8 +6,9 @@ import {expeditionChoices} from './expeditionChoices';
 // Local editor experiment. The TypeScript engine owns all state and validation.
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
+import {isDeepStrictEqual} from 'node:util';
 import {bindClassicSphereRegion,dispatch,dispatchExpedition,legalActions,currentPlayer,commandRejectionReason,expeditionVictoryPoints,type GameCommand,type ExpeditionCommand} from '../../../packages/engine/src/index';
-import {playAiTurn,resolveAiDiscards,resolveAiCitiesDecisions,resolveAiWagonVotes,
+import {HeuristicController,playAiTurn,resolveAiDiscards,resolveAiCitiesDecisions,resolveAiWagonVotes,
  evaluateTradeResponse,evaluateGoodsTradeResponse,stepExpeditionAI} from '../../../packages/ai/src/index';
 import {terrainSurfaceHeight,buildingBaseHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
 import {makeInteractiveFixture} from '../src/fixture';
@@ -42,6 +43,35 @@ function decorationPrototype(g:import('three').BufferGeometry,compact=false){
 }
 const prototypes={wheat:decorationPrototype(createDistantWheatGeometry()),grass:decorationPrototype(createGrassTuftGeometry())};
 const sessions = new Map<string,StandardMap>();
+// Explicitly opted-in native automation sessions use the same engine commands as the UI.
+const testSuggestions=new Map<string,GameCommand|ExpeditionCommand|undefined>();
+function sameCommand(a:unknown,b:unknown){
+ return a!==undefined&&b!==undefined&&isDeepStrictEqual(JSON.parse(JSON.stringify(a)),JSON.parse(JSON.stringify(b)));
+}
+function nativeResponse(id:string,map:StandardMap){
+ const data=snapshot(map);
+ if(!testSuggestions.has(id))return data;
+ let command:GameCommand|ExpeditionCommand|undefined;
+ if(map.kind==='expedition'){
+  if(map.state.phase!=='finished')command=stepExpeditionAI(map.state).command;
+ }else if(map.state.phase!=='finished'){
+  const state=map.state;
+  const pending=Object.keys(state.pendingDiscards).length>0||!!state.citiesKnights?.decisions.length;
+  if(pending)command=gameChoices(state,'p1')[0]?.command;
+  else {
+   try{
+    const candidate=new HeuristicController().chooseAction(state);
+    if(candidate?.playerId==='p1'&&!commandRejectionReason(state,candidate))command=candidate;
+   }catch{/* Surface the lack of a suggestion to the test driver. */}
+  }
+ }
+ if(command&&![data.turnCommand,...data.targets.map(t=>t.command),...data.choices.map(c=>c.command)].some(c=>sameCommand(c,command))){
+  console.warn('Native test policy selected an unexposed action:',command.type);
+  command=undefined;
+ }
+ testSuggestions.set(id,command);
+ return {...data,suggestedCommand:command};
+}
 const registry=JSON.parse(readFileSync('experiments/engine-evaluation/unreal/migration/registry.json','utf8')) as {assets:{id:string;destination:string}[]};
 const imported=new Map<string,string>(),animations=new Map<string,string>(),runningAnimations=new Map<string,string>();
 try {
@@ -214,16 +244,28 @@ function snapshot(map:StandardMap) {
   actions.find(a=>a.type==='rollDice'||a.type==='endTurn');
  const player=state?.players.find(p=>p.id===(state.players.some(x=>x.controller==='ai')?'p1':playerId));
  const status=state&&player?{phase:state.phase,step:state.turnStep,active:currentPlayer(state).name,
-  resources:player.resources,victoryPoints:player.victoryPoints,developmentCards:player.developmentCards.length}:
+  resources:player.resources,victoryPoints:player.victoryPoints,developmentCards:player.developmentCards.length,
+  winner:state.players.find(p=>p.id===state.winnerId)?.name,
+  ...(state.citiesKnights?{commodities:state.citiesKnights.commodities[player.id],
+   improvements:state.citiesKnights.improvements[player.id],barbarianPosition:state.citiesKnights.barbarianPosition,
+   progressCards:state.citiesKnights.hands[player.id]?.length}:{})}:
   map.kind==='expedition'?{phase:map.state.phase,step:'Turn '+map.state.turnNumber,active:map.state.activePlayerId,
    resources:map.state.wallets.p1!.resources,gold:map.state.wallets.p1!.gold,
-   victoryPoints:expeditionVictoryPoints(map.state,'p1')}:undefined;
+   victoryPoints:expeditionVictoryPoints(map.state,'p1'),winner:map.state.winnerId}:undefined;
  const choices=state?gameChoices(state,state.players.some(p=>p.controller==='ai')?'p1':playerId):map.kind==='expedition'?expeditionChoices(map.state):[];
+ const tradePlayer=state&&player?player.id:'p1';
+ const tradeInfo=state&&state.phase==='playing'&&state.turnStep==='actions'&&currentPlayer(state).id===tradePlayer&&
+   !state.pendingTrade&&!state.pendingGoodsTrade?{
+    playerId:tradePlayer,mode:state.citiesKnights?'goods':'resources',
+    gold:!!(state.rivers||state.barbarianAttack||state.tradersTrade),
+    players:state.players.filter(p=>p.id!==tradePlayer).map(p=>({id:p.id,name:p.name}))
+   }:map.kind==='expedition'&&map.state.phase==='tradeBuild'&&map.state.activePlayerId==='p1'&&!map.state.pendingTrade?
+    {playerId:'p1',mode:'expedition',gold:true,players:map.state.players.filter(id=>id!=='p1').map(id=>({id,name:id}))}:undefined;
  const project=(p:number[])=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!);
  const projectedRoads=world.sphericalRegion?roads.map(r=>({...r,from:project(r.from!),to:project(r.to!),path:r.path?.map(project)})):roads;
  return {structures:structures.map(p=>projectPlacement(world,p)),roads:projectedRoads,
   units:units.map(p=>projectPlacement(world,p)),ports:ports.map(p=>projectPlacement(world,p)),actions,
-  targets:targets.map(p=>projectPlacement(world,p)),turnCommand,status,choices:choices.map(c=>({...c,target:choiceTarget(world,c.command)})),options:map.options};
+  targets:targets.map(p=>projectPlacement(world,p)),turnCommand,status,tradeInfo,choices:choices.map(c=>({...c,target:choiceTarget(world,c.command)})),options:map.options};
 }
 
 const saveDirectory=resolve('experiments/engine-evaluation/unreal/Saved/HexLandSessions');
@@ -254,7 +296,10 @@ const server=createServer(async(req,res)=>{
    }
    const seed=input.seed??42851;
    if(!Number.isSafeInteger(seed)){reply(400,{error:'Invalid seed'});return;}
-   if(sessions.size>=16)sessions.delete(sessions.keys().next().value!);
+   if(sessions.size>=16){
+    const oldest=sessions.keys().next().value!;
+    sessions.delete(oldest);testSuggestions.delete(oldest);
+   }
    const radius=input.radius??3;
    if(![2,3,4,8].includes(radius)){reply(400,{error:'Invalid radius'});return;}
    let map:StandardMap;
@@ -283,6 +328,7 @@ const server=createServer(async(req,res)=>{
    const state=map.kind==='game'?map.state:undefined;
    const structures=standardStructures(map);
    sessions.set(id,map);
+   if(input.nativeAutoplay===true)testSuggestions.set(id,undefined);
    const unknown=map.kind==='expedition'?new Set(Object.keys(map.state.board.concealed)):new Set(Object.keys(state?.expansion?.fogTiles??{}));
    const terrain=input.terrain===true?Object.values(world.tiles).map(tile=>terrainTile(world,tile,unknown)):undefined;
    const vegetation=input.terrain===true?vegetationForWorld(world,{density:.6,...(world.geographicalLayers?{transitions:TERRAIN_TRANSITION_PRESETS.natural}:{})}).filter(v=>!unknown.has(v.tileId)).filter(v=>
@@ -348,7 +394,7 @@ const server=createServer(async(req,res)=>{
    })():undefined;
    for(const shape of [shoreline,shoreLand])if(shape&&world.sphericalRegion)
     shape.vertices=shape.vertices.map(p=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!));
-   reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,cameraBounds,waterSurface,sphericalRegion:world.sphericalRegion,terrain,vegetation:vegetation?.map(p=>projectPlacement(world,p)),rivers,decorations:decorations?.map(p=>projectPlacement(world,p)),shoreline,shoreLand,prototypes:input.terrain===true?prototypes:undefined,...snapshot(map)});return;
+   reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,cameraBounds,waterSurface,sphericalRegion:world.sphericalRegion,terrain,vegetation:vegetation?.map(p=>projectPlacement(world,p)),rivers,decorations:decorations?.map(p=>projectPlacement(world,p)),shoreline,shoreLand,prototypes:input.terrain===true?prototypes:undefined,...nativeResponse(id,map)});return;
   }
   const map=sessions.get(input.id);
   if(!map){reply(404,{error:'Unknown session'});return;}
@@ -365,7 +411,8 @@ const server=createServer(async(req,res)=>{
    if(req.url!=='/command'){reply(404,{error:'Unknown route'});return;}
    const command=input.command as ExpeditionCommand;
    if(!command||command.playerId!==(map.state.pendingTrade?.to??Object.keys(map.state.pendingDiscards)[0]??map.state.activePlayerId)||
-    (!['rollProduction','beginMovement','endTurn'].includes(command.type)&&!expeditionChoices(map.state).some(c=>JSON.stringify(c.command)===JSON.stringify(command)))){
+    (!['rollProduction','beginMovement','endTurn','offerTrade'].includes(command.type)&&
+     !expeditionChoices(map.state).some(c=>sameCommand(c.command,command)))){
     reply(400,{error:'Unsupported expedition command'});return;
    }
    const previousUnknown=unknownTiles(map);
@@ -393,7 +440,7 @@ const server=createServer(async(req,res)=>{
     if(points.length>1)motionPaths.push({id:command.shipId,points});
    }
    const terrain=revealedTerrain(map,previousUnknown);
-   reply(200,{...snapshot(map),motionPaths,...(terrain.length?{revealedTerrain:terrain}:{})});return;
+   reply(200,{...nativeResponse(input.id,map),motionPaths,...(terrain.length?{revealedTerrain:terrain}:{})});return;
   }
   const state=map.state,playerId=Object.keys(state.pendingDiscards)[0]??standardPlayer(map);
   if(req.url==='/actions'){
@@ -404,7 +451,9 @@ const server=createServer(async(req,res)=>{
    const command=input.command as GameCommand;
    const interactive=state.players.some(p=>p.controller==='ai');
    const customDiscard=command?.type==='discardResources'&&!commandRejectionReason(state,command);
-   const choice=customDiscard||(command&&gameChoices(state,interactive?'p1':playerId).some(c=>JSON.stringify(c.command)===JSON.stringify(command)));
+   const customTrade=command?.type==='offerTrade'||command?.type==='offerGoodsTrade';
+   const choice=customDiscard||customTrade||
+    (command&&gameChoices(state,interactive?'p1':playerId).some(c=>sameCommand(c.command,command)));
    if(!command||command.playerId!==(interactive?'p1':playerId)||
     (!choice&&!['upgrade','buildSettlement','buildRoad','buildShip','rollDice','endTurn'].includes(command.type))){reply(400,{error:'Unsupported command'});return;}
    const result=dispatch(state,command);
@@ -424,7 +473,7 @@ const server=createServer(async(req,res)=>{
     }
    }
    const terrain=revealedTerrain(map,previousUnknown);
-   reply(200,{...snapshot(map),...(terrain.length?{revealedTerrain:terrain}:{}),events:result.state.events.slice(state.events.length)});return;
+   reply(200,{...nativeResponse(input.id,map),...(terrain.length?{revealedTerrain:terrain}:{}),events:result.state.events.slice(state.events.length)});return;
   }
   reply(404,{error:'Unknown route'});
  }catch{reply(400,{error:'Invalid request'});}

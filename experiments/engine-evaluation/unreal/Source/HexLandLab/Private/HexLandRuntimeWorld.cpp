@@ -51,6 +51,14 @@ FRotator SurfaceRotation(const TSharedPtr<FJsonObject>& O)
     const FVector N((*Normal)[0]->AsNumber(),-(*Normal)[1]->AsNumber(),(*Normal)[2]->AsNumber());
     return FQuat::FindBetweenNormals(FVector::UpVector,N.GetSafeNormal()).Rotator();
 }
+static FString ChoiceGroup(const TSharedPtr<FJsonObject>& Command)
+{
+    const FString Type=Command->GetStringField(TEXT("type"));
+    FString Card;
+    if((Type==TEXT("playProgress")||Type==TEXT("playDevelopmentCard"))&&Command->TryGetStringField(TEXT("cardId"),Card))
+        return Type+TEXT(":")+Card;
+    return Type;
+}
 }
 AHexLandRuntimeWorld::AHexLandRuntimeWorld()
 {
@@ -109,6 +117,7 @@ void AHexLandRuntimeWorld::BeginPlay()
     }
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("interactiveSetup"),true);
+    Body->SetBoolField(TEXT("nativeAutoplay"),FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest")));
     Body->SetBoolField(TEXT("spherical"),FParse::Param(FCommandLine::Get(),TEXT("HexSphere")));
     FString Geography;
     if (FParse::Value(FCommandLine::Get(), TEXT("HexGeography="), Geography))
@@ -278,6 +287,7 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
             ErrorData->TryGetStringField(TEXT("error"),Reason);
         SetFeedback(Reason);
         UE_LOG(LogTemp,Warning,TEXT("HexLand bridge request failed: %s"),Response.IsValid()?*Response->GetContentAsString():TEXT("No response"));
+        if(FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest")))FPlatformMisc::RequestExit(false);
         return;
     }
     FeedbackUntil=0;
@@ -324,6 +334,7 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
     UE_LOG(LogTemp,Display,TEXT("HexLand runtime reconciled %d legal targets"),Targets.Num());
     if(FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeTest"))||
        FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeMatchTest"))||
+       FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest"))||
        FParse::Param(FCommandLine::Get(),TEXT("HexShipMotionTest"))||
        FParse::Param(FCommandLine::Get(),TEXT("HexTargetingTest"))) AdvanceTest();
     if(bWorld&&FParse::Param(FCommandLine::Get(),TEXT("HexPlanetCapture")))
@@ -401,6 +412,14 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
         }),2,false);
     }
 }
+// The study is opt-in until matched visual review approves it.
+static UMaterialInterface* LayeredGroundMaterial()
+{
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexGroundStudy")))
+        if(auto* Study=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/GroundStudy/M_ground_study")))
+            return Study;
+    return LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_layered"));
+}
 void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
 {
     ++TerrainBuildCount;
@@ -472,7 +491,7 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
             auto* Mesh=NewObject<UProceduralMeshComponent>(Actor);
             Actor->SetRootComponent(Mesh);Actor->AddInstanceComponent(Mesh);Mesh->RegisterComponent();
             Mesh->CreateMeshSection_LinearColor(0,Vertices,Triangles,Normals,UV,Colors,Tangents,false,false);
-            Mesh->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_layered")));
+            Mesh->SetMaterial(0,LayeredGroundMaterial());
             Managed.Add(Actor);
         }
     }
@@ -681,7 +700,7 @@ void AHexLandRuntimeWorld::UpdateTerrainTiles(const TArray<TSharedPtr<FJsonValue
         if(Tile->TryGetNumberField(TEXT("number"),Number))
             ProductionLabels.Emplace(Vertices[0]+FVector(0,0,30),int32(Number));
         UMaterialInterface* Mat=nullptr;
-        if(Colors.Num()) Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_layered"));
+        if(Colors.Num()) Mat=LayeredGroundMaterial();
         if(!Mat) Mat=LoadObject<UMaterialInterface>(nullptr,*(TEXT("/Game/Generated/Ground/M_")+Biome));
         if(!Mat) Mat=LoadObject<UMaterialInterface>(nullptr,*(TEXT("/Game/Generated/Surfaces/M_")+Biome));
         if(Mat) Mesh->SetMaterial(0,Mat);
@@ -840,23 +859,44 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
     if(const TArray<TSharedPtr<FJsonValue>>* Values;Data->TryGetArrayField(TEXT("choices"),Values))
         for(const auto& Value:*Values)Choices.Add(Value->AsObject());
     MenuChoices.Reset();
+    TradePlayerId.Empty();TradeMode.Empty();TradePlayerIds.Reset();TradePlayerNames.Reset();bTradeGold=false;
+    const TSharedPtr<FJsonObject>* Trade=nullptr;
+    if(Data->TryGetObjectField(TEXT("tradeInfo"),Trade))
+    {
+        (*Trade)->TryGetStringField(TEXT("playerId"),TradePlayerId);
+        (*Trade)->TryGetStringField(TEXT("mode"),TradeMode);
+        (*Trade)->TryGetBoolField(TEXT("gold"),bTradeGold);
+        const TArray<TSharedPtr<FJsonValue>>* Players=nullptr;
+        if((*Trade)->TryGetArrayField(TEXT("players"),Players))
+            for(const auto& Value:*Players)
+            {
+                const auto P=Value->AsObject();
+                TradePlayerIds.Add(P->GetStringField(TEXT("id")));
+                TradePlayerNames.Add(P->GetStringField(TEXT("name")));
+            }
+    }
     TSet<FString> TargetGroups;
     for(int32 I=0;I<Choices.Num();I++)
     {
         const TSharedPtr<FJsonObject>* Target=nullptr;
         if(Choices[I]->TryGetObjectField(TEXT("target"),Target))
         {
-            const FString Type=Choices[I]->GetObjectField(TEXT("command"))->GetStringField(TEXT("type"));
+            const FString Type=ChoiceGroup(Choices[I]->GetObjectField(TEXT("command")));
             if(TargetGroups.Contains(Type))continue;
             TargetGroups.Add(Type);
         }
         MenuChoices.Add(I);
     }
     const TSharedPtr<FJsonObject>* Turn=nullptr;
+    TurnCommand.Reset();
     if(Data->TryGetObjectField(TEXT("turnCommand"),Turn))TurnCommand=*Turn;
+    SuggestedCommand.Reset();
+    if(const TSharedPtr<FJsonObject>* Suggestion;Data->TryGetObjectField(TEXT("suggestedCommand"),Suggestion))
+        SuggestedCommand=*Suggestion;
     StatusLine.Empty();
     PlayerSummary.Empty();
     InventorySummary.Empty();
+    ExpansionSummary.Empty();
     const TSharedPtr<FJsonObject>* Status=nullptr;
     if(Data->TryGetObjectField(TEXT("status"),Status))
     {
@@ -878,6 +918,23 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
         if((*Status)->HasField(TEXT("gold")))InventorySummary+=FString::Printf(TEXT("    Gold %.0f"),Gold);
         double Cards=0;
         if((*Status)->TryGetNumberField(TEXT("developmentCards"),Cards))InventorySummary+=FString::Printf(TEXT("    Cards %.0f"),Cards);
+        FString Winner;
+        if((*Status)->TryGetStringField(TEXT("winner"),Winner))
+        {
+            PlayerSummary=TEXT("Game complete  /  Winner: ")+Winner;
+            StatusLine+=TEXT("  |  Winner ")+Winner;
+        }
+        const TSharedPtr<FJsonObject> *Goods=nullptr,*Tracks=nullptr;
+        if((*Status)->TryGetObjectField(TEXT("commodities"),Goods)&&(*Status)->TryGetObjectField(TEXT("improvements"),Tracks))
+        {
+            ExpansionSummary=FString::Printf(TEXT("Paper %.0f   Cloth %.0f   Coin %.0f     |     Trade %.0f   Politics %.0f   Science %.0f"),
+                (*Goods)->GetNumberField(TEXT("paper")),(*Goods)->GetNumberField(TEXT("cloth")),(*Goods)->GetNumberField(TEXT("coin")),
+                (*Tracks)->GetNumberField(TEXT("trade")),(*Tracks)->GetNumberField(TEXT("politics")),(*Tracks)->GetNumberField(TEXT("science")));
+            double Position=0,Progress=0;
+            (*Status)->TryGetNumberField(TEXT("barbarianPosition"),Position);
+            (*Status)->TryGetNumberField(TEXT("progressCards"),Progress);
+            ExpansionSummary+=FString::Printf(TEXT("    |    Barbarians %.0f/7    Progress cards %.0f"),Position,Progress);
+        }
     }
     if(const TArray<TSharedPtr<FJsonValue>>* Items;Data->TryGetArrayField(TEXT("units"),Items))
         for(const auto& V:*Items)
@@ -980,7 +1037,7 @@ void AHexLandRuntimeWorld::SelectAt(const FVector& Position)
         {
             const auto& Choice=Choices[I];
             const TSharedPtr<FJsonObject>* Target=nullptr;
-            if(Choice->GetObjectField(TEXT("command"))->GetStringField(TEXT("type"))!=TargetingType||
+            if(ChoiceGroup(Choice->GetObjectField(TEXT("command")))!=TargetingType||
                !Choice->TryGetObjectField(TEXT("target"),Target))continue;
             const FVector P=PointObject(*Target);
             const double D=FVector::Dist2D(P,Position);
@@ -991,7 +1048,7 @@ void AHexLandRuntimeWorld::SelectAt(const FVector& Position)
         for(int32 I=0;I<Choices.Num();I++)
         {
             const TSharedPtr<FJsonObject>* Target=nullptr;
-            if(Choices[I]->GetObjectField(TEXT("command"))->GetStringField(TEXT("type"))==TargetingType&&
+            if(ChoiceGroup(Choices[I]->GetObjectField(TEXT("command")))==TargetingType&&
                Choices[I]->TryGetObjectField(TEXT("target"),Target)&&
                FVector::Dist2D(PointObject(*Target),BestPosition)<20)TargetOptions.Add(I);
         }
@@ -1020,7 +1077,7 @@ bool AHexLandRuntimeWorld::BeginTargeting(int32 Index)
 {
     const TSharedPtr<FJsonObject>* Target=nullptr;
     if(bBusy||!Choices.IsValidIndex(Index)||!Choices[Index]->TryGetObjectField(TEXT("target"),Target))return false;
-    TargetingType=Choices[Index]->GetObjectField(TEXT("command"))->GetStringField(TEXT("type"));
+    TargetingType=ChoiceGroup(Choices[Index]->GetObjectField(TEXT("command")));
     TargetOptions.Reset();
     return true;
 }
@@ -1049,6 +1106,7 @@ void AHexLandRuntimeWorld::BuildSelected(const FString& Type)
 void AHexLandRuntimeWorld::AdvanceTest()
 {
     const bool MatchTest=FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeMatchTest"));
+    const bool FullTest=FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest"));
     const bool ShipTest=FParse::Param(FCommandLine::Get(),TEXT("HexShipMotionTest"));
     const bool TargetTest=FParse::Param(FCommandLine::Get(),TEXT("HexTargetingTest"));
     if(TargetTest&&bTargetTestIssued)
@@ -1096,7 +1154,7 @@ void AHexLandRuntimeWorld::AdvanceTest()
         {if(Weak.IsValid()){UE_LOG(LogTemp,Display,TEXT("HEX_SHIP_TEST finished"));FPlatformMisc::RequestExit(false);}}),5,false);
         return;
     }
-    const int32 Limit=MatchTest?1500:40;
+    const int32 Limit=FullTest?5000:MatchTest?1500:40;
     if(TestStep>=Limit||StatusLine.StartsWith(TEXT("finished")))
     {
         UE_LOG(LogTemp,Display,TEXT("HEX_RUNTIME_TEST %s: %d commands, terrain builds %d, %s"),
@@ -1106,6 +1164,16 @@ void AHexLandRuntimeWorld::AdvanceTest()
         return;
     }
     TSharedPtr<FJsonObject> Command;
+    if(FullTest)
+    {
+        Command=SuggestedCommand;
+        if(TestStep%50==0)UE_LOG(LogTemp,Display,TEXT("HEX_FULL_MATCH step %d: %s"),TestStep,*StatusLine);
+        if(!Command.IsValid())
+        {
+            UE_LOG(LogTemp,Error,TEXT("HEX_FULL_MATCH stalled at %d: %s"),TestStep,*StatusLine);
+            FPlatformMisc::RequestExit(false);return;
+        }
+    }
     if(ShipTest)
         for(const auto& Choice:Choices)
         {
@@ -1121,13 +1189,13 @@ void AHexLandRuntimeWorld::AdvanceTest()
             }
         }
     // Setup uses the same selected construction commands as the normal UI.
-    if(StatusLine.StartsWith(TEXT("setup")))
+    if(!Command.IsValid()&&StatusLine.StartsWith(TEXT("setup")))
     {
         for(const auto& T:Targets)
             if(T.Type==TEXT("buildSettlement")||T.Type==TEXT("buildRoad"))
             {Command=T.Command;break;}
     }
-    else if(!Choices.IsEmpty())
+    else if(!Command.IsValid()&&!Choices.IsEmpty())
     {
         auto First=Choices[0]->GetObjectField(TEXT("command"));
         const FString Type=First->GetStringField(TEXT("type"));
@@ -1268,6 +1336,44 @@ void AHexLandRuntimeWorld::SubmitChoice(int32 Index)
     Body->SetObjectField(TEXT("command"),Choices[Index]->GetObjectField(TEXT("command")));
     Request(TEXT("/command"),Body,false);
 }
+void AHexLandRuntimeWorld::SubmitTrade(int32 Target,const int32* Give,const int32* Receive)
+{
+    if(!CanOfferTrade()||!TradePlayerIds.IsValidIndex(Target)||Session.IsEmpty())return;
+    const TCHAR* Names[]={TEXT("wood"),TEXT("brick"),TEXT("ore"),TEXT("wheat"),TEXT("wool"),
+        TEXT("paper"),TEXT("cloth"),TEXT("coin"),TEXT("gold")};
+    auto Out=MakeShared<FJsonObject>(),In=MakeShared<FJsonObject>();
+    int32 TotalOut=0,TotalIn=0;
+    for(int32 I=0;I<9;I++)
+    {
+        if(Give[I]>0&&Receive[I]>0){SetFeedback(TEXT("A good cannot appear on both sides."));return;}
+        TotalOut+=Give[I];TotalIn+=Receive[I];
+        if(I==8&&TradeMode!=TEXT("expedition"))continue;
+        if(Give[I]>0)Out->SetNumberField(Names[I],Give[I]);
+        if(Receive[I]>0)In->SetNumberField(Names[I],Receive[I]);
+    }
+    if(!TotalOut||!TotalIn){SetFeedback(TEXT("Choose goods to offer and request."));return;}
+    auto Command=MakeShared<FJsonObject>();
+    Command->SetStringField(TEXT("playerId"),TradePlayerId);
+    Command->SetObjectField(TEXT("give"),Out);Command->SetObjectField(TEXT("receive"),In);
+    if(TradeMode==TEXT("expedition"))
+    {
+        Command->SetStringField(TEXT("type"),TEXT("offerTrade"));
+        Command->SetStringField(TEXT("to"),TradePlayerIds[Target]);
+    }
+    else
+    {
+        Command->SetStringField(TEXT("type"),TradeMode==TEXT("goods")?TEXT("offerGoodsTrade"):TEXT("offerTrade"));
+        Command->SetStringField(TEXT("toPlayerId"),TradePlayerIds[Target]);
+        if(TradeMode!=TEXT("goods")&&bTradeGold)
+        {
+            Command->SetNumberField(TEXT("giveGold"),Give[8]);
+            Command->SetNumberField(TEXT("receiveGold"),Receive[8]);
+        }
+    }
+    auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("id"),Session);Body->SetObjectField(TEXT("command"),Command);
+    Request(TEXT("/command"),Body,false);
+}
 void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD)
 {
     if(!HUD||bPlanetView)return;
@@ -1279,7 +1385,7 @@ void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD)
         {
             const TSharedPtr<FJsonObject>* Target=nullptr;
             FVector2D Screen;
-            if(Choice->GetObjectField(TEXT("command"))->GetStringField(TEXT("type"))==TargetingType&&
+            if(ChoiceGroup(Choice->GetObjectField(TEXT("command")))==TargetingType&&
                Choice->TryGetObjectField(TEXT("target"),Target)&&
                PC->ProjectWorldLocationToScreen(PointObject(*Target)+FVector(0,0,45),Screen))
             {

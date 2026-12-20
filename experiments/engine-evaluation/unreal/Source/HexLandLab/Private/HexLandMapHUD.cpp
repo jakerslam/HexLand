@@ -11,6 +11,16 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
+static TArray<int32> TradeGoods(const AHexLandRuntimeWorld& World)
+{
+    TArray<int32> Goods={0,1,2,3,4};
+    if(World.TradeHasGoods())Goods.Append({5,6,7});
+    if(World.TradeHasGold())Goods.Add(8);
+    return Goods;
+}
+static const TCHAR* TradeGoodNames[]={TEXT("Wood"),TEXT("Brick"),TEXT("Ore"),TEXT("Wheat"),TEXT("Wool"),
+    TEXT("Paper"),TEXT("Cloth"),TEXT("Coin"),TEXT("Gold")};
+
 void AHexLandMapHUD::BeginPlay()
 {
     Super::BeginPlay();
@@ -52,28 +62,31 @@ void AHexLandMapHUD::DrawHUD()
         {
             const FLinearColor Panel(.035,.055,.065,1),Gold(1,.8,.42);
             const float Width=FMath::Min(630.f,Canvas->ClipX-40);
-            DrawRect(Panel,20,16,Width,74);
-            DrawRect(Gold,20,16,3,74);
+            const float Height=It->GetExpansionSummary().IsEmpty()?74.f:98.f;
+            DrawRect(Panel,20,16,Width,Height);
+            DrawRect(Gold,20,16,3,Height);
             DrawText(It->GetPlayerSummary().IsEmpty()?TEXT("HexLand  /  Connecting to game engine"):*It->GetPlayerSummary(),
                 Gold,32,24,GEngine->GetSmallFont(),1,false);
             DrawText(It->GetInventorySummary(),FLinearColor::White,32,47,GEngine->GetSmallFont(),1,false);
+            if(!It->GetExpansionSummary().IsEmpty())
+                DrawText(It->GetExpansionSummary(),Gold,32,70,GEngine->GetSmallFont(),1,false);
             const FString Message=It->GetFeedback();
             if(!Message.IsEmpty()||It->IsRequestPending())
             {
-                DrawRect(Panel,20,98,Width,36);
+                DrawRect(Panel,20,Height+24,Width,36);
                 DrawText(Message.IsEmpty()?TEXT("Processing action…"):Message,
-                    Gold,32,106,GEngine->GetSmallFont(),1,false);
+                    Gold,32,Height+32,GEngine->GetSmallFont(),1,false);
             }
             if(It->IsTargeting()&&!It->GetTargetOptions().IsEmpty())
             {
-                DrawRect(Panel,20,145,470,45+35*It->GetTargetOptions().Num());
-                DrawText(TEXT("Choose an action at this location"),Gold,32,152,GEngine->GetSmallFont(),1,false);
+                DrawRect(Panel,20,170,470,45+35*It->GetTargetOptions().Num());
+                DrawText(TEXT("Choose an action at this location"),Gold,32,177,GEngine->GetSmallFont(),1,false);
                 for(int32 I=0;I<It->GetTargetOptions().Num();I++)
                 {
                     const int32 Index=It->GetTargetOptions()[I];
                     if(!It->GetChoices().IsValidIndex(Index))continue;
-                    DrawRect(FLinearColor(.12,.17,.19,1),30,180+I*35,450,31);
-                    DrawText(It->GetChoices()[Index]->GetStringField(TEXT("label")),FLinearColor::White,40,187+I*35,GEngine->GetSmallFont(),1,false);
+                    DrawRect(FLinearColor(.12,.17,.19,1),30,205+I*35,450,31);
+                    DrawText(It->GetChoices()[Index]->GetStringField(TEXT("label")),FLinearColor::White,40,212+I*35,GEngine->GetSmallFont(),1,false);
                 }
             }
             if(It->IsTargeting())
@@ -90,6 +103,39 @@ void AHexLandMapHUD::DrawHUD()
         DrawRect(FLinearColor(.16,.22,.25,1),20,Canvas->ClipY-55,140,38);
         TActorIterator<AHexLandRuntimeWorld> WorldIt(GetWorld());
         DrawText(WorldIt&&WorldIt->IsTargeting()?TEXT("Cancel target"):bChoices?TEXT("Close actions"):TEXT("Actions"),FLinearColor::White,32,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
+        if(WorldIt&&WorldIt->CanOfferTrade()&&!WorldIt->IsTargeting())
+        {
+            DrawRect(FLinearColor(.16,.22,.25,1),410,Canvas->ClipY-55,110,38);
+            DrawText(TEXT("Trade"),FLinearColor::White,420,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
+        }
+        if(bTrade&&WorldIt&&WorldIt->CanOfferTrade())
+        {
+            const auto Goods=TradeGoods(**WorldIt);
+            const auto& Players=WorldIt->GetTradePlayerNames();
+            const FLinearColor Gold(1,.8,.42),Panel(.035,.055,.065,1),Row(.12,.17,.19,1);
+            DrawRect(Panel,20,145,500,115+Goods.Num()*32);
+            DrawText(TEXT("Player trade"),Gold,32,152,GEngine->GetMediumFont(),1,false);
+            DrawRect(Row,30,183,480,32);
+            DrawText(FString::Printf(TEXT("Partner  <     %s     >"),*Players[FMath::Clamp(TradeTarget,0,Players.Num()-1)]),
+                FLinearColor::White,40,190,GEngine->GetSmallFont(),1,false);
+            DrawText(TEXT("Offer"),Gold,267,205,GEngine->GetSmallFont(),1,false);
+            DrawText(TEXT("Request"),Gold,400,205,GEngine->GetSmallFont(),1,false);
+            for(int32 I=0;I<Goods.Num();I++)
+            {
+                const int32 G=Goods[I],Y=225+I*32;
+                DrawRect(Row,30,Y,480,29);
+                DrawText(TradeGoodNames[G],FLinearColor::White,40,Y+6,GEngine->GetSmallFont(),1,false);
+                DrawText(TEXT("−"),Gold,254,Y+6,GEngine->GetSmallFont(),1,false);
+                DrawText(FString::FromInt(TradeGive[G]),Gold,283,Y+6,GEngine->GetSmallFont(),1,false);
+                DrawText(TEXT("+"),Gold,320,Y+6,GEngine->GetSmallFont(),1,false);
+                DrawText(TEXT("−"),Gold,388,Y+6,GEngine->GetSmallFont(),1,false);
+                DrawText(FString::FromInt(TradeReceive[G]),Gold,418,Y+6,GEngine->GetSmallFont(),1,false);
+                DrawText(TEXT("+"),Gold,457,Y+6,GEngine->GetSmallFont(),1,false);
+            }
+            const float Footer=230+Goods.Num()*32;
+            DrawText(TEXT("Send offer"),Gold,40,Footer,GEngine->GetSmallFont(),1,false);
+            DrawText(TEXT("Cancel"),Gold,420,Footer,GEngine->GetSmallFont(),1,false);
+        }
         if(bDiscard)
         {
             DrawRect(FLinearColor(.045,.065,.075,1),20,90,470,360);
@@ -169,6 +215,41 @@ bool AHexLandMapHUD::HandleMapClick(float X,float Y)
 {
     for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It)
         if(It->IsPlanetView())return true;
+    if(!bOpen&&bTrade)
+    {
+        TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+        if(!It||!It->CanOfferTrade()){bTrade=false;return true;}
+        const auto Goods=TradeGoods(**It);
+        if(X>=30&&X<=510&&Y>=183&&Y<215)
+        {
+            const int32 N=It->GetTradePlayerNames().Num();
+            if(N)TradeTarget=(TradeTarget+(X<270?N-1:1))%N;
+        }
+        else if(X>=240&&X<=510&&Y>=225&&Y<225+Goods.Num()*32)
+        {
+            const int32 G=Goods[FMath::Clamp(int32((Y-225)/32),0,Goods.Num()-1)];
+            int32& Count=X<375?TradeGive[G]:TradeReceive[G];
+            const float Minus=X<375?270:404,Plus=X<375?310:447;
+            if(X<=Minus)Count=FMath::Max(0,Count-1);
+            else if(X>=Plus)Count=FMath::Min(19,Count+1);
+        }
+        else if(Y>=225+Goods.Num()*32&&Y<265+Goods.Num()*32&&X>=30&&X<=510)
+        {
+            if(X<270)It->SubmitTrade(TradeTarget,TradeGive,TradeReceive);
+            bTrade=false;
+        }
+        return true;
+    }
+    if(!bOpen&&Canvas&&X>=410&&X<=520&&Y>=Canvas->ClipY-55&&Y<=Canvas->ClipY-17)
+    {
+        TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+        if(It&&It->CanOfferTrade()&&!It->IsTargeting())
+        {
+            bTrade=true;bChoices=false;bDiscard=false;TradeTarget=0;
+            for(int32 I=0;I<9;I++){TradeGive[I]=0;TradeReceive[I]=0;}
+        }
+        return true;
+    }
     if(!bOpen&&Canvas&&X>=170&&X<=400&&Y>=Canvas->ClipY-55&&Y<=Canvas->ClipY-17)
     {
         TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
@@ -183,10 +264,10 @@ bool AHexLandMapHUD::HandleMapClick(float X,float Y)
             if(Canvas&&X>=20&&X<=160&&Y>=Canvas->ClipY-55&&Y<=Canvas->ClipY-17)
             {It->CancelTargeting();return true;}
             const auto& Options=It->GetTargetOptions();
-            if(X>=20&&X<=490&&Y>=145&&Y<180+35*Options.Num())
+            if(X>=20&&X<=490&&Y>=170&&Y<205+35*Options.Num())
             {
-                const int32 Row=int32((Y-180)/35);
-                if(Options.IsValidIndex(Row)&&Y>=180)It->SubmitChoice(Options[Row]);
+                const int32 Row=int32((Y-205)/35);
+                if(Options.IsValidIndex(Row)&&Y>=205)It->SubmitChoice(Options[Row]);
                 return true;
             }
         }

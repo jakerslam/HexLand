@@ -38,8 +38,14 @@ public:
     bool CanAdvanceTurn() const { return TurnCommand.IsValid() && !bBusy; }
     const FString& GetPlayerSummary() const { return PlayerSummary; }
     const FString& GetInventorySummary() const { return InventorySummary; }
+    const FString& GetExpansionSummary() const { return ExpansionSummary; }
     FString GetFeedback() const;
     bool IsRequestPending() const { return bBusy; }
+    bool CanOfferTrade() const { return !TradePlayerId.IsEmpty()&&!TradePlayerNames.IsEmpty()&&!bBusy; }
+    bool TradeHasGoods() const { return TradeMode==TEXT("goods"); }
+    bool TradeHasGold() const { return bTradeGold; }
+    const TArray<FString>& GetTradePlayerNames() const { return TradePlayerNames; }
+    void SubmitTrade(int32 Target,const int32* Give,const int32* Receive);
     const TArray<TSharedPtr<FJsonObject>>& GetChoices() const { return Choices; }
     const TArray<int32>& GetMenuChoices() const { return MenuChoices; }
     void SubmitChoice(int32 Index);
@@ -73,12 +79,16 @@ private:
     TArray<TPair<FVector,int32>> ProductionLabels;
     TArray<TPair<FVector,FString>> PortLabels;
     TSharedPtr<FJsonObject> TurnCommand;
+    TSharedPtr<FJsonObject> SuggestedCommand;
     FString StatusLine;
-    FString PlayerSummary,InventorySummary,Feedback;
+    FString PlayerSummary,InventorySummary,ExpansionSummary,Feedback;
     double FeedbackUntil=0;
     void SetFeedback(const FString& Text);
     TArray<TSharedPtr<FJsonObject>> Choices;
     TArray<int32> MenuChoices;
+    FString TradePlayerId,TradeMode;
+    bool bTradeGold=false;
+    TArray<FString> TradePlayerIds,TradePlayerNames;
     FString TargetingType;
     TArray<int32> TargetOptions;
     TArray<FHexLandTarget> Targets;

@@ -1,0 +1,57 @@
+[
+  {
+    "mode": "classic",
+    "scenario": "standard",
+    "seed": 123,
+    "finished": true,
+    "commands": 85,
+    "terrainBuilds": 1,
+    "finalStatus": "finished  |  moveRobber  |  Azure  |  VP 11  |  Wood 0  Brick 0  Ore 5  Wheat 0  Wool 0  |  Winner Azure",
+    "code": 0,
+    "signal": null
+  },
+  {
+    "mode": "seafarers",
+    "scenario": "newShores",
+    "seed": 123,
+    "finished": true,
+    "commands": 178,
+    "terrainBuilds": 1,
+    "finalStatus": "finished  |  actions  |  Amber  |  VP 9  |  Wood 1  Brick 1  Ore 1  Wheat 1  Wool 2  |  Winner Amber",
+    "code": 0,
+    "signal": null
+  },
+  {
+    "mode": "citiesKnights",
+    "scenario": "standard",
+    "seed": 123,
+    "finished": true,
+    "commands": 190,
+    "terrainBuilds": 1,
+    "finalStatus": "finished  |  actions  |  Amber  |  VP 5  |  Wood 3  Brick 0  Ore 0  Wheat 0  Wool 0  |  Winner Amber",
+    "code": 0,
+    "signal": null
+  },
+  {
+    "mode": "tradersBarbarians",
+    "scenario": "rivers",
+    "seed": 123,
+    "finished": true,
+    "commands": 45,
+    "terrainBuilds": 1,
+    "finalStatus": "finished  |  actions  |  Amber  |  VP 1  |  Wood 1  Brick 0  Ore 1  Wheat 1  Wool 0  |  Winner Amber",
+    "code": 0,
+    "signal": null
+  },
+  {
+    "mode": "explorersPirates",
+    "scenario": "landHo",
+    "seed": 123,
+    "finished": true,
+    "commands": 72,
+    "terrainBuilds": 1,
+    "finalStatus": "finished  |  Turn 31  |  p2  |  VP 7  |  Wood 2  Brick 0  Ore 0  Wheat 0  Wool 1  Gold 1  |  Winner p2",
+    "code": 0,
+    "signal": null
+  }
+]

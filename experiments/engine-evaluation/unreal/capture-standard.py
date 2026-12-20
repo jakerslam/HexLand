@@ -6,6 +6,9 @@ parser.add_argument('--unreal',default='/Users/Shared/Epic Games/UE_5.9/Engine/B
 parser.add_argument('--port',type=int,default=47933)
 parser.add_argument('--seed',type=int,default=123)
 parser.add_argument('--ground',action='store_true')
+parser.add_argument('--ground-study',action='store_true')
+parser.add_argument('--ocean-study',action='store_true')
+parser.add_argument('--suffix',default='')
 parser.add_argument('--modes',default='classic,seafarers,citiesKnights,tradersBarbarians,explorersPirates')
 args=parser.parse_args()
 scenarios={'classic':'standard','seafarers':'newShores','citiesKnights':'standard',
@@ -21,13 +24,15 @@ for mode in args.modes.split(','):
       '-HexMode='+mode,'-HexScenario='+scenarios[mode],
       '-DisablePlugins=ModelContextProtocol,ToolsetRegistry,EditorToolset,BlueprintToolsets,AutomationTestToolset,PCGToolset,PerfToolset']
     if args.ground:command.append('-HexRuntimeGround')
+    if args.ground_study:command.append('-HexGroundStudy')
+    if args.ocean_study:command.append('-HexOceanStudy')
     with (root/'Saved'/('capture-'+mode+'.log')).open('w') as log:
         process=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT)
         try:
             for _ in range(240):
                 if shot.exists() and shot.stat().st_mtime>old:
                     time.sleep(2)
-                    shutil.copy2(shot,out/(mode+('-ground' if args.ground else '')+'.png'))
+                    shutil.copy2(shot,out/(mode+('-ground' if args.ground else '')+args.suffix+'.png'))
                     print(mode,'captured',flush=True)
                     break
                 if process.poll() is not None:raise RuntimeError('Unreal exited '+str(process.returncode))

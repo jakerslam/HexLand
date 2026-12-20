@@ -1,0 +1,37 @@
+[
+  {
+    "mode": "classic",
+    "scenario": "standard",
+    "steps": 6,
+    "validOffer": true,
+    "invalidRejected": true
+  },
+  {
+    "mode": "seafarers",
+    "scenario": "newShores",
+    "steps": 6,
+    "validOffer": true,
+    "invalidRejected": true
+  },
+  {
+    "mode": "citiesKnights",
+    "scenario": "standard",
+    "steps": 5,
+    "validOffer": true,
+    "invalidRejected": true
+  },
+  {
+    "mode": "tradersBarbarians",
+    "scenario": "rivers",
+    "steps": 6,
+    "validOffer": true,
+    "invalidRejected": true
+  },
+  {
+    "mode": "explorersPirates",
+    "scenario": "landHo",
+    "steps": 1,
+    "validOffer": true,
+    "invalidRejected": true
+  }
+]
