@@ -23,7 +23,7 @@ export interface StandardMapOptions {
 }
 export type StandardMap=({kind:'game';state:GameState;options:StandardMapOptions}
  |{kind:'expedition';state:ExpeditionState;options:StandardMapOptions}) & {worldCache?:WorldGraph};
-export function createStandardMap(o:StandardMapOptions,autoSetup=true):StandardMap {
+export function createStandardMap(o:StandardMapOptions,autoSetup=true,interactive=false):StandardMap {
  const mode=standardCatalog.modes.find(m=>m.id===o.mode);
  if(!mode||!mode.scenarios.some(s=>s.id===o.scenario)||!Number.isSafeInteger(o.seed)||
   !standardCatalog.radii.includes(o.radius)||!standardCatalog.geographies.includes(o.geography)||
@@ -48,7 +48,7 @@ export function createStandardMap(o:StandardMapOptions,autoSetup=true):StandardM
   if(sphericalWorld)bindClassicSphereRegion(state.world,sphericalWorld);
  }else{
   state=createGame({seed:o.seed,geographyConfig,sphericalWorld,
-   ruleset:o.mode,players:['Azure','Amber','Violet'].map(name=>({name,controller:'human'})),
+   ruleset:o.mode,players:['Azure','Amber','Violet'].map((name,index)=>({name,controller:interactive&&index>0?'ai':'human'})),
    ...(o.mode==='seafarers'?{seafarersPreset:o.scenario as SeafarersPreset}:{}),
    ...(o.mode==='tradersBarbarians'?{tradersScenario:o.scenario as TradersScenario}:{})});
  }

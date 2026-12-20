@@ -1,7 +1,8 @@
 // Local editor experiment. The TypeScript engine owns all state and validation.
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-import {bindClassicSphereRegion,dispatch,dispatchExpedition,legalActions,type GameState,type GameCommand,type ExpeditionCommand} from '../../../packages/engine/src/index';
+import {bindClassicSphereRegion,dispatch,dispatchExpedition,legalActions,currentPlayer,type GameState,type GameCommand,type ExpeditionCommand} from '../../../packages/engine/src/index';
+import {playAiTurn} from '../../../packages/ai/src/index';
 import {terrainSurfaceHeight,buildingBaseHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
 import {makeInteractiveFixture} from '../src/fixture';
 import {standardCatalog,createStandardMap,standardWorld,standardStructures,standardRoads,standardPlayer,type StandardMap,type StandardMapOptions} from './standardMaps';
@@ -137,7 +138,10 @@ function snapshot(map:StandardMap) {
    map.state.phase==='tradeBuild'?{type:'beginMovement',playerId:map.state.activePlayerId}:
    map.state.phase==='movement'?{type:'endTurn',playerId:map.state.activePlayerId}:undefined) :
   actions.find(a=>a.type==='rollDice'||a.type==='endTurn');
- return {structures,roads,units,ports,actions,targets,turnCommand,options:map.options};
+ const player=state?.players.find(p=>p.id==='p1');
+ const status=state&&player?{phase:state.phase,step:state.turnStep,active:currentPlayer(state).name,
+  resources:player.resources,victoryPoints:player.victoryPoints,developmentCards:player.developmentCards.length}:undefined;
+ return {structures,roads,units,ports,actions,targets,turnCommand,status,options:map.options};
 }
 const server=createServer(async(req,res)=>{
  const reply=(status:number,data:unknown)=>{
@@ -160,7 +164,8 @@ const server=createServer(async(req,res)=>{
    try {
     if(input.mode){
      const options:StandardMapOptions={mode:input.mode,scenario:input.scenario??'standard',seed,radius,geography:input.geographyPreset??'legacy',binding:input.spherical?'spherical':'flat'};
-     map=createStandardMap(options);
+     const interactive=input.interactiveSetup===true&&input.mode==='classic';
+     map=createStandardMap(options,!interactive,interactive);
     }else{
      const state=makeInteractiveFixture(radius,seed);
      if(input.spherical===true)bindClassicSphereRegion(state.world,{seed,resolution:3,radiusMeters:1000000});
@@ -290,6 +295,13 @@ const server=createServer(async(req,res)=>{
    const result=dispatch(state,command);
    if(!result.ok){reply(400,{error:result.reason});return;}
    map.state=result.state;
+   if(state.rulesetId==='classic'&&state.players.some(p=>p.controller==='ai')){
+    for(let i=0;i<30&&map.state.phase!=='finished'&&currentPlayer(map.state).controller==='ai';i++){
+     const next=playAiTurn(map.state,20);
+     if(next===map.state)break;
+     map.state=next;
+    }
+   }
    reply(200,{...snapshot(map),events:result.state.events.slice(state.events.length)});return;
   }
   reply(404,{error:'Unknown route'});

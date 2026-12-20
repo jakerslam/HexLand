@@ -94,6 +94,7 @@ void AHexLandRuntimeWorld::BeginPlay()
         Body->SetStringField(TEXT("scenario"),Scenario);
     }
     Body->SetBoolField(TEXT("terrain"),true);
+    Body->SetBoolField(TEXT("interactiveSetup"),true);
     Body->SetBoolField(TEXT("spherical"),FParse::Param(FCommandLine::Get(),TEXT("HexSphere")));
     FString Geography;
     if (FParse::Value(FCommandLine::Get(), TEXT("HexGeography="), Geography))
@@ -124,6 +125,7 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
     if(!bSuccess||!Response.IsValid()||Response->GetResponseCode()!=200||
        !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Response->GetContentAsString()),Data)||!Data.IsValid())
     {
+        StatusLine=Response.IsValid()?Response->GetContentAsString():TEXT("Bridge unavailable");
         UE_LOG(LogTemp,Warning,TEXT("HexLand bridge request failed: %s"),Response.IsValid()?*Response->GetContentAsString():TEXT("No response"));
         return;
     }
@@ -546,6 +548,17 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
     TurnCommand.Reset();
     const TSharedPtr<FJsonObject>* Turn=nullptr;
     if(Data->TryGetObjectField(TEXT("turnCommand"),Turn))TurnCommand=*Turn;
+    StatusLine.Empty();
+    const TSharedPtr<FJsonObject>* Status=nullptr;
+    if(Data->TryGetObjectField(TEXT("status"),Status))
+    {
+        const auto Resources=(*Status)->GetObjectField(TEXT("resources"));
+        StatusLine=FString::Printf(TEXT("%s  |  %s  |  %s  |  VP %.0f  |  Wood %.0f  Brick %.0f  Ore %.0f  Wheat %.0f  Wool %.0f"),
+            *(*Status)->GetStringField(TEXT("phase")),*(*Status)->GetStringField(TEXT("step")),
+            *(*Status)->GetStringField(TEXT("active")),(*Status)->GetNumberField(TEXT("victoryPoints")),
+            Resources->GetNumberField(TEXT("wood")),Resources->GetNumberField(TEXT("brick")),
+            Resources->GetNumberField(TEXT("ore")),Resources->GetNumberField(TEXT("wheat")),Resources->GetNumberField(TEXT("wool")));
+    }
     if(const TArray<TSharedPtr<FJsonValue>>* Items;Data->TryGetArrayField(TEXT("units"),Items))
         for(const auto& V:*Items)
         {
@@ -614,6 +627,21 @@ void AHexLandRuntimeWorld::SelectAt(const FVector& Position)
 {
     Selection=Position;
     bSelected=true;
+    const FHexLandTarget* Closest=nullptr;
+    double Distance=160;
+    for(const auto& Target:Targets)
+    {
+        const double D=FVector::Dist2D(Target.Position,Position);
+        if(D<Distance){Distance=D;Closest=&Target;}
+    }
+    if(Closest&&!bBusy&&!Session.IsEmpty())
+    {
+        auto Body=MakeShared<FJsonObject>();
+        Body->SetStringField(TEXT("id"),Session);
+        Body->SetObjectField(TEXT("command"),Closest->Command);
+        Request(TEXT("/command"),Body,false);
+        return;
+    }
     UE_LOG(LogTemp,Display,TEXT("HexLand selected %s. B settlement, U upgrade, R road."),*Position.ToString());
 }
 void AHexLandRuntimeWorld::BuildSelected(const FString& Type)
@@ -665,6 +693,7 @@ void AHexLandRuntimeWorld::SwitchMap(const FString& Mode,const FString& Scenario
     Body->SetStringField(TEXT("geographyPreset"),Geography);
     Body->SetBoolField(TEXT("spherical"),Spherical);
     Body->SetBoolField(TEXT("terrain"),true);
+    Body->SetBoolField(TEXT("interactiveSetup"),true);
     Request(TEXT("/session"),Body,true);
 }
 void AHexLandRuntimeWorld::AdvanceTurn()
@@ -680,6 +709,24 @@ void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD)
     if(!HUD)return;
     auto* PC=GetWorld()->GetFirstPlayerController();
     if(!PC)return;
+    if(!StatusLine.IsEmpty())HUD->DrawText(StatusLine,FLinearColor(1,.85,.55),20,42,GEngine->GetSmallFont(),1,false);
+    for(const auto& Target:Targets)
+    {
+        FVector2D Screen;
+        if(!PC->ProjectWorldLocationToScreen(Target.Position+FVector(0,0,45),Screen))continue;
+        const FLinearColor Color=Target.Type==TEXT("upgrade")?FLinearColor(1,.65,.15):
+            Target.Type==TEXT("buildRoad")?FLinearColor(.4,.75,1):FLinearColor(.35,1,.48);
+        HUD->DrawRect(Color,Screen.X-4,Screen.Y-4,8,8);
+    }
+    if(bSelected)
+    {
+        FVector2D Screen;
+        if(PC->ProjectWorldLocationToScreen(Selection+FVector(0,0,60),Screen))
+        {
+            HUD->DrawRect(FLinearColor(1,.8,.25),Screen.X-7,Screen.Y-7,14,14);
+            HUD->DrawRect(FLinearColor(.12,.13,.14),Screen.X-4,Screen.Y-4,8,8);
+        }
+    }
     for(const auto& Label:PortLabels)
     {
         FVector2D Screen;

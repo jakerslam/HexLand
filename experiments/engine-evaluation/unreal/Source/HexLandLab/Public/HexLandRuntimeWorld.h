@@ -28,6 +28,7 @@ public:
     void SwitchMap(const FString& Mode,const FString& Scenario,int32 Seed,const FString& Geography,bool Spherical);
     void DrawProductionLabels(AHUD* HUD);
     void AdvanceTurn();
+    bool CanAdvanceTurn() const { return TurnCommand.IsValid() && !bBusy; }
     bool GetSettlementFocus(FVector& Position) const;
 private:
     UPROPERTY() TObjectPtr<UBoxComponent> Floor;
@@ -37,6 +38,7 @@ private:
     TArray<TPair<FVector,int32>> ProductionLabels;
     TArray<TPair<FVector,FString>> PortLabels;
     TSharedPtr<FJsonObject> TurnCommand;
+    FString StatusLine;
     TArray<FHexLandTarget> Targets;
     FVector Selection = FVector::ZeroVector;
     bool bSelected = false;

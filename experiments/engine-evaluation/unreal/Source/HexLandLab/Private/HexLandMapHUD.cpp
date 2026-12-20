@@ -40,7 +40,15 @@ void AHexLandMapHUD::DrawHUD()
     Super::DrawHUD();
     if(!Canvas)return;
     for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It) It->DrawProductionLabels(this);
-    DrawText(TEXT("F1  Map selection   |   V  Camera   |   B  Settlement   U  Upgrade   R  Road   |   Enter  Roll / end turn"),FLinearColor::White,20,20,GEngine->GetSmallFont(),1,false);
+    DrawText(TEXT("Click a marker to select  |  B  Settlement   U  Upgrade   R  Road   |   Enter  Roll / end turn   |   F1  Maps   V  Camera"),FLinearColor::White,20,20,GEngine->GetSmallFont(),1,false);
+    if(!bOpen)
+        for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It)
+            if(It->CanAdvanceTurn())
+            {
+                DrawRect(FLinearColor(.15,.32,.23,1),Canvas->ClipX-160,Canvas->ClipY-55,140,38);
+                DrawText(TEXT("Roll / End turn"),FLinearColor::White,Canvas->ClipX-145,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
+                break;
+            }
     if(!bOpen)return;
     const float X=30,Y=55,W=440,H=42;
     DrawRect(FLinearColor(.045,.065,.075,.98),X,Y,W,430);
@@ -66,6 +74,11 @@ void AHexLandMapHUD::DrawHUD()
 }
 bool AHexLandMapHUD::HandleMapClick(float X,float Y)
 {
+    if(!bOpen&&Canvas&&X>=Canvas->ClipX-160&&X<=Canvas->ClipX-20&&Y>=Canvas->ClipY-55&&Y<=Canvas->ClipY-17)
+    {
+        TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+        if(It&&It->CanAdvanceTurn()){It->AdvanceTurn();return true;}
+    }
     if(!bOpen||X<30||X>470||Y<105||Y>=441)return false;
     const int32 Row=FMath::Clamp(int32((Y-105)/42),0,7);
     if(!Catalog.IsValid())return true;
