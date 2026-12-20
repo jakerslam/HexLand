@@ -40,7 +40,7 @@ public:
     void SelectAt(const FVector& Position);
     void BuildSelected(const FString& Type);
     void SwitchMap(const FString& Mode,const FString& Scenario,int32 Seed,const FString& Geography,bool Spherical);
-    void DrawProductionLabels(AHUD* HUD);
+    void DrawProductionLabels(AHUD* HUD,UCanvas* Canvas);
     void AdvanceTurn();
     bool CanAdvanceTurn() const { return TurnCommand.IsValid() && !bBusy; }
     const FString& GetPlayerSummary() const { return PlayerSummary; }

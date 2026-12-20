@@ -280,3 +280,17 @@ or default grid material slots. Run
 `Content/Python/scan_asset_materials.py` as a Python commandlet to refresh
 it after migration changes. This checks assignments, not visual fidelity or
 every submesh of a multi-mesh source.
+
+### Native HUD interaction
+
+The Maps button opens the standard-map chooser without requiring F1.
+The HUD scales its controls and hit testing together with viewport size.
+Production tokens and port labels use centered, rounded markers. Text is
+drawn after panel backgrounds to keep it legible.
+
+The [map chooser capture](../results/standard-unreal/citiesKnights-map-menu.png)
+shows the native UI. Run `capture-standard.py --modes citiesKnights
+--profile-fixture --hud-menu` with the bridge running. The embedded HUD test
+exercises map opening, cycling all five modes, scenario selection, closing
+and action-panel toggling. It passed at 1280 × 800. Physical touch input and
+other viewport sizes remain unverified.

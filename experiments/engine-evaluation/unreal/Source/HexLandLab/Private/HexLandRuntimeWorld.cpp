@@ -1,6 +1,8 @@
 #include "HexLandRuntimeWorld.h"
 #include "HexLandExplorer.h"
 #include "UnrealClient.h"
+#include "Engine/Canvas.h"
+#include "CanvasItem.h"
 #include "TimerManager.h"
 #include "Misc/Paths.h"
 #include "Kismet/GameplayStatics.h"
@@ -1663,11 +1665,24 @@ void AHexLandRuntimeWorld::SubmitTrade(int32 Target,const int32* Give,const int3
     Body->SetStringField(TEXT("id"),Session);Body->SetObjectField(TEXT("command"),Command);
     Request(TEXT("/command"),Body,false);
 }
-void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD)
+void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD,UCanvas* Canvas)
 {
     if(!HUD||bPlanetView)return;
     auto* PC=GetWorld()->GetFirstPlayerController();
     if(!PC)return;
+    const float Scale=Canvas?FMath::Clamp(Canvas->ClipX/1280.f,.8f,1.6f):1.f;
+    auto Token=[Canvas,Scale](FVector2D Center,FVector2D Radius,FLinearColor Color)
+    {
+        if(!Canvas)return;
+        FCanvasNGonItem Shape(Center,Radius*Scale,24,Color);
+        Canvas->DrawItem(Shape);
+    };
+    auto CenterText=[HUD,Scale](const FString& Text,FVector2D Center,FLinearColor Color,UFont* Font)
+    {
+        float W=0,H=0;
+        HUD->GetTextSize(Text,W,H,Font,Scale);
+        HUD->DrawText(Text,Color,Center.X-W/2,Center.Y-H/2,Font,Scale,false);
+    };
     if(IsTargeting())
     {
         for(const auto& Choice:Choices)
@@ -1705,9 +1720,9 @@ void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD)
         FVector2D Screen;
         if(PC->ProjectWorldLocationToScreen(Label.Key,Screen))
         {
-            HUD->DrawRect(FLinearColor(.12,.085,.045),Screen.X-22,Screen.Y-12,44,24);
-            HUD->DrawRect(FLinearColor(.79,.67,.43),Screen.X-20,Screen.Y-10,40,20);
-            HUD->DrawText(Label.Value,FLinearColor(.08,.055,.03),Screen.X-13,Screen.Y-8,GEngine->GetSmallFont(),1,false);
+            Token(Screen,FVector2D(25,13),FLinearColor(.15,.10,.045));
+            Token(Screen,FVector2D(23,11),FLinearColor(.83,.71,.48));
+            CenterText(Label.Value,Screen,FLinearColor(.08,.055,.03),GEngine->GetSmallFont());
         }
     }
     for(const auto& Label:ProductionLabels)
@@ -1716,12 +1731,9 @@ void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD)
         if(!PC->ProjectWorldLocationToScreen(Label.Key,Screen))continue;
         const FString Text=FString::FromInt(Label.Value);
         const bool Hot=Label.Value==6||Label.Value==8;
-        // Layered rectangles give the production tokens a readable, softly clipped silhouette.
-        HUD->DrawRect(FLinearColor(.15,.10,.045),Screen.X-14,Screen.Y-11,28,22);
-        HUD->DrawRect(FLinearColor(.15,.10,.045),Screen.X-11,Screen.Y-13,22,26);
-        HUD->DrawRect(FLinearColor(.88,.77,.53),Screen.X-12,Screen.Y-9,24,18);
-        HUD->DrawRect(FLinearColor(.88,.77,.53),Screen.X-9,Screen.Y-11,18,22);
-        HUD->DrawText(Text,Hot?FLinearColor(.58,.075,.035):FLinearColor(.11,.075,.035),
-            Screen.X-(Label.Value>=10?8:4),Screen.Y-8,GEngine->GetSmallFont(),1,false);
+        Token(Screen,FVector2D(16,16),FLinearColor(.16,.105,.045));
+        Token(Screen,FVector2D(14.5,14.5),FLinearColor(.83,.69,.41));
+        Token(Screen,FVector2D(12.5,12.5),FLinearColor(.92,.81,.59));
+        CenterText(Text,Screen,Hot?FLinearColor(.58,.075,.035):FLinearColor(.11,.075,.035),GEngine->GetMediumFont());
     }
 }

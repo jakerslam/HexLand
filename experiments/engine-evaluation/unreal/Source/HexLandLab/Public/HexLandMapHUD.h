@@ -16,6 +16,7 @@ public:
 private:
     TSharedPtr<FJsonObject> Catalog;
     bool bOpen=false;
+    bool bHudTestDone=false;
     bool bChoices=false;
     int32 ChoicePage=0;
     bool bDiscard=false;
@@ -28,4 +29,12 @@ private:
     int32 Seed=42851,Binding=0;
     FString ValueAt(const FString& Field,int32 Index) const;
     void Apply();
+    float UiScale() const;
+    float UiWidth() const;
+    float UiHeight() const;
+    void UiRect(FLinearColor Color,float X,float Y,float W,float H);
+    void UiText(const FString& Text,FLinearColor Color,float X,float Y,UFont* Font,float Scale,bool Shadow);
+    struct FQueuedText { FString Text; FLinearColor Color; float X,Y,Scale; UFont* Font; };
+    TArray<FQueuedText> TextQueue;
+    void FlushUiText();
 };

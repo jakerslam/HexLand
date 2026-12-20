@@ -17,6 +17,8 @@ parser.add_argument('--road-focus',action='store_true')
 parser.add_argument('--building-focus',action='store_true')
 parser.add_argument('--legacy-ownership',action='store_true')
 parser.add_argument('--material-test',action='store_true')
+parser.add_argument('--hud-test',action='store_true')
+parser.add_argument('--hud-menu',action='store_true')
 parser.add_argument('--suffix',default='')
 parser.add_argument('--scenario',default='',help='Override the scenario for a single mode')
 parser.add_argument('--modes',default='classic,seafarers,citiesKnights,tradersBarbarians,explorersPirates')
@@ -45,6 +47,8 @@ for mode in args.modes.split(','):
     if args.building_focus:command.append('-HexBuildingFocus')
     if args.legacy_ownership:command.append('-HexLegacyOwnership')
     if args.material_test:command.append('-HexMaterialTest')
+    if args.hud_test or args.hud_menu:command.append('-HexHudTest')
+    if args.hud_menu:command.append('-HexHudMenuCapture')
     with (root/'Saved'/('capture-'+mode+'.log')).open('w') as log:
         process=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT)
         try:
