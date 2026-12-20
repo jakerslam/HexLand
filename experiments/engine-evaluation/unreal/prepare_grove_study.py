@@ -51,4 +51,4 @@ for species, tree in json.loads(source.read_text()).items():
     obj.select_set(True)
     bpy.context.view_layer.objects.active=obj
     bpy.ops.export_scene.fbx(filepath=str(out/(species+'.fbx')),use_selection=True,
-        add_leaf_bones=False,axis_forward='-Z',axis_up='Y',colors_type='LINEAR')
+        add_leaf_bones=False,axis_forward='-Z',axis_up='Y',colors_type='LINEAR',mesh_smooth_type='FACE')

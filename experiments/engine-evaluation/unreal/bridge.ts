@@ -1,5 +1,6 @@
 import {nativeRoadSections} from './nativeRoad';
 import {nativeMountainPigment} from './nativeMountain';
+import {coastalWaterSurface} from './nativeCoastalWater';
 import {nativeMissionMarkers} from './nativeExpeditionVisuals';
 import {nativeSurfaceHeight as terrainSurfaceHeight,nativeBuildingBaseHeight} from './nativeTerrain';
 import {cavalryPlacement,cavalryRoadPath} from './nativeCavalry';
@@ -437,7 +438,10 @@ const server=createServer(async(req,res)=>{
      rotation:p.rotation,scale:p.scale,height:'height' in p&&typeof p.height==='number'?p.height/.34:p.scale
     }));
    }):undefined;
-   const waterSurface=world.sphericalRegion?(()=>{
+   // Do not derive coastal tint from concealed terrain.
+   const coastalSurface=input.coastalWaterStudy===true&&unknownTiles(map).size===0?
+    coastalWaterSurface(world,cameraBounds):undefined;
+   const waterSurface=world.sphericalRegion?(coastalSurface??(()=>{
     const vertices:number[][]=[],triangles:number[][]=[],steps=40;
     const span=Math.max(cameraBounds.extentX,cameraBounds.extentY)*3+6;
     for(let j=0;j<=steps;j++)for(let i=0;i<=steps;i++){
@@ -446,10 +450,12 @@ const server=createServer(async(req,res)=>{
      if(i<steps&&j<steps){const a=j*(steps+1)+i;triangles.push([a,a+1,a+steps+1],[a+1,a+steps+2,a+steps+1]);}
     }
     return {vertices,triangles};
-   })():undefined;
+   })()):undefined;
    for(const shape of [shoreline,shoreLand])if(shape&&world.sphericalRegion)
     shape.vertices=shape.vertices.map(p=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!));
-   reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,cameraBounds,waterSurface,sphericalRegion:world.sphericalRegion,terrain,vegetation:vegetation?.map(p=>projectPlacement(world,p)),rivers,decorations:decorations?.map(p=>projectPlacement(world,p)),shoreline,shoreLand,prototypes:input.terrain===true?(input.cropStudy?{...prototypes,wheat:studyWheat}:prototypes):undefined,...nativeResponse(id,map)});return;
+   reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,cameraBounds,waterSurface,
+    coastalWaterSurface:world.sphericalRegion?undefined:coastalSurface,
+    sphericalRegion:world.sphericalRegion,terrain,vegetation:vegetation?.map(p=>projectPlacement(world,p)),rivers,decorations:decorations?.map(p=>projectPlacement(world,p)),shoreline,shoreLand,prototypes:input.terrain===true?(input.cropStudy?{...prototypes,wheat:studyWheat}:prototypes):undefined,...nativeResponse(id,map)});return;
   }
   const map=sessions.get(input.id);
   if(!map){reply(404,{error:'Unknown session'});return;}

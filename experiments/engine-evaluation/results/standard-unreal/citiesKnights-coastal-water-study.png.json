@@ -1,0 +1,48 @@
+{
+  "schema": "hexland-visual-v1",
+  "seed": 123,
+  "scenario": "standard",
+  "mode": "citiesKnights",
+  "renderer": "unreal",
+  "viewport": [
+    1280,
+    800
+  ],
+  "projection": "orthographic",
+  "environment": {
+    "night": false,
+    "clouds": false
+  },
+  "graphics": {
+    "settings": "engine defaults",
+    "arguments": [
+      "/Engine/Maps/Entry?game=/Script/HexLandLab.HexLandDemoMode",
+      "-game",
+      "-windowed",
+      "-ResX=1280",
+      "-ResY=800",
+      "-ForceRes",
+      "-nosplash",
+      "-NoSound",
+      "-HexLandRuntime",
+      "-HexBridgePort=47933",
+      "-HexSeed=123",
+      "-HexRuntimeCapture",
+      "-HexMode=citiesKnights",
+      "-HexScenario=standard",
+      "-DisablePlugins=PythonScriptPlugin,EditorScriptingUtilities,ModelContextProtocol,ToolsetRegistry,EditorToolset,BlueprintToolsets,AutomationTestToolset,PCGToolset,PerfToolset",
+      "-HexCoastalWater",
+      "-HexProfileFixture",
+      "-HexComparisonView",
+      "-HexOrthographic"
+    ]
+  },
+  "camera": {
+    "view": "strategic",
+    "comparison": true,
+    "actualTransform": null
+  },
+  "commit": "8febce9055b65cdf82cea73ba3c402b5abcd32fd",
+  "dirty": true,
+  "imageSha256": "417dec30b616cf513cafbc53bc324e507b9a95469e76db6d08c9cf88264f4b7d"
+}

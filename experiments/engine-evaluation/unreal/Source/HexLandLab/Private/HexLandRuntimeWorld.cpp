@@ -217,8 +217,10 @@ void AHexLandRuntimeWorld::BeginPlay()
         Ocean->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane")));
         Ocean->SetActorScale3D(FVector(2000,2000,1));
         UMaterialInterface* Mat=nullptr;
+        if(FParse::Param(FCommandLine::Get(),TEXT("HexCoastalWater")))
+            Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WaterStudy/M_ocean_coastal"));
         if(FParse::Param(FCommandLine::Get(),TEXT("HexOceanStudy")))
-            Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WaterStudy/M_ocean_study"));
+            if(!Mat)Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WaterStudy/M_ocean_study"));
         if(!Mat) Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_water"));
         if(!Mat) Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Surfaces/M_ocean"));
         if(Mat) Ocean->GetStaticMeshComponent()->SetMaterial(0,Mat);
@@ -243,6 +245,7 @@ void AHexLandRuntimeWorld::BeginPlay()
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
+    Body->SetBoolField(TEXT("coastalWaterStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCoastalWater")));
     Body->SetBoolField(TEXT("interactiveSetup"),true);
     Body->SetBoolField(TEXT("nativeAutoplay"),FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest"))||
         FParse::Param(FCommandLine::Get(),TEXT("HexShipMotionTest")));
@@ -747,8 +750,9 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
     ++TerrainBuildCount;
     const TSharedPtr<FJsonObject>* WaterSurfaceData=nullptr;
     const bool CurvedWater=Data->TryGetObjectField(TEXT("waterSurface"),WaterSurfaceData);
+    const bool HasWater=CurvedWater||Data->TryGetObjectField(TEXT("coastalWaterSurface"),WaterSurfaceData);
     if(OceanActor)OceanActor->SetActorHiddenInGame(CurvedWater);
-    if(CurvedWater)
+    if(HasWater)
     {
         TArray<FVector> Vertices,Normals;
         TArray<int32> Triangles;
@@ -769,10 +773,24 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
             auto* Mesh=NewObject<UProceduralMeshComponent>(Actor);
             Actor->SetRootComponent(Mesh);Actor->AddInstanceComponent(Mesh);Mesh->RegisterComponent();
             Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Mesh->CreateMeshSection(0,Vertices,Triangles,Normals,UV,TArray<FColor>(),Tangents,false);
+            TArray<FLinearColor> Colors;
+            if(const TArray<TSharedPtr<FJsonValue>>* Tint;(*WaterSurfaceData)->TryGetArrayField(TEXT("colors"),Tint))
+                for(const auto& V:*Tint)
+                {
+                    const auto& C=V->AsArray();
+                    if(C.Num()>=3)Colors.Add(FLinearColor(C[0]->AsNumber(),C[1]->AsNumber(),C[2]->AsNumber(),1));
+                }
+            Mesh->CreateMeshSection_LinearColor(0,Vertices,Triangles,Normals,UV,Colors,Tangents,false,false);
             UMaterialInterface* Mat=nullptr;
+            if(Colors.Num()==Vertices.Num()&&FParse::Param(FCommandLine::Get(),TEXT("HexCoastalWater")))
+                if(auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WaterStudy/M_ocean_coastal")))
+                {
+                    auto* Instance=UMaterialInstanceDynamic::Create(Base,Mesh);
+                    Instance->SetScalarParameterValue(TEXT("VertexTint"),1);
+                    Mat=Instance;
+                }
             if(FParse::Param(FCommandLine::Get(),TEXT("HexOceanStudy")))
-                Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WaterStudy/M_ocean_study"));
+                if(!Mat)Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WaterStudy/M_ocean_study"));
             if(!Mat)Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_water"));
             if(Mat)Mesh->SetMaterial(0,Mat);
             Managed.Add(Actor);
@@ -856,11 +874,14 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
     {
         for(const FString Species:{FString(TEXT("oak")),FString(TEXT("pine")),FString(TEXT("birch"))})
         {
-            const bool RequestedStudy=FParse::Param(FCommandLine::Get(),TEXT("HexWoodlandStudy"));
+            const bool GroveStudy=FParse::Param(FCommandLine::Get(),TEXT("HexGroveStudy"));
+            const bool RequestedStudy=GroveStudy||FParse::Param(FCommandLine::Get(),TEXT("HexWoodlandStudy"));
             UMaterialInterface* StudyMaterial=RequestedStudy?
                 LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WoodlandStudy/M_woodland_study")):nullptr;
-            UStaticMesh* Asset=StudyMaterial?
-                LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/HexLand/WoodlandStudy/")+Species+TEXT("_study"))):nullptr;
+            UStaticMesh* Asset=StudyMaterial&&GroveStudy?
+                LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/HexLand/GroveStudy/")+Species+TEXT("_grove"))):nullptr;
+            if(!Asset&&StudyMaterial)
+                Asset=LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/HexLand/WoodlandStudy/")+Species+TEXT("_study")));
             const bool UsingStudy=Asset!=nullptr;
             if(!Asset)Asset=LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/Generated/Woodland/")+Species));
             if(!Asset)continue;
@@ -1753,6 +1774,7 @@ void AHexLandRuntimeWorld::SwitchMap(const FString& Mode,const FString& Scenario
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
+    Body->SetBoolField(TEXT("coastalWaterStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCoastalWater")));
     Body->SetBoolField(TEXT("interactiveSetup"),true);
     Request(TEXT("/session"),Body,true);
 }
@@ -1826,6 +1848,7 @@ void AHexLandRuntimeWorld::QuickLoad()
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
+    Body->SetBoolField(TEXT("coastalWaterStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCoastalWater")));
     Request(TEXT("/session"),Body,true);
 }
 void AHexLandRuntimeWorld::SubmitDiscard(const int32* Counts)
