@@ -31,7 +31,7 @@ export function mountainSurfaceHeight(x:number,y:number,peaks:MountainPeak[],see
  return .025+Math.max(0,massif+rough+ledge);
 }
 
-function faceColor(height:number,slope:number,x:number,y:number,edge:number,seed:number,snowCoverage:number,maxHeight:number){
+export function mountainFaceColor(height:number,slope:number,x:number,y:number,edge:number,seed:number,snowCoverage:number,maxHeight:number){
  let hash=(seed^Math.round((x+1.2)*157)^Math.imul(Math.round((y+1.2)*163),0x45d9f3b))>>>0;hash=Math.imul(hash^(hash>>>16),0x7feb352d);hash=Math.imul(hash^(hash>>>15),0x846ca68b);hash^=hash>>>16;
  const variation=(hash>>>0)/4294967295,elevation=clamp((height-.025)/maxHeight,0,1);
  const strata=.5+.25*Math.sin(height*8.4+x*1.4-y*.8)+.16*Math.sin(y*4.1+x*2.7+seed*.00017);
@@ -68,7 +68,7 @@ export function createMountainGeometry(peaks:MountainPeak[],seed:number,snowCove
   }
  };
  const addFace=(a:[number,number,number],b:[number,number,number],c:[number,number,number])=>{
-  const x=(a[0]+b[0]+c[0])/3,y=(a[1]+b[1]+c[1])/3,height=(a[2]+b[2]+c[2])/3,highest=Math.max(a[2],b[2],c[2]),lowest=Math.min(a[2],b[2],c[2]),span=Math.max(.018,Math.hypot(c[0]-a[0],c[1]-a[1])),slope=(highest-lowest)/span,edge=(Math.sqrt(3)*Math.abs(x)+Math.abs(y))/Math.sqrt(3),color=faceColor(height,slope,x,y,edge,seed,snowCoverage,maxHeight);
+  const x=(a[0]+b[0]+c[0])/3,y=(a[1]+b[1]+c[1])/3,height=(a[2]+b[2]+c[2])/3,highest=Math.max(a[2],b[2],c[2]),lowest=Math.min(a[2],b[2],c[2]),span=Math.max(.018,Math.hypot(c[0]-a[0],c[1]-a[1])),slope=(highest-lowest)/span,edge=(Math.sqrt(3)*Math.abs(x)+Math.abs(y))/Math.sqrt(3),color=mountainFaceColor(height,slope,x,y,edge,seed,snowCoverage,maxHeight);
   // Estimate local sky occlusion from surrounding slopes at a broad enough
   // radius to shade ravines without emphasizing individual mesh triangles.
   const radius=.12,nearby=(dx:number,dy:number)=>mountainSurfaceHeight(x+dx,y+dy,peaks,seed);

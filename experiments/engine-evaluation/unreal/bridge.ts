@@ -1,4 +1,5 @@
 import {nativeRoadSections} from './nativeRoad';
+import {nativeMountainPigment} from './nativeMountain';
 import {nativeSurfaceHeight as terrainSurfaceHeight,nativeBuildingBaseHeight} from './nativeTerrain';
 import {cavalryPlacement,cavalryRoadPath} from './nativeCavalry';
 import {createWheatStudyGeometry} from './cropStudy';
@@ -47,6 +48,7 @@ function decorationPrototype(g:import('three').BufferGeometry,compact=false){
 const prototypes={wheat:decorationPrototype(createDistantWheatGeometry()),grass:decorationPrototype(createGrassTuftGeometry())};
 const studyWheat=decorationPrototype(createWheatStudyGeometry(),true);
 const sessions = new Map<string,StandardMap>();
+const mountainStudies=new WeakSet<StandardMap>();
 // Explicitly opted-in native automation sessions use the same engine commands as the UI.
 const testSuggestions=new Map<string,GameCommand|ExpeditionCommand|undefined>();
 function sameCommand(a:unknown,b:unknown){
@@ -101,13 +103,17 @@ try{
 }catch{/* Static assets remain available if the optional migration is absent. */}
 function asset(id:string){return imported.get('assets/'+id)??'';}
 
-function terrainTile(world:ReturnType<typeof standardWorld>,tile:ReturnType<typeof standardWorld>['tiles'][string],unknown:ReadonlySet<string>){
-    const center=axialToWorld(tile.q,tile.r),vertices:number[][]=[],triangles:number[][]=[],sides=36,rings=8;
+function terrainTile(world:ReturnType<typeof standardWorld>,tile:ReturnType<typeof standardWorld>['tiles'][string],unknown:ReadonlySet<string>,mountainStudy=false){
+    const detailed=mountainStudy&&!unknown.has(tile.id)&&tile.terrainId==='mountain';
+    const mountainColor=detailed?nativeMountainPigment(world,tile):undefined;
+    const center=axialToWorld(tile.q,tile.r),vertices:number[][]=[],triangles:number[][]=[],sides=detailed?72:36,rings=detailed?24:8;
     const pigments:number[][]=[];
     const palette={grass:0x85a55d,fertileSoil:0xb69a55,earth:0x776044,clay:0xb47a4e,sand:0xcab47b,gravel:0x99917a,rock:0x777f83};
     const linear=(v:number)=>{v/=255;return v<.04045?v/12.92:((v+.055)/1.055)**2.4;};
     const add=(x:number,y:number)=>{
-     vertices.push(projectRegionalPoint(world,x,y,unknown.has(tile.id)?-.18:tile.terrainId==='lake'?-.18:terrainSurfaceHeight(world,x,y,[tile.id])));
+     const height=unknown.has(tile.id)?-.18:tile.terrainId==='lake'?-.18:terrainSurfaceHeight(world,x,y,[tile.id]);
+     vertices.push(projectRegionalPoint(world,x,y,height));
+     if(mountainColor){pigments.push(mountainColor(x,y,height));return;}
      if(!unknown.has(tile.id)&&tile.terrainId!=='lake'){
       const slope=world.geographicalLayers?sampleTerrainSlope(world,x,y).gradient:0;
       const surface=world.geographicalLayers?sampleLayeredSurface(world,x,y,slope)!:undefined;
@@ -126,7 +132,7 @@ function terrainTile(world:ReturnType<typeof standardWorld>,tile:ReturnType<type
     };
     add(center.x,center.y);
     for(let ring=1;ring<=rings;ring++)for(let j=0;j<sides;j++){
-     const edge=Math.floor(j/6),u=(j%6)/6,a=edge*Math.PI/3,b=(edge+1)*Math.PI/3;
+     const segments=sides/6,edge=Math.floor(j/segments),u=(j%segments)/segments,a=edge*Math.PI/3,b=(edge+1)*Math.PI/3;
      add(center.x+(Math.cos(a)*(1-u)+Math.cos(b)*u)*ring/rings,center.y+(Math.sin(a)*(1-u)+Math.sin(b)*u)*ring/rings);
     }
     for(let j=0;j<sides;j++)triangles.push([0,1+j,1+(j+1)%sides]);
@@ -146,7 +152,7 @@ function revealedTerrain(map:StandardMap,previous:ReadonlySet<string>){
  if(!revealed.length)return [];
  map.worldCache=undefined;
  const world=standardWorld(map);
- return revealed.flatMap(id=>world.tiles[id]?[terrainTile(world,world.tiles[id]!,unknown)]:[]);
+ return revealed.flatMap(id=>world.tiles[id]?[terrainTile(world,world.tiles[id]!,unknown,mountainStudies.has(map))]:[]);
 }
 
 function snapshot(map:StandardMap) {
@@ -344,9 +350,10 @@ const server=createServer(async(req,res)=>{
    const state=map.kind==='game'?map.state:undefined;
    const structures=standardStructures(map);
    sessions.set(id,map);
+   if(input.mountainStudy===true)mountainStudies.add(map);
    if(input.nativeAutoplay===true)testSuggestions.set(id,undefined);
    const unknown=map.kind==='expedition'?new Set(Object.keys(map.state.board.concealed)):new Set(Object.keys(state?.expansion?.fogTiles??{}));
-   const terrain=input.terrain===true?Object.values(world.tiles).map(tile=>terrainTile(world,tile,unknown)):undefined;
+   const terrain=input.terrain===true?Object.values(world.tiles).map(tile=>terrainTile(world,tile,unknown,mountainStudies.has(map))):undefined;
    const vegetation=input.terrain===true?vegetationForWorld(world,{density:.6,...(world.geographicalLayers?{transitions:TERRAIN_TRANSITION_PRESETS.natural}:{})}).filter(v=>!unknown.has(v.tileId)).filter(v=>
     structures.every(s=>{const n=world.nodes[s.nodeId]!;return Math.hypot(n.x-v.x,n.y-v.y)>.55;})
    ).map(v=>({...v,z:terrainSurfaceHeight(world,v.x,v.y,[v.tileId])})):undefined;

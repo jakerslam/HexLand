@@ -236,6 +236,7 @@ void AHexLandRuntimeWorld::BeginPlay()
     }
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
+    Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
     Body->SetBoolField(TEXT("interactiveSetup"),true);
     Body->SetBoolField(TEXT("nativeAutoplay"),FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest")));
     Body->SetBoolField(TEXT("loadProfileFixture"),FParse::Param(FCommandLine::Get(),TEXT("HexProfileFixture")));
@@ -870,6 +871,32 @@ void AHexLandRuntimeWorld::UpdateTerrainTiles(const TArray<TSharedPtr<FJsonValue
                 const auto& C=Color->AsArray();
                 Colors.Add(FLinearColor(C[0]->AsNumber(),C[1]->AsNumber(),C[2]->AsNumber(),1));
             }
+        }
+        if(Biome==TEXT("mountain")&&Colors.Num()==Vertices.Num()&&
+           FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")))
+        {
+            // Blend each triangle's plane into the smooth terrain normals to
+            // retain the faceted, eroded rock faces of the source artwork.
+            TArray<FVector> FacetedVertices,FacetedNormals;
+            TArray<FVector2D> FacetedUV;
+            TArray<FLinearColor> FacetedColors;
+            TArray<int32> FacetedIndices;
+            TArray<FProcMeshTangent> FacetedTangents;
+            for(int32 I=0;I+2<Triangles.Num();I+=3)
+            {
+                const int32 A=Triangles[I],B=Triangles[I+1],C=Triangles[I+2];
+                FVector Face=FVector::CrossProduct(Vertices[B]-Vertices[A],Vertices[C]-Vertices[A]).GetSafeNormal();
+                if(FVector::DotProduct(Face,Normals[A])<0)Face=-Face;
+                for(const int32 Index:{A,B,C})
+                {
+                    FacetedIndices.Add(FacetedVertices.Num());
+                    FacetedVertices.Add(Vertices[Index]);FacetedUV.Add(UV[Index]);FacetedColors.Add(Colors[Index]);
+                    FacetedNormals.Add(FMath::Lerp(Normals[Index],Face,.42).GetSafeNormal());
+                    FacetedTangents.Add(Tangents[Index]);
+                }
+            }
+            Vertices=MoveTemp(FacetedVertices);Normals=MoveTemp(FacetedNormals);UV=MoveTemp(FacetedUV);
+            Colors=MoveTemp(FacetedColors);Triangles=MoveTemp(FacetedIndices);Tangents=MoveTemp(FacetedTangents);
         }
         Mesh->CreateMeshSection_LinearColor(0,Vertices,Triangles,Normals,UV,Colors,Tangents,true,false);
         if(Biome==TEXT("lake"))
@@ -1526,6 +1553,7 @@ void AHexLandRuntimeWorld::SwitchMap(const FString& Mode,const FString& Scenario
     Body->SetBoolField(TEXT("spherical"),Spherical);
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
+    Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
     Body->SetBoolField(TEXT("interactiveSetup"),true);
     Request(TEXT("/session"),Body,true);
 }
@@ -1598,6 +1626,7 @@ void AHexLandRuntimeWorld::QuickLoad()
     Body->SetBoolField(TEXT("loadQuickSave"),true);
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
+    Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
     Request(TEXT("/session"),Body,true);
 }
 void AHexLandRuntimeWorld::SubmitDiscard(const int32* Counts)

@@ -70,3 +70,15 @@ the local standard-preview Vite server on port 47939, then
 `node experiments/engine-evaluation/benchmark-matched-three.mjs` and
 `node experiments/engine-evaluation/unreal/profile-matched-native.mjs`.
 The scripts require hardware Metal and a local Unreal installation.
+
+### Mountain study
+
+The opt-in `-HexMountainStudy` samples the shared mountain pigment field on a
+denser terrain mesh and blends faceted normals into the native surface. The
+[matched study capture](../results/standard-unreal/citiesKnights-mountain-study.png)
+recovers darker rock and visible strata compared with the default native
+capture above. Mountain shape and foothill integration still differ from the
+production reference. The default remains unchanged pending artistic review.
+Use `capture-standard.py --mountain-study --profile-fixture --comparison-view
+--modes citiesKnights --scenario standard --suffix=-mountain-study` with the
+local bridge running.
