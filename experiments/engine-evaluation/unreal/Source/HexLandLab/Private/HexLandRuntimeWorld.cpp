@@ -251,7 +251,16 @@ void AHexLandRuntimeWorld::Request(const FString& Route,const TSharedPtr<FJsonOb
         if(Route==TEXT("/planet")){bBusy=false;ReceivePlanet(S,Ok);}
         else Receive(R,S,Ok,bWorld);
     });
-    if(!Http->ProcessRequest()) bBusy=false;
+    if(!Http->ProcessRequest()){bBusy=false;SetFeedback(TEXT("Could not contact the game engine."));}
+}
+void AHexLandRuntimeWorld::SetFeedback(const FString& Text)
+{
+    Feedback=Text;
+    FeedbackUntil=GetWorld()?GetWorld()->GetTimeSeconds()+5.0:0;
+}
+FString AHexLandRuntimeWorld::GetFeedback() const
+{
+    return GetWorld()&&GetWorld()->GetTimeSeconds()<FeedbackUntil?Feedback:FString();
 }
 void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Response,bool bSuccess,bool bWorld)
 {
@@ -260,10 +269,15 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
     if(!bSuccess||!Response.IsValid()||Response->GetResponseCode()!=200||
        !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Response->GetContentAsString()),Data)||!Data.IsValid())
     {
-        StatusLine=Response.IsValid()?Response->GetContentAsString():TEXT("Bridge unavailable");
+        FString Reason=TEXT("Bridge unavailable. Check the local game engine.");
+        TSharedPtr<FJsonObject> ErrorData;
+        if(Response.IsValid()&&FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Response->GetContentAsString()),ErrorData)&&ErrorData.IsValid())
+            ErrorData->TryGetStringField(TEXT("error"),Reason);
+        SetFeedback(Reason);
         UE_LOG(LogTemp,Warning,TEXT("HexLand bridge request failed: %s"),Response.IsValid()?*Response->GetContentAsString():TEXT("No response"));
         return;
     }
+    FeedbackUntil=0;
     if(bWorld)
     {
         FString Schema;
@@ -819,6 +833,8 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
     const TSharedPtr<FJsonObject>* Turn=nullptr;
     if(Data->TryGetObjectField(TEXT("turnCommand"),Turn))TurnCommand=*Turn;
     StatusLine.Empty();
+    PlayerSummary.Empty();
+    InventorySummary.Empty();
     const TSharedPtr<FJsonObject>* Status=nullptr;
     if(Data->TryGetObjectField(TEXT("status"),Status))
     {
@@ -831,6 +847,15 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
         double Gold=0;
         if((*Status)->TryGetNumberField(TEXT("gold"),Gold))
             StatusLine+=FString::Printf(TEXT("  Gold %.0f"),Gold);
+        PlayerSummary=FString::Printf(TEXT("%s  /  %s  /  %s     ·     VP %.0f"),
+            *(*Status)->GetStringField(TEXT("active")),*(*Status)->GetStringField(TEXT("phase")),
+            *(*Status)->GetStringField(TEXT("step")),(*Status)->GetNumberField(TEXT("victoryPoints")));
+        InventorySummary=FString::Printf(TEXT("Wood %.0f    Brick %.0f    Ore %.0f    Wheat %.0f    Wool %.0f"),
+            Resources->GetNumberField(TEXT("wood")),Resources->GetNumberField(TEXT("brick")),
+            Resources->GetNumberField(TEXT("ore")),Resources->GetNumberField(TEXT("wheat")),Resources->GetNumberField(TEXT("wool")));
+        if((*Status)->HasField(TEXT("gold")))InventorySummary+=FString::Printf(TEXT("    Gold %.0f"),Gold);
+        double Cards=0;
+        if((*Status)->TryGetNumberField(TEXT("developmentCards"),Cards))InventorySummary+=FString::Printf(TEXT("    Cards %.0f"),Cards);
     }
     if(const TArray<TSharedPtr<FJsonValue>>* Items;Data->TryGetArrayField(TEXT("units"),Items))
         for(const auto& V:*Items)
@@ -951,7 +976,7 @@ void AHexLandRuntimeWorld::BuildSelected(const FString& Type)
         double D=FVector::Dist2D(T.Position,Selection);
         if(D<Distance){Distance=D;Best=&T;}
     }
-    if(!Best){UE_LOG(LogTemp,Display,TEXT("No legal %s near selection"),*Type);return;}
+    if(!Best){SetFeedback(TEXT("No legal placement for this action near the selection."));return;}
     auto Body=MakeShared<FJsonObject>();
     Body->SetStringField(TEXT("id"),Session);
     Body->SetObjectField(TEXT("command"),Best->Command);
@@ -1148,7 +1173,6 @@ void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD)
     if(!HUD||bPlanetView)return;
     auto* PC=GetWorld()->GetFirstPlayerController();
     if(!PC)return;
-    if(!StatusLine.IsEmpty())HUD->DrawText(StatusLine,FLinearColor(1,.85,.55),20,42,GEngine->GetSmallFont(),1,false);
     for(const auto& Target:Targets)
     {
         FVector2D Screen;

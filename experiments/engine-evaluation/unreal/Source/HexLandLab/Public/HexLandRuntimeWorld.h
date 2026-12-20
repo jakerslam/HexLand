@@ -36,6 +36,10 @@ public:
     void DrawProductionLabels(AHUD* HUD);
     void AdvanceTurn();
     bool CanAdvanceTurn() const { return TurnCommand.IsValid() && !bBusy; }
+    const FString& GetPlayerSummary() const { return PlayerSummary; }
+    const FString& GetInventorySummary() const { return InventorySummary; }
+    FString GetFeedback() const;
+    bool IsRequestPending() const { return bBusy; }
     const TArray<TSharedPtr<FJsonObject>>& GetChoices() const { return Choices; }
     void SubmitChoice(int32 Index);
     void SubmitDiscard(const int32* Counts);
@@ -64,6 +68,9 @@ private:
     TArray<TPair<FVector,FString>> PortLabels;
     TSharedPtr<FJsonObject> TurnCommand;
     FString StatusLine;
+    FString PlayerSummary,InventorySummary,Feedback;
+    double FeedbackUntil=0;
+    void SetFeedback(const FString& Text);
     TArray<TSharedPtr<FJsonObject>> Choices;
     TArray<FHexLandTarget> Targets;
     FVector Selection = FVector::ZeroVector;

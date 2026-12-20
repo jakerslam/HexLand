@@ -45,10 +45,30 @@ void AHexLandMapHUD::DrawHUD()
             DrawText(TEXT("Globe  |  V  Return to board"),FLinearColor(1,.85,.55),20,20,GEngine->GetSmallFont(),1,false);
             return;
         }
-    for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It) It->DrawProductionLabels(this);
-    DrawText(TEXT("Click a marker to select  |  B  Settlement   U  Upgrade   R  Road   |   Enter  Roll / end turn   |   F1  Maps   V  Camera"),FLinearColor::White,20,20,GEngine->GetSmallFont(),1,false);
+    for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It)
+    {
+        It->DrawProductionLabels(this);
+        if(!bOpen)
+        {
+            const FLinearColor Panel(.035,.055,.065,1),Gold(1,.8,.42);
+            const float Width=FMath::Min(630.f,Canvas->ClipX-40);
+            DrawRect(Panel,20,16,Width,74);
+            DrawRect(Gold,20,16,3,74);
+            DrawText(It->GetPlayerSummary().IsEmpty()?TEXT("HexLand  /  Connecting to game engine"):*It->GetPlayerSummary(),
+                Gold,32,24,GEngine->GetSmallFont(),1,false);
+            DrawText(It->GetInventorySummary(),FLinearColor::White,32,47,GEngine->GetSmallFont(),1,false);
+            const FString Message=It->GetFeedback();
+            if(!Message.IsEmpty()||It->IsRequestPending())
+            {
+                DrawRect(Panel,20,98,Width,36);
+                DrawText(Message.IsEmpty()?TEXT("Processing action…"):Message,
+                    Gold,32,106,GEngine->GetSmallFont(),1,false);
+            }
+        }
+    }
     if(!bOpen)
     {
+        DrawText(TEXT("Select a marker  ·  B  Settlement  ·  U  Upgrade  ·  R  Road  ·  F1  Maps  ·  V  Camera"),FLinearColor::White,20,Canvas->ClipY-80,GEngine->GetSmallFont(),1,false);
         DrawRect(FLinearColor(.16,.22,.25,1),170,Canvas->ClipY-55,110,38);
         DrawText(TEXT("Quick save"),FLinearColor::White,180,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
         DrawRect(FLinearColor(.16,.22,.25,1),290,Canvas->ClipY-55,110,38);

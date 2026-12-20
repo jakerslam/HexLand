@@ -110,3 +110,7 @@ Native inspection is an experimental presentation of existing state. A complete 
 | Animation | Production animation | 18 rigid models restored as rigid-skin clips; per-asset visual review remains |
 | Environmental effects | Production weather and wildlife | Water and optional clouds, with weather, wildlife and lighting transitions incomplete |
 | Performance | Production browser renderer | One hardware sample per native configuration; broader matched benchmarks remain |
+
+### Native HUD feedback
+
+The native HUD now separates the active turn and inventory from map labels. Bridge failures retain the last valid state and display a temporary reason. Placement shortcuts also report when no legal target is nearby. The [native HUD capture](../results/standard-unreal/classic-native-hud-seed123.png) shows the Classic seed 123 setup at 1280 × 800. This is an inspection HUD; full production styling and accessibility remain outstanding.
