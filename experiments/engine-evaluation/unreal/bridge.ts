@@ -329,7 +329,7 @@ const server=createServer(async(req,res)=>{
     if(restoredMap){map=restoredMap;delete map.worldCache;}
     else if(input.mode){
      const options:StandardMapOptions={mode:input.mode,scenario:input.scenario??'standard',seed,radius,geography:input.geographyPreset??'legacy',binding:input.spherical?'spherical':'flat'};
-     const interactive=input.interactiveSetup===true&&input.mode!=='explorersPirates';
+   const interactive=input.interactiveSetup===true;
      map=createStandardMap(options,!interactive,interactive);
     }else{
      const state=makeInteractiveFixture(radius,seed);

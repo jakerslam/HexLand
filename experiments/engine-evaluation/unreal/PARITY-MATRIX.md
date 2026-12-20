@@ -82,3 +82,12 @@ production reference. The default remains unchanged pending artistic review.
 Use `capture-standard.py --mountain-study --profile-fixture --comparison-view
 --modes citiesKnights --scenario standard --suffix=-mountain-study` with the
 local bridge running.
+
+### Expedition setup interaction
+
+Native Explorers & Pirates now presents the human player's harbor, settlement,
+road and ship setup choices at their public map locations. The shared engine
+validates each placement and the existing expedition AI resolves other players.
+All five scenarios pass interactive setup fixtures. A native Land Ho! automated
+match completed in 76 commands with one terrain build. Human full-match
+usability and individual scenario visual review remain unverified.

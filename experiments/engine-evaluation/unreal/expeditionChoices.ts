@@ -1,4 +1,4 @@
-import {dispatchExpedition,type ExpeditionState,type ExpeditionCommand,type CargoLocation} from '../../../packages/engine/src/index';
+import {dispatchExpedition,expeditionSetupTargets,type ExpeditionState,type ExpeditionCommand,type CargoLocation} from '../../../packages/engine/src/index';
 
 /** Enumerate from public topology and known sites only. The reducer validates each option. */
 export function expeditionChoices(s:ExpeditionState){
@@ -9,7 +9,12 @@ export function expeditionChoices(s:ExpeditionState){
  const harbors=Object.values(s.harbors).filter(x=>x.ownerId===playerId);
  const locations:CargoLocation[]=[...ships.map(x=>({kind:'ship' as const,id:x.id})),...harbors.map(x=>({kind:'harbor' as const,id:x.id}))];
  const cargo=Object.values(s.cargo).filter(x=>x.ownerId===playerId);
- if(s.pendingTrade){add({type:'respondTrade',playerId,accept:true});add({type:'respondTrade',playerId,accept:false});}
+ if(s.phase==='setup'){
+  const step=s.setup?.queue[s.setup.index];
+  if(step)for(const targetId of expeditionSetupTargets(s))
+   add({type:'setupPlace',playerId:step.playerId,kind:step.kind,targetId});
+ }
+ else if(s.pendingTrade){add({type:'respondTrade',playerId,accept:true});add({type:'respondTrade',playerId,accept:false});}
  else if(s.phase==='discard'){
   const needed=s.pendingDiscards[playerId]??0,resources:Partial<Record<'wood'|'brick'|'ore'|'wheat'|'wool',number>>={};
   let left=needed;for(const r of ['wood','brick','ore','wheat','wool'] as const){const n=Math.min(left,s.wallets[playerId]!.resources[r]);if(n)resources[r]=n;left-=n;}
