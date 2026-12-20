@@ -1,0 +1,54 @@
+{
+  "engineVersion": "5.9.0-61469031+++UE5+Release-5.9",
+  "commandLine": "/Game/Tournament/Island_external_village_v5 -game -windowed -ResX=1280 -ResY=800 -ForceRes -nosplash -NoSound -ExecCmds=\"t.MaxFPS 60\" -TournamentStudioCapture=capture_817788dcf9ea4f078ffa444f00615b4d -abslog=\"<repo>/experiments/engine-evaluation/unreal/Saved/StudioCapture/capture_817788dcf9ea4f078ffa444f00615b4d.log\"",
+  "sampleMethod": "wall-clock frame intervals, 7 to 22 seconds after camera lock",
+  "samples": 596,
+  "p50Ms": 24.105165153741837,
+  "p95Ms": 25.59758350253105,
+  "p99Ms": 31.10683336853981,
+  "processPhysicalBytes": 8146063992,
+  "cameraPositionCm": [
+    -6500,
+    1400,
+    650
+  ],
+  "cameraPitchYawRoll": [
+    14.394756038678583,
+    138.46822925891715,
+    0
+  ],
+  "horizontalFov": 65,
+  "projection": "perspective",
+  "viewport": [
+    1280,
+    800
+  ],
+  "rendererCvars": {
+    "r.ScreenPercentage": "0",
+    "r.AntiAliasingMethod": "4",
+    "r.DynamicGlobalIlluminationMethod": "1",
+    "r.ReflectionMethod": "1",
+    "r.Shadow.Virtual.Enable": "1",
+    "r.VSync": "0",
+    "t.MaxFPS": "60",
+    "sg.ViewDistanceQuality": "3",
+    "sg.ShadowQuality": "3",
+    "sg.TextureQuality": "3"
+  },
+  "schema": "hexland-studio-capture-v1",
+  "map": "Island_external_village_v5",
+  "mapSha256": "62bb18db8ef9f4e6e5dc7b9a16bc991614a7e21b7993255dda5c465a24088e3a",
+  "imageSha256": "48ef1f314d44021a73d753f453c08126e555c2611282db3026fd0701541fc146",
+  "commit": "df8473aea3c688d54d51d54563eb4dbb009a5c13",
+  "workingTreeStatus": [
+    "?? docs/studio/evidence/external-village-v5.png",
+    "?? experiments/engine-evaluation/unreal/Content/HexLand/Acquired/NaturePalette/",
+    "?? experiments/engine-evaluation/unreal/Content/Python/refine_external_village_v5.py",
+    "?? experiments/engine-evaluation/unreal/Content/Tournament/Island_external_village_v5.umap"
+  ],
+  "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "architecture": "arm64",
+  "launchToCompletedCaptureSeconds": 47.038,
+  "launchToScreenshotSeconds": 24.804,
+  "environment": "authored daytime island"
+}

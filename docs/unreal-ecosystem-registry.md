@@ -6,7 +6,7 @@ Status describes HexLand evidence, not upstream popularity. UE 5.9 / Apple Silic
 | --- | --- | --- |
 | Rendering, materials, shadows, atmosphere | [Unreal](https://www.unrealengine.com/eula) | Integrated native lighting, atmosphere and material graph in the island. Metal feature support varies. Retain engine rendering and profile on target hardware. |
 | Geography and PCG | [UE PCG](https://dev.epicgames.com/documentation/en-us/unreal-engine/procedural-content-generation-framework-in-unreal-engine) | Native framework. See showcase implementation for demonstration status. Retain authoritative hex topology separately. |
-| Spatial PCG | [PCGEx](https://github.com/PCGEx/PCGExtendedToolkit), MIT | Candidate. Active upstream. C++ plugin requires version specific builds; evaluate against native PCG before adopting. |
+| Spatial PCG | [PCGEx](https://github.com/PCGEx/PCGExtendedToolkit), MIT | Experimental integration. UE 5.9 Mac build and Lloyd Relax woodland graph verified in an isolated project. |
 | Constraint generation | [WaveFunctionCollapse](https://github.com/mxgmn/WaveFunctionCollapse) | Candidate. License requires manual review before reuse. Algorithm reference, not a UE plugin. |
 | Terrain | [Infinigen](https://github.com/princeton-vl/infinigen), BSD-3-Clause | Deferred. Offline Blender/Python pipeline; generation and export costs need measurement on Mac. |
 | Terrain plugin | [UnrealSandboxTerrain](https://github.com/bw2012/UnrealSandboxTerrain), GPL-3.0 | Rejected for this prototype pending compatibility and license review. |
@@ -15,7 +15,7 @@ Status describes HexLand evidence, not upstream popularity. UE 5.9 / Apple Silic
 | Rigging | [UniRig](https://github.com/VAST-AI-Research/UniRig), MIT code | Deferred. Model weights and GPU dependencies require separate review. No inference validated on Mac. |
 | Motion generation | [HY-Motion](https://github.com/Tencent-Hunyuan/HY-Motion-1.0) | Deferred. Review model terms and CUDA requirements before installation. |
 | Capture | [FreeMoCap](https://github.com/freemocap/freemocap), AGPL-3.0 | Candidate for offline capture; review distribution obligations. |
-| Locomotion | [ALS Refactored](https://github.com/Sixze/ALS-Refactored), MIT | Candidate. Active upstream; UE version and animation dependencies need local verification. |
+| Locomotion | [ALS Refactored](https://github.com/Sixze/ALS-Refactored), MIT | Experimental. UE 5.9 Mac editor build succeeded with a small Control Rig API patch; see siege report. |
 | Native movement and animation | [UE templates](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-templates-reference), [Game Animation Sample](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-animation-sample-project-in-unreal-engine) | CharacterMovement and spring arm demonstrated. Sample content requires Epic terms and local access. |
 | RPG frameworks | [ActionRoguelike](https://github.com/tomlooman/ActionRoguelike), [ActionRPGV5](https://github.com/dahlgrenmartin/ActionRPGV5) | Candidates. First repository license needs review, second MIT. No UE 5.9 build verified. |
 | Gameplay and navigation | [Lyra](https://dev.epicgames.com/documentation/en-us/unreal-engine/lyra-sample-game-in-unreal-engine), [UE Gameplay Framework](https://dev.epicgames.com/documentation/en-us/unreal-engine/gameplay-framework-in-unreal-engine) | Native framework preferred for small demos. Lyra, GAS, Enhanced Input, StateTree, Behavior Trees and Mass remain candidates for larger needs. Epic sample terms apply. |

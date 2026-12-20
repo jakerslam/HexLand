@@ -16,9 +16,9 @@ placement is still useful for positioning assets on HexLand geography.
 | Resource | Acquired | Executed | Integrated | Adopted | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | Kenney Castle Kit, CC0 | Yes, 19 files | Unreal import | Castle study | No | [Manifest](../../experiments/engine-evaluation/unreal/acquired/architecture/manifest.json), showcase import script |
-| Quaternius Medieval Village MegaKit, CC0 | Yes, 16 modules | Unreal import | Six modular homes | Experimental | [Manifest](../../experiments/engine-evaluation/unreal/acquired/residential/manifest.json), [v3 capture](evidence/external-village-v3.png) |
+| Quaternius Medieval Village MegaKit, CC0 | Yes, 16 modules | Unreal import | Six modular homes | Experimental | [Manifest](../../experiments/engine-evaluation/unreal/acquired/residential/manifest.json), [v5 capture](evidence/external-village-v5.png) |
 | Quaternius and Kenney vegetation, CC0 | Yes, 10 models | Unreal import | Compared in village iterations | Experimental | [Manifest](../../experiments/engine-evaluation/unreal/acquired/vegetation-tournament/manifest.json), [v2 capture](evidence/external-village-v2.png) |
-| Poly Haven vegetation, CC0 | Yes, 3 collections | Unreal import | Library only | No | [Manifest](../../experiments/engine-evaluation/unreal/acquired/vegetation/manifest.json) |
+| Poly Haven vegetation, CC0 | Yes, 3 models | Unreal import | Fern in v4/v5 | Experimental | [Manifest](../../experiments/engine-evaluation/unreal/acquired/vegetation/manifest.json) |
 | Poly Haven PBR, CC0 | Yes, 5 sets | Unreal material graphs | Ground, path and foundations | Experimental | [Manifest](../../experiments/engine-evaluation/unreal/acquired/materials/polyhaven-manifest.json), [material capture](evidence/external-materials.png) |
 | Broken Sky, MIT | Capture workflow adapted | Tests and native capture | Optional capture runner | Yes, tooling | [License and runner](../../experiments/engine-evaluation/unreal/tools/README.md) |
 | ALS Refactored, MIT | Source inspected at `25201895ab2e65ee775762244fdd64e4a4838626` | No | No | No | Upstream targets UE 5.8. A UE 5.9 Mac editor build succeeded after adapting a Control Rig parent API. Runtime playback and retargeting remain unverified. Native CharacterMovement remains in use. |
@@ -63,21 +63,24 @@ use the same 1280 × 800 camera and daylight. [Native camera glide](evidence/ext
 shows the experimental scene in motion. [v1](evidence/external-village.png)
 showed floating-looking foundations and distracting colored foliage;
 [v2](evidence/external-village-v2.png) improved the foundations but introduced
-conspicuous dark rocks. v3 removes those rocks. The houses still need better
-doors, windows and a more varied composition.
+conspicuous dark rocks. v3 removes those rocks. v4 added doors and windows but its imported pine
+foliage did not render well. [v5](evidence/external-village-v5.png) replaces
+those trees with the Kenney forest kit and its own palette. The composition
+still needs more architectural variety and independent artistic approval.
 
 | Scene | p50 | p95 | p99 | Process memory |
 | --- | ---: | ---: | ---: | ---: |
 | Prior woodland | 20.97 ms | 22.43 ms | 23.33 ms | 6.30 GiB |
 | External materials | 23.34 ms | 25.31 ms | 26.21 ms | 6.30 GiB |
 | External village v3 | 30.80 ms | 33.74 ms | 35.09 ms | 7.56 GiB |
+| External village v5 | 24.11 ms | 25.60 ms | 31.11 ms | 7.59 GiB |
 
 Native UE 5.9 on Apple Silicon, 60 FPS cap, same locked camera, frame intervals
 sampled 7–22 seconds after camera lock. These are single-run measurements and
 include scene differences. The showcase is slower, so it has not replaced the
 prior scene. Reproduce with `tournament/studio-capture.py --map
-Island_external_village_v3 --output <new-path> --use-capture-runner`.
-Open the normal project and load `/Game/Tournament/Island_external_village_v3`
+Island_external_village_v5 --output <new-path> --use-capture-runner`.
+Open the normal project and load `/Game/Tournament/Island_external_village_v5`
 to inspect the scene. Capture outputs include camera and map hashes.
 
 ## Decisions and remaining gaps
