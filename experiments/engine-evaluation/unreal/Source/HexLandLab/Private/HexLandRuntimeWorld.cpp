@@ -29,6 +29,10 @@
 #include "Engine/StaticMeshActor.h"
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "Misc/FileHelper.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/SkyLight.h"
@@ -258,6 +262,7 @@ void AHexLandRuntimeWorld::BeginPlay()
         Body->SetStringField(TEXT("scenario"),Scenario);
     }
     Body->SetBoolField(TEXT("terrain"),true);
+    Body->SetBoolField(TEXT("referenceWheat"),FParse::Param(FCommandLine::Get(),TEXT("HexReferenceWheat")));
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
     Body->SetBoolField(TEXT("coastalWaterStudy"),!FParse::Param(FCommandLine::Get(),TEXT("HexLegacyWater")));
@@ -716,11 +721,23 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
     if(bWorld&&FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeCapture")))
     {
         const bool Ground=FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeGround"));
+        FVector CaptureCenter=FVector::ZeroVector,CaptureExtent=FVector::ZeroVector;
+        const TSharedPtr<FJsonObject>* CaptureBounds=nullptr;
+        if(Data->TryGetObjectField(TEXT("cameraBounds"),CaptureBounds))
+        {
+            CaptureCenter=FVector((*CaptureBounds)->GetNumberField(TEXT("x"))*1000,-(*CaptureBounds)->GetNumberField(TEXT("y"))*1000,250);
+            CaptureExtent=FVector((*CaptureBounds)->GetNumberField(TEXT("extentX"))*1000,(*CaptureBounds)->GetNumberField(TEXT("extentY"))*1000,0);
+        }
         TWeakObjectPtr<AHexLandRuntimeWorld> Weak(this);
         FTimerHandle Handle;
-        GetWorldTimerManager().SetTimer(Handle,FTimerDelegate::CreateLambda([Weak,Ground]()
+        GetWorldTimerManager().SetTimer(Handle,FTimerDelegate::CreateLambda([Weak,Ground,CaptureCenter,CaptureExtent]()
         {
             if(!Weak.IsValid()) return;
+            // The bridge can respond before possession. Lock the comparison
+            // camera after the world and pawn exist, before taking the image.
+            if(!Ground && CaptureExtent.SizeSquared()>0)
+                if(auto* Pawn=Cast<AHexLandExplorer>(UGameplayStatics::GetPlayerPawn(Weak->GetWorld(),0)))
+                    Pawn->FitBoard(CaptureCenter,CaptureExtent);
             if(Ground)
                 if(auto* Pawn=Cast<AHexLandExplorer>(UGameplayStatics::GetPlayerPawn(Weak->GetWorld(),0)))
                 {
@@ -772,6 +789,36 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
             {
                 if(!Weak.IsValid()) return;
                 const FString Name=FPaths::ProjectSavedDir()/ (Ground?TEXT("HexRuntimeGround.png"):TEXT("HexRuntimeStrategic.png"));
+                if(APlayerController* PC=Weak->GetWorld()->GetFirstPlayerController())
+                    if(APlayerCameraManager* Camera=PC->PlayerCameraManager)
+                    {
+                        const FMinimalViewInfo& View=Camera->GetCameraCacheView();
+                        const FVector L=Camera->GetCameraLocation();
+                        const FRotator R=Camera->GetCameraRotation();
+                        auto Json=MakeShared<FJsonObject>();
+                        auto Triple=[](double A,double B,double C)
+                        {
+                            TArray<TSharedPtr<FJsonValue>> V;
+                            V.Add(MakeShared<FJsonValueNumber>(A)); V.Add(MakeShared<FJsonValueNumber>(B)); V.Add(MakeShared<FJsonValueNumber>(C));
+                            return V;
+                        };
+                        Json->SetArrayField(TEXT("position"),Triple(L.X,L.Y,L.Z));
+                        Json->SetArrayField(TEXT("rotationPitchYawRoll"),Triple(R.Pitch,R.Yaw,R.Roll));
+                        Json->SetStringField(TEXT("projection"),View.ProjectionMode==ECameraProjectionMode::Orthographic?TEXT("orthographic"):TEXT("perspective"));
+                        Json->SetNumberField(TEXT("fov"),View.FOV);
+                        Json->SetNumberField(TEXT("orthoWidth"),View.OrthoWidth);
+                        if(GEngine && GEngine->GameViewport && GEngine->GameViewport->Viewport)
+                        {
+                            const FIntPoint Size=GEngine->GameViewport->Viewport->GetSizeXY();
+                            TArray<TSharedPtr<FJsonValue>> V;
+                            V.Add(MakeShared<FJsonValueNumber>(Size.X)); V.Add(MakeShared<FJsonValueNumber>(Size.Y));
+                            Json->SetArrayField(TEXT("viewport"),V);
+                        }
+                        FString Output;
+                        auto Writer=TJsonWriterFactory<>::Create(&Output);
+                        FJsonSerializer::Serialize(Json,Writer);
+                        FFileHelper::SaveStringToFile(Output,*FPaths::ChangeExtension(Name,TEXT("camera.json")));
+                    }
                 FScreenshotRequest::RequestScreenshot(Name,false,false);
             }),2,false);
         }),2,false);
@@ -1833,6 +1880,7 @@ void AHexLandRuntimeWorld::SwitchMap(const FString& Mode,const FString& Scenario
     Body->SetBoolField(TEXT("spherical"),Spherical);
     Body->SetBoolField(TEXT("continuousGlobe"),FParse::Param(FCommandLine::Get(),TEXT("HexContinuousGlobe")));
     Body->SetBoolField(TEXT("terrain"),true);
+    Body->SetBoolField(TEXT("referenceWheat"),FParse::Param(FCommandLine::Get(),TEXT("HexReferenceWheat")));
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
     Body->SetBoolField(TEXT("coastalWaterStudy"),!FParse::Param(FCommandLine::Get(),TEXT("HexLegacyWater")));
@@ -1911,6 +1959,7 @@ void AHexLandRuntimeWorld::QuickLoad()
     Body->SetBoolField(TEXT("loadQuickSave"),true);
     Body->SetBoolField(TEXT("continuousGlobe"),FParse::Param(FCommandLine::Get(),TEXT("HexContinuousGlobe")));
     Body->SetBoolField(TEXT("terrain"),true);
+    Body->SetBoolField(TEXT("referenceWheat"),FParse::Param(FCommandLine::Get(),TEXT("HexReferenceWheat")));
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
     Body->SetBoolField(TEXT("coastalWaterStudy"),!FParse::Param(FCommandLine::Get(),TEXT("HexLegacyWater")));

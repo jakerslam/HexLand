@@ -28,3 +28,38 @@
 - Use `docs/world-foundation.md` and `docs/capability-registry.json` for the current implementation and reproducible workflows.
 
 - Extend `GeographyConfig` and shared world-space sampling for physical geography. Preserve scenario terrain IDs and gameplay legality. Validate flat and spherical sampling and keep visual presets opt-in pending artistic approval. See `docs/layered-geography.md`.
+
+## Acquisition-first Unreal development
+
+Before implementing a substantial capability, check existing HexLand code, native
+Unreal facilities, official Epic samples and templates, mature open-source
+projects, licensed free assets and plugins, then specialized AI tools. Build
+custom systems when the alternatives leave a demonstrated gap or conflict
+with HexLand's distinctive requirements.
+
+Record the decision in the ecosystem capability registry with source, license,
+engine and hardware compatibility, maintenance, integration cost, expected
+time saved, and evidence. Keep entries brief and distinguish candidates from
+working demonstrations and integrations. Verify licenses before committing
+external content. Never purchase services or bypass access restrictions.
+
+Prefer native components and data-driven editor tools where practical. Preserve
+authoritative geography and gameplay boundaries, the working Three.js client,
+and approved visual assets. Validate changes in a running scene and measure
+the iteration loop. See `docs/unreal-ecosystem-registry.md` for decisions.
+
+## Reference-driven visual development
+
+For significant visual work, capture the current scene first and establish an
+artistic target using the same composition. Record the seed, state hash,
+geography, actual camera transform, projection, viewport, environment and
+renderer settings. Keep original, target and implemented captures together.
+Generated artwork is an illustration, never gameplay evidence.
+
+Rank discrepancies by their impact on the integrated scene. Investigate existing
+assets and mature tools, implement the highest-impact change, and capture the
+same view again. Require independent visual review for acceptance when available.
+A passing build alone cannot establish artistic quality. Record unresolved
+issues and performance effects. Preserve approved assets until a human accepts
+a replacement. See [the Art Bible](docs/art-bible/README.md) and
+[the reference workflow](docs/broken-sky-workflow-review.md).

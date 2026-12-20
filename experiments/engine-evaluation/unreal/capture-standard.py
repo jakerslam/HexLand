@@ -1,5 +1,5 @@
 """Capture native standard-map views. Start run-bridge.sh before running."""
-import argparse, pathlib, subprocess, time, shutil, json, hashlib
+import argparse, pathlib, subprocess, time, shutil, json, hashlib, os
 root=pathlib.Path(__file__).resolve().parent
 parser=argparse.ArgumentParser()
 parser.add_argument('--unreal',default='/Users/Shared/Epic Games/UE_5.9/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor')
@@ -11,6 +11,7 @@ parser.add_argument('--ocean-study',action='store_true')
 parser.add_argument('--coastal-water',action='store_true')
 parser.add_argument('--strategic-lighting',action='store_true')
 parser.add_argument('--crop-study',action='store_true')
+parser.add_argument('--reference-wheat',action='store_true')
 parser.add_argument('--mountain-study',action='store_true')
 parser.add_argument('--woodland-study',action='store_true')
 parser.add_argument('--grove-study',action='store_true')
@@ -40,6 +41,7 @@ out.mkdir(parents=True,exist_ok=True)
 for mode in args.modes.split(','):
     shot=root/'Saved'/('HexRuntimeGround.png' if args.ground else 'HexRuntimeStrategic.png')
     old=shot.stat().st_mtime if shot.exists() else 0
+    shot.with_suffix('.camera.json').unlink(missing_ok=True)
     command=[args.unreal,str(root/'HexLandLab.uproject'),'/Engine/Maps/Entry?game=/Script/HexLandLab.HexLandDemoMode',
       '-game','-windowed','-ResX=1280','-ResY=800','-ForceRes','-nosplash','-NoSound','-HexLandRuntime',
       '-HexBridgePort='+str(args.port),'-HexSeed='+str(args.seed),'-HexRuntimeCapture',
@@ -51,6 +53,7 @@ for mode in args.modes.split(','):
     if args.coastal_water:command.append('-HexCoastalWater')
     if args.strategic_lighting:command.append('-HexStrategicLighting')
     if args.crop_study:command.append('-HexCropStudy')
+    if args.reference_wheat:command.append('-HexReferenceWheat')
     if args.mountain_study:command.append('-HexMountainStudy')
     if args.woodland_study:command.append('-HexWoodlandStudy')
     if args.grove_study:command.append('-HexGroveStudy')
@@ -85,8 +88,11 @@ for mode in args.modes.split(','):
                         'camera':{'view':'ground' if args.ground else 'strategic',
                                   'comparison':args.comparison_view,'actualTransform':None},
                     }
+                    camera_file=shot.with_suffix('.camera.json')
+                    if camera_file.exists():
+                        metadata['camera']['actualTransform']=json.loads(camera_file.read_text())
                     if args.profile_fixture:
-                        metadata['stateFile']=str(root/'Saved/HexLandSessions/profile-fixture.json')
+                        metadata['stateFile']=os.environ.get('HEX_UNREAL_PROFILE_FIXTURE',str(root/'Saved/HexLandSessions/profile-fixture.json'))
                     target=out/(mode+('-ground' if args.ground else '')+args.suffix+'.png')
                     settings=pathlib.Path('/tmp/hex-visual-settings-'+str(process.pid)+'.json')
                     settings.write_text(json.dumps(metadata))

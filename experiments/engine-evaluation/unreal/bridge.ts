@@ -54,6 +54,19 @@ function decorationPrototype(g:import('three').BufferGeometry,compact=false){
 }
 const prototypes={rock:decorationPrototype(createMountainBoulderGeometry()),wheat:decorationPrototype(createDistantWheatGeometry()),grass:decorationPrototype(createGrassTuftGeometry())};
 const studyWheat=decorationPrototype(createWheatStudyGeometry(),true);
+// Reference-driven strategic crop canopy. Keep the shared planting lattice and
+// terrain unchanged; broader, shorter ears close the visible gaps at board scale.
+const referenceWheat=(()=>{
+ const g=createDistantWheatGeometry().scale(2.15,2.15,.70);
+ const positions=g.getAttribute('position'),colors=g.getAttribute('color');
+ const grain=new Color('#efb83d'),stem=new Color('#b88832'),c=new Color();
+ for(let i=0;i<colors.count;i++){
+  const t=Math.min(1,Math.max(0,(positions.getZ(i)-.12)/.07));
+  c.copy(stem).lerp(grain,t).lerp(new Color().fromBufferAttribute(colors,i),.18);
+  colors.setXYZ(i,c.r,c.g,c.b);
+ }
+ return decorationPrototype(g,true);
+})();
 const sessions = new Map<string,StandardMap>();
 const mountainStudies=new WeakSet<StandardMap>();
 // Explicitly opted-in native automation sessions use the same engine commands as the UI.
@@ -341,6 +354,8 @@ function snapshot(map:StandardMap) {
 const saveDirectory=resolve('experiments/engine-evaluation/unreal/Saved/HexLandSessions');
 const saveFile=resolve(saveDirectory,'quick-save.json');
 const profileFile=resolve(saveDirectory,'profile-fixture.json');
+// Optional read-only capture fixture. Profile saves always use profileFile.
+const profileReadFile=process.env.HEX_UNREAL_PROFILE_FIXTURE?resolve(process.env.HEX_UNREAL_PROFILE_FIXTURE):profileFile;
 const server=createServer(async(req,res)=>{
  const reply=(status:number,data:unknown)=>{
   res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});
@@ -356,7 +371,7 @@ const server=createServer(async(req,res)=>{
    let restoredMap:StandardMap|undefined;
    if(input.loadQuickSave===true||input.loadProfileFixture===true){
     try{
-     const saved=JSON.parse(readFileSync(input.loadProfileFixture===true?profileFile:saveFile,'utf8')) as {schema:string;map:StandardMap};
+     const saved=JSON.parse(readFileSync(input.loadProfileFixture===true?profileReadFile:saveFile,'utf8')) as {schema:string;map:StandardMap};
      if(saved.schema!=='hexland-unreal-save-v1'||!saved.map?.options||!['game','expedition'].includes(saved.map.kind))throw Error('Unsupported save');
      // Reconstruct through the same terrain response path used by new sessions.
      input.seed=saved.map.options.seed;input.radius=saved.map.options.radius;
@@ -486,7 +501,7 @@ const server=createServer(async(req,res)=>{
     {radius:world.sphericalRegion.radiusMeters/(world.geographicalLayers?.config.metersPerBoardUnit??DEFAULT_GEOGRAPHY.metersPerBoardUnit)*1000}:undefined;
    reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,cameraBounds,waterSurface,globeAnchor,
     coastalWaterSurface:world.sphericalRegion?undefined:coastalSurface,
-    sphericalRegion:world.sphericalRegion,terrain,vegetation:vegetation?.map(p=>projectPlacement(world,p)),rivers,decorations:decorations?.map(p=>projectPlacement(world,p)),shoreline,shoreLand,prototypes:input.terrain===true?(input.cropStudy?{...prototypes,wheat:studyWheat}:prototypes):undefined,...nativeResponse(id,map)});return;
+    sphericalRegion:world.sphericalRegion,terrain,vegetation:vegetation?.map(p=>projectPlacement(world,p)),rivers,decorations:decorations?.map(p=>projectPlacement(world,p)),shoreline,shoreLand,prototypes:input.terrain===true?(input.referenceWheat?{...prototypes,wheat:referenceWheat}:input.cropStudy?{...prototypes,wheat:studyWheat}:prototypes):undefined,...nativeResponse(id,map)});return;
   }
   const map=sessions.get(input.id);
   if(!map){reply(404,{error:'Unknown session'});return;}

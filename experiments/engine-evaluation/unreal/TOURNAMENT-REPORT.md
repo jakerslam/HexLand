@@ -114,6 +114,14 @@ about 8–9 seconds in the measured runs. Full editor startup and asset import
 remain the main iteration delays. The capture path now fits the camera after
 possession and records its actual transform, avoiding a timing-dependent crop.
 
+The locked fixture is `tournament/fixtures/cities-knights-123.json`. Set
+`HEX_UNREAL_PROFILE_FIXTURE` to its absolute path in both the bridge and capture
+shell. Run `python3 capture-standard.py --modes citiesKnights --profile-fixture
+--comparison-view --orthographic` from the Unreal directory with the bridge
+running. Add `--reference-wheat` for the revised crop. The override is read-only.
+Run `compare-visual-lock.mjs` on the two captures to verify matching camera,
+state, configuration and image hashes.
+
 `pnpm typecheck` passed. All 34 Unreal bridge TypeScript tests passed.
 The Mac native editor build passed. The native RPG smoke test passed with health
 90 after the villager gift, equipment selection and GAS recovery activation.

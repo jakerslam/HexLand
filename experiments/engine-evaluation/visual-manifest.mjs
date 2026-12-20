@@ -17,7 +17,14 @@ const commit=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const dirty=execFileSync('git',['status','--porcelain'],{encoding:'utf8'}).trim().length>0;
 const manifest={schema:'hexland-visual-v1',...details,commit,dirty,imageSha256:hash(bytes)};
 if(details.stateFile){
- manifest.stateSha256=hash(readFileSync(details.stateFile));
+ const stateBytes=readFileSync(details.stateFile);
+ manifest.stateSha256=hash(stateBytes);
+ const saved=JSON.parse(stateBytes.toString('utf8'));
+ if(saved.map?.options){
+  manifest.worldConfiguration=saved.map.options;
+  manifest.requestedScenario=manifest.scenario;
+  manifest.scenario=saved.map.options.scenario??manifest.scenario;
+ }
  delete manifest.stateFile;
 }
 writeFileSync(resolve(image)+'.json',JSON.stringify(manifest,null,2)+'\n');
