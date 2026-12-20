@@ -1,5 +1,11 @@
+import {Color} from 'three';
+import {createMountainBoulderGeometry} from '../../../packages/renderer/src/terrain/mountain/mountainModels';
+import {composeMountain} from '../../../packages/renderer/src/terrain/mountain/mountainComposition';
+import {claySurfaceColor} from '../../../packages/renderer/src/terrain/clay/ClayTile';
+import {composeClay} from '../../../packages/renderer/src/terrain/clay/clayComposition';
 import {nativeRoadSections} from './nativeRoad';
-import {nativeMountainPigment} from './nativeMountain';
+import {nativeWoodland,nativeCropCover} from './nativeVegetation';
+import {nativeMountainPigment,nativeMountainMesh} from './nativeMountain';
 import {coastalWaterSurface} from './nativeCoastalWater';
 import {nativeMissionMarkers} from './nativeExpeditionVisuals';
 import {nativeSurfaceHeight as terrainSurfaceHeight,nativeBuildingBaseHeight} from './nativeTerrain';
@@ -24,13 +30,11 @@ import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {createDistantWheatGeometry} from '../../../packages/renderer/src/terrain/farmland/FarmlandTile';
 import {createGrassTuftGeometry} from '../../../packages/renderer/src/terrain/pasture/pastureModels';
-import {composeFarmland} from '../../../packages/renderer/src/terrain/farmland/farmlandComposition';
-import {composePasture} from '../../../packages/renderer/src/terrain/pasture/pastureComposition';
 import {axialToWorld,sampleLayeredSurface,sampleTerrainSlope,TERRAIN_TRANSITION_PRESETS,attachRiverValleys,applyGeographicalLayers,GEOGRAPHY_PRESETS,geographyPreset,DEFAULT_GEOGRAPHY,type GeographyPreset} from '../../../packages/world/src/index';
 import {createCoastalBeachGeometry,createCoastalLandColorTransitionGeometry} from '../../../packages/renderer/src/terrain/transitions/edgeTransitions';
 import {banditTownTile,hideoutForTile,chooseHideoutSite,chooseBanditBossSite} from '../../../packages/renderer/src/bandits/hideout';
 import {riverCourseCurve} from '../../../packages/renderer/src/riverPresentation';
-import {vegetationForWorld,tileAtVegetationPoint} from '../../../packages/renderer/src/terrain/forest/vegetationPlacement';
+import {tileAtVegetationPoint} from '../../../packages/renderer/src/terrain/forest/vegetationPlacement';
 
 function decorationPrototype(g:import('three').BufferGeometry,compact=false){
  const p=g.getAttribute('position'),c=g.getAttribute('color');
@@ -48,7 +52,7 @@ function decorationPrototype(g:import('three').BufferGeometry,compact=false){
  }
  return {vertices:unique,colors:tints,indices:indices.map(i=>remap[i]!)};
 }
-const prototypes={wheat:decorationPrototype(createDistantWheatGeometry()),grass:decorationPrototype(createGrassTuftGeometry())};
+const prototypes={rock:decorationPrototype(createMountainBoulderGeometry()),wheat:decorationPrototype(createDistantWheatGeometry()),grass:decorationPrototype(createGrassTuftGeometry())};
 const studyWheat=decorationPrototype(createWheatStudyGeometry(),true);
 const sessions = new Map<string,StandardMap>();
 const mountainStudies=new WeakSet<StandardMap>();
@@ -107,9 +111,18 @@ try{
 function asset(id:string){return imported.get('assets/'+id)??'';}
 
 function terrainTile(world:ReturnType<typeof standardWorld>,tile:ReturnType<typeof standardWorld>['tiles'][string],unknown:ReadonlySet<string>,mountainStudy=false){
+    // Restore the production landform for visible legacy mountains. Continuous
+    // geology uses its own shared surface and keeps the existing terrain mesh.
+    if(!unknown.has(tile.id)&&tile.terrainId==='mountain'&&!world.geology?.enabled){
+     const mesh=nativeMountainMesh(world,tile);
+     return {id:tile.id,biome:tile.terrainId,number:tile.numberToken,
+      vertices:world.sphericalRegion?mesh.vertices.map(p=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!)):mesh.vertices,
+      triangles:mesh.triangles,pigments:mesh.pigments,
+      ...(!world.sphericalRegion?{normals:mesh.normals}:{})};
+    }
     const detailed=mountainStudy&&!unknown.has(tile.id)&&tile.terrainId==='mountain';
     const mountainColor=detailed?nativeMountainPigment(world,tile):undefined;
-    const center=axialToWorld(tile.q,tile.r),vertices:number[][]=[],triangles:number[][]=[],sides=detailed?72:36,rings=detailed?24:8;
+    const center=axialToWorld(tile.q,tile.r),vertices:number[][]=[],triangles:number[][]=[],sides=detailed||tile.terrainId==='clay'?72:36,rings=detailed||tile.terrainId==='clay'?24:8;
     const pigments:number[][]=[];
     const palette={grass:0x85a55d,fertileSoil:0xb69a55,earth:0x776044,clay:0xb47a4e,sand:0xcab47b,gravel:0x99917a,rock:0x777f83};
     const linear=(v:number)=>{v/=255;return v<.04045?v/12.92:((v+.055)/1.055)**2.4;};
@@ -117,6 +130,13 @@ function terrainTile(world:ReturnType<typeof standardWorld>,tile:ReturnType<type
      const height=unknown.has(tile.id)?-.18:tile.terrainId==='lake'?-.18:terrainSurfaceHeight(world,x,y,[tile.id]);
      vertices.push(projectRegionalPoint(world,x,y,height));
      if(mountainColor){pigments.push(mountainColor(x,y,height));return;}
+     if(!unknown.has(tile.id)&&tile.terrainId==='clay'&&!world.geology?.enabled){
+      const lx=x-center.x,ly=y-center.y,phase=(world.seed%97)*.013;
+      const variation=Math.min(1,Math.max(0,.5+.22*Math.sin(lx*6+phase)+.22*Math.sin(ly*7-phase*.71)));
+      const color=claySurfaceColor(height,0,variation).multiplyScalar(.52);
+      pigments.push([color.r,color.g,color.b,1]);return;
+     }
+
      if(!unknown.has(tile.id)&&tile.terrainId!=='lake'){
       const slope=world.geographicalLayers?sampleTerrainSlope(world,x,y).gradient:0;
       const surface=world.geographicalLayers?sampleLayeredSurface(world,x,y,slope)!:undefined;
@@ -124,13 +144,13 @@ function terrainTile(world:ReturnType<typeof standardWorld>,tile:ReturnType<type
        const base:Record<string,number>={forest:0x507448,farmland:0xb99a48,pasture:0x93af62,clay:0xb77c51,desert:0xcbb17c,mountain:0x777f83};
        const height=terrainSurfaceHeight(world,x,y,[tile.id]);
        const value=tile.terrainId==='mountain'&&height<.22?0x637b48:(base[tile.terrainId]??0x85a55d);
-       pigments.push([linear((value>>16)&255),linear((value>>8)&255),linear(value&255),1]);return;
+       pigments.push([linear((value>>16)&255)*.55,linear((value>>8)&255)*.55,linear(value&255)*.55,1]);return;
       }
       const rgb=[0,0,0];
       for(const key of Object.keys(palette) as (keyof typeof palette)[]){
        const hex=palette[key];for(let k=0;k<3;k++)rgb[k]!+=linear((hex>>(16-k*8))&255)*surface[key];
       }
-      pigments.push([...rgb,1]);
+      pigments.push([...rgb.map(v=>v*.55),1]);
      }
     };
     add(center.x,center.y);
@@ -387,7 +407,7 @@ const server=createServer(async(req,res)=>{
    if(input.nativeAutoplay===true)testSuggestions.set(id,undefined);
    const unknown=map.kind==='expedition'?new Set(Object.keys(map.state.board.concealed)):new Set(Object.keys(state?.expansion?.fogTiles??{}));
    const terrain=input.terrain===true?Object.values(world.tiles).map(tile=>terrainTile(world,tile,unknown,mountainStudies.has(map))):undefined;
-   const vegetation=input.terrain===true?vegetationForWorld(world,{density:.6,...(world.geographicalLayers?{transitions:TERRAIN_TRANSITION_PRESETS.natural}:{})}).filter(v=>!unknown.has(v.tileId)).filter(v=>
+   const vegetation=input.terrain===true?nativeWoodland(world,{...(world.geographicalLayers?{transitions:TERRAIN_TRANSITION_PRESETS.natural}:{})}).filter(v=>!unknown.has(v.tileId)).filter(v=>
     structures.every(s=>{const n=world.nodes[s.nodeId]!;return Math.hypot(n.x-v.x,n.y-v.y)>.55;})
    ).map(v=>({...v,z:terrainSurfaceHeight(world,v.x,v.y,[v.tileId])})):undefined;
    const rivers=input.terrain===true?(state?.rivers?.courses??[]).filter(c=>c.length>=2).map(course=>{
@@ -428,16 +448,25 @@ const server=createServer(async(req,res)=>{
      shoreLand=decorationPrototype(band,true);
     }
    }
-   const decorations=input.terrain===true?Object.values(world.tiles).flatMap(tile=>{
-    if(unknown.has(tile.id)||!['farmland','pasture'].includes(tile.terrainId))return [];
-    const isWheat=tile.terrainId==='farmland';
-    const items=isWheat?composeFarmland(world,tile,{density:.8,structures:state?.structures}).plants
-      :composePasture(world,tile,{grassDensity:.4,structures:state?.structures}).grass.filter((_,i)=>i%5===0);
-    return items.filter(p=>!p.faded).map(p=>({
-     kind:isWheat?'wheat':'grass',x:p.x,y:p.y,z:terrainSurfaceHeight(world,p.x,p.y,[tile.id])+.012,
-     rotation:p.rotation,scale:p.scale,height:'height' in p&&typeof p.height==='number'?p.height/.34:p.scale
-    }));
-   }):undefined;
+   const decorations=input.terrain===true?[
+    ...nativeCropCover(world,state?.structures,unknown).map(p=>{
+     const tile=tileAtVegetationPoint(world,p.x,p.y);
+     return {...p,z:terrainSurfaceHeight(world,p.x,p.y,tile?[tile.id]:[])+.012};
+    }),
+    ...Object.values(world.tiles).filter(t=>!unknown.has(t.id)&&['clay','mountain'].includes(t.terrainId)).flatMap(tile=>{
+     const center=axialToWorld(tile.q,tile.r);
+     const rocks=tile.terrainId==='clay'?composeClay(world,tile,{structures:state?.structures}).rubble
+      .filter(r=>!r.faded).map(r=>({...r,x:center.x+r.x,y:center.y+r.y,
+       color:['#9b6247','#aa6949','#b87550','#c17d54','#d09162','#a8664c','#d8a477'][r.colorIndex]!}))
+      :composeMountain(world,tile,{structures:state?.structures}).boulders.filter(r=>!r.faded)
+       .map(r=>({...r,x:center.x+r.x,y:center.y+r.y}));
+     return rocks.map(r=>{
+      const color=new Color(r.color).multiplyScalar(.55);
+      return {kind:'rock',x:r.x,y:r.y,z:terrainSurfaceHeight(world,r.x,r.y,[tile.id])+r.size*.14,
+       rotation:r.rotation,scale:r.size,height:r.size*.56,tint:[color.r,color.g,color.b]};
+     });
+    })
+   ]:undefined;
    // Do not derive coastal tint from concealed terrain.
    const coastalSurface=input.coastalWaterStudy===true&&unknownTiles(map).size===0?
     coastalWaterSurface(world,cameraBounds):undefined;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateWorld,axialToWorld} from '../../../packages/world/src/index';
 import {nativeSurfaceHeight} from './nativeTerrain';
-import {nativeMountainPigment} from './nativeMountain';
+import {nativeMountainPigment,nativeMountainMesh} from './nativeMountain';
 
 test('mountain study samples deterministic, varying linear pigments on the shared surface',()=>{
  const world=generateWorld(123,2,{terrainCounts:{forest:4,farmland:4,pasture:4,clay:3,mountain:3,desert:1},productivityWeights:{5:1}});
@@ -18,4 +18,16 @@ test('mountain study samples deterministic, varying linear pigments on the share
   return color.join(',');
  });
  assert.ok(new Set(samples).size>3);
+});
+
+test('native mountain exports production triangles and flat face pigments',()=>{
+ const world=generateWorld(123,2,{terrainCounts:{forest:4,farmland:4,pasture:4,clay:3,mountain:3,desert:1},productivityWeights:{5:1}});
+ const tile=Object.values(world.tiles).find(t=>t.terrainId==='mountain')!;
+ const mesh=nativeMountainMesh(world,tile);
+ assert.equal(mesh.vertices.length,mesh.pigments.length);
+ assert.equal(mesh.triangles.length*3,mesh.vertices.length);
+ assert.ok(mesh.vertices.every(v=>v.every(Number.isFinite)));
+ assert.deepEqual(mesh.pigments[0],mesh.pigments[1]);
+ assert.deepEqual(mesh.pigments[1],mesh.pigments[2]);
+ assert.ok(new Set(mesh.pigments.map(v=>v.join(','))).size>100);
 });

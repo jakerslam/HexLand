@@ -231,7 +231,7 @@ void AHexLandRuntimeWorld::BeginPlay()
         Ocean->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane")));
         Ocean->SetActorScale3D(FVector(2000,2000,1));
         UMaterialInterface* Mat=nullptr;
-        if(FParse::Param(FCommandLine::Get(),TEXT("HexCoastalWater")))
+        if(!FParse::Param(FCommandLine::Get(),TEXT("HexLegacyWater")) && !FParse::Param(FCommandLine::Get(),TEXT("HexOceanStudy")))
             Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WaterStudy/M_ocean_coastal"));
         if(FParse::Param(FCommandLine::Get(),TEXT("HexOceanStudy")))
             if(!Mat)Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WaterStudy/M_ocean_study"));
@@ -260,7 +260,7 @@ void AHexLandRuntimeWorld::BeginPlay()
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
-    Body->SetBoolField(TEXT("coastalWaterStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCoastalWater")));
+    Body->SetBoolField(TEXT("coastalWaterStudy"),!FParse::Param(FCommandLine::Get(),TEXT("HexLegacyWater")));
     Body->SetBoolField(TEXT("interactiveSetup"),true);
     Body->SetBoolField(TEXT("nativeAutoplay"),FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest"))||
         FParse::Param(FCommandLine::Get(),TEXT("HexShipMotionTest")));
@@ -805,7 +805,8 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
         for(const auto& V:(*WaterSurfaceData)->GetArrayField(TEXT("triangles")))
         {
             const auto& T=V->AsArray();
-            Triangles.Append({int32(T[0]->AsNumber()),int32(T[2]->AsNumber()),int32(T[1]->AsNumber())});
+            // Board-to-Unreal reflection already reverses the winding, as for terrain.
+            Triangles.Append({int32(T[0]->AsNumber()),int32(T[1]->AsNumber()),int32(T[2]->AsNumber())});
         }
         UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices,Triangles,UV,Normals,Tangents);
         if(auto* Actor=GetWorld()->SpawnActor<AActor>())
@@ -822,7 +823,7 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
                 }
             Mesh->CreateMeshSection_LinearColor(0,Vertices,Triangles,Normals,UV,Colors,Tangents,false,false);
             UMaterialInterface* Mat=nullptr;
-            if(Colors.Num()==Vertices.Num()&&FParse::Param(FCommandLine::Get(),TEXT("HexCoastalWater")))
+            if(Colors.Num()==Vertices.Num()&&!FParse::Param(FCommandLine::Get(),TEXT("HexLegacyWater")))
                 if(auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WaterStudy/M_ocean_coastal")))
                 {
                     auto* Instance=UMaterialInstanceDynamic::Create(Base,Mesh);
@@ -914,12 +915,12 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
     {
         for(const FString Species:{FString(TEXT("oak")),FString(TEXT("pine")),FString(TEXT("birch"))})
         {
-            const bool GroveStudy=FParse::Param(FCommandLine::Get(),TEXT("HexGroveStudy"));
+            const bool GroveStudy=!FParse::Param(FCommandLine::Get(),TEXT("HexLegacyWoodland")) && !FParse::Param(FCommandLine::Get(),TEXT("HexWoodlandStudy"));
             const bool RequestedStudy=GroveStudy||FParse::Param(FCommandLine::Get(),TEXT("HexWoodlandStudy"));
             UMaterialInterface* StudyMaterial=RequestedStudy?
-                LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WoodlandStudy/M_woodland_study")):nullptr;
+                LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/GroveStudy/M_woodland_parity")):nullptr;
             UStaticMesh* Asset=StudyMaterial&&GroveStudy?
-                LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/HexLand/GroveStudy/")+Species+TEXT("_grove"))):nullptr;
+                LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/HexLand/GroveStudy/")+Species+TEXT("_parity"))):nullptr;
             if(!Asset&&StudyMaterial)
                 Asset=LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/HexLand/WoodlandStudy/")+Species+TEXT("_study")));
             const bool UsingStudy=Asset!=nullptr;
@@ -940,13 +941,15 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
                     Component->SetMaterial(1,Leaf);
             }
             const double Height=FMath::Max(1.0,2.0*Asset->GetBounds().BoxExtent.Z);
+            const double Radius=FMath::Max(1.0,FMath::Max(Asset->GetBounds().BoxExtent.X,Asset->GetBounds().BoxExtent.Y));
             for(const auto& V:*Trees)
             {
                 auto O=V->AsObject();
                 if(O->GetStringField(TEXT("species"))!=Species) continue;
                 const float Scale=O->GetNumberField(TEXT("height"))*1000/Height;
                 const FQuat Rotation=SurfaceRotation(O).Quaternion()*FRotator(0,-FMath::RadiansToDegrees(O->GetNumberField(TEXT("rotation"))),0).Quaternion();
-                FTransform Transform(Rotation,PointObject(O),FVector(Scale));
+                const float Width=O->HasField(TEXT("radius"))?O->GetNumberField(TEXT("radius"))*1000/Radius:Scale;
+                FTransform Transform(Rotation,PointObject(O),FVector(Width,Width,Scale));
                 Component->AddInstance(Transform);
             }
         }
@@ -957,7 +960,7 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
     if(Data->TryGetObjectField(TEXT("prototypes"),Prototypes)&&Data->TryGetArrayField(TEXT("decorations"),Decorations))
     {
         const bool CropStudy=FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy"));
-        for(const FString Kind:{FString(TEXT("wheat")),FString(TEXT("grass"))})
+        for(const FString Kind:{FString(TEXT("wheat")),FString(TEXT("grass")),FString(TEXT("rock"))})
         {
             auto Prototype=(*Prototypes)->GetObjectField(Kind);
             const auto& PV=Prototype->GetArrayField(TEXT("vertices"));
@@ -984,16 +987,17 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
                     FVector V=Origin+FVector((X*C-Y*S)*1000,-(X*S+Y*C)*1000,P[2]->AsNumber()*Height*1000);
                     Vertices.Add(V);UV.Add(FVector2D(V.X/1000,V.Y/1000));
                     const auto& Col=PC[I]->AsArray();
-                    Colors.Add(FLinearColor(Col[0]->AsNumber(),Col[1]->AsNumber(),Col[2]->AsNumber(),1));
+                    const TArray<TSharedPtr<FJsonValue>>* Tint=nullptr;
+                    if(O->TryGetArrayField(TEXT("tint"),Tint)&&Tint->Num()>=3)
+                        Colors.Add(FLinearColor((*Tint)[0]->AsNumber(),(*Tint)[1]->AsNumber(),(*Tint)[2]->AsNumber(),1));
+                    else Colors.Add(FLinearColor(Col[0]->AsNumber()*.60f,Col[1]->AsNumber()*.60f,Col[2]->AsNumber()*.60f,1));
                 }
                 for(int32 I=0;I+2<PrototypeIndices.Num();I+=3)
                 {
                     int32 A=Offset+PrototypeIndices[I]->AsNumber(),B=Offset+PrototypeIndices[I+1]->AsNumber(),CIndex=Offset+PrototypeIndices[I+2]->AsNumber();
-                    // A two-sided foliage material handles back faces in the study.
-                    // Duplicating reversed triangles on shared vertices cancels their normals.
-                    if(CropStudy)
-                        Indices.Append({A,CIndex,B});
-                    else Indices.Append({A,B,CIndex,CIndex,B,A});
+                    // The two-sided foliage material handles back faces without
+                    // cancelling the vertex normals with reversed triangles.
+                    Indices.Append({A,CIndex,B});
                 }
             }
             if(Vertices.Num()==0)continue;
@@ -1005,7 +1009,7 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
             Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Mesh->CreateMeshSection_LinearColor(0,Vertices,Indices,Normals,UV,Colors,Tangents,false,false);
             UMaterialInterface* CropMaterial=nullptr;
-            if(CropStudy)
+            if(Kind!=TEXT("rock"))
                 CropMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/VegetationStudy/M_crop_study"));
             if(!CropMaterial)CropMaterial=LayeredGroundMaterial();
             if(CropMaterial)Mesh->SetMaterial(0,CropMaterial);
@@ -1072,6 +1076,18 @@ void AHexLandRuntimeWorld::UpdateTerrainTiles(const TArray<TSharedPtr<FJsonValue
         }
         TArray<FProcMeshTangent> Tangents;
         UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices,Triangles,UV,Normals,Tangents);
+        // Production mountain normals blend the analytic slope with each face.
+        // Preserve them across the coordinate-system conversion.
+        if(const TArray<TSharedPtr<FJsonValue>>* SourceNormals;
+           Tile->TryGetArrayField(TEXT("normals"),SourceNormals)&&SourceNormals->Num()==Vertices.Num())
+        {
+            Normals.Reset();
+            for(const auto& NormalValue:*SourceNormals)
+            {
+                const auto& N=NormalValue->AsArray();
+                Normals.Add(FVector(N[0]->AsNumber(),-N[1]->AsNumber(),N[2]->AsNumber()));
+            }
+        }
         AActor* Actor=GetWorld()->SpawnActor<AActor>();
         if(!Actor) continue;
         auto* Mesh=NewObject<UProceduralMeshComponent>(Actor);
@@ -1128,7 +1144,11 @@ void AHexLandRuntimeWorld::UpdateTerrainTiles(const TArray<TSharedPtr<FJsonValue
         if(Tile->TryGetNumberField(TEXT("number"),Number))
             ProductionLabels.Emplace(Vertices[0]+FVector(0,0,30),int32(Number));
         UMaterialInterface* Mat=nullptr;
-        if(Colors.Num()) Mat=LayeredGroundMaterial();
+        // The web material registry's original SVG texture and influence
+        // are shared by biome, with the native vertex pigments underneath.
+        if(Colors.Num())
+            Mat=LoadObject<UMaterialInterface>(nullptr,*(TEXT("/Game/HexLand/WebGround/MI_")+Biome));
+        if(!Mat&&Colors.Num()) Mat=LayeredGroundMaterial();
         if(!Mat) Mat=LoadObject<UMaterialInterface>(nullptr,*(TEXT("/Game/Generated/Ground/M_")+Biome));
         if(!Mat) Mat=LoadObject<UMaterialInterface>(nullptr,*(TEXT("/Game/Generated/Surfaces/M_")+Biome));
         if(Mat) Mesh->SetMaterial(0,Mat);
@@ -1815,7 +1835,7 @@ void AHexLandRuntimeWorld::SwitchMap(const FString& Mode,const FString& Scenario
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
-    Body->SetBoolField(TEXT("coastalWaterStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCoastalWater")));
+    Body->SetBoolField(TEXT("coastalWaterStudy"),!FParse::Param(FCommandLine::Get(),TEXT("HexLegacyWater")));
     Body->SetBoolField(TEXT("interactiveSetup"),true);
     Request(TEXT("/session"),Body,true);
 }
@@ -1893,7 +1913,7 @@ void AHexLandRuntimeWorld::QuickLoad()
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
-    Body->SetBoolField(TEXT("coastalWaterStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCoastalWater")));
+    Body->SetBoolField(TEXT("coastalWaterStudy"),!FParse::Param(FCommandLine::Get(),TEXT("HexLegacyWater")));
     Request(TEXT("/session"),Body,true);
 }
 void AHexLandRuntimeWorld::SubmitDiscard(const int32* Counts)

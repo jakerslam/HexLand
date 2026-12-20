@@ -75,10 +75,10 @@ def normal_sample(scale_value, speed_x, speed_y, y):
     wire(pan, sample, 'Coordinates')
     return sample
 
-a = normal_sample(.00012, .006, .002, -200)
-b = normal_sample(.000207, -.003, .005, -600)
-na = scale(a, .72, -730, -200)
-nb = scale(b, .28, -730, -600)
+a = normal_sample(.0018, .018, .006, -200)
+b = normal_sample(.0031, -.009, .015, -600)
+na = scale(a, .22, -730, -200)
+nb = scale(b, .10, -730, -600)
 normal = node(unreal.MaterialExpressionAdd, -480, -400)
 wire(na, normal, 'A')
 wire(nb, normal, 'B')

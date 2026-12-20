@@ -5,7 +5,7 @@ import {projectRegionalPoint} from './regionalProjection';
 export type WaterBounds={x:number;y:number;extentX:number;extentY:number};
 const linear=(v:number)=>{v/=255;return v<.04045?v/12.92:((v+.055)/1.055)**2.4;};
 const rgb=(hex:number)=>[linear(hex>>16&255),linear(hex>>8&255),linear(hex&255)];
-const deep=rgb(0x245c76),shallow=rgb(0x65a9a5),foam=rgb(0x9ac3ad);
+const deep=rgb(0x236d91),shallow=rgb(0x64c3c4),foam=[.72,.88,.82];
 const smooth=(x:number)=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
 
 /** A bounded presentation mesh. Coast distances come from the same rounded
@@ -32,7 +32,10 @@ export function coastalWaterSurface(world:WorldGraph,bounds:WaterBounds,steps=14
  const vertices:number[][]=[],colors:number[][]=[],triangles:number[][]=[];
  for(let y=0;y<=steps;y++)for(let x=0;x<=steps;x++){
   const px=x0+x*step,py=y0+y*step,d=distance[y*n+x]!;
-  const s=1-smooth(d/3.2),f=(1-smooth(d/.65))*.65;
+  // Match the production shader's 2.2-unit shallow band and restrained
+  // shoreline foam. The animated normal field supplies moving wave detail.
+  const s=(1-smooth(d/2.2))*.9;
+  const f=(1-smooth(Math.abs(d-.15)/.22))*.12;
   vertices.push(projectRegionalPoint(world,px,py,-.18));
   colors.push(deep.map((v,i)=>(v+(shallow[i]!-v)*s)*(1-f)+foam[i]!*f));
   if(x<steps&&y<steps){const a=y*n+x;triangles.push([a,a+1,a+n],[a+1,a+n+1,a+n]);}

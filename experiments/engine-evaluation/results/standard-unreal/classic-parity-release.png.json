@@ -1,0 +1,46 @@
+{
+  "schema": "hexland-visual-v1",
+  "seed": 123,
+  "scenario": "standard",
+  "mode": "classic",
+  "renderer": "unreal",
+  "viewport": [
+    1280,
+    800
+  ],
+  "projection": "orthographic",
+  "environment": {
+    "night": false,
+    "clouds": false
+  },
+  "graphics": {
+    "settings": "engine defaults",
+    "arguments": [
+      "/Engine/Maps/Entry?game=/Script/HexLandLab.HexLandDemoMode",
+      "-game",
+      "-windowed",
+      "-ResX=1280",
+      "-ResY=800",
+      "-ForceRes",
+      "-nosplash",
+      "-NoSound",
+      "-HexLandRuntime",
+      "-HexBridgePort=47933",
+      "-HexSeed=123",
+      "-HexRuntimeCapture",
+      "-HexMode=classic",
+      "-HexScenario=standard",
+      "-DisablePlugins=PythonScriptPlugin,EditorScriptingUtilities,ModelContextProtocol,ToolsetRegistry,EditorToolset,BlueprintToolsets,AutomationTestToolset,PCGToolset,PerfToolset",
+      "-HexComparisonView",
+      "-HexOrthographic"
+    ]
+  },
+  "camera": {
+    "view": "strategic",
+    "comparison": true,
+    "actualTransform": null
+  },
+  "commit": "313f05a5b5586467b2daf1db7a7d72f0a45501e4",
+  "dirty": true,
+  "imageSha256": "1fa83b9bb3461aa70be55a39cc2afa68e5d71f152b8e082ec7e2ebb0e0769cdf"
+}

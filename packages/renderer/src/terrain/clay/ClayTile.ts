@@ -16,7 +16,7 @@ const clayLow=new THREE.Color('#b96d49'),clayMid=new THREE.Color('#cf8759'),clay
 const rubbleColors=['#9b6247','#aa6949','#b87550','#c17d54','#d09162','#a8664c','#d8a477'].map(color=>new THREE.Color(color));
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 
-function surfaceColor(height:number,slope:number,variation:number){
+export function claySurfaceColor(height:number,slope:number,variation:number){
  const weathering=clamp(.42+variation*.42+height*.12,0,1),color=weathering<.58?clayLow.clone().lerp(clayMid,weathering/.58):clayMid.clone().lerp(clayHigh,(weathering-.58)/.42),sediment=.5+.5*Math.sin(height*5.4+variation*2.7);
  const strata=Math.cos(height*29+variation*.65);color.lerp(clayShade,clamp((strata-.52)*.065,0,.03));color.lerp(clayHigh,clamp((-strata-.76)*.04,0,.01));
  color.lerp(clayShade,clamp((slope-.34)*.11,0,.045));color.multiplyScalar(.97+sediment*.055);
@@ -31,7 +31,7 @@ function makeSurfaceGeometry(world:WorldGraph,roads:RoadSegment[],reliefScale:nu
  const face=(tile:HexTile,seed:number,points:[number,number,number][])=>{
   const cx=(points[0][0]+points[1][0]+points[2][0])/3,cy=(points[0][1]+points[1][1]+points[2][1])/3,localX=cx-1.5*tile.q,localY=cy-Math.sqrt(3)*(tile.r+tile.q/2),height=(points[0][2]+points[1][2]+points[2][2])/3;
   let hash=2166136261;for(let i=0;i<tile.id.length;i++)hash=Math.imul(hash^tile.id.charCodeAt(i),16777619);
-  const tileReliefScale=clamp(clayReliefForTile(tile,reliefScale),.7,1.45),phase=(hash>>>0)%97,epsilon=.025,faded=roads.some(({a,b})=>distanceToSegment(cx,cy,a.x,a.y,b.x,b.y)<.155),surfaceSamples=points.map(point=>{const x=point[0]-1.5*tile.q,y=point[1]-Math.sqrt(3)*(tile.r+tile.q/2),dx=(clayHeightAt(x+epsilon,y,seed,tileReliefScale)-clayHeightAt(x-epsilon,y,seed,tileReliefScale))/(2*epsilon),dy=(clayHeightAt(x,y+epsilon,seed,tileReliefScale)-clayHeightAt(x,y-epsilon,seed,tileReliefScale))/(2*epsilon),variation=clamp(.5+.22*Math.sin(x*6+phase)+.22*Math.sin(y*7-phase*.71),0,1);return{normal:new THREE.Vector3(-dx,-dy,1).normalize(),color:surfaceColor(point[2],Math.hypot(dx,dy),variation)};}),normals=surfaceSamples.map(sample=>sample.normal),colors=surfaceSamples.map(sample=>sample.color);
+  const tileReliefScale=clamp(clayReliefForTile(tile,reliefScale),.7,1.45),phase=(hash>>>0)%97,epsilon=.025,faded=roads.some(({a,b})=>distanceToSegment(cx,cy,a.x,a.y,b.x,b.y)<.155),surfaceSamples=points.map(point=>{const x=point[0]-1.5*tile.q,y=point[1]-Math.sqrt(3)*(tile.r+tile.q/2),dx=(clayHeightAt(x+epsilon,y,seed,tileReliefScale)-clayHeightAt(x-epsilon,y,seed,tileReliefScale))/(2*epsilon),dy=(clayHeightAt(x,y+epsilon,seed,tileReliefScale)-clayHeightAt(x,y-epsilon,seed,tileReliefScale))/(2*epsilon),variation=clamp(.5+.22*Math.sin(x*6+phase)+.22*Math.sin(y*7-phase*.71),0,1);return{normal:new THREE.Vector3(-dx,-dy,1).normalize(),color:claySurfaceColor(point[2],Math.hypot(dx,dy),variation)};}),normals=surfaceSamples.map(sample=>sample.normal),colors=surfaceSamples.map(sample=>sample.color);
   pushFace(faded?fadedPositions:solidPositions,faded?fadedColors:solidColors,faded?fadedNormals:solidNormals,points,normals,colors);
  };
  const clayTiles=Object.values(world.tiles).filter(tile=>tile.terrainId==='clay');

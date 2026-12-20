@@ -53,7 +53,7 @@ const aggregate=Object.fromEntries(variants.map(p=>{
 writeFileSync(process.env.HEX_PROFILE_REPORT??'experiments/engine-evaluation/results/standard-unreal/native-camera-tournament.json',
  JSON.stringify({host:{cpu:os.cpus()[0]?.model,arch:os.arch(),memoryBytes:os.totalmem()},seed:state.seed,
  fixtureSha256:createHash('sha256').update(fixture).digest('hex'),viewport:[1280,800],fpsCap:60,
- coastalWater:process.env.HEX_PROFILE_COASTAL_WATER==='1',
+ coastalWater:true,
  cachedSky:process.env.HEX_PROFILE_CACHED_SKY==='1',
  method:'Native editor Metal, alternating camera order, last 300 of 600 CSV frames. Comparison framing is approximate. Percentiles are per trial.',
  results,aggregate},null,2)+'\n');

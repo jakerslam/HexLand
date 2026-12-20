@@ -1,11 +1,12 @@
 # Native visual studies
 
-These studies remain opt-in pending artistic approval. They use the existing
-world and never change the authoritative game state.
+The coastal water and grove studies have been superseded by the integrated
+visual parity work in [Visual Parity Siege](VISUAL-PARITY-SIEGE.md). Other
+studies remain opt-in. Presentation does not change authoritative game state.
 
 ## Coastal water
 
-`-HexCoastalWater` builds a bounded, vertex-tinted surface from the production
+The default now builds a bounded, vertex-tinted surface from the production
 rounded coastline. The material uses two scrolling samples of an original
 periodic normal texture. Maps with concealed tiles skip the coast-distance study at creation. The flat surface outside the study uses the matching deep
 water material. Spherical regions use the same projected surface.
@@ -16,6 +17,7 @@ Compare the [native baseline](../results/standard-unreal/citiesKnights-orthograp
 The water has more depth and motion, but the ripple pattern remains somewhat
 soft. Reflections, animated shoreline foam and night-water quality remain open.
 The additional grid is generated at map creation and retained during play.
+Use `-HexLegacyWater` for the previous flat-water comparison.
 
 Regenerate the normal texture with `migration/create_water_normal.py`
 (requires NumPy), then run `Content/Python/create_coastal_water_study.py`
@@ -25,8 +27,9 @@ through Unreal's Python commandlet. Capture with
 
 ## Grove
 
-`-HexGroveStudy` uses the original woodland geometry with buttress roots and
-spatial canopy pigment variation. The existing instanced placement is preserved.
+The default uses woodland meshes exported from the shared source with authored
+normals and pigments. `-HexLegacyWoodland` restores the previous imported trees.
+The earlier grove study below remains useful for historical comparison.
 [Strategic](../results/standard-unreal/citiesKnights-grove-study.png) and
 [ground](../results/standard-unreal/citiesKnights-ground-grove-study.png)
 captures show the study. Trunks remain visibly faceted at ground level and the

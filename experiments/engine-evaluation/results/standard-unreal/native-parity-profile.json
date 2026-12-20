@@ -1,0 +1,101 @@
+{
+  "host": {
+    "cpu": "Apple M3 Pro",
+    "arch": "arm64",
+    "memoryBytes": 19327352832
+  },
+  "seed": 123,
+  "fixtureSha256": "72c9cd4903bb629f888bbd7d05037e875ec977ff0b20bcfde5bd4cb0bd4e99cd",
+  "viewport": [
+    1280,
+    800
+  ],
+  "fpsCap": 60,
+  "coastalWater": true,
+  "cachedSky": false,
+  "method": "Native editor Metal, alternating camera order, last 300 of 600 CSV frames. Comparison framing is approximate. Percentiles are per trial.",
+  "results": [
+    {
+      "trial": 1,
+      "projection": "perspective",
+      "elapsedMs": 41568,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 20.608497,
+        "p50": 20.5469,
+        "p95": 21.8255,
+        "p99": 22.3098
+      },
+      "GameThreadTime": {
+        "mean": 1.9788573333333332,
+        "p50": 1.9006,
+        "p95": 2.618,
+        "p99": 2.8327
+      },
+      "RenderThreadTime": {
+        "mean": 20.600673,
+        "p50": 20.5476,
+        "p95": 21.8415,
+        "p99": 22.2936
+      },
+      "GPUTime": {
+        "mean": 20.373081666666668,
+        "p50": 20.3148,
+        "p95": 21.3522,
+        "p99": 21.863
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "trial": 1,
+      "projection": "orthographic",
+      "elapsedMs": 45801,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 28.728771666666667,
+        "p50": 28.5554,
+        "p95": 30.2612,
+        "p99": 31.3582
+      },
+      "GameThreadTime": {
+        "mean": 2.6729163333333332,
+        "p50": 2.6358,
+        "p95": 3.2947,
+        "p99": 3.8006
+      },
+      "RenderThreadTime": {
+        "mean": 28.721658,
+        "p50": 28.5646,
+        "p95": 30.2309,
+        "p99": 31.3336
+      },
+      "GPUTime": {
+        "mean": 28.462036,
+        "p50": 28.4301,
+        "p95": 29.5883,
+        "p99": 30.3165
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    }
+  ],
+  "aggregate": {
+    "perspective": {
+      "trialMeanMs": 20.608497,
+      "minMs": 20.608497,
+      "maxMs": 20.608497
+    },
+    "orthographic": {
+      "trialMeanMs": 28.728771666666667,
+      "minMs": 28.728771666666667,
+      "maxMs": 28.728771666666667
+    }
+  }
+}

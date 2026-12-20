@@ -86,7 +86,7 @@ for mode in args.modes.split(','):
                                   'comparison':args.comparison_view,'actualTransform':None},
                     }
                     if args.profile_fixture:
-                        metadata['stateFile']=str(root/'unreal/Saved/HexLandSessions/profile-fixture.json')
+                        metadata['stateFile']=str(root/'Saved/HexLandSessions/profile-fixture.json')
                     target=out/(mode+('-ground' if args.ground else '')+args.suffix+'.png')
                     settings=pathlib.Path('/tmp/hex-visual-settings-'+str(process.pid)+'.json')
                     settings.write_text(json.dumps(metadata))
