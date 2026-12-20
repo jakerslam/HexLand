@@ -2,7 +2,7 @@ import {generatePlanet,type WorldGraph,type GeographyConfig} from '../../../pack
 
 const cache=new Map<string,ReturnType<typeof generatePlanet>>();
 /** Presentation of the same seeded planetary topology used by regional binding. */
-export function planetPresentation(world:WorldGraph,hiddenTileIds:ReadonlySet<string>=new Set()){
+export function planetPresentation(world:WorldGraph,hiddenTileIds:ReadonlySet<string>=new Set(),anchored=false){
  const binding=world.sphericalRegion;
  const seed=binding?.planetSeed??world.seed,resolution=binding?.resolution??3;
  const config:GeographyConfig|undefined=world.geographicalLayers?.config;
@@ -32,7 +32,9 @@ export function planetPresentation(world:WorldGraph,hiddenTileIds:ReadonlySet<st
   for(const p of [cell.position,...cell.vertices.map(id=>planet!.topology.vertices[id]!.position)]){
    // Frame the selected region toward the initial globe camera.
    const e=dot(p,east),n=dot(p,north),u=dot(p,center);
-   const v=[-.9063*u+.4226*n,e,.4226*u+.9063*n];
+   // The anchored frame places the selected region at the local north pole.
+   // Native world Y is the inverse of the board's north coordinate.
+   const v=anchored?[e,-n,u]:[-.9063*u+.4226*n,e,.4226*u+.9063*n];
    const light=.58+.42*Math.max(0,dot(v,[-.65,.25,.718]));
    vertices.push(v);colors.push(rgb.map(c=>c*light));
   }

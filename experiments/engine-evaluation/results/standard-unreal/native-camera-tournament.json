@@ -1,0 +1,240 @@
+{
+  "host": {
+    "cpu": "Apple M3 Pro",
+    "arch": "arm64",
+    "memoryBytes": 19327352832
+  },
+  "seed": 123,
+  "fixtureSha256": "72c9cd4903bb629f888bbd7d05037e875ec977ff0b20bcfde5bd4cb0bd4e99cd",
+  "viewport": [
+    1280,
+    800
+  ],
+  "fpsCap": 60,
+  "coastalWater": false,
+  "method": "Native editor Metal, alternating camera order, last 300 of 600 CSV frames. Comparison framing is approximate. Percentiles are per trial.",
+  "results": [
+    {
+      "trial": 1,
+      "projection": "perspective",
+      "elapsedMs": 30263,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 21.088199,
+        "p50": 20.9661,
+        "p95": 22.7184,
+        "p99": 23.354
+      },
+      "GameThreadTime": {
+        "mean": 1.703738,
+        "p50": 1.662,
+        "p95": 2.1419,
+        "p99": 2.4262
+      },
+      "RenderThreadTime": {
+        "mean": 21.078566,
+        "p50": 20.9572,
+        "p95": 22.6583,
+        "p99": 23.3847
+      },
+      "GPUTime": {
+        "mean": 20.790913333333332,
+        "p50": 20.7432,
+        "p95": 21.7674,
+        "p99": 22.1903
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "trial": 1,
+      "projection": "orthographic",
+      "elapsedMs": 33397,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 25.13448,
+        "p50": 25.0165,
+        "p95": 27.3202,
+        "p99": 28.2659
+      },
+      "GameThreadTime": {
+        "mean": 2.6922546666666665,
+        "p50": 2.5677,
+        "p95": 3.5692,
+        "p99": 4.0565
+      },
+      "RenderThreadTime": {
+        "mean": 25.125992,
+        "p50": 25.0135,
+        "p95": 27.3443,
+        "p99": 28.1974
+      },
+      "GPUTime": {
+        "mean": 24.813066,
+        "p50": 24.6351,
+        "p95": 26.4364,
+        "p99": 27.1186
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "trial": 2,
+      "projection": "orthographic",
+      "elapsedMs": 33389,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 24.4541,
+        "p50": 24.7235,
+        "p95": 26.7541,
+        "p99": 29.1368
+      },
+      "GameThreadTime": {
+        "mean": 2.49264,
+        "p50": 2.5015,
+        "p95": 3.3877,
+        "p99": 3.6782
+      },
+      "RenderThreadTime": {
+        "mean": 24.446421,
+        "p50": 24.7229,
+        "p95": 26.7055,
+        "p99": 29.1439
+      },
+      "GPUTime": {
+        "mean": 24.057963,
+        "p50": 24.448,
+        "p95": 25.7538,
+        "p99": 27.1487
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "trial": 2,
+      "projection": "perspective",
+      "elapsedMs": 31352,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 21.168339,
+        "p50": 21.0651,
+        "p95": 22.5887,
+        "p99": 23.4193
+      },
+      "GameThreadTime": {
+        "mean": 1.7511713333333334,
+        "p50": 1.6881,
+        "p95": 2.3052,
+        "p99": 2.6129
+      },
+      "RenderThreadTime": {
+        "mean": 21.158367333333334,
+        "p50": 21.0458,
+        "p95": 22.6464,
+        "p99": 23.4797
+      },
+      "GPUTime": {
+        "mean": 20.821869333333332,
+        "p50": 20.7461,
+        "p95": 21.8411,
+        "p99": 22.4092
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "trial": 3,
+      "projection": "perspective",
+      "elapsedMs": 31195,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 20.895396333333334,
+        "p50": 20.8359,
+        "p95": 22.1945,
+        "p99": 22.9309
+      },
+      "GameThreadTime": {
+        "mean": 1.723095,
+        "p50": 1.6903,
+        "p95": 2.1987,
+        "p99": 2.4394
+      },
+      "RenderThreadTime": {
+        "mean": 20.888664333333335,
+        "p50": 20.8235,
+        "p95": 22.1156,
+        "p99": 22.7093
+      },
+      "GPUTime": {
+        "mean": 20.590172666666668,
+        "p50": 20.5621,
+        "p95": 21.4095,
+        "p99": 21.9091
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "trial": 3,
+      "projection": "orthographic",
+      "elapsedMs": 33574,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 25.463614333333332,
+        "p50": 25.26,
+        "p95": 27.5407,
+        "p99": 30.4013
+      },
+      "GameThreadTime": {
+        "mean": 2.7167073333333334,
+        "p50": 2.583,
+        "p95": 3.6657,
+        "p99": 4.551
+      },
+      "RenderThreadTime": {
+        "mean": 25.454811666666668,
+        "p50": 25.2685,
+        "p95": 27.4708,
+        "p99": 30.4553
+      },
+      "GPUTime": {
+        "mean": 25.074775333333335,
+        "p50": 24.9775,
+        "p95": 26.2768,
+        "p99": 27.3446
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    }
+  ],
+  "aggregate": {
+    "perspective": {
+      "trialMeanMs": 21.050644777777777,
+      "minMs": 20.895396333333334,
+      "maxMs": 21.168339
+    },
+    "orthographic": {
+      "trialMeanMs": 25.01739811111111,
+      "minMs": 24.4541,
+      "maxMs": 25.463614333333332
+    }
+  }
+}

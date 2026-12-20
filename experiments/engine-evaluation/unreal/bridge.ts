@@ -26,7 +26,7 @@ import {createDistantWheatGeometry} from '../../../packages/renderer/src/terrain
 import {createGrassTuftGeometry} from '../../../packages/renderer/src/terrain/pasture/pastureModels';
 import {composeFarmland} from '../../../packages/renderer/src/terrain/farmland/farmlandComposition';
 import {composePasture} from '../../../packages/renderer/src/terrain/pasture/pastureComposition';
-import {axialToWorld,sampleLayeredSurface,sampleTerrainSlope,TERRAIN_TRANSITION_PRESETS,attachRiverValleys,applyGeographicalLayers,GEOGRAPHY_PRESETS,geographyPreset,type GeographyPreset} from '../../../packages/world/src/index';
+import {axialToWorld,sampleLayeredSurface,sampleTerrainSlope,TERRAIN_TRANSITION_PRESETS,attachRiverValleys,applyGeographicalLayers,GEOGRAPHY_PRESETS,geographyPreset,DEFAULT_GEOGRAPHY,type GeographyPreset} from '../../../packages/world/src/index';
 import {createCoastalBeachGeometry,createCoastalLandColorTransitionGeometry} from '../../../packages/renderer/src/terrain/transitions/edgeTransitions';
 import {banditTownTile,hideoutForTile,chooseHideoutSite,chooseBanditBossSite} from '../../../packages/renderer/src/bandits/hideout';
 import {riverCourseCurve} from '../../../packages/renderer/src/riverPresentation';
@@ -453,14 +453,16 @@ const server=createServer(async(req,res)=>{
    })()):undefined;
    for(const shape of [shoreline,shoreLand])if(shape&&world.sphericalRegion)
     shape.vertices=shape.vertices.map(p=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!));
-   reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,cameraBounds,waterSurface,
+   const globeAnchor=input.continuousGlobe===true&&world.sphericalRegion?
+    {radius:world.sphericalRegion.radiusMeters/(world.geographicalLayers?.config.metersPerBoardUnit??DEFAULT_GEOGRAPHY.metersPerBoardUnit)*1000}:undefined;
+   reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,cameraBounds,waterSurface,globeAnchor,
     coastalWaterSurface:world.sphericalRegion?undefined:coastalSurface,
     sphericalRegion:world.sphericalRegion,terrain,vegetation:vegetation?.map(p=>projectPlacement(world,p)),rivers,decorations:decorations?.map(p=>projectPlacement(world,p)),shoreline,shoreLand,prototypes:input.terrain===true?(input.cropStudy?{...prototypes,wheat:studyWheat}:prototypes):undefined,...nativeResponse(id,map)});return;
   }
   const map=sessions.get(input.id);
   if(!map){reply(404,{error:'Unknown session'});return;}
   if(req.url==='/snapshot'){reply(200,snapshot(map));return;}
-  if(req.url==='/planet'){reply(200,planetPresentation(standardWorld(map),unknownTiles(map)));return;}
+  if(req.url==='/planet'){reply(200,planetPresentation(standardWorld(map),unknownTiles(map),input.anchored===true&&!!standardWorld(map).sphericalRegion));return;}
   if(req.url==='/profile-save'){
    if(!testSuggestions.has(input.id)){reply(400,{error:'Profile fixtures require an automation session.'});return;}
    mkdirSync(saveDirectory,{recursive:true});

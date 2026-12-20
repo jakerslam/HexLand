@@ -35,3 +35,34 @@ forest distribution still needs review.
 Regenerate with Blender and `prepare_grove_study.py`, then run
 `Content/Python/import_grove_study.py` through the Unreal Python commandlet.
 The source geometry is derived from HexLand's existing woodland data.
+
+## Continuous globe experiment
+
+Launch with `-HexLandRuntime -HexSphere -HexContinuousGlobe` and cycle views
+with V. The camera interpolates its focus and distance between the regional
+chart and the globe center. The physical radius comes from the existing
+spherical binding. Regional fog is disabled for the globe and restored on
+return. No gameplay topology or commands change.
+
+Run `bash experiments/engine-evaluation/unreal/test-continuous-globe.sh`
+with the bridge running. The native smoke test enters and returns and captures
+[seed 123](../results/standard-unreal/continuous-globe-seed123.png).
+The overview atlas is oriented to the regional frame. Its coarse cells and
+the scenario chart are not yet an exact spatial overlay. A smooth camera path
+has been exercised, while seamless surface transitions and long-distance
+navigation still need visual review. This remains opt-in.
+
+## Native camera and sky profiling
+
+Run `node experiments/engine-evaluation/unreal/profile-camera-tournament.mjs`
+with the bridge running. The [camera report](../results/standard-unreal/native-camera-tournament.json)
+uses three alternating trials, the same saved developed-board fixture,
+1280 × 800 and a 60 FPS cap. Framing is approximate. The last 300 of 600 CSV
+frames give a mean of 21.05 ms perspective and 25.02 ms orthographic.
+GPU time is close to total frame time, while game-thread means are around
+1.7 and 2.6 ms. Draw-call counters were unavailable. This measures the native
+editor game viewport on Metal and does not establish a Three.js comparison.
+
+Set `HEX_PROFILE_SKY_STUDY=1` for the live/cached sky tournament.
+`-HexCachedSky` captures the skylight after startup and on night changes
+instead of continuously. The default remains live capture pending review.

@@ -14,6 +14,9 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "HAL/PlatformMisc.h"
+#include "GameFramework/WorldSettings.h"
+#include "UnrealClient.h"
+#include "Misc/Paths.h"
 
 AHexLandExplorer::AHexLandExplorer()
 {
@@ -39,6 +42,8 @@ AHexLandExplorer::AHexLandExplorer()
 void AHexLandExplorer::BeginPlay()
 {
     Super::BeginPlay();
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexContinuousGlobe")))
+        GetWorld()->GetWorldSettings()->bEnableWorldBoundsChecks=false;
     bMovementTest = FParse::Param(FCommandLine::Get(), TEXT("HexLandMovementTest"));
     TestStart = GetActorLocation();
     if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Generated/Preview/farmer.farmer")))
@@ -105,11 +110,63 @@ void AHexLandExplorer::Tick(float DeltaSeconds)
             return;
         }
     }
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexGlobeTransitionTest"))&&Controller)
+    {
+        TActorIterator<AHexLandRuntimeWorld> WorldIt(GetWorld());
+        if(WorldIt&&WorldIt->GetGlobeRadius()>0)
+        {
+            const float Time=GetWorld()->GetTimeSeconds();
+            if(GlobeTestStage==0&&View==0&&Time>4&&!bGlobeTransition)
+            {
+                GlobeTestStage=1;
+                for(int32 I=0;I<4;++I)CycleView();
+                UE_LOG(LogTemp,Display,TEXT("HEX_GLOBE_TEST entered"));
+            }
+            else if(GlobeTestStage==1&&View==4&&!bGlobeTransition&&Time>8)
+            {
+                UE_LOG(LogTemp,Display,TEXT("HEX_GLOBE_CAMERA pawn=%s camera=%s arm=%.0f rotation=%s"),*GetActorLocation().ToString(),*Camera->GetComponentLocation().ToString(),Arm->TargetArmLength,*Camera->GetComponentRotation().ToString());
+                FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("HexContinuousGlobe.png"),false,false);
+                GlobeTestStage=2;
+            }
+            else if(GlobeTestStage==2&&Time>10)
+            {
+                GlobeTestStage=3;
+                CycleView();
+                UE_LOG(LogTemp,Display,TEXT("HEX_GLOBE_TEST returning"));
+            }
+            else if(GlobeTestStage==3&&View==0&&Time>14&&!bGlobeTransition)
+            {
+                UE_LOG(LogTemp,Display,TEXT("HEX_GLOBE_TEST complete"));
+                FPlatformMisc::RequestExit(false);
+            }
+        }
+    }
+    if(bGlobeTransition)
+    {
+        GlobeElapsed+=DeltaSeconds;
+        const float T=FMath::Clamp(GlobeElapsed/2.5f,0.f,1.f);
+        const float Ease=T*T*(3.f-2.f*T);
+        const float Length=FMath::Exp(FMath::Lerp(FMath::Loge(GlobeStartArm),FMath::Loge(GlobeEndArm),Ease));
+        const float PositionAlpha=FMath::IsNearlyEqual(GlobeStartArm,GlobeEndArm)?Ease:
+            FMath::Clamp((Length-GlobeStartArm)/(GlobeEndArm-GlobeStartArm),0.f,1.f);
+        SetActorLocation(FMath::Lerp(GlobeStartLocation,GlobeEndLocation,PositionAlpha),false,nullptr,ETeleportType::TeleportPhysics);
+        Arm->TargetArmLength=Length;
+        if(T>=1.f)
+        {
+            bGlobeTransition=false;DesiredArmLength=GlobeEndArm;
+            if(View==0)
+            {
+                TActorIterator<AHexLandRuntimeWorld> WorldIt(GetWorld());
+                if(WorldIt)WorldIt->RestoreRegionalFog();
+            }
+        }
+    }
     if(bCameraTransition&&Controller)
     {
-        Arm->TargetArmLength=FMath::FInterpTo(Arm->TargetArmLength,DesiredArmLength,DeltaSeconds,5.f);
+        if(!bGlobeTransition)
+            Arm->TargetArmLength=FMath::FInterpTo(Arm->TargetArmLength,DesiredArmLength,DeltaSeconds,5.f);
         Controller->SetControlRotation(FMath::RInterpTo(Controller->GetControlRotation(),DesiredRotation,DeltaSeconds,5.f));
-        if(FMath::Abs(Arm->TargetArmLength-DesiredArmLength)<2.f&&
+        if(!bGlobeTransition&&FMath::Abs(Arm->TargetArmLength-DesiredArmLength)<2.f&&
            Controller->GetControlRotation().Equals(DesiredRotation,.1f))
         {Arm->TargetArmLength=DesiredArmLength;Controller->SetControlRotation(DesiredRotation);bCameraTransition=false;}
     }
@@ -217,6 +274,16 @@ void AHexLandExplorer::FocusReview(FVector Center)
     bCameraTransition=false;
     if(Controller)Controller->SetControlRotation(FRotator(-48,45,0));
 }
+void AHexLandExplorer::BeginGlobeTransition(bool Enter,double Radius)
+{
+    bGlobeTransition=true;
+    GlobeElapsed=0;
+    GlobeStartArm=FMath::Max(1.f,Arm->TargetArmLength);
+    GlobeEndArm=Enter?float(Radius*2.7):StrategicDistance;
+    GlobeStartLocation=GetActorLocation();
+    GlobeEndLocation=Enter?FVector(0,0,-Radius):StrategicLocation;
+    DesiredArmLength=GlobeEndArm;
+}
 void AHexLandExplorer::CycleView()
 {
     const int32 Previous=View;
@@ -232,14 +299,24 @@ void AHexLandExplorer::CycleView()
         TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
         if(It)It->SetPlanetView(View==4);
     }
+    double GlobeRadius=0;
+    if(Runtime)
+    {
+        TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+        if(It)GlobeRadius=It->GetGlobeRadius();
+    }
     if(View==4&&Runtime)
     {
-        SetActorLocation(FVector(1000000,0,0),false,nullptr,ETeleportType::TeleportPhysics);
+        if(GlobeRadius>0)BeginGlobeTransition(true,GlobeRadius);
+        else SetActorLocation(FVector(1000000,0,0),false,nullptr,ETeleportType::TeleportPhysics);
         TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
         if(It)It->ShowPlanet();
     }
     if(View==0&&Previous==4&&Runtime)
-        SetActorLocation(StrategicLocation,false,nullptr,ETeleportType::TeleportPhysics);
+    {
+        if(GlobeRadius>0)BeginGlobeTransition(false,GlobeRadius);
+        else SetActorLocation(StrategicLocation,false,nullptr,ETeleportType::TeleportPhysics);
+    }
     if(View==2)
     {
         GetCharacterMovement()->SetMovementMode(MOVE_Walking);
@@ -265,7 +342,7 @@ void AHexLandExplorer::CycleView()
         if(Runtime)GetCharacterMovement()->SetMovementMode(MOVE_Flying);
         Camera->bUsePawnControlRotation=false;
         Camera->AttachToComponent(Arm,FAttachmentTransformRules::SnapToTargetNotIncludingScale);
-        DesiredArmLength=Lengths[View];
+        if(!bGlobeTransition)DesiredArmLength=Lengths[View];
         Visual->SetVisibility(!Runtime);
         if(APlayerController* PC=Cast<APlayerController>(Controller))
         {PC->bShowMouseCursor=true;PC->SetInputMode(FInputModeGameAndUI());}

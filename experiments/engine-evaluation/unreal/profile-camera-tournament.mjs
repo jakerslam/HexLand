@@ -13,8 +13,10 @@ const files=()=>existsSync(dir)?readdirSync(dir,{recursive:true}).filter(n=>Stri
 const trials=Number(process.env.HEX_PROFILE_TRIALS??3);
 if(!Number.isInteger(trials)||trials<1||trials>10)throw Error('Invalid trial count');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const skyStudy=process.env.HEX_PROFILE_SKY_STUDY==='1';
+const variants=skyStudy?['live','cached']:['perspective','orthographic'];
 const results=[];
-for(let trial=0;trial<trials;trial++)for(const projection of (trial%2?['orthographic','perspective']:['perspective','orthographic'])){
+for(let trial=0;trial<trials;trial++)for(const projection of (trial%2?[...variants].reverse():variants)){
  const before=new Set(files()),started=Date.now();
  const args=[join(root,'HexLandLab.uproject'),'/Engine/Maps/Entry?game=/Script/HexLandLab.HexLandDemoMode',
   '-game','-windowed','-ResX=1280','-ResY=800','-ForceRes','-nosplash','-NoSound','-HexLandRuntime',
@@ -23,6 +25,7 @@ for(let trial=0;trial<trials;trial++)for(const projection of (trial%2?['orthogra
   '-DisablePlugins=PythonScriptPlugin,EditorScriptingUtilities,ModelContextProtocol,ToolsetRegistry,EditorToolset,BlueprintToolsets,AutomationTestToolset,PCGToolset,PerfToolset'];
  if(projection==='orthographic')args.push('-HexOrthographic');
  if(process.env.HEX_PROFILE_COASTAL_WATER==='1')args.push('-HexCoastalWater');
+ if(projection==='cached'||process.env.HEX_PROFILE_CACHED_SKY==='1')args.push('-HexCachedSky');
  const proc=spawn(editor,args,{stdio:'ignore'});
  let exited=false;proc.once('exit',()=>exited=true);proc.once('error',()=>exited=true);
  let report;
@@ -41,7 +44,7 @@ for(let trial=0;trial<trials;trial++)for(const projection of (trial%2?['orthogra
   console.log(JSON.stringify(results.at(-1)));
  }finally{proc.kill('SIGTERM');await sleep(2000);}
 }
-const aggregate=Object.fromEntries(['perspective','orthographic'].map(p=>{
+const aggregate=Object.fromEntries(variants.map(p=>{
  const frames=results.filter(r=>r.projection===p).map(r=>r.FrameTime.mean).sort((a,b)=>a-b);
  return [p,{trialMeanMs:frames.reduce((a,b)=>a+b,0)/frames.length,minMs:frames[0],maxMs:frames.at(-1)}];
 }));
@@ -49,5 +52,6 @@ writeFileSync(process.env.HEX_PROFILE_REPORT??'experiments/engine-evaluation/res
  JSON.stringify({host:{cpu:os.cpus()[0]?.model,arch:os.arch(),memoryBytes:os.totalmem()},seed:state.seed,
  fixtureSha256:createHash('sha256').update(fixture).digest('hex'),viewport:[1280,800],fpsCap:60,
  coastalWater:process.env.HEX_PROFILE_COASTAL_WATER==='1',
+ cachedSky:process.env.HEX_PROFILE_CACHED_SKY==='1',
  method:'Native editor Metal, alternating camera order, last 300 of 600 CSV frames. Comparison framing is approximate. Percentiles are per trial.',
  results,aggregate},null,2)+'\n');

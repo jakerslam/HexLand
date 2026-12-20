@@ -192,6 +192,7 @@ AHexLandRuntimeWorld::AHexLandRuntimeWorld()
 void AHexLandRuntimeWorld::BeginPlay()
 {
     Super::BeginPlay();
+    bCachedSky=FParse::Param(FCommandLine::Get(),TEXT("HexCachedSky"));
     auto* Sun=GetWorld()->SpawnActor<ADirectionalLight>(FVector(0,0,10000),FRotator(-45,-35,0));
     if(Sun)
     {
@@ -206,10 +207,13 @@ void AHexLandRuntimeWorld::BeginPlay()
         SkyActor=Sky;
         Sky->GetLightComponent()->SetMobility(EComponentMobility::Movable);
         Sky->GetLightComponent()->SetIntensity(1);
-        Sky->GetLightComponent()->SetRealTimeCaptureEnabled(true);
+        Sky->GetLightComponent()->SetRealTimeCaptureEnabled(!bCachedSky);
     }
     if(auto* Fog=GetWorld()->SpawnActor<AExponentialHeightFog>())
+    {
+        FogActor=Fog;
         Fog->GetComponent()->SetFogDensity(0.002f);
+    }
     if(auto* Ocean=GetWorld()->SpawnActor<AStaticMeshActor>(FVector(0,0,-185),FRotator::ZeroRotator))
     {
         OceanActor=Ocean;
@@ -228,6 +232,7 @@ void AHexLandRuntimeWorld::BeginPlay()
     }
     bAtmosphereEnabled=FParse::Param(FCommandLine::Get(),TEXT("HexAtmosphere"));
     if(FParse::Param(FCommandLine::Get(),TEXT("HexNight")))SetNight(true);
+    if(bCachedSky)RefreshCachedSky();
     auto Body=MakeShared<FJsonObject>();
     int32 Seed=42851, Radius=3;
     FParse::Value(FCommandLine::Get(), TEXT("HexSeed="), Seed);
@@ -252,10 +257,26 @@ void AHexLandRuntimeWorld::BeginPlay()
     Body->SetBoolField(TEXT("nativePairFixture"),FParse::Param(FCommandLine::Get(),TEXT("HexPairTest")));
     Body->SetBoolField(TEXT("loadProfileFixture"),FParse::Param(FCommandLine::Get(),TEXT("HexProfileFixture")));
     Body->SetBoolField(TEXT("spherical"),FParse::Param(FCommandLine::Get(),TEXT("HexSphere")));
+    Body->SetBoolField(TEXT("continuousGlobe"),FParse::Param(FCommandLine::Get(),TEXT("HexContinuousGlobe")));
     FString Geography;
     if (FParse::Value(FCommandLine::Get(), TEXT("HexGeography="), Geography))
         Body->SetStringField(TEXT("geographyPreset"), Geography);
     Request(TEXT("/session"),Body,true);
+}
+void AHexLandRuntimeWorld::RefreshCachedSky()
+{
+    if(!bCachedSky||!SkyActor)return;
+    TWeakObjectPtr<AHexLandRuntimeWorld> Weak(this);
+    // Capture once after the atmosphere settles. Lighting changes replace the
+    // pending capture rather than triggering one every frame.
+    GetWorldTimerManager().SetTimer(SkyCaptureTimer,FTimerDelegate::CreateLambda([Weak]()
+    {
+        if(Weak.IsValid()&&Weak->SkyActor)
+        {
+            Weak->SkyActor->GetLightComponent()->RecaptureSky();
+            UE_LOG(LogTemp,Display,TEXT("HEX_CACHED_SKY captured"));
+        }
+    }),1.5f,false);
 }
 void AHexLandRuntimeWorld::SetNight(bool Enabled)
 {
@@ -283,6 +304,7 @@ void AHexLandRuntimeWorld::SetNight(bool Enabled)
         SkyActor->GetLightComponent()->SetIntensity(Enabled?1.2f:1.f);
         SkyActor->GetLightComponent()->SetLightColor(Enabled?FLinearColor(.45f,.58f,.95f):FLinearColor::White);
     }
+    RefreshCachedSky();
     UE_LOG(LogTemp,Display,TEXT("HEX_ENVIRONMENT night=%d"),Enabled);
 }
 void AHexLandRuntimeWorld::SetAtmosphere(bool Enabled)
@@ -297,7 +319,12 @@ void AHexLandRuntimeWorld::SetWindLevel(int32 Level)
 void AHexLandRuntimeWorld::SetPlanetView(bool Enabled)
 {
     bPlanetView=Enabled;
+    if(FogActor&&GlobeRadius>0&&Enabled)FogActor->SetActorHiddenInGame(true);
     for(auto& Cloud:Clouds)if(Cloud)Cloud->SetActorHiddenInGame(Enabled);
+}
+void AHexLandRuntimeWorld::RestoreRegionalFog()
+{
+    if(FogActor)FogActor->SetActorHiddenInGame(false);
 }
 void AHexLandRuntimeWorld::CreateClouds(const TSharedPtr<FJsonObject>& Bounds,int32 Seed)
 {
@@ -616,6 +643,9 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
         PortLabels.Reset();
         bSelected=false;
         Session=Data->GetStringField(TEXT("id"));
+        const TSharedPtr<FJsonObject>* Anchor=nullptr;
+        GlobeRadius=Data->TryGetObjectField(TEXT("globeAnchor"),Anchor)?
+            (*Anchor)->GetNumberField(TEXT("radius")):0;
         GenerateTerrain(Data);
         const TSharedPtr<FJsonObject>* Bounds=nullptr;
         if(Data->TryGetObjectField(TEXT("cameraBounds"),Bounds))
@@ -1771,6 +1801,7 @@ void AHexLandRuntimeWorld::SwitchMap(const FString& Mode,const FString& Scenario
     Body->SetNumberField(TEXT("radius"),3);
     Body->SetStringField(TEXT("geographyPreset"),Geography);
     Body->SetBoolField(TEXT("spherical"),Spherical);
+    Body->SetBoolField(TEXT("continuousGlobe"),FParse::Param(FCommandLine::Get(),TEXT("HexContinuousGlobe")));
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
@@ -1791,6 +1822,7 @@ void AHexLandRuntimeWorld::ShowPlanet()
     if(PlanetActor||bBusy||Session.IsEmpty())return;
     auto Body=MakeShared<FJsonObject>();
     Body->SetStringField(TEXT("id"),Session);
+    Body->SetBoolField(TEXT("anchored"),GlobeRadius>0);
     Request(TEXT("/planet"),Body,false);
 }
 void AHexLandRuntimeWorld::ReceivePlanet(FHttpResponsePtr Response,bool bSuccess)
@@ -1811,20 +1843,22 @@ void AHexLandRuntimeWorld::ReceivePlanet(FHttpResponsePtr Response,bool bSuccess
     {
         const auto& P=(*Points)[I]->AsArray();
         FVector Normal(P[0]->AsNumber(),P[1]->AsNumber(),P[2]->AsNumber());
-        Vertices.Add(Normal*5000);Normals.Add(Normal);
+        Vertices.Add(Normal*(GlobeRadius>0?GlobeRadius-300:5000));Normals.Add(Normal);
         UV.Add(FVector2D(Normal.X,Normal.Y));
         const auto& C=(*Pigments)[I]->AsArray();
         Colors.Add(FLinearColor(C[0]->AsNumber(),C[1]->AsNumber(),C[2]->AsNumber(),1));
     }
     for(const auto& Face:*Faces)
         for(const auto& Index:Face->AsArray())Triangles.Add(int32(Index->AsNumber()));
-    PlanetActor=GetWorld()->SpawnActor<AActor>(FVector(1000000,0,0),FRotator::ZeroRotator);
+    const FVector PlanetCenter=GlobeRadius>0?FVector(0,0,-GlobeRadius):FVector(1000000,0,0);
+    PlanetActor=GetWorld()->SpawnActor<AActor>();
     if(!PlanetActor)return;
     auto* Mesh=NewObject<UProceduralMeshComponent>(PlanetActor);
     PlanetActor->SetRootComponent(Mesh);PlanetActor->AddInstanceComponent(Mesh);Mesh->RegisterComponent();
     Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Mesh->CreateMeshSection_LinearColor(0,Vertices,Triangles,Normals,UV,Colors,Tangents,false,false);
-    PlanetActor->SetActorLocation(FVector(1000000,0,0));
+    Mesh->SetWorldLocation(PlanetCenter);
+    UE_LOG(LogTemp,Display,TEXT("HEX_PLANET radius=%.0f vertices=%d mesh=%s"),GlobeRadius,Vertices.Num(),*Mesh->GetComponentLocation().ToString());
     if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_planet")))Mesh->SetMaterial(0,Mat);
     if(FParse::Param(FCommandLine::Get(),TEXT("HexPlanetCapture")))
     {
@@ -1845,6 +1879,7 @@ void AHexLandRuntimeWorld::QuickLoad()
     if(bBusy)return;
     auto Body=MakeShared<FJsonObject>();
     Body->SetBoolField(TEXT("loadQuickSave"),true);
+    Body->SetBoolField(TEXT("continuousGlobe"),FParse::Param(FCommandLine::Get(),TEXT("HexContinuousGlobe")));
     Body->SetBoolField(TEXT("terrain"),true);
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));

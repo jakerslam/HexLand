@@ -28,3 +28,17 @@ test('planet atlas is deterministic, finite and contains valid triangles',()=>{
  assert.deepEqual(masked.vertices,a.vertices);
  assert.notDeepEqual(masked.colors,a.colors);
 });
+test('anchored atlas preserves topology and concealment in the regional frame',()=>{
+ const world=standardWorld(createStandardMap({mode:'classic',scenario:'standard',seed:123,radius:3,geography:'legacy',binding:'spherical'}));
+ const original=JSON.stringify(world.nodes);
+ const atlas=planetPresentation(world,new Set(),true);
+ const again=planetPresentation(world,new Set(),true);
+ assert.deepEqual(atlas,again);
+ assert.ok(atlas.vertices.every(v=>Math.abs(Math.hypot(...v)-1)<1e-9));
+ assert.ok(atlas.vertices.some(v=>v[2]>.999));
+ const tile=Object.keys(world.sphericalRegion!.tileToCell)[0]!;
+ const hidden=planetPresentation(world,new Set([tile]),true);
+ assert.deepEqual(hidden.vertices,atlas.vertices);
+ assert.notDeepEqual(hidden.colors,atlas.colors);
+ assert.equal(JSON.stringify(world.nodes),original);
+});

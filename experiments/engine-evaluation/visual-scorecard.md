@@ -32,3 +32,20 @@ authoritative fixture when available. Then run
 The sidecar records the commit, dirty working tree flag, image hash and optional
 state hash. Record actual camera settings in the input metadata. Capture scripts
 currently do not populate all settings automatically.
+
+## Engineering review, seed 123
+
+These are provisional reviewer assessments on a 0–10 scale, not human art
+approval. The score reflects the cited view only. Unmatched views remain
+unscored. The coastal and grove studies are opt-in.
+
+| Area | Three.js | Native | Evidence |
+| --- | --- | --- | --- |
+| Strategic vegetation | 8 | 6 | [Web](results/standard-unreal/three-citiesKnights-developed-comparison.png) has denser fields and more varied foliage. [Native](results/standard-unreal/citiesKnights-orthographic-comparison.png) has visibly regular crop rows. |
+| Strategic water | 7 | 6 | Web has subtle streaks and a stronger shallow-water transition. [Native study](results/standard-unreal/citiesKnights-coastal-water-study.png) adds moving normals and depth tint, with a soft repeating pattern. |
+| Ground vegetation | — | 5 | [Native grove](results/standard-unreal/citiesKnights-ground-grove-study.png) shows roots and foliage detail. Trunks remain faceted and terrain contact needs work. No matched web ground capture reviewed. |
+| Globe overview | — | 5 | [Native continuous view](results/standard-unreal/continuous-globe-seed123.png) reaches the globe and returns. The coarse atlas lacks a seamless regional overlay. |
+
+Scores compare the specific views, not the renderers as a whole. Material,
+animation, night, performance and interaction quality need further matched
+review. Preserve the approved defaults until visual acceptance.

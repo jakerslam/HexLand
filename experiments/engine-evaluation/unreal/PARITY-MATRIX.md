@@ -13,7 +13,7 @@ import or test passing.
 | Concealed territory | Partial | Hidden tiles use fog and local revelation. Full per-player security review remains. |
 | Layered geography | Partial | Shared samples, seam blending and terrain placement. See native terrain tests. |
 | Spherical regions | Partial | Projected positions and normals. Global globe remains a separate overview. |
-| Continuous globe zoom | Missing | Globe and regional views switch. Continuous globe-to-region traversal is unavailable. |
+| Continuous globe zoom | Partial | Opt-in native camera interpolates to the globe and back. Native smoke test passes. Exact surface overlay and seamless close-up traversal remain unverified. See [visual studies](VISUAL-STUDIES.md). |
 | Camera and selection | Partial | Strategic, regional, ground, settlement and globe views. Native picking and target menus work. |
 | Classic actions | Partial | Native automated match finishes. Human full-match usability remains unverified. |
 | Seafarers actions | Partial | Native automated match finishes. Scenario-specific manual coverage remains unverified. |

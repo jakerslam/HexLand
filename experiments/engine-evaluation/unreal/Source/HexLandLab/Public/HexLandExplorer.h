@@ -29,11 +29,17 @@ public:
     void ZoomIn();
     void ZoomOut();
     void AdjustZoom(float Factor);
+    bool IsGroundView() const { return View==2; }
 private:
     UPROPERTY() TObjectPtr<USpringArmComponent> Arm;
     UPROPERTY() TObjectPtr<UCameraComponent> Camera;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Visual;
     int32 View = 0;
+    int32 GlobeTestStage=0;
+    bool bGlobeTransition=false;
+    float GlobeElapsed=0,GlobeStartArm=0,GlobeEndArm=0;
+    FVector GlobeStartLocation=FVector::ZeroVector,GlobeEndLocation=FVector::ZeroVector;
+    void BeginGlobeTransition(bool Enter,double Radius);
     bool bMovementTest = false;
     float TestElapsed = 0;
     FVector TestStart = FVector::ZeroVector;

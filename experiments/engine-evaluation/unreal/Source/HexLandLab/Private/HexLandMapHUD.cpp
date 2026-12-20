@@ -1,8 +1,10 @@
 #include "HexLandMapHUD.h"
 #include "HexLandRuntimeWorld.h"
+#include "HexLandExplorer.h"
 #include "EngineUtils.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
+#include "GameFramework/PlayerController.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpResponse.h"
 #include "Dom/JsonObject.h"
@@ -102,6 +104,15 @@ void AHexLandMapHUD::DrawHUD()
     }
     TextQueue.Reset();
     ON_SCOPE_EXIT { FlushUiText(); };
+    if(const auto* Explorer=Cast<AHexLandExplorer>(GetWorld()->GetFirstPlayerController()?GetWorld()->GetFirstPlayerController()->GetPawn():nullptr))
+        if(Explorer->IsGroundView())
+        {
+            // World-space board markers obscure the landscape at eye level.
+            UiRect(FLinearColor(.035,.055,.065,.94),20,UiHeight()-55,355,38);
+            UiText(TEXT("WASD  ·  Explore     V  ·  Change view"),FLinearColor(1,.8,.42),
+                32,UiHeight()-45,GEngine->GetSmallFont(),1,false);
+            return;
+        }
     if(!bEnvironmentTestDone&&Catalog.IsValid()&&FParse::Param(FCommandLine::Get(),TEXT("HexEnvironmentTest")))
     {
         TActorIterator<AHexLandRuntimeWorld> World(GetWorld());

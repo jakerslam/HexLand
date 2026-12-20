@@ -10,6 +10,7 @@ class FJsonObject;
 class AHUD;
 class ADirectionalLight;
 class ASkyLight;
+class AExponentialHeightFog;
 class UHierarchicalInstancedStaticMeshComponent;
 class UProceduralMeshComponent;
 struct FHexLandTarget
@@ -81,7 +82,9 @@ public:
     void QuickLoad();
     void ShowPlanet();
     void SetPlanetView(bool Enabled);
+    void RestoreRegionalFog();
     bool IsPlanetView() const { return bPlanetView; }
+    double GetGlobeRadius() const { return GlobeRadius; }
     void SetNight(bool Enabled);
     void SetAtmosphere(bool Enabled);
     void SetWindLevel(int32 Level);
@@ -101,6 +104,10 @@ private:
     UPROPERTY() TObjectPtr<ADirectionalLight> MoonActor;
     UPROPERTY() TObjectPtr<ASkyLight> SkyActor;
     bool bNight=false, bAtmosphereEnabled=false;
+    UPROPERTY() TObjectPtr<AExponentialHeightFog> FogActor;
+    bool bCachedSky=false;
+    FTimerHandle SkyCaptureTimer;
+    void RefreshCachedSky();
     int32 WindLevel=1, CloudSeed=0;
     TSharedPtr<FJsonObject> CloudBounds;
     UPROPERTY() TArray<TObjectPtr<AActor>> Clouds;
@@ -138,6 +145,7 @@ private:
     bool bSelected = false;
     bool bBusy = false;
     bool bPlanetView = false;
+    double GlobeRadius=0;
     TWeakObjectPtr<AActor> TravelingRobber;
     FVector TravelStart=FVector::ZeroVector,TravelEnd=FVector::ZeroVector;
     FString TravelIdle;
