@@ -1,5 +1,5 @@
 """Capture native standard-map views. Start run-bridge.sh before running."""
-import argparse, pathlib, subprocess, time, shutil
+import argparse, pathlib, subprocess, time, shutil, json, hashlib
 root=pathlib.Path(__file__).resolve().parent
 parser=argparse.ArgumentParser()
 parser.add_argument('--unreal',default='/Users/Shared/Epic Games/UE_5.9/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor')
@@ -70,6 +70,22 @@ for mode in args.modes.split(','):
                 if shot.exists() and shot.stat().st_mtime>old:
                     time.sleep(2)
                     shutil.copy2(shot,out/(mode+('-ground' if args.ground else '')+args.suffix+'.png'))
+                    metadata={
+                        'seed':args.seed,'scenario':args.scenario or scenarios[mode],
+                        'mode':mode,'renderer':'unreal','viewport':[1280,800],
+                        'projection':'orthographic' if args.orthographic else 'perspective',
+                        'environment':{'night':args.night,'clouds':args.atmosphere},
+                        'graphics':{'settings':'engine defaults','arguments':command[2:]},
+                        'camera':{'view':'ground' if args.ground else 'strategic',
+                                  'comparison':args.comparison_view,'actualTransform':None},
+                    }
+                    target=out/(mode+('-ground' if args.ground else '')+args.suffix+'.png')
+                    settings=pathlib.Path('/tmp/hex-visual-settings-'+str(process.pid)+'.json')
+                    settings.write_text(json.dumps(metadata))
+                    try:
+                        subprocess.run(['node',str(root.parent/'visual-manifest.mjs'),str(target),str(settings)],check=True)
+                    finally:
+                        settings.unlink(missing_ok=True)
                     print(mode,'captured',flush=True)
                     break
                 if process.poll() is not None:raise RuntimeError('Unreal exited '+str(process.returncode))
