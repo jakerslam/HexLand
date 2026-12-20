@@ -501,7 +501,7 @@ const server=createServer(async(req,res)=>{
      return [projectPlacement(world,{x,y,z:-.14})];
     });
     if(points.length>1){
-     motionPaths.push({id:command.shipId,points});
+     motionPaths.push({id:command.shipId,points,vessel:true});
      if(Object.values(map.state.cargo).some(c=>c.location.kind==='ship'&&c.location.id===command.shipId)){
       const cargoPoints=[previousRoute,...(command.viaRouteIds??[]),command.routeId].flatMap(id=>{
        const edge=world.connections[id];if(!edge)return [];

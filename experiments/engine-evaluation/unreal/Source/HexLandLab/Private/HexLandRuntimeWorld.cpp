@@ -244,7 +244,8 @@ void AHexLandRuntimeWorld::BeginPlay()
     Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("mountainStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexMountainStudy")));
     Body->SetBoolField(TEXT("interactiveSetup"),true);
-    Body->SetBoolField(TEXT("nativeAutoplay"),FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest")));
+    Body->SetBoolField(TEXT("nativeAutoplay"),FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest"))||
+        FParse::Param(FCommandLine::Get(),TEXT("HexShipMotionTest")));
     Body->SetBoolField(TEXT("nativePairFixture"),FParse::Param(FCommandLine::Get(),TEXT("HexPairTest")));
     Body->SetBoolField(TEXT("loadProfileFixture"),FParse::Param(FCommandLine::Get(),TEXT("HexProfileFixture")));
     Body->SetBoolField(TEXT("spherical"),FParse::Param(FCommandLine::Get(),TEXT("HexSphere")));
@@ -384,6 +385,7 @@ void AHexLandRuntimeWorld::Tick(float DeltaSeconds)
             It.RemoveCurrent();
         }
     }
+    UpdateShipWakes(DeltaSeconds);
     if(Clouds.Num())
     {
         CloudTime+=DeltaSeconds*WindLevel;
@@ -396,7 +398,7 @@ void AHexLandRuntimeWorld::Tick(float DeltaSeconds)
         }
     }
     AActor* Actor=TravelingRobber.Get();
-    if(!Actor){SetActorTickEnabled(Clouds.Num()>0||UnitMotions.Num()>0);return;}
+    if(!Actor){SetActorTickEnabled(Clouds.Num()>0||UnitMotions.Num()>0||ShipWakes.Num()>0);return;}
     TravelElapsed+=DeltaSeconds;
     const float T=FMath::Clamp(TravelElapsed/FMath::Max(TravelDuration,.01f),0.f,1.f);
     const float Eased=T*T*(3-2*T);
@@ -415,7 +417,72 @@ void AHexLandRuntimeWorld::Tick(float DeltaSeconds)
     {
         if(auto* C=Cast<USkeletalMeshComponent>(Actor->GetRootComponent()))
             if(!TravelIdle.IsEmpty())if(auto* Idle=LoadObject<UAnimSequence>(nullptr,*TravelIdle))C->PlayAnimation(Idle,true);
-        TravelingRobber.Reset();SetActorTickEnabled(Clouds.Num()>0||UnitMotions.Num()>0);
+        TravelingRobber.Reset();SetActorTickEnabled(Clouds.Num()>0||UnitMotions.Num()>0||ShipWakes.Num()>0);
+    }
+}
+void AHexLandRuntimeWorld::ClearShipWakes()
+{
+    for(auto& Entry:ShipWakes)if(AActor* Actor=Entry.Value.Actor.Get())Actor->Destroy();
+    ShipWakes.Reset();
+}
+void AHexLandRuntimeWorld::UpdateShipWakes(float DeltaSeconds)
+{
+    if(ShipWakes.IsEmpty())return;
+    constexpr float Lifetime=1.15f,Interval=.075f;
+    for(auto It=ShipWakes.CreateIterator();It;++It)
+    {
+        FHexShipWake& Wake=It.Value();
+        AActor* Actor=Wake.Actor.Get();
+        auto* Mesh=Actor?Cast<UProceduralMeshComponent>(Actor->GetRootComponent()):nullptr;
+        if(!Mesh){It.RemoveCurrent();continue;}
+        for(auto& Sample:Wake.Samples)Sample.Age+=DeltaSeconds;
+        Wake.Samples.RemoveAll([](const FHexWakeSample& S){return S.Age>Lifetime;});
+        const FHexUnitMotion* Motion=UnitMotions.Find(It.Key());
+        Wake.SampleClock+=DeltaSeconds;
+        if(Motion&&!Motion->bSettling&&Motion->Actor.IsValid()&&Wake.SampleClock>=Interval)
+        {
+            Wake.SampleClock=0;
+            const FVector Position=Motion->Actor->GetActorLocation();
+            FVector Heading=Wake.Samples.Num()?Position-Wake.Samples.Last().Position:
+                Motion->Points[1]-Motion->Points[0];
+            Heading.Z=0;
+            if(Heading.Normalize())Wake.Samples.Add({Position,Heading,0});
+        }
+        if(!Motion&&Wake.Samples.IsEmpty())
+        {Actor->Destroy();It.RemoveCurrent();continue;}
+        TArray<FVector> Vertices,Normals;
+        TArray<int32> Indices;
+        TArray<FVector2D> UV;
+        // Two tapered arms widen behind each sampled hull position.
+        for(int32 Side:{-1,1})
+        {
+            const int32 Base=Vertices.Num();
+            for(const auto& S:Wake.Samples)
+            {
+                const float Age=FMath::Clamp(S.Age/Lifetime,0.f,1.f);
+                const FVector Right=FVector::CrossProduct(FVector::UpVector,S.Heading).GetSafeNormal();
+                const FVector Center=S.Position-S.Heading*(85+Age*115)+Right*Side*(28+Age*165)-FVector(0,0,35);
+                const float Width=FMath::Max(.25f,7.f*(1-Age));
+                Vertices.Add(Center-Right*Width);Vertices.Add(Center+Right*Width);
+                Normals.Add(FVector::UpVector);Normals.Add(FVector::UpVector);
+                UV.Add(FVector2D(0,Age));UV.Add(FVector2D(1,Age));
+            }
+            for(int32 I=0;I<Wake.Samples.Num()-1;I++)
+            {
+                const int32 A=Base+2*I;
+                Indices.Append({A,A+2,A+1,A+1,A+2,A+3});
+            }
+        }
+        if(Indices.Num())
+        {
+            Mesh->CreateMeshSection(0,Vertices,Indices,Normals,UV,TArray<FColor>(),TArray<FProcMeshTangent>(),false);
+            if(!Wake.bHasGeometry)
+            {
+                Wake.bHasGeometry=true;
+                UE_LOG(LogTemp,Display,TEXT("HEX_SHIP_WAKE geometry created for %s"),*It.Key());
+            }
+        }
+        else Mesh->ClearMeshSection(0);
     }
 }
 void AHexLandRuntimeWorld::BeginUnitMotions(const TSharedPtr<FJsonObject>& Data)
@@ -451,6 +518,27 @@ void AHexLandRuntimeWorld::BeginUnitMotions(const TSharedPtr<FJsonObject>& Data)
         if(O->TryGetNumberField(TEXT("duration"),RequestedDuration)&&RequestedDuration>0)
             Motion.Duration=FMath::Clamp(float(RequestedDuration),.1f,3.f);
         Actor->SetActorLocation(Motion.Points[0]);
+        bool Vessel=false;O->TryGetBoolField(TEXT("vessel"),Vessel);
+        if(Vessel&&FParse::Param(FCommandLine::Get(),TEXT("HexShipWakes")))
+        {
+            if(FHexShipWake* Existing=ShipWakes.Find(Key))
+                if(AActor* Previous=Existing->Actor.Get())Previous->Destroy();
+            ShipWakes.Remove(Key);
+            if(AActor* WakeActor=GetWorld()->SpawnActor<AActor>())
+            {
+                auto* Mesh=NewObject<UProceduralMeshComponent>(WakeActor);
+                WakeActor->SetRootComponent(Mesh);WakeActor->AddInstanceComponent(Mesh);Mesh->RegisterComponent();
+                Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);Mesh->SetCastShadow(false);
+                if(auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial")))
+                {
+                    auto* Foam=UMaterialInstanceDynamic::Create(Base,Mesh);
+                    Foam->SetVectorParameterValue(TEXT("Color"),FLinearColor(.35f,.77f,.80f));
+                    Mesh->SetMaterial(0,Foam);
+                }
+                FHexShipWake Wake;Wake.Actor=WakeActor;Wake.SampleClock=1;
+                ShipWakes.Add(Key,MoveTemp(Wake));
+            }
+        }
         UnitMotions.Add(Key,MoveTemp(Motion));SetActorTickEnabled(true);
     }
 }
@@ -515,7 +603,7 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
         Managed.Reset();
         for(auto& Entry:TerrainTiles)if(Entry.Value)Entry.Value->Destroy();
         TerrainTiles.Reset();
-        TravelingRobber.Reset();bHasRobberHeading=false;UnitMotions.Reset();UnitHeadings.Reset();UnitClips.Reset();SetActorTickEnabled(false);
+        TravelingRobber.Reset();bHasRobberHeading=false;UnitMotions.Reset();ClearShipWakes();UnitHeadings.Reset();UnitClips.Reset();SetActorTickEnabled(false);
         if(PlanetActor){PlanetActor->Destroy();PlanetActor=nullptr;}
         for(auto& Entry:Construction)if(Entry.Value)Entry.Value->Destroy();
         Construction.Reset();
@@ -1557,6 +1645,15 @@ void AHexLandRuntimeWorld::AdvanceTest()
     {
         UE_LOG(LogTemp,Display,TEXT("HEX_SHIP_TEST motion reconciled, active motions %d"),UnitMotions.Num());
         TWeakObjectPtr<AHexLandRuntimeWorld> Weak(this);
+        if(FParse::Param(FCommandLine::Get(),TEXT("HexShipWakeCapture")))
+        {
+            FTimerHandle Capture;
+            GetWorldTimerManager().SetTimer(Capture,FTimerDelegate::CreateLambda([Weak]()
+            {
+                if(Weak.IsValid())FScreenshotRequest::RequestScreenshot(
+                    FPaths::ProjectSavedDir()/TEXT("HexShipWake.png"),false,false);
+            }),.4f,false);
+        }
         FTimerHandle Handle;
         GetWorldTimerManager().SetTimer(Handle,FTimerDelegate::CreateLambda([Weak]()
         {if(Weak.IsValid()){UE_LOG(LogTemp,Display,TEXT("HEX_SHIP_TEST finished"));FPlatformMisc::RequestExit(false);}}),5,false);
@@ -1625,6 +1722,7 @@ void AHexLandRuntimeWorld::AdvanceTest()
             if(Command.IsValid())break;
         }
     }
+    if(!Command.IsValid()&&ShipTest&&SuggestedCommand.IsValid())Command=SuggestedCommand;
     if(!Command.IsValid()&&TurnCommand.IsValid())Command=TurnCommand;
     if(!Command.IsValid())
         for(const auto& T:Targets)

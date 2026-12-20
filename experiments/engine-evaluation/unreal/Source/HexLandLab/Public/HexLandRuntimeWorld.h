@@ -11,6 +11,7 @@ class AHUD;
 class ADirectionalLight;
 class ASkyLight;
 class UHierarchicalInstancedStaticMeshComponent;
+class UProceduralMeshComponent;
 struct FHexLandTarget
 {
     FString Type;
@@ -29,6 +30,18 @@ struct FHexUnitMotion
     bool bSettling=false,bHasSettle=false;
     FVector SettlePosition=FVector::ZeroVector;
     float SettleElapsed=0;
+};
+struct FHexWakeSample
+{
+    FVector Position=FVector::ZeroVector,Heading=FVector::ForwardVector;
+    float Age=0;
+};
+struct FHexShipWake
+{
+    TWeakObjectPtr<AActor> Actor;
+    TArray<FHexWakeSample> Samples;
+    float SampleClock=0;
+    bool bHasGeometry=false;
 };
 
 UCLASS()
@@ -94,6 +107,9 @@ private:
     TArray<FVector> CloudOrigins;
     float CloudTime=0,CloudSpan=0,CloudCenterX=0;
     TMap<FString,FHexUnitMotion> UnitMotions;
+    TMap<FString,FHexShipWake> ShipWakes;
+    void UpdateShipWakes(float DeltaSeconds);
+    void ClearShipWakes();
     TMap<FString,float> UnitHeadings;
     TMap<FString,FString> UnitClips;
     void BeginUnitMotions(const TSharedPtr<FJsonObject>& Data);

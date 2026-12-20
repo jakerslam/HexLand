@@ -31,7 +31,7 @@ import or test passing.
 | Animated architecture | Partial | Rigid clips restored for 18 assets. Construction and attachment review remains. |
 | Water and coast | Partial | Native shoreline ribbons and water. Surface appearance and waves differ from the web reference. |
 | Vegetation | Partial | Instanced foliage and optional studies. Close-up density and material fidelity differ. |
-| Weather and audio | Missing | Full production weather and audio behavior is not integrated. Optional drifting clouds exist. |
+| Weather and audio | Partial | Native day/night, cloud and wind controls work. Production weather, audio and cloud quality remain incomplete. |
 | Collision and attachments | Partial | Terrain selection works. Comprehensive per-asset collision and attachment verification remains. |
 | Performance | Partial | Native developed-board profiles exist. Matched fixture comparison is documented separately. |
 | Distribution | Partial | Local editor runtime works. Native packaging and streaming require separate validation. |
@@ -152,3 +152,12 @@ camera now uses the same viewport correction as comparison mode.
 Cloud sprites and night water remain less convincing than the Three.js
 environment. The controls are an experimental native presentation, and the
 lighting and cloud appearance still need artistic review.
+
+### Ship wake study
+
+The opt-in `-HexShipWakes` study samples authoritative expedition ship
+movement paths to draw two short-lived, tapered wake ribbons. It leaves
+movement costs and state untouched. The native Land Ho! `-HexShipMotionTest`
+with `-HexShipWakes -HexShipWakeCapture` created wake geometry and completed
+the movement test. The wake is difficult to distinguish in the captured
+strategic view and needs further visual refinement before default integration.
