@@ -1,0 +1,206 @@
+{
+  "host": {
+    "cpu": "Apple M3 Pro",
+    "arch": "arm64",
+    "memoryBytes": 19327352832,
+    "platform": "darwin"
+  },
+  "method": "Native Unreal, 1280x800, 60 fps cap, deterministic developed fixtures, last 300 of 900 CSV frames. Single run per mode; unavailable counters are reported as such.",
+  "results": [
+    {
+      "mode": "classic",
+      "scenario": "standard",
+      "seed": 123,
+      "steps": 40,
+      "phase": "playing",
+      "points": 4,
+      "sampleFrames": 300,
+      "capturedFrames": 900,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 19.832771666666666,
+        "p50": 19.7664,
+        "p95": 21.0507,
+        "p99": 21.423
+      },
+      "GameThreadTime": {
+        "mean": 1.4419733333333333,
+        "p50": 1.4197,
+        "p95": 1.7661,
+        "p99": 1.8579
+      },
+      "RenderThreadTime": {
+        "mean": 19.826419666666666,
+        "p50": 19.7662,
+        "p95": 21.031,
+        "p99": 21.3723
+      },
+      "GPUTime": {
+        "mean": 19.434633,
+        "p50": 19.3653,
+        "p95": 20.3635,
+        "p99": 20.5861
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      },
+      "startupAndCaptureMs": 35489
+    },
+    {
+      "mode": "seafarers",
+      "scenario": "newShores",
+      "seed": 123,
+      "steps": 80,
+      "phase": "playing",
+      "points": 5,
+      "sampleFrames": 300,
+      "capturedFrames": 900,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 19.598661333333332,
+        "p50": 19.6064,
+        "p95": 20.8824,
+        "p99": 21.5084
+      },
+      "GameThreadTime": {
+        "mean": 1.3990633333333333,
+        "p50": 1.3618,
+        "p95": 1.678,
+        "p99": 1.9097
+      },
+      "RenderThreadTime": {
+        "mean": 19.593712,
+        "p50": 19.568,
+        "p95": 20.9632,
+        "p99": 21.5517
+      },
+      "GPUTime": {
+        "mean": 19.200755666666666,
+        "p50": 19.1475,
+        "p95": 20.1909,
+        "p99": 20.327
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      },
+      "startupAndCaptureMs": 49532
+    },
+    {
+      "mode": "citiesKnights",
+      "scenario": "standard",
+      "seed": 123,
+      "steps": 80,
+      "phase": "playing",
+      "points": 4,
+      "sampleFrames": 300,
+      "capturedFrames": 900,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 20.495423333333335,
+        "p50": 20.4172,
+        "p95": 21.8264,
+        "p99": 22.2936
+      },
+      "GameThreadTime": {
+        "mean": 1.6368096666666667,
+        "p50": 1.6223,
+        "p95": 2.079,
+        "p99": 2.2184
+      },
+      "RenderThreadTime": {
+        "mean": 20.489327666666668,
+        "p50": 20.4182,
+        "p95": 21.8057,
+        "p99": 22.3047
+      },
+      "GPUTime": {
+        "mean": 20.071288666666668,
+        "p50": 20.027,
+        "p95": 21.1385,
+        "p99": 21.4411
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      },
+      "startupAndCaptureMs": 36516
+    },
+    {
+      "mode": "tradersBarbarians",
+      "scenario": "rivers",
+      "seed": 123,
+      "steps": 25,
+      "phase": "playing",
+      "points": 2,
+      "sampleFrames": 300,
+      "capturedFrames": 900,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 19.818617,
+        "p50": 19.7581,
+        "p95": 20.9468,
+        "p99": 21.1826
+      },
+      "GameThreadTime": {
+        "mean": 1.435585,
+        "p50": 1.4117,
+        "p95": 1.7306,
+        "p99": 1.8162
+      },
+      "RenderThreadTime": {
+        "mean": 19.813284,
+        "p50": 19.7673,
+        "p95": 20.9552,
+        "p99": 21.2621
+      },
+      "GPUTime": {
+        "mean": 19.32773,
+        "p50": 19.2203,
+        "p95": 20.2847,
+        "p99": 20.4633
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      },
+      "startupAndCaptureMs": 39734
+    },
+    {
+      "mode": "explorersPirates",
+      "scenario": "landHo",
+      "seed": 123,
+      "steps": 40,
+      "phase": "movement",
+      "points": 6,
+      "sampleFrames": 300,
+      "capturedFrames": 900,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 19.437000333333334,
+        "p50": 19.3724,
+        "p95": 20.6418,
+        "p99": 21.0165
+      },
+      "GameThreadTime": {
+        "mean": 1.424701,
+        "p50": 1.4005,
+        "p95": 1.7175,
+        "p99": 1.8612
+      },
+      "RenderThreadTime": {
+        "mean": 19.430986666666666,
+        "p50": 19.3853,
+        "p95": 20.6123,
+        "p99": 20.9951
+      },
+      "GPUTime": {
+        "mean": 19.085010333333333,
+        "p50": 19.0222,
+        "p95": 19.9995,
+        "p99": 20.2103
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      },
+      "startupAndCaptureMs": 37500
+    }
+  ]
+}

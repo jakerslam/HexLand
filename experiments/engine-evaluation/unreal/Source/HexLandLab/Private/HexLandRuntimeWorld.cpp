@@ -116,8 +116,10 @@ void AHexLandRuntimeWorld::BeginPlay()
         Body->SetStringField(TEXT("scenario"),Scenario);
     }
     Body->SetBoolField(TEXT("terrain"),true);
+    Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("interactiveSetup"),true);
     Body->SetBoolField(TEXT("nativeAutoplay"),FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest")));
+    Body->SetBoolField(TEXT("loadProfileFixture"),FParse::Param(FCommandLine::Get(),TEXT("HexProfileFixture")));
     Body->SetBoolField(TEXT("spherical"),FParse::Param(FCommandLine::Get(),TEXT("HexSphere")));
     FString Geography;
     if (FParse::Value(FCommandLine::Get(), TEXT("HexGeography="), Geography))
@@ -534,18 +536,28 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
     {
         for(const FString Species:{FString(TEXT("oak")),FString(TEXT("pine")),FString(TEXT("birch"))})
         {
-            auto* Asset=LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/Generated/Woodland/")+Species));
-            if(!Asset) continue;
+            const bool RequestedStudy=FParse::Param(FCommandLine::Get(),TEXT("HexWoodlandStudy"));
+            UMaterialInterface* StudyMaterial=RequestedStudy?
+                LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WoodlandStudy/M_woodland_study")):nullptr;
+            UStaticMesh* Asset=StudyMaterial?
+                LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/HexLand/WoodlandStudy/")+Species+TEXT("_study"))):nullptr;
+            const bool UsingStudy=Asset!=nullptr;
+            if(!Asset)Asset=LoadObject<UStaticMesh>(nullptr,*(TEXT("/Game/Generated/Woodland/")+Species));
+            if(!Asset)continue;
             auto* Component=NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
             AddInstanceComponent(Component);
             Component->SetupAttachment(RootComponent);
             Component->RegisterComponent();
             Vegetation.Add(Component);
             Component->SetStaticMesh(Asset);
-            if(auto* Wood=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_bark")))
-                Component->SetMaterial(0,Wood);
-            if(auto* Leaf=LoadObject<UMaterialInterface>(nullptr,Species==TEXT("pine")?TEXT("/Game/Generated/Ground/M_pine"):TEXT("/Game/Generated/Ground/M_leaves")))
-                Component->SetMaterial(1,Leaf);
+            if(UsingStudy)Component->SetMaterial(0,StudyMaterial);
+            else
+            {
+                if(auto* Wood=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_bark")))
+                    Component->SetMaterial(0,Wood);
+                if(auto* Leaf=LoadObject<UMaterialInterface>(nullptr,Species==TEXT("pine")?TEXT("/Game/Generated/Ground/M_pine"):TEXT("/Game/Generated/Ground/M_leaves")))
+                    Component->SetMaterial(1,Leaf);
+            }
             const double Height=FMath::Max(1.0,2.0*Asset->GetBounds().BoxExtent.Z);
             for(const auto& V:*Trees)
             {
@@ -563,6 +575,7 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
     const TArray<TSharedPtr<FJsonValue>>* Decorations=nullptr;
     if(Data->TryGetObjectField(TEXT("prototypes"),Prototypes)&&Data->TryGetArrayField(TEXT("decorations"),Decorations))
     {
+        const bool CropStudy=FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy"));
         for(const FString Kind:{FString(TEXT("wheat")),FString(TEXT("grass"))})
         {
             auto Prototype=(*Prototypes)->GetObjectField(Kind);
@@ -579,7 +592,7 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
                 auto O=Value->AsObject();
                 if(O->GetStringField(TEXT("kind"))!=Kind)continue;
                 const double Angle=O->GetNumberField(TEXT("rotation")),Scale=O->GetNumberField(TEXT("scale"));
-                const double Height=O->GetNumberField(TEXT("height"));
+                const double Height=O->GetNumberField(TEXT("height"))*(CropStudy&&Kind==TEXT("wheat")?.45:1.0);
                 const double C=FMath::Cos(Angle),S=FMath::Sin(Angle);
                 const FVector Origin=PointObject(O);
                 const int32 Offset=Vertices.Num();
@@ -595,7 +608,11 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
                 for(int32 I=0;I+2<PrototypeIndices.Num();I+=3)
                 {
                     int32 A=Offset+PrototypeIndices[I]->AsNumber(),B=Offset+PrototypeIndices[I+1]->AsNumber(),CIndex=Offset+PrototypeIndices[I+2]->AsNumber();
-                    Indices.Append({A,B,CIndex,CIndex,B,A});
+                    // A two-sided foliage material handles back faces in the study.
+                    // Duplicating reversed triangles on shared vertices cancels their normals.
+                    if(CropStudy)
+                        Indices.Append({A,CIndex,B});
+                    else Indices.Append({A,B,CIndex,CIndex,B,A});
                 }
             }
             if(Vertices.Num()==0)continue;
@@ -606,7 +623,11 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
             Actor->SetRootComponent(Mesh);Actor->AddInstanceComponent(Mesh);Mesh->RegisterComponent();
             Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Mesh->CreateMeshSection_LinearColor(0,Vertices,Indices,Normals,UV,Colors,Tangents,false,false);
-            if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_layered")))Mesh->SetMaterial(0,Mat);
+            UMaterialInterface* CropMaterial=nullptr;
+            if(CropStudy)
+                CropMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/VegetationStudy/M_crop_study"));
+            if(!CropMaterial)CropMaterial=LayeredGroundMaterial();
+            if(CropMaterial)Mesh->SetMaterial(0,CropMaterial);
             Managed.Add(Actor);
         }
     }
@@ -1238,6 +1259,7 @@ void AHexLandRuntimeWorld::SwitchMap(const FString& Mode,const FString& Scenario
     Body->SetStringField(TEXT("geographyPreset"),Geography);
     Body->SetBoolField(TEXT("spherical"),Spherical);
     Body->SetBoolField(TEXT("terrain"),true);
+    Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Body->SetBoolField(TEXT("interactiveSetup"),true);
     Request(TEXT("/session"),Body,true);
 }
@@ -1309,20 +1331,23 @@ void AHexLandRuntimeWorld::QuickLoad()
     auto Body=MakeShared<FJsonObject>();
     Body->SetBoolField(TEXT("loadQuickSave"),true);
     Body->SetBoolField(TEXT("terrain"),true);
+    Body->SetBoolField(TEXT("cropStudy"),FParse::Param(FCommandLine::Get(),TEXT("HexCropStudy")));
     Request(TEXT("/session"),Body,true);
 }
 void AHexLandRuntimeWorld::SubmitDiscard(const int32* Counts)
 {
     if(bBusy||Session.IsEmpty()||Choices.IsEmpty())return;
     auto First=Choices[0]->GetObjectField(TEXT("command"));
-    if(First->GetStringField(TEXT("type"))!=TEXT("discardResources"))return;
+    const FString Type=First->GetStringField(TEXT("type"));
+    const bool Goods=Type==TEXT("discardGoods");
+    if(!Goods&&Type!=TEXT("discardResources"))return;
     auto Command=MakeShared<FJsonObject>();
-    Command->SetStringField(TEXT("type"),TEXT("discardResources"));
+    Command->SetStringField(TEXT("type"),Type);
     Command->SetStringField(TEXT("playerId"),First->GetStringField(TEXT("playerId")));
     auto Resources=MakeShared<FJsonObject>();
-    const TCHAR* Names[]={TEXT("wood"),TEXT("brick"),TEXT("ore"),TEXT("wheat"),TEXT("wool")};
-    for(int32 I=0;I<5;I++)if(Counts[I]>0)Resources->SetNumberField(Names[I],Counts[I]);
-    Command->SetObjectField(TEXT("resources"),Resources);
+    const TCHAR* Names[]={TEXT("wood"),TEXT("brick"),TEXT("ore"),TEXT("wheat"),TEXT("wool"),TEXT("paper"),TEXT("cloth"),TEXT("coin")};
+    for(int32 I=0;I<(Goods?8:5);I++)if(Counts[I]>0)Resources->SetNumberField(Names[I],Counts[I]);
+    Command->SetObjectField(Goods?TEXT("goods"):TEXT("resources"),Resources);
     auto Body=MakeShared<FJsonObject>();
     Body->SetStringField(TEXT("id"),Session);
     Body->SetObjectField(TEXT("command"),Command);

@@ -171,3 +171,40 @@ Regenerate the source texture with
 directory. Run `Content/Python/create_ground_study.py` through the Unreal
 Python commandlet with `-AllowCommandletRendering`. Check the log for material
 compilation warnings even when the commandlet reports success.
+
+### Terrain continuity and vegetation studies
+
+Legacy native mountain and clay relief now blends to the common surface at
+hex boundaries. Structure bases and choice markers sample that same surface.
+This changes presentation only. The layered continuous geography path is
+unchanged. `nativeTerrain.test.ts` checks shared-edge heights.
+
+`-HexCropStudy` enables a compact, multi-kernel wheat prototype and a
+two-sided foliage material. The matched Cities & Knights
+[baseline](../results/standard-unreal/citiesKnights-ground-crop-baseline.png)
+and [study](../results/standard-unreal/citiesKnights-ground-seam-study.png)
+also show the terrain seam correction. `-HexWoodlandStudy` uses the
+existing HexLand tree geometry with its authored vertex pigments. Compare
+[baseline](../results/standard-unreal/classic-woodland-baseline.png) and
+[study](../results/standard-unreal/classic-woodland-study.png).
+Both studies remain opt-in pending artistic approval. Rebuild the woodland
+FBXs with `prepare_woodland_study.py` in Blender, then run
+`Content/Python/import_woodland_study.py` using the Unreal Python commandlet
+with `-AllowCommandletRendering`. The generated native assets are checked in.
+
+### Developed-board native profiling
+
+The [profile report](../results/standard-unreal/native-developed-profile.json)
+contains native Metal measurements on the M3 Pro at 1280 × 800 with a 60 FPS
+cap. Each mode has one run, using the last 300 of 900 CSV frames on a seeded
+developed fixture. GPU and frame timings are in milliseconds. Draw calls were
+unavailable from this capture. This is not a matched Three.js comparison or
+a statistically controlled speedup measurement.
+
+With the bridge running, `node prepare-native-profile.mjs classic standard 40`
+creates an isolated profile fixture without replacing the quick save.
+`node profile-native.mjs` runs the native captures. The fixture is available
+via `-HexProfileFixture`. Native Cities & Knights discard selection now includes
+commodities. Wagon ballots expose the deciding player's bids and placement
+choices, and progress-card targeting includes all engine-generated attack
+choices. The engine still validates every submitted command.

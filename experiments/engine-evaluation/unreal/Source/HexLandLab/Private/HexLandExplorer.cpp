@@ -73,7 +73,8 @@ void AHexLandExplorer::Tick(float DeltaSeconds)
            Controller->GetControlRotation().Equals(DesiredRotation,.1f))
         {Arm->TargetArmLength=DesiredArmLength;Controller->SetControlRotation(DesiredRotation);bCameraTransition=false;}
     }
-    if(Controller&&FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeCapture"))&&
+    if(Controller&&(FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeCapture"))||
+       FParse::Param(FCommandLine::Get(),TEXT("HexProfileCamera")))&&
        !FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeGround")))
     {
         SetActorLocation(FVector(0,0,250),false,nullptr,ETeleportType::TeleportPhysics);

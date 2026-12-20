@@ -8,6 +8,8 @@ parser.add_argument('--seed',type=int,default=123)
 parser.add_argument('--ground',action='store_true')
 parser.add_argument('--ground-study',action='store_true')
 parser.add_argument('--ocean-study',action='store_true')
+parser.add_argument('--crop-study',action='store_true')
+parser.add_argument('--woodland-study',action='store_true')
 parser.add_argument('--suffix',default='')
 parser.add_argument('--modes',default='classic,seafarers,citiesKnights,tradersBarbarians,explorersPirates')
 args=parser.parse_args()
@@ -26,6 +28,8 @@ for mode in args.modes.split(','):
     if args.ground:command.append('-HexRuntimeGround')
     if args.ground_study:command.append('-HexGroundStudy')
     if args.ocean_study:command.append('-HexOceanStudy')
+    if args.crop_study:command.append('-HexCropStudy')
+    if args.woodland_study:command.append('-HexWoodlandStudy')
     with (root/'Saved'/('capture-'+mode+'.log')).open('w') as log:
         process=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT)
         try:

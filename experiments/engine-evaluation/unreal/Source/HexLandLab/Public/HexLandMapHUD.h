@@ -19,7 +19,8 @@ private:
     bool bChoices=false;
     int32 ChoicePage=0;
     bool bDiscard=false;
-    int32 DiscardCounts[5]={};
+    bool bDiscardGoods=false;
+    int32 DiscardCounts[8]={};
     int32 DiscardRequired=0;
     bool bTrade=false;
     int32 TradeTarget=0,TradeGive[9]={},TradeReceive[9]={};

@@ -140,13 +140,15 @@ void AHexLandMapHUD::DrawHUD()
         {
             DrawRect(FLinearColor(.045,.065,.075,1),20,90,470,360);
             DrawText(FString::Printf(TEXT("Discard resources  /  %d required"),DiscardRequired),FLinearColor(1,.8,.42),32,100,GEngine->GetMediumFont(),1,false);
-            const TCHAR* Names[]={TEXT("Wood"),TEXT("Brick"),TEXT("Ore"),TEXT("Wheat"),TEXT("Wool")};
-            for(int32 I=0;I<5;I++)
+            const TCHAR* Names[]={TEXT("Wood"),TEXT("Brick"),TEXT("Ore"),TEXT("Wheat"),TEXT("Wool"),TEXT("Paper"),TEXT("Cloth"),TEXT("Coin")};
+            const int32 Rows=bDiscardGoods?8:5,Step=bDiscardGoods?31:48;
+            for(int32 I=0;I<Rows;I++)
             {
-                DrawRect(FLinearColor(.12,.17,.19,1),30,135+I*48,450,42);
-                DrawText(FString::Printf(TEXT("%s     %d"),Names[I],DiscardCounts[I]),FLinearColor::White,40,146+I*48,GEngine->GetSmallFont(),1,false);
-                DrawText(TEXT("−"),FLinearColor(1,.8,.42),390,146+I*48,GEngine->GetSmallFont(),1,false);
-                DrawText(TEXT("+"),FLinearColor(1,.8,.42),450,146+I*48,GEngine->GetSmallFont(),1,false);
+                const int32 Y=135+I*Step;
+                DrawRect(FLinearColor(.12,.17,.19,1),30,Y,450,Step-4);
+                DrawText(FString::Printf(TEXT("%s     %d"),Names[I],DiscardCounts[I]),FLinearColor::White,40,Y+5,GEngine->GetSmallFont(),1,false);
+                DrawText(TEXT("−"),FLinearColor(1,.8,.42),390,Y+5,GEngine->GetSmallFont(),1,false);
+                DrawText(TEXT("+"),FLinearColor(1,.8,.42),450,Y+5,GEngine->GetSmallFont(),1,false);
             }
             DrawText(TEXT("Confirm discard"),FLinearColor(1,.8,.42),32,390,GEngine->GetSmallFont(),1,false);
         }
@@ -288,7 +290,8 @@ bool AHexLandMapHUD::HandleMapClick(float X,float Y)
         }
         else
         {
-            int32 I=FMath::Clamp(int32((Y-135)/48),0,4);
+            const int32 Step=bDiscardGoods?31:48;
+            int32 I=FMath::Clamp(int32((Y-135)/Step),0,bDiscardGoods?7:4);
             if(X>=420)DiscardCounts[I]=FMath::Min(DiscardRequired,DiscardCounts[I]+1);
             else if(X>=360)DiscardCounts[I]=FMath::Max(0,DiscardCounts[I]-1);
         }
@@ -309,10 +312,12 @@ bool AHexLandMapHUD::HandleMapClick(float X,float Y)
             {
                 const int32 Index=Menu[Row];
                 auto Command=Items[Index]->GetObjectField(TEXT("command"));
-                if(Command->GetStringField(TEXT("type"))==TEXT("discardResources"))
+                const FString Type=Command->GetStringField(TEXT("type"));
+                if(Type==TEXT("discardResources")||Type==TEXT("discardGoods"))
                 {
+                    bDiscardGoods=Type==TEXT("discardGoods");
                     DiscardRequired=0;
-                    const auto Resources=Command->GetObjectField(TEXT("resources"));
+                    const auto Resources=Command->GetObjectField(bDiscardGoods?TEXT("goods"):TEXT("resources"));
                     for(const auto& Pair:Resources->Values)DiscardRequired+=int32(Pair.Value->AsNumber());
                     for(int32& Count:DiscardCounts)Count=0;
                     bDiscard=true;

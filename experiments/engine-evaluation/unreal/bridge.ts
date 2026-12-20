@@ -1,3 +1,5 @@
+import {nativeSurfaceHeight as terrainSurfaceHeight,nativeBuildingBaseHeight} from './nativeTerrain';
+import {createWheatStudyGeometry} from './cropStudy';
 import {planetPresentation} from './planetPresentation';
 import {projectRegionalPoint,projectPlacement} from './regionalProjection';
 import {gameChoices} from './gameChoices';
@@ -10,7 +12,6 @@ import {isDeepStrictEqual} from 'node:util';
 import {bindClassicSphereRegion,dispatch,dispatchExpedition,legalActions,currentPlayer,commandRejectionReason,expeditionVictoryPoints,type GameCommand,type ExpeditionCommand} from '../../../packages/engine/src/index';
 import {HeuristicController,playAiTurn,resolveAiDiscards,resolveAiCitiesDecisions,resolveAiWagonVotes,
  evaluateTradeResponse,evaluateGoodsTradeResponse,stepExpeditionAI} from '../../../packages/ai/src/index';
-import {terrainSurfaceHeight,buildingBaseHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
 import {makeInteractiveFixture} from '../src/fixture';
 import {standardCatalog,createStandardMap,standardWorld,standardStructures,standardRoads,standardPlayer,type StandardMap,type StandardMapOptions} from './standardMaps';
 import {readFileSync,writeFileSync,mkdirSync,renameSync} from 'node:fs';
@@ -42,6 +43,7 @@ function decorationPrototype(g:import('three').BufferGeometry,compact=false){
  return {vertices:unique,colors:tints,indices:indices.map(i=>remap[i]!)};
 }
 const prototypes={wheat:decorationPrototype(createDistantWheatGeometry()),grass:decorationPrototype(createGrassTuftGeometry())};
+const studyWheat=decorationPrototype(createWheatStudyGeometry(),true);
 const sessions = new Map<string,StandardMap>();
 // Explicitly opted-in native automation sessions use the same engine commands as the UI.
 const testSuggestions=new Map<string,GameCommand|ExpeditionCommand|undefined>();
@@ -148,7 +150,7 @@ function snapshot(map:StandardMap) {
   const metropolis=state?.citiesKnights&&Object.entries(state.citiesKnights.metropolises).find(([,m])=>m?.nodeId===s.nodeId)?.[0];
   const key='harbor' in s?'exploration/harbor':metropolis?'cities-knights/models/metropolis-'+metropolis:s.level===2?'buildings/hexland-city':'buildings/hexland-village';
   return {...s,asset:asset(key),animation:animations.get('assets/'+key)??'',assetId:key,ownerIndex:map.kind==='game'?map.state.players.findIndex(p=>p.id===s.ownerId):map.state.players.indexOf(s.ownerId),
-   ...(world.geographicalLayers?{foundation:true}:{}),x:n.x,y:n.y,z:world.geographicalLayers?buildingBaseHeight(world,s.nodeId,state?.structures??{}):terrainSurfaceHeight(world,n.x,n.y,n.adjacentTileIds)};
+   ...(world.geographicalLayers?{foundation:true}:{}),x:n.x,y:n.y,z:world.geographicalLayers?nativeBuildingBaseHeight(world,s.nodeId,s.level):terrainSurfaceHeight(world,n.x,n.y,n.adjacentTileIds)};
  });
  const roads=standardRoads(map).map(r=>{
   const e=world.connections[r.connectionId]!,a=world.nodes[e.fromNodeId]!,b=world.nodes[e.toNodeId]!;
@@ -270,6 +272,7 @@ function snapshot(map:StandardMap) {
 
 const saveDirectory=resolve('experiments/engine-evaluation/unreal/Saved/HexLandSessions');
 const saveFile=resolve(saveDirectory,'quick-save.json');
+const profileFile=resolve(saveDirectory,'profile-fixture.json');
 const server=createServer(async(req,res)=>{
  const reply=(status:number,data:unknown)=>{
   res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});
@@ -283,9 +286,9 @@ const server=createServer(async(req,res)=>{
   if(req.url==='/catalog'){reply(200,standardCatalog);return;}
   if(req.url==='/session'){
    let restoredMap:StandardMap|undefined;
-   if(input.loadQuickSave===true){
+   if(input.loadQuickSave===true||input.loadProfileFixture===true){
     try{
-     const saved=JSON.parse(readFileSync(saveFile,'utf8')) as {schema:string;map:StandardMap};
+     const saved=JSON.parse(readFileSync(input.loadProfileFixture===true?profileFile:saveFile,'utf8')) as {schema:string;map:StandardMap};
      if(saved.schema!=='hexland-unreal-save-v1'||!saved.map?.options||!['game','expedition'].includes(saved.map.kind))throw Error('Unsupported save');
      // Reconstruct through the same terrain response path used by new sessions.
      input.seed=saved.map.options.seed;input.radius=saved.map.options.radius;
@@ -394,12 +397,20 @@ const server=createServer(async(req,res)=>{
    })():undefined;
    for(const shape of [shoreline,shoreLand])if(shape&&world.sphericalRegion)
     shape.vertices=shape.vertices.map(p=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!));
-   reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,cameraBounds,waterSurface,sphericalRegion:world.sphericalRegion,terrain,vegetation:vegetation?.map(p=>projectPlacement(world,p)),rivers,decorations:decorations?.map(p=>projectPlacement(world,p)),shoreline,shoreLand,prototypes:input.terrain===true?prototypes:undefined,...nativeResponse(id,map)});return;
+   reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,cameraBounds,waterSurface,sphericalRegion:world.sphericalRegion,terrain,vegetation:vegetation?.map(p=>projectPlacement(world,p)),rivers,decorations:decorations?.map(p=>projectPlacement(world,p)),shoreline,shoreLand,prototypes:input.terrain===true?(input.cropStudy?{...prototypes,wheat:studyWheat}:prototypes):undefined,...nativeResponse(id,map)});return;
   }
   const map=sessions.get(input.id);
   if(!map){reply(404,{error:'Unknown session'});return;}
   if(req.url==='/snapshot'){reply(200,snapshot(map));return;}
   if(req.url==='/planet'){reply(200,planetPresentation(standardWorld(map),unknownTiles(map)));return;}
+  if(req.url==='/profile-save'){
+   if(!testSuggestions.has(input.id)){reply(400,{error:'Profile fixtures require an automation session.'});return;}
+   mkdirSync(saveDirectory,{recursive:true});
+   const {worldCache:_,...persisted}=map;
+   writeFileSync(profileFile+'.tmp',JSON.stringify({schema:'hexland-unreal-save-v1',map:persisted}));
+   renameSync(profileFile+'.tmp',profileFile);
+   reply(200,{saved:true});return;
+  }
   if(req.url==='/save'){
    mkdirSync(saveDirectory,{recursive:true});
    const {worldCache:_,...persisted}=map;
@@ -450,7 +461,7 @@ const server=createServer(async(req,res)=>{
    const previousUnknown=unknownTiles(map);
    const command=input.command as GameCommand;
    const interactive=state.players.some(p=>p.controller==='ai');
-   const customDiscard=command?.type==='discardResources'&&!commandRejectionReason(state,command);
+   const customDiscard=(command?.type==='discardResources'||command?.type==='discardGoods')&&!commandRejectionReason(state,command);
    const customTrade=command?.type==='offerTrade'||command?.type==='offerGoodsTrade';
    const choice=customDiscard||customTrade||
     (command&&gameChoices(state,interactive?'p1':playerId).some(c=>sameCommand(c.command,command)));

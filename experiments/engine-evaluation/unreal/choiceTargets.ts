@@ -1,5 +1,5 @@
 import {axialToWorld,type WorldGraph} from '../../../packages/world/src/index';
-import {terrainSurfaceHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
+import {nativeSurfaceHeight as terrainSurfaceHeight} from './nativeTerrain';
 import {projectPlacement} from './regionalProjection';
 
 /** Resolve only the public destination of a validated choice. Never inspect concealed terrain. */
