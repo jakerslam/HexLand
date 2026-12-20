@@ -1,0 +1,90 @@
+{
+  "author": "Quaternius",
+  "pack": "Medieval Village MegaKit free",
+  "license": "CC0-1.0",
+  "official": "https://quaternius.itch.io/medieval-village-megakit",
+  "mirror": "https://github.com/J-Ponzo/gltf-medieval-village-megakit/tree/21104b4045261c28fc312360841ed1a7b0ac8782",
+  "assets": [
+    {
+      "file": "glb/Wall_Plaster_Straight.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Wall_Plaster_Straight.gltf",
+      "sha256": "9fcaaf4c531be562ec97375610df71adb977a829004e52f689cffe00a0a2b845"
+    },
+    {
+      "file": "glb/Wall_Plaster_Door_Round.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Wall_Plaster_Door_Round.gltf",
+      "sha256": "a69999e94d4bce65d00f69dfddd0ab6e700bcf447613a9c39a7d88983a44f374"
+    },
+    {
+      "file": "glb/Wall_Plaster_Window_Wide_Round.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Wall_Plaster_Window_Wide_Round.gltf",
+      "sha256": "e5688875416ed49b9414aa822954e6f90de6a750510207fb3ca46eff107b6f46"
+    },
+    {
+      "file": "glb/Wall_Plaster_WoodGrid.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Wall_Plaster_WoodGrid.gltf",
+      "sha256": "e83390671965ba5877f38f95bdc94b49e8a8f9458ff2227647db1566a9825534"
+    },
+    {
+      "file": "glb/Wall_UnevenBrick_Straight.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Wall_UnevenBrick_Straight.gltf",
+      "sha256": "db11ef788b1212bb15fa6072e6f99e84d320f30f396666346a27487b41d3d1c3"
+    },
+    {
+      "file": "glb/Wall_UnevenBrick_Window_Wide_Round.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Wall_UnevenBrick_Window_Wide_Round.gltf",
+      "sha256": "300436f87c3dd36b748568e9e0a2bfa404e32c1cc9d44116751a02ba6d4265d0"
+    },
+    {
+      "file": "glb/Roof_RoundTiles_4x4.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Roof_RoundTiles_4x4.gltf",
+      "sha256": "83080ca57d7531fc762c080a81f8fd099dbc769981abdbc1ed7d662cc1be8a45"
+    },
+    {
+      "file": "glb/Roof_RoundTiles_4x6.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Roof_RoundTiles_4x6.gltf",
+      "sha256": "3cd8eca66a96cfbd1fa5746bf4d0dc07373a4059ce7ed9c3d2dffb1f1ca72b8e"
+    },
+    {
+      "file": "glb/Roof_Modular_RoundTiles.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Roof_Modular_RoundTiles.gltf",
+      "sha256": "90b7a20991aefa89d6d068fc250f9dc266c7e9668b797d3f0691f3470b532aea"
+    },
+    {
+      "file": "glb/Roof_Front_Brick4.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Roof_Front_Brick4.gltf",
+      "sha256": "1a55fdf22c1665b52fe5f3f4be1856cfa124d7b095e1e5fac3da3bc458269b57"
+    },
+    {
+      "file": "glb/Roof_FrontSupports.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Roof_FrontSupports.gltf",
+      "sha256": "e81b542510ac139e5706a984c1ebd51d42f11970782e25142b8bc185e80d1671"
+    },
+    {
+      "file": "glb/Prop_Chimney.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Prop_Chimney.gltf",
+      "sha256": "9870a605bfda2597e133517a20e2aa2aa773a1ef72f4486a397202dea5c7c8ac"
+    },
+    {
+      "file": "glb/Door_2_Round.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Door_2_Round.gltf",
+      "sha256": "854b128fbdca85b489be7ab2de88bef069cc00f7f6e28603753d83af128b9aed"
+    },
+    {
+      "file": "glb/Window_Wide_Round1.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Window_Wide_Round1.gltf",
+      "sha256": "1a34d52e17557a0484aaedca7d0994c5cf02ea453513dcc9903dea63456f3ca1"
+    },
+    {
+      "file": "glb/Floor_Brick.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Floor_Brick.gltf",
+      "sha256": "5e226a9418d65bd49c57ad0123f567178916afe41a89ffe45ce639619f745648"
+    },
+    {
+      "file": "glb/Corner_Exterior_Wood.glb",
+      "source": "https://raw.githubusercontent.com/J-Ponzo/gltf-medieval-village-megakit/21104b4045261c28fc312360841ed1a7b0ac8782/glTF/Corner_Exterior_Wood.gltf",
+      "sha256": "bd7815726982afdf483fb735602df394af032d6d5d604972aa293e94e6a1b3cf"
+    }
+  ],
+  "modifications": "Embedded glTF dependencies; resized textures to maximum 512 pixels for study."
+}
