@@ -1,6 +1,7 @@
 import {planetPresentation} from './planetPresentation';
 import {projectRegionalPoint,projectPlacement} from './regionalProjection';
 import {gameChoices} from './gameChoices';
+import {choiceTarget} from './choiceTargets';
 import {expeditionChoices} from './expeditionChoices';
 // Local editor experiment. The TypeScript engine owns all state and validation.
 import {createServer} from 'node:http';
@@ -222,7 +223,7 @@ function snapshot(map:StandardMap) {
  const projectedRoads=world.sphericalRegion?roads.map(r=>({...r,from:project(r.from!),to:project(r.to!),path:r.path?.map(project)})):roads;
  return {structures:structures.map(p=>projectPlacement(world,p)),roads:projectedRoads,
   units:units.map(p=>projectPlacement(world,p)),ports:ports.map(p=>projectPlacement(world,p)),actions,
-  targets:targets.map(p=>projectPlacement(world,p)),turnCommand,status,choices,options:map.options};
+  targets:targets.map(p=>projectPlacement(world,p)),turnCommand,status,choices:choices.map(c=>({...c,target:choiceTarget(world,c.command)})),options:map.options};
 }
 
 const saveDirectory=resolve('experiments/engine-evaluation/unreal/Saved/HexLandSessions');

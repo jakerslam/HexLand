@@ -90,7 +90,7 @@ Set `HEX_CHROME_PATH` if using an installed Chrome instead of Playwright Chromiu
 | Standard maps | All five modes and their existing scenario catalog entries generate through the shared engine. Cities & Knights also exposes existing studio fixtures. |
 | Geography | Legacy and layered terrain, regional binding, continuous shore ribbons, river meshes, crop and grass placement and native instanced woodland. |
 | Structures | Settlements, cities, harbors, metropolises, walls, roads, ships, robber town and boss, and selected scenario objects resolve to native assets. |
-| Updates | Authoritative settlement, road, upgrade, ship and turn commands reconcile affected actors. Expedition Enter advances roll, trade/build and movement phases through the engine. Expedition ship and construction commands are accepted by the local bridge, with native target selection still pending. Switching maps replaces terrain. |
+| Updates | Authoritative settlement, road, upgrade, ship and turn commands reconcile affected actors. Expedition Enter advances roll, trade/build and movement phases through the engine. Expedition ship and construction commands are accepted by the local bridge. Spatial actions can be selected in Actions, then targeted on the map. Switching maps replaces terrain. |
 | Animation | Rigid-part clips and existing skinned clips can play on native components. The robber travels between positions with a run clip and terrain tracing. Precise horse and rider attachment, cargo and construction transitions remain incomplete. |
 | Environment | Native lighting, water normals, terrain materials and foliage are present. Cloud motion, audio, wildlife, weather and fine environmental animation need further integration. |
 | Visual quality | Coast and ownership treatment are implemented. Production indicators and port labels use simple native HUD text. Water, terrain detail, foliage, object scale and lighting differ from the web renderer. |
@@ -114,3 +114,9 @@ Native inspection is an experimental presentation of existing state. A complete 
 ### Native HUD feedback
 
 The native HUD now separates the active turn and inventory from map labels. Bridge failures retain the last valid state and display a temporary reason. Placement shortcuts also report when no legal target is nearby. The [native HUD capture](../results/standard-unreal/classic-native-hud-seed123.png) shows the Classic seed 123 setup at 1280 × 800. This is an inspection HUD; full production styling and accessibility remain outstanding.
+
+### Spatial action targeting
+
+The Actions panel groups spatial commands by type. Choose an action, then click a gold destination marker. If several commands share a destination, choose the specific action in the overlay. Cancel target exits without changing the engine state. Non-spatial actions remain in the list.
+
+[Native expedition targeting](../results/standard-unreal/expedition-targeting-seed123.png) was captured at seed 123. The `-HexTargetingTest` runtime test cancels and restarts targeting, selects a destination and confirms the command reconciles without regenerating terrain. Add `-HexTargetingCapture` to capture the markers. This tests the native targeting methods, not a physical mouse or touch device.

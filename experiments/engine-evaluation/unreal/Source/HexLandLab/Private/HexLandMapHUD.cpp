@@ -64,6 +64,20 @@ void AHexLandMapHUD::DrawHUD()
                 DrawText(Message.IsEmpty()?TEXT("Processing action…"):Message,
                     Gold,32,106,GEngine->GetSmallFont(),1,false);
             }
+            if(It->IsTargeting()&&!It->GetTargetOptions().IsEmpty())
+            {
+                DrawRect(Panel,20,145,470,45+35*It->GetTargetOptions().Num());
+                DrawText(TEXT("Choose an action at this location"),Gold,32,152,GEngine->GetSmallFont(),1,false);
+                for(int32 I=0;I<It->GetTargetOptions().Num();I++)
+                {
+                    const int32 Index=It->GetTargetOptions()[I];
+                    if(!It->GetChoices().IsValidIndex(Index))continue;
+                    DrawRect(FLinearColor(.12,.17,.19,1),30,180+I*35,450,31);
+                    DrawText(It->GetChoices()[Index]->GetStringField(TEXT("label")),FLinearColor::White,40,187+I*35,GEngine->GetSmallFont(),1,false);
+                }
+            }
+            if(It->IsTargeting())
+                DrawText(TEXT("Choose a gold destination marker"),Gold,20,Canvas->ClipY-110,GEngine->GetSmallFont(),1,false);
         }
     }
     if(!bOpen)
@@ -74,7 +88,8 @@ void AHexLandMapHUD::DrawHUD()
         DrawRect(FLinearColor(.16,.22,.25,1),290,Canvas->ClipY-55,110,38);
         DrawText(TEXT("Quick load"),FLinearColor::White,300,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
         DrawRect(FLinearColor(.16,.22,.25,1),20,Canvas->ClipY-55,140,38);
-        DrawText(bChoices?TEXT("Close actions"):TEXT("Actions"),FLinearColor::White,32,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
+        TActorIterator<AHexLandRuntimeWorld> WorldIt(GetWorld());
+        DrawText(WorldIt&&WorldIt->IsTargeting()?TEXT("Cancel target"):bChoices?TEXT("Close actions"):TEXT("Actions"),FLinearColor::White,32,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
         if(bDiscard)
         {
             DrawRect(FLinearColor(.045,.065,.075,1),20,90,470,360);
@@ -95,15 +110,25 @@ void AHexLandMapHUD::DrawHUD()
             if(It)
             {
                 const auto& Items=It->GetChoices();
-                const int32 Pages=FMath::Max(1,FMath::DivideAndRoundUp(Items.Num(),8));
+                const auto& Menu=It->GetMenuChoices();
+                const int32 Pages=FMath::Max(1,FMath::DivideAndRoundUp(Menu.Num(),8));
                 const int32 Page=FMath::Clamp(ChoicePage,0,Pages-1);
                 DrawRect(FLinearColor(.045,.065,.075,1),20,90,470,360);
                 DrawText(TEXT("Actions"),FLinearColor(1,.8,.42),32,99,GEngine->GetMediumFont(),1,false);
                 if(Items.IsEmpty())DrawText(TEXT("No additional actions available"),FLinearColor::White,32,135,GEngine->GetSmallFont(),1,false);
-                for(int32 Row=0;Row<8&&Page*8+Row<Items.Num();Row++)
+                for(int32 Row=0;Row<8&&Page*8+Row<Menu.Num();Row++)
                 {
                     DrawRect(FLinearColor(.12,.17,.19,1),30,130+Row*35,450,31);
-                    DrawText(Items[Page*8+Row]->GetStringField(TEXT("label")),FLinearColor::White,40,137+Row*35,GEngine->GetSmallFont(),1,false);
+                    const auto& Item=Items[Menu[Page*8+Row]];
+                    FString Label=Item->GetStringField(TEXT("label"));
+                    const TSharedPtr<FJsonObject>* Target=nullptr;
+                    if(Item->TryGetObjectField(TEXT("target"),Target))
+                    {
+                        FString Head,Tail;
+                        if(Label.Split(TEXT(" · "),&Head,&Tail))Label=Head;
+                        Label+=TEXT("  /  Choose on map");
+                    }
+                    DrawText(Label,FLinearColor::White,40,137+Row*35,GEngine->GetSmallFont(),1,false);
                 }
                 DrawText(FString::Printf(TEXT("<     Page %d / %d     >"),Page+1,Pages),FLinearColor(1,.8,.42),32,420,GEngine->GetSmallFont(),1,false);
             }
@@ -150,6 +175,22 @@ bool AHexLandMapHUD::HandleMapClick(float X,float Y)
         if(It){if(X<=280)It->QuickSave();else if(X>=290)It->QuickLoad();}
         return true;
     }
+    if(!bOpen)
+    {
+        TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+        if(It&&It->IsTargeting())
+        {
+            if(Canvas&&X>=20&&X<=160&&Y>=Canvas->ClipY-55&&Y<=Canvas->ClipY-17)
+            {It->CancelTargeting();return true;}
+            const auto& Options=It->GetTargetOptions();
+            if(X>=20&&X<=490&&Y>=145&&Y<180+35*Options.Num())
+            {
+                const int32 Row=int32((Y-180)/35);
+                if(Options.IsValidIndex(Row)&&Y>=180)It->SubmitChoice(Options[Row]);
+                return true;
+            }
+        }
+    }
     if(!bOpen&&Canvas&&X>=20&&X<=160&&Y>=Canvas->ClipY-55&&Y<=Canvas->ClipY-17)
     {if(bDiscard){bDiscard=false;bChoices=true;}else bChoices=!bChoices;ChoicePage=0;return true;}
     if(!bOpen&&bDiscard&&X>=20&&X<=490&&Y>=130&&Y<=450)
@@ -176,14 +217,16 @@ bool AHexLandMapHUD::HandleMapClick(float X,float Y)
     {
         TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
         if(!It)return true;
-        const int32 Pages=FMath::Max(1,FMath::DivideAndRoundUp(It->GetChoices().Num(),8));
+        const auto& Menu=It->GetMenuChoices();
+        const int32 Pages=FMath::Max(1,FMath::DivideAndRoundUp(Menu.Num(),8));
         if(Y>=410){ChoicePage=(ChoicePage+(X<255?Pages-1:1))%Pages;return true;}
         if(Y>=130&&Y<410)
         {
-            int32 Index=FMath::Clamp(ChoicePage,0,Pages-1)*8+int32((Y-130)/35);
+            int32 Row=FMath::Clamp(ChoicePage,0,Pages-1)*8+int32((Y-130)/35);
             const auto& Items=It->GetChoices();
-            if(Items.IsValidIndex(Index))
+            if(Menu.IsValidIndex(Row)&&Items.IsValidIndex(Menu[Row]))
             {
+                const int32 Index=Menu[Row];
                 auto Command=Items[Index]->GetObjectField(TEXT("command"));
                 if(Command->GetStringField(TEXT("type"))==TEXT("discardResources"))
                 {
@@ -193,7 +236,7 @@ bool AHexLandMapHUD::HandleMapClick(float X,float Y)
                     for(int32& Count:DiscardCounts)Count=0;
                     bDiscard=true;
                 }
-                else It->SubmitChoice(Index);
+                else if(!It->BeginTargeting(Index))It->SubmitChoice(Index);
             }
             bChoices=false;
         }

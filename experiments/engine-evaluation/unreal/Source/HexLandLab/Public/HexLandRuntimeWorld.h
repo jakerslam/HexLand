@@ -41,7 +41,13 @@ public:
     FString GetFeedback() const;
     bool IsRequestPending() const { return bBusy; }
     const TArray<TSharedPtr<FJsonObject>>& GetChoices() const { return Choices; }
+    const TArray<int32>& GetMenuChoices() const { return MenuChoices; }
     void SubmitChoice(int32 Index);
+    bool BeginTargeting(int32 Index);
+    void CancelTargeting();
+    bool IsTargeting() const { return !TargetingType.IsEmpty(); }
+    const FString& GetTargetingType() const { return TargetingType; }
+    const TArray<int32>& GetTargetOptions() const { return TargetOptions; }
     void SubmitDiscard(const int32* Counts);
     void QuickSave();
     void QuickLoad();
@@ -72,6 +78,9 @@ private:
     double FeedbackUntil=0;
     void SetFeedback(const FString& Text);
     TArray<TSharedPtr<FJsonObject>> Choices;
+    TArray<int32> MenuChoices;
+    FString TargetingType;
+    TArray<int32> TargetOptions;
     TArray<FHexLandTarget> Targets;
     FVector Selection = FVector::ZeroVector;
     bool bSelected = false;
@@ -85,6 +94,7 @@ private:
     bool bHasRobberHeading=false;
     int32 TestStep = 0;
     bool bTestMotionIssued=false;
+    bool bTargetTestIssued=false;
     int32 TerrainBuildCount = 0;
     void AdvanceTest();
     FString Session;

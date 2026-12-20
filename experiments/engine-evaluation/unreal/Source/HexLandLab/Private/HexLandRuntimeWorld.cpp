@@ -278,6 +278,7 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
         return;
     }
     FeedbackUntil=0;
+    CancelTargeting();
     if(bWorld)
     {
         FString Schema;
@@ -320,7 +321,8 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
     UE_LOG(LogTemp,Display,TEXT("HexLand runtime reconciled %d legal targets"),Targets.Num());
     if(FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeTest"))||
        FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeMatchTest"))||
-       FParse::Param(FCommandLine::Get(),TEXT("HexShipMotionTest"))) AdvanceTest();
+       FParse::Param(FCommandLine::Get(),TEXT("HexShipMotionTest"))||
+       FParse::Param(FCommandLine::Get(),TEXT("HexTargetingTest"))) AdvanceTest();
     if(bWorld&&FParse::Param(FCommandLine::Get(),TEXT("HexPlanetCapture")))
     {
         TWeakObjectPtr<AHexLandRuntimeWorld> Weak(this);
@@ -830,6 +832,19 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
     Choices.Reset();
     if(const TArray<TSharedPtr<FJsonValue>>* Values;Data->TryGetArrayField(TEXT("choices"),Values))
         for(const auto& Value:*Values)Choices.Add(Value->AsObject());
+    MenuChoices.Reset();
+    TSet<FString> TargetGroups;
+    for(int32 I=0;I<Choices.Num();I++)
+    {
+        const TSharedPtr<FJsonObject>* Target=nullptr;
+        if(Choices[I]->TryGetObjectField(TEXT("target"),Target))
+        {
+            const FString Type=Choices[I]->GetObjectField(TEXT("command"))->GetStringField(TEXT("type"));
+            if(TargetGroups.Contains(Type))continue;
+            TargetGroups.Add(Type);
+        }
+        MenuChoices.Add(I);
+    }
     const TSharedPtr<FJsonObject>* Turn=nullptr;
     if(Data->TryGetObjectField(TEXT("turnCommand"),Turn))TurnCommand=*Turn;
     StatusLine.Empty();
@@ -949,6 +964,33 @@ void AHexLandRuntimeWorld::SelectAt(const FVector& Position)
 {
     Selection=Position;
     bSelected=true;
+    if(IsTargeting())
+    {
+        int32 Best=INDEX_NONE;
+        double Distance=300;
+        FVector BestPosition=FVector::ZeroVector;
+        for(int32 I=0;I<Choices.Num();I++)
+        {
+            const auto& Choice=Choices[I];
+            const TSharedPtr<FJsonObject>* Target=nullptr;
+            if(Choice->GetObjectField(TEXT("command"))->GetStringField(TEXT("type"))!=TargetingType||
+               !Choice->TryGetObjectField(TEXT("target"),Target))continue;
+            const FVector P=PointObject(*Target);
+            const double D=FVector::Dist2D(P,Position);
+            if(D<Distance){Distance=D;Best=I;BestPosition=P;}
+        }
+        if(Best==INDEX_NONE){SetFeedback(TEXT("Select a highlighted destination or cancel."));return;}
+        TargetOptions.Reset();
+        for(int32 I=0;I<Choices.Num();I++)
+        {
+            const TSharedPtr<FJsonObject>* Target=nullptr;
+            if(Choices[I]->GetObjectField(TEXT("command"))->GetStringField(TEXT("type"))==TargetingType&&
+               Choices[I]->TryGetObjectField(TEXT("target"),Target)&&
+               FVector::Dist2D(PointObject(*Target),BestPosition)<20)TargetOptions.Add(I);
+        }
+        if(TargetOptions.Num()==1)SubmitChoice(Best);
+        return;
+    }
     const FHexLandTarget* Closest=nullptr;
     double Distance=160;
     for(const auto& Target:Targets)
@@ -965,6 +1007,20 @@ void AHexLandRuntimeWorld::SelectAt(const FVector& Position)
         return;
     }
     UE_LOG(LogTemp,Display,TEXT("HexLand selected %s. B settlement, U upgrade, R road."),*Position.ToString());
+}
+
+bool AHexLandRuntimeWorld::BeginTargeting(int32 Index)
+{
+    const TSharedPtr<FJsonObject>* Target=nullptr;
+    if(bBusy||!Choices.IsValidIndex(Index)||!Choices[Index]->TryGetObjectField(TEXT("target"),Target))return false;
+    TargetingType=Choices[Index]->GetObjectField(TEXT("command"))->GetStringField(TEXT("type"));
+    TargetOptions.Reset();
+    return true;
+}
+void AHexLandRuntimeWorld::CancelTargeting()
+{
+    TargetingType.Empty();
+    TargetOptions.Reset();
 }
 void AHexLandRuntimeWorld::BuildSelected(const FString& Type)
 {
@@ -987,6 +1043,43 @@ void AHexLandRuntimeWorld::AdvanceTest()
 {
     const bool MatchTest=FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeMatchTest"));
     const bool ShipTest=FParse::Param(FCommandLine::Get(),TEXT("HexShipMotionTest"));
+    const bool TargetTest=FParse::Param(FCommandLine::Get(),TEXT("HexTargetingTest"));
+    if(TargetTest&&bTargetTestIssued)
+    {
+        UE_LOG(LogTemp,Display,TEXT("HEX_TARGET_TEST command reconciled, terrain builds %d"),TerrainBuildCount);
+        FPlatformMisc::RequestExit(false);return;
+    }
+    if(TargetTest)
+        for(int32 I=0;I<Choices.Num();I++)
+        {
+            const TSharedPtr<FJsonObject>* Target=nullptr;
+            if(!Choices[I]->TryGetObjectField(TEXT("target"),Target))continue;
+            const FVector Position=PointObject(*Target);
+            if(!BeginTargeting(I))continue;
+            CancelTargeting();
+            if(!BeginTargeting(I))continue;
+            if(FParse::Param(FCommandLine::Get(),TEXT("HexTargetingCapture")))
+            {
+                TWeakObjectPtr<AHexLandRuntimeWorld> Weak(this);
+                FTimerHandle Capture,Select;
+                GetWorldTimerManager().SetTimer(Capture,FTimerDelegate::CreateLambda([Weak]()
+                {
+                    if(Weak.IsValid())FScreenshotRequest::RequestScreenshot(
+                        FPaths::ProjectSavedDir()/TEXT("HexTargeting.png"),false,false);
+                }),1,false);
+                GetWorldTimerManager().SetTimer(Select,FTimerDelegate::CreateLambda([Weak,Position]()
+                {
+                    if(!Weak.IsValid())return;
+                    Weak->SelectAt(Position);
+                    if(!Weak->bBusy&&!Weak->TargetOptions.IsEmpty())Weak->SubmitChoice(Weak->TargetOptions[0]);
+                    Weak->bTargetTestIssued=Weak->bBusy;
+                }),2,false);
+                return;
+            }
+            SelectAt(Position);
+            if(!bBusy&&!TargetOptions.IsEmpty())SubmitChoice(TargetOptions[0]);
+            if(bBusy){bTargetTestIssued=true;return;}
+        }
     if(ShipTest&&bTestMotionIssued)
     {
         UE_LOG(LogTemp,Display,TEXT("HEX_SHIP_TEST motion reconciled, active motions %d"),UnitMotions.Num());
@@ -1173,7 +1266,22 @@ void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD)
     if(!HUD||bPlanetView)return;
     auto* PC=GetWorld()->GetFirstPlayerController();
     if(!PC)return;
-    for(const auto& Target:Targets)
+    if(IsTargeting())
+    {
+        for(const auto& Choice:Choices)
+        {
+            const TSharedPtr<FJsonObject>* Target=nullptr;
+            FVector2D Screen;
+            if(Choice->GetObjectField(TEXT("command"))->GetStringField(TEXT("type"))==TargetingType&&
+               Choice->TryGetObjectField(TEXT("target"),Target)&&
+               PC->ProjectWorldLocationToScreen(PointObject(*Target)+FVector(0,0,45),Screen))
+            {
+                HUD->DrawRect(FLinearColor(.12,.10,.04),Screen.X-8,Screen.Y-8,16,16);
+                HUD->DrawRect(FLinearColor(1,.75,.18),Screen.X-5,Screen.Y-5,10,10);
+            }
+        }
+    }
+    else for(const auto& Target:Targets)
     {
         FVector2D Screen;
         if(!PC->ProjectWorldLocationToScreen(Target.Position+FVector(0,0,45),Screen))continue;
