@@ -1,0 +1,208 @@
+[
+  {
+    "id": "grass_ground",
+    "source": "https://polyhaven.com/a/grass_ground",
+    "license": "CC0-1.0",
+    "authors": {
+      "Charlotte Baglioni": "All"
+    },
+    "resolution": "1k",
+    "maps": {
+      "BaseColor": {
+        "file": "polyhaven/grass_ground/BaseColor.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+        "md5": "299047258586c762735b7284d3c662c3",
+        "bytes": 876584
+      },
+      "Normal": {
+        "file": "polyhaven/grass_ground/Normal.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_dx_1k.jpg",
+        "md5": "feeb2a1f7b2bb5a016836579a2b9db3d",
+        "bytes": 1310166
+      },
+      "Roughness": {
+        "file": "polyhaven/grass_ground/Roughness.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_rough_1k.jpg",
+        "md5": "2e6afca246cf6b80bdb53f46fe7e5ce5",
+        "bytes": 328190
+      },
+      "AO": {
+        "file": "polyhaven/grass_ground/AO.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_ao_1k.jpg",
+        "md5": "de85b335b1dafb6a9296b93563607f4d",
+        "bytes": 968681
+      },
+      "Height": {
+        "file": "polyhaven/grass_ground/Height.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_disp_1k.jpg",
+        "md5": "589346708685113d6b3be91ed444c3dc",
+        "bytes": 732755
+      }
+    }
+  },
+  {
+    "id": "grass_path_2",
+    "source": "https://polyhaven.com/a/grass_path_2",
+    "license": "CC0-1.0",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "resolution": "1k",
+    "maps": {
+      "BaseColor": {
+        "file": "polyhaven/grass_path_2/BaseColor.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_path_2/grass_path_2_diff_1k.jpg",
+        "md5": "48cebe95af233211c9469a9bfe2f42f2",
+        "bytes": 716010
+      },
+      "Normal": {
+        "file": "polyhaven/grass_path_2/Normal.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_path_2/grass_path_2_nor_dx_1k.jpg",
+        "md5": "62c94963e336a5070cf145c9b4c8f69f",
+        "bytes": 832084
+      },
+      "Roughness": {
+        "file": "polyhaven/grass_path_2/Roughness.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_path_2/grass_path_2_rough_1k.jpg",
+        "md5": "a3f245c716d0f2bbdece65a38b1bcd4a",
+        "bytes": 335245
+      },
+      "AO": {
+        "file": "polyhaven/grass_path_2/AO.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_path_2/grass_path_2_ao_1k.jpg",
+        "md5": "217af3461351d2e55b3c9dc565153a0b",
+        "bytes": 386167
+      },
+      "Height": {
+        "file": "polyhaven/grass_path_2/Height.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_path_2/grass_path_2_disp_1k.jpg",
+        "md5": "e4aaef38ba619cd0432cc5f0d00308e2",
+        "bytes": 186594
+      }
+    }
+  },
+  {
+    "id": "rock_face",
+    "source": "https://polyhaven.com/a/rock_face",
+    "license": "CC0-1.0",
+    "authors": {
+      "Greg Zaal": "Photography",
+      "Dario Barresi": "Processing"
+    },
+    "resolution": "1k",
+    "maps": {
+      "BaseColor": {
+        "file": "polyhaven/rock_face/BaseColor.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_diff_1k.jpg",
+        "md5": "220c637db6056b45e7c0a17e6ed8514e",
+        "bytes": 732721
+      },
+      "Normal": {
+        "file": "polyhaven/rock_face/Normal.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_nor_dx_1k.jpg",
+        "md5": "67855e65fd640e88221c14825369dff6",
+        "bytes": 1128181
+      },
+      "Roughness": {
+        "file": "polyhaven/rock_face/Roughness.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_rough_1k.jpg",
+        "md5": "9c0ebb95db6ce5ec16abca0899e506a2",
+        "bytes": 224371
+      },
+      "AO": {
+        "file": "polyhaven/rock_face/AO.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_ao_1k.jpg",
+        "md5": "389c0100958b6155a83d9c8bb3f797d4",
+        "bytes": 501528
+      },
+      "Height": {
+        "file": "polyhaven/rock_face/Height.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/rock_face_disp_1k.jpg",
+        "md5": "d62dbfc8ac05ec72c2b66f862028c03c",
+        "bytes": 304037
+      }
+    }
+  },
+  {
+    "id": "plastered_stone_wall",
+    "source": "https://polyhaven.com/a/plastered_stone_wall",
+    "license": "CC0-1.0",
+    "authors": {
+      "Rob Tuytel": "All"
+    },
+    "resolution": "1k",
+    "maps": {
+      "BaseColor": {
+        "file": "polyhaven/plastered_stone_wall/BaseColor.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_stone_wall/plastered_stone_wall_diff_1k.jpg",
+        "md5": "dfa5e68b2337761c887f995301272ac3",
+        "bytes": 680077
+      },
+      "Normal": {
+        "file": "polyhaven/plastered_stone_wall/Normal.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_stone_wall/plastered_stone_wall_nor_dx_1k.jpg",
+        "md5": "5da35439d5444dc30a448e0a7c1e257d",
+        "bytes": 1039537
+      },
+      "Roughness": {
+        "file": "polyhaven/plastered_stone_wall/Roughness.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_stone_wall/plastered_stone_wall_rough_1k.jpg",
+        "md5": "8bab4178befcd298d625d27d792a21b8",
+        "bytes": 508548
+      },
+      "AO": {
+        "file": "polyhaven/plastered_stone_wall/AO.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_stone_wall/plastered_stone_wall_ao_1k.jpg",
+        "md5": "77734201afeab110e9a79888a1c41678",
+        "bytes": 678440
+      },
+      "Height": {
+        "file": "polyhaven/plastered_stone_wall/Height.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plastered_stone_wall/plastered_stone_wall_disp_1k.jpg",
+        "md5": "eb31ebbe8de3daf1f53f80bc3401f513",
+        "bytes": 332971
+      }
+    }
+  },
+  {
+    "id": "roof_tiles",
+    "source": "https://polyhaven.com/a/roof_tiles",
+    "license": "CC0-1.0",
+    "authors": {
+      "Stephan Seeliger": "All"
+    },
+    "resolution": "1k",
+    "maps": {
+      "BaseColor": {
+        "file": "polyhaven/roof_tiles/BaseColor.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_tiles/roof_tiles_diff_1k.jpg",
+        "md5": "525e8cac13027e36f47844f3240fdde8",
+        "bytes": 1105673
+      },
+      "Normal": {
+        "file": "polyhaven/roof_tiles/Normal.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_tiles/roof_tiles_nor_dx_1k.jpg",
+        "md5": "cdc43b3dd4e12944621764864217479c",
+        "bytes": 868593
+      },
+      "Roughness": {
+        "file": "polyhaven/roof_tiles/Roughness.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_tiles/roof_tiles_rough_1k.jpg",
+        "md5": "e51bb9f619ec07ea6a38b2daab56cbb8",
+        "bytes": 919232
+      },
+      "AO": {
+        "file": "polyhaven/roof_tiles/AO.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_tiles/roof_tiles_ao_1k.jpg",
+        "md5": "dbc29d6ab91107ed45f9f2a276424d08",
+        "bytes": 565196
+      },
+      "Height": {
+        "file": "polyhaven/roof_tiles/Height.jpg",
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_tiles/roof_tiles_disp_1k.jpg",
+        "md5": "c8a15342ca14cbe50de3e3c0406f9ab4",
+        "bytes": 358330
+      }
+    }
+  }
+]

@@ -1,0 +1,89 @@
+{
+  "assets": [
+    {
+      "file": "Q_BirchTree_1.glb",
+      "source": "https://raw.githubusercontent.com/tilakpatell/tilakverse-assets/85064399bbdacc0e8cc50807179490314bc4ff1c/quaternius/stylized-nature-pack/glTF/BirchTree_1.gltf",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sha256": "5360058f3cd4174fab0391308d69087627661f80b02af2d0a0bf471e7adb10be",
+      "modifications": "Embedded dependencies, textures resized to 512px"
+    },
+    {
+      "file": "Q_BirchTree_3.glb",
+      "source": "https://raw.githubusercontent.com/tilakpatell/tilakverse-assets/85064399bbdacc0e8cc50807179490314bc4ff1c/quaternius/stylized-nature-pack/glTF/BirchTree_3.gltf",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sha256": "ce8aa7de2585f745c34fc8caeb8d5341e6a00a4904c1ce782206835d01e3d8f9",
+      "modifications": "Embedded dependencies, textures resized to 512px"
+    },
+    {
+      "file": "Q_MapleTree_1.glb",
+      "source": "https://raw.githubusercontent.com/tilakpatell/tilakverse-assets/85064399bbdacc0e8cc50807179490314bc4ff1c/quaternius/stylized-nature-pack/glTF/MapleTree_1.gltf",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sha256": "22c17c568ce8f1e9ab728dbb6b7b84ddc57f9f2fc171ab66a415531ac2d35b18",
+      "modifications": "Embedded dependencies, textures resized to 512px"
+    },
+    {
+      "file": "Q_MapleTree_3.glb",
+      "source": "https://raw.githubusercontent.com/tilakpatell/tilakverse-assets/85064399bbdacc0e8cc50807179490314bc4ff1c/quaternius/stylized-nature-pack/glTF/MapleTree_3.gltf",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sha256": "ae74d08bf82715c4bcdb2a2dcb20f259ab1349c183ea14ecb018a12275722853",
+      "modifications": "Embedded dependencies, textures resized to 512px"
+    },
+    {
+      "file": "Q_Bush_Large.glb",
+      "source": "https://raw.githubusercontent.com/tilakpatell/tilakverse-assets/85064399bbdacc0e8cc50807179490314bc4ff1c/quaternius/stylized-nature-pack/glTF/Bush_Large.gltf",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sha256": "d269a23be73aecbcd8560672b14fc58b24e383d2b8414ed7bef60ea326fddfaf",
+      "modifications": "Embedded dependencies, textures resized to 512px"
+    },
+    {
+      "file": "Q_Grass_Large.glb",
+      "source": "https://raw.githubusercontent.com/tilakpatell/tilakverse-assets/85064399bbdacc0e8cc50807179490314bc4ff1c/quaternius/stylized-nature-pack/glTF/Grass_Large.gltf",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "sha256": "61afd68d90dffeff67edfb1ce8092909f72d44c45a83076717a5037f08a29550",
+      "modifications": "Embedded dependencies, textures resized to 512px"
+    },
+    {
+      "file": "K_tree.glb",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/mini-forest/Models/GLB%20format/tree.glb",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sha256": "0075d5059c1ea855fecc1dba3c6262c3a01924c50b971ddde2eb8b0b5a62851a",
+      "modifications": "None"
+    },
+    {
+      "file": "K_tree-high.glb",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/mini-forest/Models/GLB%20format/tree-high.glb",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sha256": "c86332ac085c2a7f0f926ea9f51907bbd9354561f5717cf95dc2cfcaaff873b1",
+      "modifications": "None"
+    },
+    {
+      "file": "K_plant.glb",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/mini-forest/Models/GLB%20format/plant.glb",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sha256": "4ce1784382a2c986b5a63cd4cf7fc41f8775148464021fc4e10d780cc7892789",
+      "modifications": "None"
+    },
+    {
+      "file": "K_rocks-high.glb",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/mini-forest/Models/GLB%20format/rocks-high.glb",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "sha256": "226728a03989a1ce52ea64b55e3d9e2ff89004f7eaca9f74c2fafda7c84bbe49",
+      "modifications": "None"
+    }
+  ],
+  "paletteSha256": "319f1087d8ed50a8794f9a8179f64671d5595f2365fdf3e47ec2d4eb74dba20f",
+  "official": [
+    "https://quaternius.com/packs/ultimatestylizednature.html",
+    "https://kenney.nl/assets/mini-forest"
+  ]
+}

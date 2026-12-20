@@ -70,3 +70,17 @@ Start significant visual work with [the Studio Playbook](docs/studio/PLAYBOOK.md
 Use its [quality gates](docs/studio/QUALITY-GATES.md) and record evidence in
 [the experiment register](docs/studio/EXPERIMENTS.md). Keep lessons and metrics
 current when the work supplies new evidence.
+
+## Acquisition-first policy V2
+
+For substantial general-purpose assets or systems, search mature implementations,
+verify license and compatibility, acquire and execute the best candidates,
+demonstrate them in HexLand, adapt them, then implement only the missing pieces.
+If a candidate fails, investigate an alternative. Record a concise reason when
+custom development is necessary. Routine small changes need no acquisition study.
+
+Until alternatives have been evaluated, do not build generic vegetation, rocks,
+buildings, props, terrain/water materials, locomotion, rigs, inventories,
+placement algorithms, weather or NPC navigation from scratch. Adaptation and
+optimization are encouraged. Preserve HexLand's authoritative rules and geography.
+Track acquired, executed, integrated and adopted separately with evidence.

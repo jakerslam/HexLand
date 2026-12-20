@@ -1,0 +1,59 @@
+{
+  "engineVersion": "5.9.0-61469031+++UE5+Release-5.9",
+  "commandLine": "/Game/Tournament/Island_external_showcase -game -windowed -ResX=1280 -ResY=800 -ForceRes -nosplash -NoSound -ExecCmds=\"t.MaxFPS 60\" -TournamentStudioCapture=capture_0d0b775b312d40148711fdcf24ea33fc -abslog=\"<repo>/experiments/engine-evaluation/unreal/Saved/StudioCapture/capture_0d0b775b312d40148711fdcf24ea33fc.log\"",
+  "sampleMethod": "wall-clock frame intervals, 7 to 22 seconds after camera lock",
+  "samples": 642,
+  "p50Ms": 23.34170788526535,
+  "p95Ms": 25.310833007097244,
+  "p99Ms": 26.214830577373505,
+  "processPhysicalBytes": 6763680256,
+  "cameraPositionCm": [
+    -6500,
+    1400,
+    650
+  ],
+  "cameraPitchYawRoll": [
+    14.394756038678583,
+    138.46822925891715,
+    0
+  ],
+  "horizontalFov": 65,
+  "projection": "perspective",
+  "viewport": [
+    1280,
+    800
+  ],
+  "rendererCvars": {
+    "r.ScreenPercentage": "0",
+    "r.AntiAliasingMethod": "4",
+    "r.DynamicGlobalIlluminationMethod": "1",
+    "r.ReflectionMethod": "1",
+    "r.Shadow.Virtual.Enable": "1",
+    "r.VSync": "0",
+    "t.MaxFPS": "60",
+    "sg.ViewDistanceQuality": "3",
+    "sg.ShadowQuality": "3",
+    "sg.TextureQuality": "3"
+  },
+  "schema": "hexland-studio-capture-v1",
+  "map": "Island_external_showcase",
+  "mapSha256": "51410e7fad293c379cb533e0dbc7d94d1ee681d2182ecace76cd8bd91b914fe0",
+  "imageSha256": "a1d979a8f88cb2cba85ff1bd3af5f87b58f9d42c0684ed87d13809413647addc",
+  "commit": "59a86ada92c2d446e609d3fc340fcf7172f63978",
+  "workingTreeStatus": [
+    "?? docs/studio/evidence/external-materials.png",
+    "?? experiments/engine-evaluation/unreal/Content/HexLand/AcquiredArchitecture/",
+    "?? experiments/engine-evaluation/unreal/Content/HexLand/AcquiredMaterials/",
+    "?? experiments/engine-evaluation/unreal/Content/Python/import_external_showcase.py",
+    "?? experiments/engine-evaluation/unreal/Content/Tournament/Island_external_showcase.umap",
+    "?? experiments/engine-evaluation/unreal/acquired/materials/",
+    "?? experiments/engine-evaluation/unreal/acquired/vegetation/",
+    "?? experiments/engine-evaluation/unreal/tools/",
+    "?? experiments/engine-evaluation/unreal/tournament/run-editor-python.py"
+  ],
+  "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "architecture": "arm64",
+  "launchToCompletedCaptureSeconds": 41.106,
+  "launchToScreenshotSeconds": 23.335,
+  "environment": "authored daytime island"
+}

@@ -1,0 +1,19 @@
+{
+  "source": "https://github.com/PCGEx/PCGExtendedToolkit",
+  "commit": "d1ea97400187384098570d4c291f8458bc1ef965",
+  "license": "MIT",
+  "engine": "Unreal Engine 5.9.0",
+  "platform": "macOS arm64",
+  "build": "HexLandLabEditor Mac Development succeeded",
+  "graph": "/Game/PCGExStudy/WoodlandRelaxGraph",
+  "map": "/Game/PCGExStudy/WoodlandRelaxRegion",
+  "node": "PCGEx Lloyd Relax 3D",
+  "iterations": 2,
+  "observedInstances": {
+    "K_tree": 3,
+    "K_tree-high": 5,
+    "Q_BirchTree_1": 6,
+    "Q_BirchTree_3": 8
+  },
+  "scope": "Isolated editor-generated region. No runtime performance or artistic acceptance established."
+}

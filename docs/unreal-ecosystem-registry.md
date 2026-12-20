@@ -23,3 +23,12 @@ Status describes HexLand evidence, not upstream popularity. UE 5.9 / Apple Silic
 | Audio and editor automation | [UE documentation](https://dev.epicgames.com/documentation/en-us/unreal-engine/) | Python editor scripting and native spatial audio available. Editor scripting used for island assembly. Audio integration remains a candidate. |
 
 Before adoption check the exact release, license of all bundled assets, UE version, platform build and measured cost. Prefer the smallest working component. Record measured time savings only after a comparable implementation exists.
+
+## Acquisition siege evidence
+
+See [the acquisition siege](studio/ACQUISITION-SIEGE.md) for actual import,
+execution, comparison and adoption decisions. Kenney, Quaternius and Poly Haven
+are now acquired and imported under the isolated Unreal project. Their visual
+approval remains pending. Broken Sky's bounded capture pattern is used by the
+optional native capture runner. PCGEx was built on UE 5.9 Mac in an isolated
+project; its runtime study is documented in the siege report.

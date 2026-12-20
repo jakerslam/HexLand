@@ -13,6 +13,7 @@ import uuid
 root = Path(__file__).resolve().parents[1]
 repo = root.parents[2]
 parser = argparse.ArgumentParser()
+parser.add_argument('--use-capture-runner', action='store_true', help='Use the adapted Broken Sky bounded runner')
 parser.add_argument('--map', default='Island_hybrid_v6')
 parser.add_argument('--output', required=True, type=Path, help='PNG destination without extension')
 parser.add_argument('--editor', default=os.environ.get('UNREAL_EDITOR',
@@ -34,24 +35,37 @@ cmd = [args.editor, str(root / 'HexLandLab.uproject'), '/Game/Tournament/' + arg
        '-abslog=' + str(log)]
 start = time.monotonic()
 start_wall = time.time()
-with open(log.with_suffix('.stdout'), 'w') as stdout:
-    process = subprocess.Popen(cmd, stdout=stdout, stderr=subprocess.STDOUT)
-    try:
-        for _ in range(150):
-            if capture.with_suffix('.json').exists() and capture.with_suffix('.png').exists():
-                break
-            if process.poll() is not None:
-                raise RuntimeError('Unreal exited before capture: ' + str(log))
-            time.sleep(1)
-        else:
-            raise TimeoutError('No completed capture: ' + str(log))
-        elapsed = time.monotonic() - start
-        data = json.loads(capture.with_suffix('.json').read_text())
-        shutil.copy2(capture.with_suffix('.png'), out.with_suffix('.png'))
-    finally:
-        if process.poll() is None:
-            process.terminate()
-            process.wait(timeout=20)
+def capture_default():
+    with open(log.with_suffix('.stdout'), 'w') as stdout:
+        process = subprocess.Popen(cmd, stdout=stdout, stderr=subprocess.STDOUT)
+        try:
+            for _ in range(150):
+                if capture.with_suffix('.json').exists() and capture.with_suffix('.png').exists():
+                    break
+                if process.poll() is not None:
+                    raise RuntimeError('Unreal exited before capture: ' + str(log))
+                time.sleep(1)
+            else:
+                raise TimeoutError('No completed capture: ' + str(log))
+            elapsed = time.monotonic() - start
+            data = json.loads(capture.with_suffix('.json').read_text())
+            shutil.copy2(capture.with_suffix('.png'), out.with_suffix('.png'))
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=20)
+    return elapsed, data
+
+if args.use_capture_runner:
+    import sys
+    sys.path.insert(0, str(root / 'tools'))
+    from native_capture_runner import run
+    run(cmd, capture.with_suffix('.json'), log.with_suffix('.stdout'), 180)
+    elapsed = time.monotonic() - start
+    data = json.loads(capture.with_suffix('.json').read_text())
+    shutil.copy2(capture.with_suffix('.png'), out.with_suffix('.png'))
+else:
+    elapsed, data = capture_default()
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()

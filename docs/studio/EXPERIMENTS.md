@@ -75,3 +75,9 @@ Pass 7 adds original Blender-authored understory and stones in clustered
 terrain-aware placements outside the path. The [locked view](evidence/ground-pass7.png)
 shows more ground detail. The scene still has suspended buildings and limited
 canopy. Keep it as an experimental candidate for further art review.
+
+## External acquisition siege
+
+[Evidence and decisions](ACQUISITION-SIEGE.md) record imported external content,
+matched native captures, performance and unresolved quality issues. The
+experimental village does not replace the approved woodland.

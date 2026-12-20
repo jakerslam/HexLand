@@ -36,3 +36,14 @@ Keep the TypeScript engine authoritative and Three.js operational. Unreal
 consumes shared topology through the bridge. Physical geography and visual
 placement remain independent of game rules. Keep experimental maps isolated.
 See [Quality gates](QUALITY-GATES.md) before replacing approved visuals.
+
+## Acquisition first, V2
+
+For substantial general-purpose work, search, verify licenses and compatibility,
+acquire, execute, demonstrate in HexLand, adapt, then fill remaining gaps.
+Try an alternative after a failed candidate. Explain any decision to build a
+custom system. Routine small changes need no separate study. Aim for roughly
+60% reuse, 30% adaptation and 10% original work where useful; these are guides,
+not quotas. Track acquired, executed, integrated and adopted resources
+separately, alongside measured integration time, performance and visual evidence.
+Do not estimate time saved without a comparable baseline.
