@@ -17,6 +17,7 @@ private:
     TSharedPtr<FJsonObject> Catalog;
     bool bOpen=false;
     bool bHudTestDone=false;
+    bool bEnvironmentTestDone=false;
     bool bChoices=false;
     int32 ChoicePage=0;
     bool bDiscard=false;
@@ -24,6 +25,7 @@ private:
     int32 DiscardCounts[8]={};
     int32 DiscardRequired=0;
     bool bTrade=false;
+    bool bEnvironment=false;
     int32 TradeTarget=0,TradeGive[9]={},TradeReceive[9]={};
     int32 ModeIndex=0,ScenarioIndex=0,GeoIndex=0;
     int32 Seed=42851,Binding=0;

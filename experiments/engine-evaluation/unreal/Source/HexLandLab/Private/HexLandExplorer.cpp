@@ -196,8 +196,10 @@ void AHexLandExplorer::FitBoard(FVector Center, FVector Extent)
     if(FParse::Param(FCommandLine::Get(),TEXT("HexOrthographic")))
     {
         Camera->ProjectionMode=ECameraProjectionMode::Orthographic;
-        const float Width=FParse::Param(FCommandLine::Get(),TEXT("HexComparisonView"))?
-            17000.f/1.76166842f:Distance*2*TanHorizontal;
+        // Match the effective native viewport width used by the comparison
+        // camera. Without this correction the whole-board view is too small.
+        const float Width=(FParse::Param(FCommandLine::Get(),TEXT("HexComparisonView"))?
+            17000.f:Distance*2*TanHorizontal)/1.76166842f;
         OrthoWidthPerArm=Width/Distance;
         Camera->OrthoWidth=Width;
     }

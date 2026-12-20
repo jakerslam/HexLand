@@ -132,3 +132,23 @@ earlier perspective profile. The profiling script now selects orthographic
 comparison mode. Reproduce the capture with `capture-standard.py --modes
 citiesKnights --scenario standard --profile-fixture --comparison-view
 --orthographic --suffix=-orthographic-comparison`.
+
+### Native environment controls
+
+The Environment panel switches between day and moonlit night, toggles cloud
+presentation and cycles four wind speeds. These settings affect presentation
+only. Clouds retain their seeded placement and do not appear in globe view.
+The default remains daylight without clouds. `-HexNight` and
+`-HexAtmosphere` enable the respective views at launch.
+
+Matched native captures show [day](../results/standard-unreal/classic-day-atmosphere.png)
+and [night](../results/standard-unreal/classic-night-environment.png).
+The native `-HexEnvironmentTest` exercised the panel, lighting, cloud and wind
+controls successfully. Reproduce the captures with `capture-standard.py --modes
+classic --orthographic --atmosphere --suffix=-day-atmosphere` and add
+`--night --environment-menu` for the night view. The general orthographic
+camera now uses the same viewport correction as comparison mode.
+
+Cloud sprites and night water remain less convincing than the Three.js
+environment. The controls are an experimental native presentation, and the
+lighting and cloud appearance still need artistic review.

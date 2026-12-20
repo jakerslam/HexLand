@@ -45,7 +45,7 @@ void AHexLandMapHUD::FlushUiText()
 {
     const float S=UiScale();
     for(const auto& Entry:TextQueue)
-        AHUD::DrawText(Entry.Text,Entry.Color,Entry.X*S,(Entry.Y-8)*S,Entry.Font,Entry.Scale*S*1.10f,true);
+        AHUD::DrawText(Entry.Text,Entry.Color,Entry.X*S,Entry.Y*S,Entry.Font,Entry.Scale*S*1.10f,false);
     TextQueue.Reset();
 }
 void AHexLandMapHUD::UiRect(FLinearColor Color,float X,float Y,float W,float H)
@@ -102,6 +102,26 @@ void AHexLandMapHUD::DrawHUD()
     }
     TextQueue.Reset();
     ON_SCOPE_EXIT { FlushUiText(); };
+    if(!bEnvironmentTestDone&&Catalog.IsValid()&&FParse::Param(FCommandLine::Get(),TEXT("HexEnvironmentTest")))
+    {
+        TActorIterator<AHexLandRuntimeWorld> World(GetWorld());
+        if(World)
+        {
+            bEnvironmentTestDone=true;
+            const float S=UiScale(),Right=UiWidth()-20,Top=UiHeight()-300;
+            auto Click=[this,S](float X,float Y){return HandleMapClick(X*S,Y*S);};
+            const bool Night=World->IsNight(),Clouds=World->HasAtmosphere();
+            const int32 Wind=World->GetWindLevel();
+            bool Passed=Click(Right-70,UiHeight()-85)&&bEnvironment;
+            Passed=Click(Right-100,Top+50)&&Passed&&World->IsNight()!=Night;
+            Passed=Click(Right-100,Top+86)&&Passed&&World->HasAtmosphere()!=Clouds;
+            Passed=Click(Right-100,Top+122)&&Passed&&World->GetWindLevel()==(Wind+1)%4;
+            World->SetNight(Night);World->SetAtmosphere(Clouds);World->SetWindLevel(Wind);
+            Passed=Click(Right-100,Top+158)&&Passed&&!bEnvironment;
+            UE_LOG(LogTemp,Display,TEXT("HEX_ENVIRONMENT_TEST passed=%d"),Passed);
+            if(FParse::Param(FCommandLine::Get(),TEXT("HexEnvironmentMenuCapture")))bEnvironment=true;
+        }
+    }
     if(!bHudTestDone&&Catalog.IsValid()&&FParse::Param(FCommandLine::Get(),TEXT("HexHudTest")))
     {
         bHudTestDone=true;
@@ -168,6 +188,31 @@ void AHexLandMapHUD::DrawHUD()
     }
     if(!bOpen)
     {
+        TActorIterator<AHexLandRuntimeWorld> EnvWorld(GetWorld());
+        if(EnvWorld)
+        {
+            const float Right=UiWidth()-20;
+            const FLinearColor Gold(1,.8,.42),Panel(.045,.065,.075,1),Row(.12,.17,.19,1);
+            UiRect(Row,Right-140,UiHeight()-105,140,38);
+            UiText(TEXT("Environment"),FLinearColor::White,Right-125,UiHeight()-95,GEngine->GetSmallFont(),1,false);
+            if(bEnvironment)
+            {
+                const float X=Right-300,Y=UiHeight()-300;
+                const TCHAR* WindNames[]={TEXT("Calm"),TEXT("Breeze"),TEXT("Strong"),TEXT("Very strong")};
+                UiRect(Panel,X,Y,300,185);
+                UiText(TEXT("Environment"),Gold,X+14,Y+9,GEngine->GetSmallFont(),1,false);
+                const FString Labels[]={
+                    EnvWorld->IsNight()?TEXT("Lighting  ·  Night"):TEXT("Lighting  ·  Day"),
+                    EnvWorld->HasAtmosphere()?TEXT("Clouds  ·  On"):TEXT("Clouds  ·  Off"),
+                    FString::Printf(TEXT("Wind  ·  %s"),WindNames[EnvWorld->GetWindLevel()]),
+                    TEXT("Close")};
+                for(int32 I=0;I<4;I++)
+                {
+                    UiRect(Row,X+10,Y+34+I*36,280,32);
+                    UiText(Labels[I],FLinearColor::White,X+20,Y+41+I*36,GEngine->GetSmallFont(),1,false);
+                }
+            }
+        }
         UiText(TEXT("Select a marker  ·  B  Settlement  ·  U  Upgrade  ·  R  Road  ·  F1  Maps  ·  V  Camera"),FLinearColor::White,20,UiHeight()-80,GEngine->GetSmallFont(),1,false);
         UiRect(FLinearColor(.16,.22,.25,1),170,UiHeight()-55,110,38);
         UiText(TEXT("Quick save"),FLinearColor::White,180,UiHeight()-45,GEngine->GetSmallFont(),1,false);
@@ -298,6 +343,29 @@ bool AHexLandMapHUD::HandleMapClick(float X,float Y)
     X/=UiScale();Y/=UiScale();
     for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It)
         if(It->IsPlanetView())return true;
+    if(!bOpen)
+    {
+        TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+        if(It)
+        {
+            const float Right=UiWidth()-20,Top=UiHeight()-300;
+            if(bEnvironment&&X>=Right-300&&X<=Right&&Y>=Top&&Y<=Top+185)
+            {
+                const int32 Row=int32((Y-Top-34)/36);
+                if(Y>=Top+34)
+                {
+                    if(Row==0)It->SetNight(!It->IsNight());
+                    else if(Row==1)It->SetAtmosphere(!It->HasAtmosphere());
+                    else if(Row==2)It->SetWindLevel((It->GetWindLevel()+1)%4);
+                    else if(Row==3)bEnvironment=false;
+                }
+                return true;
+            }
+            if(X>=Right-140&&X<=Right&&Y>=UiHeight()-105&&Y<=UiHeight()-67)
+            {bEnvironment=!bEnvironment;return true;}
+            if(bEnvironment){bEnvironment=false;return true;}
+        }
+    }
     if(!bOpen&&bTrade)
     {
         TActorIterator<AHexLandRuntimeWorld> It(GetWorld());

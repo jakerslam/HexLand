@@ -8,6 +8,8 @@ class UProceduralMeshComponent;
 class UBoxComponent;
 class FJsonObject;
 class AHUD;
+class ADirectionalLight;
+class ASkyLight;
 class UHierarchicalInstancedStaticMeshComponent;
 struct FHexLandTarget
 {
@@ -67,6 +69,12 @@ public:
     void ShowPlanet();
     void SetPlanetView(bool Enabled);
     bool IsPlanetView() const { return bPlanetView; }
+    void SetNight(bool Enabled);
+    void SetAtmosphere(bool Enabled);
+    void SetWindLevel(int32 Level);
+    bool IsNight() const { return bNight; }
+    bool HasAtmosphere() const { return bAtmosphereEnabled; }
+    int32 GetWindLevel() const { return WindLevel; }
     bool GetSettlementFocus(FVector& Position) const;
     bool GetCavalryFocus(FVector& Position) const;
     bool GetRoadFocus(FVector& Position) const;
@@ -76,6 +84,12 @@ private:
     UPROPERTY() TObjectPtr<UBoxComponent> Floor;
     UPROPERTY() TObjectPtr<AActor> PlanetActor;
     UPROPERTY() TObjectPtr<AActor> OceanActor;
+    UPROPERTY() TObjectPtr<ADirectionalLight> SunActor;
+    UPROPERTY() TObjectPtr<ADirectionalLight> MoonActor;
+    UPROPERTY() TObjectPtr<ASkyLight> SkyActor;
+    bool bNight=false, bAtmosphereEnabled=false;
+    int32 WindLevel=1, CloudSeed=0;
+    TSharedPtr<FJsonObject> CloudBounds;
     UPROPERTY() TArray<TObjectPtr<AActor>> Clouds;
     TArray<FVector> CloudOrigins;
     float CloudTime=0,CloudSpan=0,CloudCenterX=0;

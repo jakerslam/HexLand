@@ -195,12 +195,16 @@ void AHexLandRuntimeWorld::BeginPlay()
     auto* Sun=GetWorld()->SpawnActor<ADirectionalLight>(FVector(0,0,10000),FRotator(-45,-35,0));
     if(Sun)
     {
+        SunActor=Sun;
+        Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
         Sun->GetLightComponent()->SetIntensity(10);
         if(auto* Light=Cast<UDirectionalLightComponent>(Sun->GetLightComponent())) Light->SetAtmosphereSunLight(true);
     }
     GetWorld()->SpawnActor<ASkyAtmosphere>();
     if(auto* Sky=GetWorld()->SpawnActor<ASkyLight>())
     {
+        SkyActor=Sky;
+        Sky->GetLightComponent()->SetMobility(EComponentMobility::Movable);
         Sky->GetLightComponent()->SetIntensity(1);
         Sky->GetLightComponent()->SetRealTimeCaptureEnabled(true);
     }
@@ -220,6 +224,8 @@ void AHexLandRuntimeWorld::BeginPlay()
         if(Mat) Ocean->GetStaticMeshComponent()->SetMaterial(0,Mat);
         Ocean->SetActorEnableCollision(false);
     }
+    bAtmosphereEnabled=FParse::Param(FCommandLine::Get(),TEXT("HexAtmosphere"));
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexNight")))SetNight(true);
     auto Body=MakeShared<FJsonObject>();
     int32 Seed=42851, Radius=3;
     FParse::Value(FCommandLine::Get(), TEXT("HexSeed="), Seed);
@@ -247,6 +253,43 @@ void AHexLandRuntimeWorld::BeginPlay()
         Body->SetStringField(TEXT("geographyPreset"), Geography);
     Request(TEXT("/session"),Body,true);
 }
+void AHexLandRuntimeWorld::SetNight(bool Enabled)
+{
+    bNight=Enabled;
+    if(SunActor)
+    {
+        // Keep the atmospheric sun below the horizon while a separate moon
+        // lights the scene. This avoids a bright sunset in the night preset.
+        SunActor->SetActorRotation(Enabled?FRotator(12,-35,0):FRotator(-45,-35,0));
+        if(Enabled&&!MoonActor)
+        {
+            MoonActor=GetWorld()->SpawnActor<ADirectionalLight>(FVector(0,0,10000),FRotator(-40,-110,0));
+            if(MoonActor)
+            {
+                auto* Light=MoonActor->GetLightComponent();
+                Light->SetMobility(EComponentMobility::Movable);
+                Light->SetIntensity(3.f);
+                Light->SetLightColor(FLinearColor(.46f,.60f,1.f));
+            }
+        }
+        if(MoonActor)MoonActor->GetLightComponent()->SetVisibility(Enabled);
+    }
+    if(SkyActor)
+    {
+        SkyActor->GetLightComponent()->SetIntensity(Enabled?1.2f:1.f);
+        SkyActor->GetLightComponent()->SetLightColor(Enabled?FLinearColor(.45f,.58f,.95f):FLinearColor::White);
+    }
+    UE_LOG(LogTemp,Display,TEXT("HEX_ENVIRONMENT night=%d"),Enabled);
+}
+void AHexLandRuntimeWorld::SetAtmosphere(bool Enabled)
+{
+    bAtmosphereEnabled=Enabled;
+    if(CloudBounds.IsValid())CreateClouds(CloudBounds,CloudSeed);
+}
+void AHexLandRuntimeWorld::SetWindLevel(int32 Level)
+{
+    WindLevel=FMath::Clamp(Level,0,3);
+}
 void AHexLandRuntimeWorld::SetPlanetView(bool Enabled)
 {
     bPlanetView=Enabled;
@@ -254,9 +297,10 @@ void AHexLandRuntimeWorld::SetPlanetView(bool Enabled)
 }
 void AHexLandRuntimeWorld::CreateClouds(const TSharedPtr<FJsonObject>& Bounds,int32 Seed)
 {
+    CloudBounds=Bounds;CloudSeed=Seed;
     for(auto& Cloud:Clouds)if(Cloud)Cloud->Destroy();
     Clouds.Reset();CloudOrigins.Reset();CloudTime=0;
-    if(!FParse::Param(FCommandLine::Get(),TEXT("HexAtmosphere")))return;
+    if(!bAtmosphereEnabled)return;
     const FVector Center(Bounds->GetNumberField(TEXT("x"))*1000,-Bounds->GetNumberField(TEXT("y"))*1000,1600);
     CloudCenterX=Center.X;
     const float X=Bounds->GetNumberField(TEXT("extentX"))*1000;
@@ -342,7 +386,7 @@ void AHexLandRuntimeWorld::Tick(float DeltaSeconds)
     }
     if(Clouds.Num())
     {
-        CloudTime+=DeltaSeconds;
+        CloudTime+=DeltaSeconds*WindLevel;
         for(int32 I=0;I<Clouds.Num();I++)if(Clouds[I])
         {
             FVector Position=CloudOrigins[I];
