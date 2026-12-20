@@ -1,4 +1,5 @@
 import {nativeSurfaceHeight as terrainSurfaceHeight,nativeBuildingBaseHeight} from './nativeTerrain';
+import {cavalryPlacement,cavalryRoadPath} from './nativeCavalry';
 import {createWheatStudyGeometry} from './cropStudy';
 import {planetPresentation} from './planetPresentation';
 import {projectRegionalPoint,projectPlacement} from './regionalProjection';
@@ -75,12 +76,16 @@ function nativeResponse(id:string,map:StandardMap){
  return {...data,suggestedCommand:command};
 }
 const registry=JSON.parse(readFileSync('experiments/engine-evaluation/unreal/migration/registry.json','utf8')) as {assets:{id:string;destination:string}[]};
-const imported=new Map<string,string>(),animations=new Map<string,string>(),runningAnimations=new Map<string,string>();
+const imported=new Map<string,string>(),animations=new Map<string,string>(),runningAnimations=new Map<string,string>(),dismountedAnimations=new Map<string,string>(),walkingAnimations=new Map<string,string>();
 try {
  const report=JSON.parse(readFileSync('experiments/engine-evaluation/unreal/migration/import-report.json','utf8')) as {id:string;meshes:string[];animations?:string[];prepared?:boolean;skeletal?:boolean;status:string}[];
  for(const entry of report)if(entry.status==='imported'&&(entry.prepared||entry.skeletal||entry.meshes.length===1)&&entry.meshes[0]){
   imported.set(entry.id,entry.meshes[0]);
   if(entry.animations?.[0])animations.set(entry.id,entry.animations.find(p=>p.toLowerCase().includes('idle'))??entry.animations[0]);
+  const dismounted=entry.animations?.find(p=>p.includes('Rider_Dismounted'));
+  if(dismounted)dismountedAnimations.set(entry.id,dismounted);
+  const walk=entry.animations?.find(p=>p.includes('Walk'));
+  if(walk)walkingAnimations.set(entry.id,walk);
  }
 }catch{/* The legacy preview remains available before importing the library. */}
 // Prefer rigid-skin migrations while retaining the original static imports as fallback.
@@ -174,7 +179,7 @@ function snapshot(map:StandardMap) {
   }
   return [];
  });
- const units:{id:string;asset:string;animation:string;runAnimation:string;x:number;y:number;z:number;ownerIndex:number;size:number}[]=[];
+ const units:{id:string;asset:string;animation:string;runAnimation:string;x:number;y:number;z:number;ownerIndex:number;size:number;scaleReference?:number}[]=[];
  const add=(id:string,key:string,x:number,y:number,z:number,ownerIndex=-1,size=450)=>units.push({id,asset:asset(key),animation:animations.get('assets/'+key)??'',runAnimation:runningAnimations.get('assets/'+key)??'',x,y,z,ownerIndex,size});
  const edgeUnit=(id:string,key:string,edgeId:string,owner:string)=>{
   const e=world.connections[edgeId];if(!e)return;
@@ -227,8 +232,14 @@ function snapshot(map:StandardMap) {
    const n=world.nodes[k.nodeId];
    if(n){
     const z=terrainSurfaceHeight(world,n.x,n.y,n.adjacentTileIds),owner=state.players.findIndex(p=>p.id===k.ownerId);
-    if(k.active)add(k.id+':mount','cities-knights/models/horse-batched',n.x,n.y,z,owner,580);
-    add(k.id,'cities-knights/models/rider-tier-'+k.strength,n.x,n.y,z+(k.active?.30:0),owner,330);
+    const frame=cavalryPlacement(n.x,n.y,z,k.active,(x,y)=>terrainSurfaceHeight(world,x,y,n.adjacentTileIds));
+    add(k.id+':mount','cities-knights/models/horse-batched',frame.horse.x,frame.horse.y,frame.horse.z,owner,frame.size);
+    units[units.length-1]!.scaleReference=frame.scaleReference;
+    const riderKey='cities-knights/models/rider-tier-'+k.strength;
+    add(k.id,riderKey,frame.rider.x,frame.rider.y,frame.rider.z,owner,frame.size);
+    const rider=units[units.length-1]!;
+    rider.scaleReference=frame.scaleReference;
+    if(!k.active)rider.animation=dismountedAnimations.get('assets/'+riderKey)??rider.animation;
    }
   }
  }else if(map.kind==='expedition'){
@@ -265,7 +276,7 @@ function snapshot(map:StandardMap) {
     {playerId:'p1',mode:'expedition',gold:true,players:map.state.players.filter(id=>id!=='p1').map(id=>({id,name:id}))}:undefined;
  const project=(p:number[])=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!);
  const projectedRoads=world.sphericalRegion?roads.map(r=>({...r,from:project(r.from!),to:project(r.to!),path:r.path?.map(project)})):roads;
- return {structures:structures.map(p=>projectPlacement(world,p)),roads:projectedRoads,
+ return {playerColors:state?.players.map(p=>p.color)??[],structures:structures.map(p=>projectPlacement(world,p)),roads:projectedRoads,
   units:units.map(p=>projectPlacement(world,p)),ports:ports.map(p=>projectPlacement(world,p)),actions,
   targets:targets.map(p=>projectPlacement(world,p)),turnCommand,status,tradeInfo,choices:choices.map(c=>({...c,target:choiceTarget(world,c.command)})),options:map.options};
 }
@@ -484,7 +495,39 @@ const server=createServer(async(req,res)=>{
     }
    }
    const terrain=revealedTerrain(map,previousUnknown);
-   reply(200,{...nativeResponse(input.id,map),...(terrain.length?{revealedTerrain:terrain}:{}),events:result.state.events.slice(state.events.length)});return;
+   const motionPaths=[];
+   for(const movingKnight of Object.values(state.citiesKnights?.knights??{})){
+    const finalKnight=map.state.citiesKnights?.knights[movingKnight.id];
+    if(!finalKnight||finalKnight.nodeId===movingKnight.nodeId||finalKnight.strength!==movingKnight.strength)continue;
+    const knightPath=cavalryRoadPath(state,movingKnight.ownerId,movingKnight.nodeId,finalKnight.nodeId);
+    if(knightPath.length<2)continue;
+    const world=state.world;
+    for(const role of ['mount','rider'] as const){
+     const key='assets/cities-knights/models/'+(role==='mount'?'horse-batched':'rider-tier-'+movingKnight.strength);
+     const walk=walkingAnimations.get(key);
+     if(!walk)continue;
+     const points=knightPath.flatMap((nodeId,index)=>{
+      const node=world.nodes[nodeId];if(!node)return [];
+      const next=world.nodes[knightPath[index+1]??''];
+      // Sample the same relief as the terrain mesh along each road segment.
+      const tiles=[...new Set([...node.adjacentTileIds,...(next?.adjacentTileIds??[])])];
+      return Array.from({length:next?8:1},(_,step)=>{
+       const t=step/8,x=node.x+((next?.x??node.x)-node.x)*t,y=node.y+((next?.y??node.y)-node.y)*t;
+       const z=terrainSurfaceHeight(world,x,y,tiles);
+       const frame=cavalryPlacement(x,y,z,true);
+       return projectPlacement(world,role==='mount'?frame.horse:frame.rider);
+      });
+     });
+     const end=world.nodes[finalKnight.nodeId]!;
+     const endZ=terrainSurfaceHeight(world,end.x,end.y,end.adjacentTileIds);
+     const settled=cavalryPlacement(end.x,end.y,endZ,finalKnight.active,(x,y)=>terrainSurfaceHeight(world,x,y,end.adjacentTileIds));
+     const settlePosition=projectPlacement(world,role==='mount'?settled.horse:settled.rider);
+     const idle=role==='rider'&&!finalKnight.active?dismountedAnimations.get(key):animations.get(key);
+     motionPaths.push({id:movingKnight.id+(role==='mount'?':mount':''),points,settlePosition,
+      travelAnimation:walk,idleAnimation:idle,yawOffset:-90,duration:1.25});
+    }
+   }
+   reply(200,{...nativeResponse(input.id,map),motionPaths,...(terrain.length?{revealedTerrain:terrain}:{}),events:result.state.events.slice(state.events.length)});return;
   }
   reply(404,{error:'Unknown route'});
  }catch{reply(400,{error:'Invalid request'});}

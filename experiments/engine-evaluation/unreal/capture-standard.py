@@ -10,7 +10,9 @@ parser.add_argument('--ground-study',action='store_true')
 parser.add_argument('--ocean-study',action='store_true')
 parser.add_argument('--crop-study',action='store_true')
 parser.add_argument('--woodland-study',action='store_true')
+parser.add_argument('--cavalry-focus',action='store_true')
 parser.add_argument('--suffix',default='')
+parser.add_argument('--scenario',default='',help='Override the scenario for a single mode')
 parser.add_argument('--modes',default='classic,seafarers,citiesKnights,tradersBarbarians,explorersPirates')
 args=parser.parse_args()
 scenarios={'classic':'standard','seafarers':'newShores','citiesKnights':'standard',
@@ -23,13 +25,14 @@ for mode in args.modes.split(','):
     command=[args.unreal,str(root/'HexLandLab.uproject'),'/Engine/Maps/Entry?game=/Script/HexLandLab.HexLandDemoMode',
       '-game','-windowed','-ResX=1280','-ResY=800','-ForceRes','-nosplash','-NoSound','-HexLandRuntime',
       '-HexBridgePort='+str(args.port),'-HexSeed='+str(args.seed),'-HexRuntimeCapture',
-      '-HexMode='+mode,'-HexScenario='+scenarios[mode],
+      '-HexMode='+mode,'-HexScenario='+(args.scenario or scenarios[mode]),
       '-DisablePlugins=ModelContextProtocol,ToolsetRegistry,EditorToolset,BlueprintToolsets,AutomationTestToolset,PCGToolset,PerfToolset']
     if args.ground:command.append('-HexRuntimeGround')
     if args.ground_study:command.append('-HexGroundStudy')
     if args.ocean_study:command.append('-HexOceanStudy')
     if args.crop_study:command.append('-HexCropStudy')
     if args.woodland_study:command.append('-HexWoodlandStudy')
+    if args.cavalry_focus:command.append('-HexCavalryFocus')
     with (root/'Saved'/('capture-'+mode+'.log')).open('w') as log:
         process=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT)
         try:

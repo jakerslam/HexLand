@@ -208,3 +208,33 @@ via `-HexProfileFixture`. Native Cities & Knights discard selection now includes
 commodities. Wagon ballots expose the deciding player's bids and placement
 choices, and progress-card targeting includes all engine-generated attack
 choices. The engine still validates every submitted command.
+
+### Cavalry composition and motion
+
+Native horses and riders now share the source rig origin and scale. Inactive
+riders stand beside their mounts, with ground height sampled at their own
+position. Ownership cloth uses the imported material instance's diffuse
+parameter. Animation clips change when the authoritative activation or tier
+changes, preserving actors across unrelated updates.
+
+Knight moves follow a visual route on owned roads, with terrain samples along
+each segment. A short arrival transition places the dismounted rider beside
+the horse. This remains cosmetic and does not affect movement legality.
+The [motion bridge smoke test](../results/standard-unreal/knight-motion-smoke.json)
+checks the paired paths and clips. Run it with
+`pnpm exec tsx experiments/engine-evaluation/unreal/smoke-knight-motion.ts`.
+The [sampled native motion](../results/standard-unreal/knight-motion-sampled.mp4)
+is encoded from runtime screenshots. It has a low sampling rate and is
+intended for pose and placement review. The
+[mounted](../results/standard-unreal/citiesKnights-cavalry-study.png) and
+[dismounted](../results/standard-unreal/citiesKnights-dismounted-study.png)
+frames come from the same run.
+To recreate the native capture fixture, run with `HEX_SAVE_KNIGHT_FIXTURE=1`,
+then launch with `-HexProfileFixture -HexKnightMotionTest -HexCavalryFocus`.
+The test captures sampled frames, which can be encoded with
+`encode-knight-motion.swift`. It uses the isolated profile save.
+
+The five-mode [native match report](../results/standard-unreal/full-match-native-seed123.json)
+was refreshed after the decision UI changes. Each mode completed seed 123
+with one terrain build. This is automated play and does not establish
+complete rules or visual parity.

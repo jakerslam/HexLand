@@ -36,6 +36,18 @@
 #include "Components/ExponentialHeightFogComponent.h"
 
 namespace {
+void TintOwnership(UMeshComponent* Component,int32 Owner,const FLinearColor& Color)
+{
+    if(!Component||Owner<0)return;
+    const TArray<FName> Slots=Component->GetMaterialSlotNames();
+    for(int32 I=0;I<Slots.Num();I++)
+    {
+        if(!Slots[I].ToString().ToLower().Contains(TEXT("ownership")))continue;
+        auto* Material=Cast<UMaterialInstanceDynamic>(Component->GetMaterial(I));
+        if(!Material)Material=Component->CreateDynamicMaterialInstance(I);
+        if(Material)Material->SetVectorParameterValue(TEXT("DiffuseColor"),Color);
+    }
+}
 FVector Point(const TArray<TSharedPtr<FJsonValue>>& V)
 {
     return FVector(V[0]->AsNumber()*1000, -V[1]->AsNumber()*1000, V[2]->AsNumber()*1000);
@@ -174,6 +186,15 @@ void AHexLandRuntimeWorld::Tick(float DeltaSeconds)
         auto& Motion=It.Value();
         AActor* Actor=Motion.Actor.Get();
         if(!Actor||Motion.Points.Num()<2){It.RemoveCurrent();continue;}
+        if(Motion.bSettling)
+        {
+            Motion.SettleElapsed+=DeltaSeconds;
+            float T=FMath::Clamp(Motion.SettleElapsed/.4f,0.f,1.f);
+            T=T*T*(3-2*T);
+            Actor->SetActorLocation(FMath::Lerp(Motion.Points.Last(),Motion.SettlePosition,T));
+            if(T>=1){Actor->SetActorRotation(Motion.FinalRotation);It.RemoveCurrent();}
+            continue;
+        }
         Motion.Elapsed+=DeltaSeconds;
         float Alpha=FMath::Clamp(Motion.Elapsed/FMath::Max(Motion.Duration,.01f),0.f,1.f);
         Alpha=Alpha*Alpha*(3-2*Alpha);
@@ -186,10 +207,29 @@ void AHexLandRuntimeWorld::Tick(float DeltaSeconds)
         const FVector A=Motion.Points[Segment-1],B=Motion.Points[Segment];
         const float T=FMath::Clamp(Distance/FMath::Max(1.f,float(FVector::Dist(A,B))),0.f,1.f);
         Actor->SetActorLocation(FMath::Lerp(A,B,T));
-        const FRotator Facing=FRotator(0,(B-A).Rotation().Yaw,0);
+        const FRotator Facing=FRotator(0,(B-A).Rotation().Yaw+Motion.YawOffset,0);
         Actor->SetActorRotation(FMath::RInterpTo(Actor->GetActorRotation(),Facing,DeltaSeconds,6));
         UnitHeadings.Add(It.Key(),Actor->GetActorRotation().Yaw);
-        if(Motion.Elapsed>=Motion.Duration){Actor->SetActorLocation(Motion.Points.Last());It.RemoveCurrent();}
+        if(Motion.Elapsed>=Motion.Duration)
+        {
+            if(Motion.bHasSettle)
+            {
+                Actor->SetActorLocation(Motion.Points.Last());
+                Motion.bSettling=true;
+                if(!Motion.IdleAnimation.IsEmpty())
+                    if(auto* Component=Cast<USkeletalMeshComponent>(Actor->GetRootComponent()))
+                        if(auto* Anim=LoadObject<UAnimSequence>(nullptr,*Motion.IdleAnimation))
+                        {Component->PlayAnimation(Anim,true);UnitClips.Add(It.Key(),Motion.IdleAnimation);}
+                continue;
+            }
+            Actor->SetActorLocation(Motion.Points.Last());
+            if(Motion.bRestoreRotation)Actor->SetActorRotation(Motion.FinalRotation);
+            if(!Motion.IdleAnimation.IsEmpty())
+            if(auto* Component=Cast<USkeletalMeshComponent>(Actor->GetRootComponent()))
+                if(auto* Anim=LoadObject<UAnimSequence>(nullptr,*Motion.IdleAnimation))
+                {Component->PlayAnimation(Anim,true);UnitClips.Add(It.Key(),Motion.IdleAnimation);}
+            It.RemoveCurrent();
+        }
     }
     if(Clouds.Num())
     {
@@ -237,11 +277,26 @@ void AHexLandRuntimeWorld::BeginUnitMotions(const TSharedPtr<FJsonObject>& Data)
         const TArray<TSharedPtr<FJsonValue>>* Points=nullptr;
         if(!Actor||!O->TryGetArrayField(TEXT("points"),Points)||Points->Num()<2)continue;
         FHexUnitMotion Motion;Motion.Actor=Actor;
+        Motion.FinalRotation=Actor->GetActorRotation();
+        Motion.bRestoreRotation=O->HasField(TEXT("yawOffset"));
+        double YawOffset=0;O->TryGetNumberField(TEXT("yawOffset"),YawOffset);Motion.YawOffset=YawOffset;
+        O->TryGetStringField(TEXT("idleAnimation"),Motion.IdleAnimation);
+        const TSharedPtr<FJsonObject>* Settle=nullptr;
+        if(O->TryGetObjectField(TEXT("settlePosition"),Settle))
+        {Motion.bHasSettle=true;Motion.SettlePosition=PointObject(*Settle);}
+        FString TravelAnimation;O->TryGetStringField(TEXT("travelAnimation"),TravelAnimation);
+        if(!TravelAnimation.IsEmpty())
+            if(auto* Component=Cast<USkeletalMeshComponent>(Actor->GetRootComponent()))
+                if(auto* Anim=LoadObject<UAnimSequence>(nullptr,*TravelAnimation))
+                {Component->PlayAnimation(Anim,true);UnitClips.Add(Key,TravelAnimation);}
         for(const auto& P:*Points)Motion.Points.Add(PointObject(P->AsObject()));
         if(UnitMotions.Contains(Key))Motion.Points[0]=Actor->GetActorLocation();
         float Distance=0;
         for(int32 I=1;I<Motion.Points.Num();I++)Distance+=FVector::Dist(Motion.Points[I-1],Motion.Points[I]);
         Motion.Duration=FMath::Clamp(Distance/4000.f,.75f,2.f);
+        double RequestedDuration=0;
+        if(O->TryGetNumberField(TEXT("duration"),RequestedDuration)&&RequestedDuration>0)
+            Motion.Duration=FMath::Clamp(float(RequestedDuration),.1f,3.f);
         Actor->SetActorLocation(Motion.Points[0]);
         UnitMotions.Add(Key,MoveTemp(Motion));SetActorTickEnabled(true);
     }
@@ -307,7 +362,7 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
         Managed.Reset();
         for(auto& Entry:TerrainTiles)if(Entry.Value)Entry.Value->Destroy();
         TerrainTiles.Reset();
-        TravelingRobber.Reset();bHasRobberHeading=false;UnitMotions.Reset();UnitHeadings.Reset();SetActorTickEnabled(false);
+        TravelingRobber.Reset();bHasRobberHeading=false;UnitMotions.Reset();UnitHeadings.Reset();UnitClips.Reset();SetActorTickEnabled(false);
         if(PlanetActor){PlanetActor->Destroy();PlanetActor=nullptr;}
         for(auto& Entry:Construction)if(Entry.Value)Entry.Value->Destroy();
         Construction.Reset();
@@ -338,6 +393,7 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
        FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeMatchTest"))||
        FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest"))||
        FParse::Param(FCommandLine::Get(),TEXT("HexShipMotionTest"))||
+       FParse::Param(FCommandLine::Get(),TEXT("HexKnightMotionTest"))||
        FParse::Param(FCommandLine::Get(),TEXT("HexTargetingTest"))) AdvanceTest();
     if(bWorld&&FParse::Param(FCommandLine::Get(),TEXT("HexPlanetCapture")))
     {
@@ -731,6 +787,16 @@ void AHexLandRuntimeWorld::UpdateTerrainTiles(const TArray<TSharedPtr<FJsonValue
 void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
 {
     // Preserve unaffected actors and terrain across authoritative updates.
+    TArray<FLinearColor> OwnerColors={FLinearColor(.06,.24,.8),FLinearColor(.8,.32,.04),
+        FLinearColor(.65,.08,.17),FLinearColor(.36,.12,.65)};
+    const TArray<TSharedPtr<FJsonValue>>* PlayerColors=nullptr;
+    if(Data->TryGetArrayField(TEXT("playerColors"),PlayerColors)&&PlayerColors->Num())
+    {
+        OwnerColors.Reset();
+        for(const auto& Color:*PlayerColors)
+            OwnerColors.Add(FLinearColor(FColor::FromHex(Color->AsString())));
+    }
+    const auto OwnerColor=[&OwnerColors](int32 Index){return OwnerColors[Index%OwnerColors.Num()];};
     TSet<FString> Wanted;
     auto Place=[this,&Wanted](const FString& Key,UStaticMesh* Mesh,FVector Position,FVector Scale,FRotator Rotation)
     {
@@ -765,13 +831,12 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
             Place(MarkerKey,LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder")),Pos,FVector(5.7,5.7,.10),FRotator::ZeroRotator);
             if(auto* Marker=Cast<AStaticMeshActor>(Construction.FindRef(MarkerKey)))
             {
-                const FLinearColor Colors[]={FLinearColor(.06,.24,.8),FLinearColor(.8,.32,.04),FLinearColor(.65,.08,.17),FLinearColor(.36,.12,.65)};
                 auto* Component=Marker->GetStaticMeshComponent();
                 if(!Component->GetMaterial(0)||!Component->GetMaterial(0)->IsA<UMaterialInstanceDynamic>())
                     if(auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial")))
                         Component->SetMaterial(0,UMaterialInstanceDynamic::Create(Base,Component));
                 if(auto* Material=Cast<UMaterialInstanceDynamic>(Component->GetMaterial(0)))
-                    Material->SetVectorParameterValue(TEXT("Color"),Colors[int32(Owner)%4]);
+                    Material->SetVectorParameterValue(TEXT("Color"),OwnerColor(int32(Owner)));
             }
         }
 
@@ -798,6 +863,7 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
                 FString Clip;O->TryGetStringField(TEXT("animation"),Clip);
                 if(!Clip.IsEmpty())if(auto* Anim=LoadObject<UAnimSequence>(nullptr,*Clip))Component->PlayAnimation(Anim,true);
             }
+            if(Owner>=0)TintOwnership(Component,int32(Owner),OwnerColor(int32(Owner)));
             const float Scale=(City?1050.f:720.f)/FMath::Max(1.f,Skeletal->GetBounds().BoxExtent.GetMax()*2);
             A->SetActorLocationAndRotation(PointObject(O),SurfaceRotation(O));A->SetActorScale3D(FVector(Scale));
             continue;
@@ -811,7 +877,6 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
         if(auto* Building=Cast<AStaticMeshActor>(Construction.FindRef(Key)))
         {
             const auto& Slots=Mesh->GetStaticMaterials();
-            const FLinearColor Colors[]={FLinearColor(.06,.24,.8),FLinearColor(.8,.32,.04),FLinearColor(.65,.08,.17),FLinearColor(.36,.12,.65)};
             if(Owner>=0)for(int32 I=0;I<Slots.Num();I++)
             {
                 const FString Name=Slots[I].MaterialSlotName.ToString().ToLower();
@@ -824,7 +889,7 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
                         Material=UMaterialInstanceDynamic::Create(Base,Component);
                         Component->SetMaterial(I,Material);
                     }
-                if(Material)Material->SetVectorParameterValue(TEXT("Color"),Colors[int32(Owner)%4]);
+                if(Material)Material->SetVectorParameterValue(TEXT("Color"),OwnerColor(int32(Owner)));
             }
         }
         if(O->HasField(TEXT("foundation")))
@@ -978,12 +1043,20 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
                     auto* Component=NewObject<USkeletalMeshComponent>(A);
                     A->SetRootComponent(Component);A->AddInstanceComponent(Component);Component->RegisterComponent();
                     Component->SetSkeletalMesh(Skeletal);
-                    FString Clip;O->TryGetStringField(TEXT("animation"),Clip);
-                    if(!Clip.IsEmpty())
-                        if(auto* Anim=LoadObject<UAnimSequence>(nullptr,*Clip))Component->PlayAnimation(Anim,true);
                     Construction.Add(Key,A);
                 }
-                const float Scale=float(Size)/FMath::Max(1.f,Skeletal->GetBounds().BoxExtent.GetMax()*2);
+                auto* Component=Cast<USkeletalMeshComponent>(A->GetRootComponent());
+                if(Component&&Component->GetSkeletalMeshAsset()!=Skeletal)
+                {Component->EmptyOverrideMaterials();Component->SetSkeletalMesh(Skeletal);UnitClips.Remove(Key);}
+                double Owner=-1;O->TryGetNumberField(TEXT("ownerIndex"),Owner);
+                if(Owner>=0)TintOwnership(Component,int32(Owner),OwnerColor(int32(Owner)));
+                if(UnitMotions.Contains(Key))continue;
+                FString Clip;O->TryGetStringField(TEXT("animation"),Clip);
+                if(Component&&UnitClips.FindRef(Key)!=Clip&&!Clip.IsEmpty())
+                    if(auto* Anim=LoadObject<UAnimSequence>(nullptr,*Clip))
+                    {Component->PlayAnimation(Anim,true);UnitClips.Add(Key,Clip);}
+                double Reference=0;O->TryGetNumberField(TEXT("scaleReference"),Reference);
+                const float Scale=float(Size)/FMath::Max(1.f,Reference>0?float(Reference):Skeletal->GetBounds().BoxExtent.GetMax()*2);
                 const FVector Destination=PointObject(O);
                 if(Key==TEXT("unit:robber")&&TravelingRobber.Get()==A&&TravelEnd.Equals(Destination,1))
                 {A->SetActorScale3D(FVector(Scale));continue;}
@@ -991,13 +1064,13 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
                    !A->GetActorLocation().IsNearlyZero()&&O->HasField(TEXT("runAnimation")))
                 {
                     FString Run;O->TryGetStringField(TEXT("runAnimation"),Run);
-                    auto* Clip=Run.IsEmpty()?nullptr:LoadObject<UAnimSequence>(nullptr,*Run);
-                    if(Clip)
+                    auto* RunClip=Run.IsEmpty()?nullptr:LoadObject<UAnimSequence>(nullptr,*Run);
+                    if(RunClip)
                     {
                         TravelingRobber=A;TravelStart=A->GetActorLocation();TravelEnd=Destination;
                         TravelElapsed=0;TravelDuration=FMath::Clamp(FVector::Dist(TravelStart,TravelEnd)/7000.f,.3f,1.4f);
                         O->TryGetStringField(TEXT("animation"),TravelIdle);
-                        if(auto* C=Cast<USkeletalMeshComponent>(A->GetRootComponent()))C->PlayAnimation(Clip,true);
+                        if(auto* C=Cast<USkeletalMeshComponent>(A->GetRootComponent()))C->PlayAnimation(RunClip,true);
                         SetActorTickEnabled(true);
                         A->SetActorScale3D(FVector(Scale));continue;
                     }
@@ -1018,7 +1091,7 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
             }
         }
     for(auto It=Construction.CreateIterator();It;++It)
-        if(!Wanted.Contains(It.Key())){if(It.Value()) It.Value()->Destroy();It.RemoveCurrent();}
+        if(!Wanted.Contains(It.Key())){UnitClips.Remove(It.Key());if(It.Value()) It.Value()->Destroy();It.RemoveCurrent();}
     Targets.Reset();
     if(const TArray<TSharedPtr<FJsonValue>>* Items;Data->TryGetArrayField(TEXT("targets"),Items))
         for(const auto& V:*Items)
@@ -1031,6 +1104,14 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
             Targets.Add(T);
         }
 }
+bool AHexLandRuntimeWorld::GetCavalryFocus(FVector& Position) const
+{
+    for(const auto& Entry:Construction)
+        if(Entry.Key.StartsWith(TEXT("unit:knight:"))&&Entry.Key.EndsWith(TEXT(":mount"))&&Entry.Value)
+        {Position=Entry.Value->GetActorLocation();return true;}
+    return false;
+}
+
 bool AHexLandRuntimeWorld::GetSettlementFocus(FVector& Position) const
 {
     const FVector Reference=bSelected?Selection:FVector::ZeroVector;
@@ -1129,7 +1210,17 @@ void AHexLandRuntimeWorld::AdvanceTest()
     const bool MatchTest=FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeMatchTest"));
     const bool FullTest=FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFullMatchTest"));
     const bool ShipTest=FParse::Param(FCommandLine::Get(),TEXT("HexShipMotionTest"));
+    const bool KnightTest=FParse::Param(FCommandLine::Get(),TEXT("HexKnightMotionTest"));
     const bool TargetTest=FParse::Param(FCommandLine::Get(),TEXT("HexTargetingTest"));
+    if(KnightTest&&!bKnightTestReady)
+    {
+        bKnightTestReady=true;
+        TWeakObjectPtr<AHexLandRuntimeWorld> Weak(this);
+        FTimerHandle Ready;
+        GetWorldTimerManager().SetTimer(Ready,FTimerDelegate::CreateLambda([Weak]()
+        {if(Weak.IsValid())Weak->AdvanceTest();}),3,false);
+        return;
+    }
     if(TargetTest&&bTargetTestIssued)
     {
         UE_LOG(LogTemp,Display,TEXT("HEX_TARGET_TEST command reconciled, terrain builds %d"),TerrainBuildCount);
@@ -1166,6 +1257,24 @@ void AHexLandRuntimeWorld::AdvanceTest()
             if(!bBusy&&!TargetOptions.IsEmpty())SubmitChoice(TargetOptions[0]);
             if(bBusy){bTargetTestIssued=true;return;}
         }
+    if(KnightTest&&bTestMotionIssued)
+    {
+        UE_LOG(LogTemp,Display,TEXT("HEX_KNIGHT_TEST motion reconciled, active motions %d"),UnitMotions.Num());
+        TWeakObjectPtr<AHexLandRuntimeWorld> Weak(this);
+        for(int32 I=0;I<18;I++)
+        {
+            FTimerHandle Frame;
+            GetWorldTimerManager().SetTimer(Frame,FTimerDelegate::CreateLambda([Weak,I]()
+            {
+                if(Weak.IsValid())FScreenshotRequest::RequestScreenshot(
+                    FPaths::ProjectSavedDir()/FString::Printf(TEXT("HexKnightFrame%02d.png"),I),false,false);
+            }),.10f+I*.09f,false);
+        }
+        FTimerHandle Done;
+        GetWorldTimerManager().SetTimer(Done,FTimerDelegate::CreateLambda([Weak]()
+        {if(Weak.IsValid()){UE_LOG(LogTemp,Display,TEXT("HEX_KNIGHT_TEST finished"));FPlatformMisc::RequestExit(false);}}),2.5f,false);
+        return;
+    }
     if(ShipTest&&bTestMotionIssued)
     {
         UE_LOG(LogTemp,Display,TEXT("HEX_SHIP_TEST motion reconciled, active motions %d"),UnitMotions.Num());
@@ -1208,6 +1317,13 @@ void AHexLandRuntimeWorld::AdvanceTest()
                         Pawn->FitBoard(Ship->GetActorLocation()+FVector(0,0,150),FVector(1300,1300,0));
                 break;
             }
+        }
+    if(KnightTest)
+        for(const auto& Choice:Choices)
+        {
+            auto Candidate=Choice->GetObjectField(TEXT("command"));
+            if(Candidate->GetStringField(TEXT("type"))==TEXT("moveKnight"))
+            {Command=Candidate;bTestMotionIssued=true;break;}
         }
     // Setup uses the same selected construction commands as the normal UI.
     if(!Command.IsValid()&&StatusLine.StartsWith(TEXT("setup")))

@@ -1,0 +1,19 @@
+{
+  "seed": 123,
+  "roads": 1,
+  "motionPaths": [
+    {
+      "id": "knight:1:mount",
+      "points": 17,
+      "travelAnimation": "/Game/HexLand/Migrated/cities_knights/models/horse_batchedHorse_Rig_Horse_Walk.horse_batchedHorse_Rig_Horse_Walk",
+      "idleAnimation": "/Game/HexLand/Migrated/cities_knights/models/horse_batchedHorse_Rig_Horse_Idle.horse_batchedHorse_Rig_Horse_Idle"
+    },
+    {
+      "id": "knight:1",
+      "points": 17,
+      "travelAnimation": "/Game/HexLand/Migrated/cities_knights/models/rider_tier_1Rider_Rig_Rider_Walk.rider_tier_1Rider_Rig_Rider_Walk",
+      "idleAnimation": "/Game/HexLand/Migrated/cities_knights/models/rider_tier_1Rider_Rig_Rider_Dismounted.rider_tier_1Rider_Rig_Rider_Dismounted"
+    }
+  ],
+  "validated": true
+}

@@ -20,6 +20,13 @@ struct FHexUnitMotion
     TWeakObjectPtr<AActor> Actor;
     TArray<FVector> Points;
     float Elapsed=0,Duration=0;
+    float YawOffset=0;
+    FRotator FinalRotation=FRotator::ZeroRotator;
+    FString IdleAnimation;
+    bool bRestoreRotation=false;
+    bool bSettling=false,bHasSettle=false;
+    FVector SettlePosition=FVector::ZeroVector;
+    float SettleElapsed=0;
 };
 
 UCLASS()
@@ -61,6 +68,7 @@ public:
     void SetPlanetView(bool Enabled);
     bool IsPlanetView() const { return bPlanetView; }
     bool GetSettlementFocus(FVector& Position) const;
+    bool GetCavalryFocus(FVector& Position) const;
 private:
     UPROPERTY() TObjectPtr<UBoxComponent> Floor;
     UPROPERTY() TObjectPtr<AActor> PlanetActor;
@@ -70,6 +78,7 @@ private:
     float CloudTime=0,CloudSpan=0,CloudCenterX=0;
     TMap<FString,FHexUnitMotion> UnitMotions;
     TMap<FString,float> UnitHeadings;
+    TMap<FString,FString> UnitClips;
     void BeginUnitMotions(const TSharedPtr<FJsonObject>& Data);
     void CreateClouds(const TSharedPtr<FJsonObject>& Bounds,int32 Seed);
     UPROPERTY() TArray<TObjectPtr<AActor>> Managed;
@@ -104,6 +113,7 @@ private:
     bool bHasRobberHeading=false;
     int32 TestStep = 0;
     bool bTestMotionIssued=false;
+    bool bKnightTestReady=false;
     bool bTargetTestIssued=false;
     int32 TerrainBuildCount = 0;
     void AdvanceTest();
