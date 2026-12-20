@@ -69,6 +69,9 @@ public:
     bool IsPlanetView() const { return bPlanetView; }
     bool GetSettlementFocus(FVector& Position) const;
     bool GetCavalryFocus(FVector& Position) const;
+    bool GetRoadFocus(FVector& Position) const;
+    FVector RoadFocus=FVector::ZeroVector;
+    bool bHasRoadFocus=false;
 private:
     UPROPERTY() TObjectPtr<UBoxComponent> Floor;
     UPROPERTY() TObjectPtr<AActor> PlanetActor;

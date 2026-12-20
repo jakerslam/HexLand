@@ -65,6 +65,18 @@ void AHexLandExplorer::BeginPlay()
 void AHexLandExplorer::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexRoadFocus"))&&Controller)
+    {
+        TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+        FVector Focus;
+        if(It&&It->GetRoadFocus(Focus))
+        {
+            SetActorLocation(Focus+FVector(0,0,120),false,nullptr,ETeleportType::TeleportPhysics);
+            Arm->TargetArmLength=2000;
+            Controller->SetControlRotation(FRotator(-80,135,0));
+            return;
+        }
+    }
     if(FParse::Param(FCommandLine::Get(),TEXT("HexCavalryFocus"))&&Controller)
     {
         TActorIterator<AHexLandRuntimeWorld> It(GetWorld());

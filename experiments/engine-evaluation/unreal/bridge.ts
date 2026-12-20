@@ -1,3 +1,4 @@
+import {nativeRoadSections} from './nativeRoad';
 import {nativeSurfaceHeight as terrainSurfaceHeight,nativeBuildingBaseHeight} from './nativeTerrain';
 import {cavalryPlacement,cavalryRoadPath} from './nativeCavalry';
 import {createWheatStudyGeometry} from './cropStudy';
@@ -157,13 +158,14 @@ function snapshot(map:StandardMap) {
   return {...s,asset:asset(key),animation:animations.get('assets/'+key)??'',assetId:key,ownerIndex:map.kind==='game'?map.state.players.findIndex(p=>p.id===s.ownerId):map.state.players.indexOf(s.ownerId),
    ...(world.geographicalLayers?{foundation:true}:{}),x:n.x,y:n.y,z:world.geographicalLayers?nativeBuildingBaseHeight(world,s.nodeId,s.level):terrainSurfaceHeight(world,n.x,n.y,n.adjacentTileIds)};
  });
+ const concealed=unknownTiles(map);
  const roads=standardRoads(map).map(r=>{
   const e=world.connections[r.connectionId]!,a=world.nodes[e.fromNodeId]!,b=world.nodes[e.toNodeId]!;
   const path=Array.from({length:5},(_,i)=>{
    const x=a.x+(b.x-a.x)*i/4,y=a.y+(b.y-a.y)*i/4;
-   return [x,y,terrainSurfaceHeight(world,x,y,e.adjacentTileIds)];
+   return [x,y,terrainSurfaceHeight(world,x,y,e.adjacentTileIds.filter(id=>!concealed.has(id)))];
   });
-  return {...r,from:path[0],to:path[4],...(world.geographicalLayers?{path}:{})};
+  return {...r,from:path[0],to:path[4],...(world.geographicalLayers?{path}:{}),...(!('bridge' in r && r.bridge)&&!e.adjacentTileIds.some(id=>concealed.has(id))?{sections:nativeRoadSections(world,e)}:{})};
  });
  const playerId=Object.keys(state?.pendingDiscards??{})[0]??standardPlayer(map);
  const actions=state?legalActions(state,playerId).filter(a=>['upgrade','buildSettlement','buildRoad','buildShip','rollDice','endTurn'].includes(a.type)):[];

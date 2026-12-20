@@ -36,6 +36,91 @@
 #include "Components/ExponentialHeightFogComponent.h"
 
 namespace {
+FVector Point(const TArray<TSharedPtr<FJsonValue>>& V);
+// A single mesh per road keeps the paving and its terrain-following foundation together.
+AActor* MakePavedRoad(UWorld* World,const TArray<TSharedPtr<FJsonValue>>& Sections)
+{
+    if(!World||Sections.Num()<2)return nullptr;
+    TArray<FVector> Rows[3];
+    for(const auto& Section:Sections)
+    {
+        const auto& Cross=Section->AsArray();
+        if(Cross.Num()!=3)return nullptr;
+        for(int32 J=0;J<3;J++)Rows[J].Add(Point(Cross[J]->AsArray()));
+    }
+    const FVector Origin=Rows[1][0];
+    TArray<FVector> Vertices,Normals;
+    TArray<int32> Indices;
+    TArray<FVector2D> UV;
+    TArray<FLinearColor> Colors;
+    TArray<FProcMeshTangent> Tangents;
+    auto Vertex=[&](FVector P,FLinearColor Color)
+    {
+        int32 I=Vertices.Add(P-Origin);
+        UV.Add(FVector2D(P.X/1000,P.Y/1000));Colors.Add(Color);return I;
+    };
+    auto Tri=[&](int32 A,int32 B,int32 C)
+    {
+        if(FVector::CrossProduct(Vertices[B]-Vertices[A],Vertices[C]-Vertices[A]).Z>0)
+            Indices.Append({A,C,B});
+        else Indices.Append({A,B,C});
+    };
+    auto Quad=[&](int32 A,int32 B,int32 C,int32 D){Tri(A,B,C);Tri(A,C,D);};
+    const FLinearColor Mortar(.22,.145,.085);
+    for(int32 I=0;I<Sections.Num();I++)
+        for(int32 J=0;J<3;J++)
+            Vertex(Rows[J][I]+FVector(0,0,J==1?19:11),Mortar);
+    for(int32 I=0;I<Sections.Num()-1;I++)
+        for(int32 J=0;J<2;J++){int32 A=I*3+J;Quad(A,A+3,A+4,A+1);}
+    auto Sample=[&](double T,double W)
+    {
+        T=FMath::Clamp(T,0.,double(Sections.Num()-1));
+        int32 I=FMath::Min(int32(T),Sections.Num()-2);
+        double F=T-I;
+        auto At=[&](int32 R){return W<0?FMath::Lerp(Rows[1][R],Rows[0][R],-W):FMath::Lerp(Rows[1][R],Rows[2][R],W);};
+        return FMath::Lerp(At(I),At(I+1),F);
+    };
+    const FVector2D Outline[]={{.15,0},{.85,0},{1,.18},{1,.82},{.85,1},{.15,1},{0,.82},{0,.18}};
+    for(int32 I=0;I<Sections.Num()-1;I++)
+    {
+        // Offset the middle course to break up continuous joints.
+        for(int32 J=0;J<3;J++)
+        {
+            const double W0=-.94+J*(1.88/3),W1=W0+1.88/3;
+            const double Shift=J==1?.28:0.;
+            const double T0=FMath::Max(0.,double(I)-Shift)+.055;
+            const double T1=FMath::Min(double(Sections.Num()-1),double(I+1)-Shift)-.055;
+            const float Tone=.82f+.32f*float((I*17+J*31)%13)/12.f;
+            FLinearColor Stone=FLinearColor(.47,.33,.20)*Tone;
+            int32 Bottom[8],Top[8];
+            for(int32 K=0;K<8;K++)
+            {
+                FVector2D Q=Outline[K];
+                double T=FMath::Lerp(T0,T1,Q.X),W=FMath::Lerp(W0+.026,W1-.026,Q.Y);
+                Bottom[K]=Vertex(Sample(T,W)+FVector(0,0,18),Stone*.76f);
+                T=FMath::Lerp(T,(T0+T1)/2,.12);
+                W=FMath::Lerp(W,(W0+W1)/2,.10);
+                Top[K]=Vertex(Sample(T,W)+FVector(0,0,29),Stone);
+            }
+            for(int32 K=0;K<8;K++)
+            {
+                int32 N=(K+1)%8;Quad(Bottom[K],Bottom[N],Top[N],Top[K]);
+            }
+            for(int32 K=1;K<7;K++)Tri(Top[0],Top[K],Top[K+1]);
+        }
+    }
+    UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices,Indices,UV,Normals,Tangents);
+    auto* Actor=World->SpawnActor<AActor>(Origin,FRotator::ZeroRotator);
+    if(!Actor)return nullptr;
+    auto* Mesh=NewObject<UProceduralMeshComponent>(Actor);
+    Actor->SetRootComponent(Mesh);Actor->AddInstanceComponent(Mesh);Mesh->RegisterComponent();
+    Actor->SetActorLocation(Origin);
+    Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Mesh->CreateMeshSection_LinearColor(0,Vertices,Indices,Normals,UV,Colors,Tangents,false,false);
+    if(auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_layered")))
+        Mesh->SetMaterial(0,Material);
+    return Actor;
+}
 void TintOwnership(UMeshComponent* Component,int32 Owner,const FLinearColor& Color)
 {
     if(!Component||Owner<0)return;
@@ -899,17 +984,43 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
                 FVector(Scale*Mesh->GetBounds().BoxExtent.X*2/100,Scale*Mesh->GetBounds().BoxExtent.Y*2/100,.7),FRotator::ZeroRotator);
         }
     }
+    bHasRoadFocus=false;
+    double RoadFocusDistance=MAX_dbl;
     for(const auto& V:Data->GetArrayField(TEXT("roads")))
     {
         auto O=V->AsObject();
         FVector A=Point(O->GetArrayField(TEXT("from"))),B=Point(O->GetArrayField(TEXT("to")));
         FVector Delta=B-A;
+        const FVector Center=(A+B)/2;
+        FVector FocusCenter=Center;
+        double Relief=0;
+        if(const TArray<TSharedPtr<FJsonValue>>* CrossSections=nullptr;
+            O->TryGetArrayField(TEXT("sections"),CrossSections)&&CrossSections->Num()>1)
+        {
+            const auto& Mid=(*CrossSections)[CrossSections->Num()/2]->AsArray();
+            if(Mid.Num()==3)FocusCenter=Point(Mid[1]->AsArray());
+            for(const auto& Cross:*CrossSections)
+                if(Cross->AsArray().Num()==3)
+                    Relief=FMath::Max(Relief,Point(Cross->AsArray()[1]->AsArray()).Z-Center.Z);
+        }
+        const double Distance=Center.SizeSquared2D()+FMath::Square(FMath::Max(0.,Relief))*100;
+        if(Distance<RoadFocusDistance){RoadFocusDistance=Distance;RoadFocus=FocusCenter;bHasRoadFocus=true;}
         const FString Key=TEXT("road:")+O->GetStringField(TEXT("connectionId"));
         auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube"));
         const TArray<TSharedPtr<FJsonValue>>* Path=nullptr;
         bool Bridge=false;
         O->TryGetBoolField(TEXT("bridge"),Bridge);
-        if(!Bridge&&O->TryGetArrayField(TEXT("path"),Path)&&Path->Num()>1)
+        const TArray<TSharedPtr<FJsonValue>>* Sections=nullptr;
+        if(!Bridge&&!FParse::Param(FCommandLine::Get(),TEXT("HexLegacyRoad"))&&O->TryGetArrayField(TEXT("sections"),Sections)&&Sections->Num()>1)
+        {
+            Wanted.Add(Key);
+            AActor* Existing=Construction.FindRef(Key);
+            if(Existing&&!Cast<UProceduralMeshComponent>(Existing->GetRootComponent()))
+            {Existing->Destroy();Construction.Remove(Key);Existing=nullptr;}
+            if(!Existing)
+                if(auto* Road=MakePavedRoad(GetWorld(),*Sections))Construction.Add(Key,Road);
+        }
+        else if(!Bridge&&O->TryGetArrayField(TEXT("path"),Path)&&Path->Num()>1)
         {
             for(int32 I=1;I<Path->Num();I++)
             {
@@ -1104,6 +1215,12 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
             Targets.Add(T);
         }
 }
+bool AHexLandRuntimeWorld::GetRoadFocus(FVector& Position) const
+{
+    Position=RoadFocus;
+    return bHasRoadFocus;
+}
+
 bool AHexLandRuntimeWorld::GetCavalryFocus(FVector& Position) const
 {
     for(const auto& Entry:Construction)

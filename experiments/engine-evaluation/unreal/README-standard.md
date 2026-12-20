@@ -238,3 +238,19 @@ The five-mode [native match report](../results/standard-unreal/full-match-native
 was refreshed after the decision UI changes. Each mode completed seed 123
 with one terrain build. This is automated play and does not establish
 complete rules or visual parity.
+
+### Terrain-following road paving
+
+Native land roads use a single persistent procedural mesh per connection.
+The foundation and staggered beveled stones follow sampled terrain across
+the road width. Bridges retain their existing presentation. Roads adjacent to
+concealed terrain use the simpler fallback until the terrain is revealed.
+Flat and spherical projection share the same section sampler.
+
+The [legacy road](../results/standard-unreal/citiesKnights-paving-before.png)
+and [paved road](../results/standard-unreal/citiesKnights-paving-after.png)
+captures use the same seed, camera and lighting. Run
+`python3 capture-standard.py --modes citiesKnights --scenario standard --profile-fixture --road-focus`
+from this directory with the bridge running. Add `--legacy-road` for the
+previous rendering. The close-up also exposes remaining mountain and
+building material fidelity issues.
