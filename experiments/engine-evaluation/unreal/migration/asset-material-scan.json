@@ -1,0 +1,1030 @@
+{
+  "assets/buildings/hexland-city": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/buildings/hexland-village": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/characters/farmer": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/city-walls": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/covered-wagon": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/metropolis-politics": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/metropolis-science": {
+    "slots": 14,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/metropolis-trade": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/exploration/fish-shoal": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/exploration/harbor": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/ships/hexland-sail-ship": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/characters/pirate-captain": {
+    "slots": 11,
+    "defaultSlots": []
+  },
+  "assets/seafarers/fortress": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/cavalry/horse": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/politics-1": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/politics-2": {
+    "slots": 12,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/politics-3": {
+    "slots": 11,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/politics-4": {
+    "slots": 12,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/politics-5": {
+    "slots": 11,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/science-1": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/science-2": {
+    "slots": 14,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/science-3": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/science-4": {
+    "slots": 12,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/science-5": {
+    "slots": 12,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/trade-1": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/trade-2": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/trade-3": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/trade-4": {
+    "slots": 12,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/trade-5": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/politics-1": {
+    "slots": 12,
+    "defaultSlots": []
+  },
+  "assets/aquatic/reef-fish": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/buildings/hexland-brewery": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/buildings/hexland-furnace": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/buildings/hexland-marketplace": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/hexland-town-hall": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/buildings/hexland-windmill": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/barrel": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/basket": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/bench": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/ceramic-containers": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/clothesline": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/crate": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/firewood-stack": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/flower-box": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/handcart": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/hay-bale": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/kitchen-garden": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/lantern": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/market-stall": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/stone-fence": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/supply-sacks": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/timber-pile": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/tool-rack": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/village-well": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/water-trough": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/way-sign": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/buildings/settlement-details/wooden-fence": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/cavalry/rider": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/characters/builder": {
+    "slots": 12,
+    "defaultSlots": []
+  },
+  "assets/characters/pirate-crew": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/barbarian-crew": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/barbarian-escort": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/barbarian-flagship": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/barbarian-guard": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/barbarian-leader": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/barbarian-longship": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/barbarian-veteran": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/barbarian-warrior": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/bookshelf": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/botanical-planter": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/cargo-wagon": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/carriage": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/ceremonial-banner": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/coin-chest": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/coin-press": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/council-table": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/counting-table": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/dye-vats": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/fountain": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/globe": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/handcart": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/horse-batched": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lockbox": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/barbarian-escort": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/barbarian-flagship": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/barbarian-longship": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/cargo-wagon": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/carriage": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/city-walls": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/covered-wagon": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/handcart": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/merchant-camp": {
+    "slots": 12,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/merchant-cart": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/metropolis-politics": {
+    "slots": 11,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/metropolis-science": {
+    "slots": 12,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/metropolis-trade": {
+    "slots": 11,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-angled": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-battlements": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-corner": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-curved": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-endcap": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-foundation": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-gate": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-inner-corner": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-long": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-parapet": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-short": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-stairs": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-straight": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-tower": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/lod1/wall-walkway": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/loom": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/manuscripts": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/merchant-camp": {
+    "slots": 12,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/merchant-cart": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/merchant-packhorse": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/merchant-scales": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/merchant-traveler": {
+    "slots": 9,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/paper-rack": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/parchment-rolls": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/politics-2": {
+    "slots": 14,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/politics-3": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/politics-4": {
+    "slots": 14,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/politics-5": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/printing-press": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/research-table": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/rider-tier-1": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/rider-tier-2": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/rider-tier-3": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/science-1": {
+    "slots": 12,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/science-2": {
+    "slots": 16,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/science-3": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/science-4": {
+    "slots": 14,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/science-5": {
+    "slots": 14,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/spinning-wheel": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/tailoring-table": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/telescope": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/textile-rack": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/throne": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/trade-1": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/trade-2": {
+    "slots": 15,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/trade-3": {
+    "slots": 15,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/trade-4": {
+    "slots": 14,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/trade-5": {
+    "slots": 15,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-angled": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-battlements": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-corner": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-curved": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-endcap": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-foundation": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-gate": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-inner-corner": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-long": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-parapet": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-short": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-stairs": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-straight": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-tower": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/wall-walkway": {
+    "slots": 1,
+    "defaultSlots": []
+  },
+  "assets/cities-knights/models/writing-desk": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/docks/hexland-port-dock": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/environment/construction-timber": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/environment/resource-worksites": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/environment/worker-cargo": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/environment/worker": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/exploration/spice-market": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/hideouts/clay": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/hideouts/desert": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/hideouts/farmland": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/hideouts/forest": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/hideouts/gold": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/hideouts/mountain": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/hideouts/pasture": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/monuments/aqueduct-1": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/monuments/aqueduct-2": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/monuments/aqueduct-3": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/aqueduct-4": {
+    "slots": 11,
+    "defaultSlots": []
+  },
+  "assets/monuments/aqueduct-lod2": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/beacon-1": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/beacon-2": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/beacon-3": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/monuments/beacon-4": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/monuments/beacon-lod2": {
+    "slots": 13,
+    "defaultSlots": []
+  },
+  "assets/monuments/citadel-1": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/monuments/citadel-2": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/monuments/citadel-3": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/citadel-4": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/monuments/citadel-lod2": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandCastle-1": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandCastle-2": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandCastle-3": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandCastle-4": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandCastle-lod2": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandMonument-1": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandMonument-2": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandMonument-3": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandMonument-4": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandMonument-lod2": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandTheater-1": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandTheater-2": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandTheater-3": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandTheater-4": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/monuments/grandTheater-lod2": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/monuments/greatBridge-1": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/greatBridge-2": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/greatBridge-3": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/greatBridge-4": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/greatBridge-lod2": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/greatWall-1": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/greatWall-2": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/greatWall-3": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/greatWall-4": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/monuments/greatWall-lod2": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/observatory-1": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/monuments/observatory-2": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/monuments/observatory-3": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/monuments/observatory-4": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/monuments/observatory-lod2": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/monuments/shipyard-1": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/shipyard-2": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/monuments/shipyard-3": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/monuments/shipyard-4": {
+    "slots": 10,
+    "defaultSlots": []
+  },
+  "assets/monuments/shipyard-lod2": {
+    "slots": 9,
+    "defaultSlots": []
+  },
+  "assets/naval/wreckage": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/robbers/guard": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/robbers/looter": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/robbers/robber": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/robbers/sack-empty": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/robbers/sack-full": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/robbers/sack-partial": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/robbers/scout": {
+    "slots": 8,
+    "defaultSlots": []
+  },
+  "assets/seafarers/aqueduct-1": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/seafarers/aqueduct-2": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/seafarers/aqueduct-3": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/seafarers/aqueduct-4": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/seafarers/beacon-1": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/seafarers/beacon-2": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/seafarers/beacon-3": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/seafarers/beacon-4": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/seafarers/citadel-1": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/seafarers/citadel-2": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/seafarers/citadel-3": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/seafarers/citadel-4": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/seafarers/merchant": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/seafarers/observatory-1": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/seafarers/observatory-2": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/seafarers/observatory-3": {
+    "slots": 4,
+    "defaultSlots": []
+  },
+  "assets/seafarers/observatory-4": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/seafarers/pirate": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/seafarers/shipyard-1": {
+    "slots": 2,
+    "defaultSlots": []
+  },
+  "assets/seafarers/shipyard-2": {
+    "slots": 3,
+    "defaultSlots": []
+  },
+  "assets/seafarers/shipyard-3": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/seafarers/shipyard-4": {
+    "slots": 6,
+    "defaultSlots": []
+  },
+  "assets/seafarers/village": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/seafarers/warship": {
+    "slots": 7,
+    "defaultSlots": []
+  },
+  "assets/ships/quaternius-sail-ship": {
+    "slots": 5,
+    "defaultSlots": []
+  },
+  "assets/transport/caravan-camel": {
+    "slots": 10,
+    "defaultSlots": []
+  }
+}

@@ -273,3 +273,10 @@ Run `Content/Python/repair_rigid_materials.py` as a Python commandlet after
 importing rigid animations. Repeat with `HEX_MATERIAL_VERIFY=1` in a new
 editor process to generate the verification report. Individual visual review
 of all repaired assets is still outstanding.
+
+The [material scan](migration/asset-material-scan.json) additionally checks
+the selected runtime mesh for each of the 257 registered assets for missing
+or default grid material slots. Run
+`Content/Python/scan_asset_materials.py` as a Python commandlet to refresh
+it after migration changes. This checks assignments, not visual fidelity or
+every submesh of a multi-mesh source.
