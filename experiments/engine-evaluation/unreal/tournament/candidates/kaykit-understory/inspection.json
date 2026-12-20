@@ -1,0 +1,71 @@
+{
+  "blender": "4.3.2",
+  "assets": [
+    {
+      "file": "Bush_4_A_Color1.gltf",
+      "meshes": 1,
+      "triangles": 44,
+      "minimum": [
+        -0.28841,
+        -0.28841,
+        -0.00022
+      ],
+      "maximum": [
+        0.28841,
+        0.28841,
+        0.43418
+      ],
+      "dependentFiles": [
+        "Bush_4_A_Color1.bin",
+        "forest_texture.png"
+      ]
+    },
+    {
+      "file": "Grass_2_A_Color1.gltf",
+      "meshes": 1,
+      "triangles": 44,
+      "minimum": [
+        -0.07751,
+        -0.0796,
+        -0.03127
+      ],
+      "maximum": [
+        0.07752,
+        0.17405,
+        0.88749
+      ],
+      "dependentFiles": [
+        "Grass_2_A_Color1.bin",
+        "forest_texture.png"
+      ]
+    },
+    {
+      "file": "Rock_4_A_Color1.gltf",
+      "meshes": 1,
+      "triangles": 12,
+      "minimum": [
+        -0.19172,
+        -0.19172,
+        0.0
+      ],
+      "maximum": [
+        0.19172,
+        0.19172,
+        0.88117
+      ],
+      "dependentFiles": [
+        "Rock_4_A_Color1.bin",
+        "forest_texture.png"
+      ]
+    }
+  ],
+  "sha256": {
+    "Bush_4_A_Color1.bin": "e6716cb3d232d0f24f719ef9edf61fb1218e570f3767228c4dc155eaf7e2f56f",
+    "Bush_4_A_Color1.gltf": "56b56b9187350ad1222a4bd61112ed3c2a839a49ad876ca6e01ef17b426f3d02",
+    "Grass_2_A_Color1.bin": "07fc84eda0b374b3fd4afed280452f0be21f75c0e53fbf6778d3997c09832a64",
+    "Grass_2_A_Color1.gltf": "fa822543a17721c40b3386557ed37af6c44fd6d4ce6b4fc16f9187d69cde8fe1",
+    "Rock_4_A_Color1.bin": "d0069f88c12ad87d30172f14df30239cb6275371ad8d5496c2f0eadba04135bd",
+    "Rock_4_A_Color1.gltf": "06705dcab1e13f61e8b7925f92db772926cf42be0e46d18f9823673fbff55fc3",
+    "forest_texture.png": "4e116d40a273b72af075f2a1f1250fa6bc3330643aadef0c969a654c8cdc8549"
+  }
+}
