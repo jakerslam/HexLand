@@ -63,3 +63,10 @@ A passing build alone cannot establish artistic quality. Record unresolved
 issues and performance effects. Preserve approved assets until a human accepts
 a replacement. See [the Art Bible](docs/art-bible/README.md) and
 [the reference workflow](docs/broken-sky-workflow-review.md).
+
+## Studio Playbook
+
+Start significant visual work with [the Studio Playbook](docs/studio/PLAYBOOK.md).
+Use its [quality gates](docs/studio/QUALITY-GATES.md) and record evidence in
+[the experiment register](docs/studio/EXPERIMENTS.md). Keep lessons and metrics
+current when the work supplies new evidence.

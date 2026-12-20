@@ -1,0 +1,52 @@
+{
+  "engineVersion": "5.9.0-61469031+++UE5+Release-5.9",
+  "commandLine": "/Game/Tournament/Island_hybrid_v6 -game -windowed -ResX=1280 -ResY=800 -ForceRes -nosplash -NoSound -ExecCmds=\"t.MaxFPS 60\" -TournamentStudioCapture=capture_3118f5329fde43158736719c421ae52c -abslog=\"<repo>/experiments/engine-evaluation/unreal/Saved/StudioCapture/capture_3118f5329fde43158736719c421ae52c.log\"",
+  "sampleMethod": "wall-clock frame intervals, 7 to 22 seconds after camera lock",
+  "samples": 720,
+  "p50Ms": 20.716208964586258,
+  "p95Ms": 21.921250969171524,
+  "p99Ms": 22.80120924115181,
+  "processPhysicalBytes": 6723801600,
+  "cameraPositionCm": [
+    -6500,
+    1400,
+    650
+  ],
+  "cameraPitchYawRoll": [
+    14.394756038678583,
+    138.46822925891715,
+    0
+  ],
+  "horizontalFov": 65,
+  "projection": "perspective",
+  "viewport": [
+    1280,
+    800
+  ],
+  "rendererCvars": {
+    "r.ScreenPercentage": "0",
+    "r.AntiAliasingMethod": "4",
+    "r.DynamicGlobalIlluminationMethod": "1",
+    "r.ReflectionMethod": "1",
+    "r.Shadow.Virtual.Enable": "1",
+    "r.VSync": "0",
+    "t.MaxFPS": "60",
+    "sg.ViewDistanceQuality": "3",
+    "sg.ShadowQuality": "3",
+    "sg.TextureQuality": "3"
+  },
+  "schema": "hexland-studio-capture-v1",
+  "map": "Island_hybrid_v6",
+  "mapSha256": "aa4495df420abd049ca92bd82d94870394ac3042ce27e0821b1f52f8eb9373cb",
+  "imageSha256": "c1b72c4c1f1f957c0af8ffcdf5fa6004efc1383f19cb4f4f78d0dd8bf68fe1cd",
+  "commit": "14a499f0249811ba45e1cf013054ceb6997e4eb9",
+  "workingTreeStatus": [
+    "M AGENTS.md",
+    "?? docs/studio/"
+  ],
+  "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "architecture": "arm64",
+  "launchToCompletedCaptureSeconds": 37.104,
+  "launchToScreenshotSeconds": 19.732,
+  "environment": "authored daytime island"
+}

@@ -55,3 +55,13 @@ of their detailed peak compositions. The prior composition remains available
 through the Varied mountain ridges switch. Review the result for silhouette
 and continuity before approving it. These are software-rendered stills;
 close-up and motion review remain pending.
+
+## Unreal woodland study
+
+The [locked baseline](studio/evidence/ground-before.png) and
+[pass 7 candidate](studio/evidence/ground-pass7.png) use matched native camera
+settings. Low foliage and stone clusters improve foreground variation.
+The [independent review](studio/SESSION-REVIEW.md) records remaining building
+contact and canopy deficiencies. The candidate remains experimental pending
+human creative approval. See the [native glide](studio/evidence/woodland-ground-glide-v7.mp4)
+and [performance measurements](studio/METRICS.md).

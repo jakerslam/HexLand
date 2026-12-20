@@ -20,3 +20,14 @@ On the local M3 Pro, Blender variant processing took 0.35 seconds excluding
 startup. Unreal import commandlet took approximately 16 seconds including
 startup. These timings exclude artistic review and do not establish time
 savings against manual modeling.
+
+## Ground cover
+
+`generate_woodland_groundcover.py` creates editable understory and stone
+masters under `tournament/masters` and FBX exports under `tournament`.
+The isolated pass 7 map imports these as reusable static meshes and assigns
+the existing grass and foundation materials. Placement is seeded and excludes
+the authored path corridors. The understory is an original procedural study.
+Its LODs, collision and placement across spherical regions have not been
+validated. The native PCG graph currently distributes the six tree variants,
+not this authored understory.
