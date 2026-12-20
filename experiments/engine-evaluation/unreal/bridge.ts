@@ -1,4 +1,5 @@
-import {classicChoices} from './classicChoices';
+import {gameChoices} from './gameChoices';
+import {expeditionChoices} from './expeditionChoices';
 // Local editor experiment. The TypeScript engine owns all state and validation.
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
@@ -140,10 +141,10 @@ function snapshot(map:StandardMap) {
    map.state.phase==='tradeBuild'?{type:'beginMovement',playerId:map.state.activePlayerId}:
    map.state.phase==='movement'?{type:'endTurn',playerId:map.state.activePlayerId}:undefined) :
   actions.find(a=>a.type==='rollDice'||a.type==='endTurn');
- const player=state?.players.find(p=>p.id==='p1');
+ const player=state?.players.find(p=>p.id===(state.players.some(x=>x.controller==='ai')?'p1':playerId));
  const status=state&&player?{phase:state.phase,step:state.turnStep,active:currentPlayer(state).name,
   resources:player.resources,victoryPoints:player.victoryPoints,developmentCards:player.developmentCards.length}:undefined;
- const choices=state?.rulesetId===RULESET.id?classicChoices(state):[];
+ const choices=state?gameChoices(state,state.rulesetId===RULESET.id&&state.players.some(p=>p.controller==='ai')?'p1':playerId):map.kind==='expedition'?expeditionChoices(map.state):[];
  return {structures,roads,units,ports,actions,targets,turnCommand,status,choices,options:map.options};
 }
 
@@ -280,8 +281,8 @@ const server=createServer(async(req,res)=>{
   if(map.kind==='expedition'){
    if(req.url!=='/command'){reply(404,{error:'Unknown route'});return;}
    const command=input.command as ExpeditionCommand;
-   if(!command||command.playerId!==map.state.activePlayerId||
-    !['rollProduction','beginMovement','endTurn','move','finishShip','boost','buildHarbor','buildSettlement','buildRoad','buildShip','buildSettler','deploySettler'].includes(command.type)){
+   if(!command||command.playerId!==(map.state.pendingTrade?.to??Object.keys(map.state.pendingDiscards)[0]??map.state.activePlayerId)||
+    (!['rollProduction','beginMovement','endTurn'].includes(command.type)&&!expeditionChoices(map.state).some(c=>JSON.stringify(c.command)===JSON.stringify(command)))){
     reply(400,{error:'Unsupported expedition command'});return;
    }
    const result=dispatchExpedition(map.state,command);
@@ -296,7 +297,7 @@ const server=createServer(async(req,res)=>{
   if(req.url==='/command'){
    const command=input.command as GameCommand;
    const interactiveClassic=state.rulesetId===RULESET.id&&state.players.some(p=>p.controller==='ai');
-   const choice=interactiveClassic&&command&&classicChoices(state).some(c=>JSON.stringify(c.command)===JSON.stringify(command));
+   const choice=command&&gameChoices(state,interactiveClassic?'p1':playerId).some(c=>JSON.stringify(c.command)===JSON.stringify(command));
    if(!command||command.playerId!==(interactiveClassic?'p1':playerId)||
     (!choice&&!['upgrade','buildSettlement','buildRoad','buildShip','rollDice','endTurn'].includes(command.type))){reply(400,{error:'Unsupported command'});return;}
    const result=dispatch(state,command);

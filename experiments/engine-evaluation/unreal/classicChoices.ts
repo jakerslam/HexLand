@@ -1,8 +1,8 @@
 import {legalActions,currentPlayer,commandRejectionReason,type GameState,type GameCommand} from '../../../packages/engine/src/index';
 import {RESOURCE_IDS} from '../../../packages/content/src/index';
 
-export function classicChoices(state:GameState){
- const playerId='p1',player=state.players.find(p=>p.id===playerId)!;
+export function classicChoices(state:GameState,playerId="p1"){
+ const player=state.players.find(p=>p.id===playerId)!;
  const candidates:GameCommand[]=[];
  if(state.pendingDiscards[playerId]){
   for(let offset=0;offset<RESOURCE_IDS.length;offset++){
