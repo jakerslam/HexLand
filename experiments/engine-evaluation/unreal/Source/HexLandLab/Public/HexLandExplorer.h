@@ -18,6 +18,15 @@ public:
     virtual void PossessedBy(AController* NewController) override;
     virtual void Tick(float DeltaSeconds) override;
     void CycleView();
+    void FitBoard(FVector Center, FVector Extent);
+    float StrategicDistance=10500;
+    FVector StrategicLocation=FVector::ZeroVector;
+    float DesiredArmLength=850;
+    FRotator DesiredRotation=FRotator::ZeroRotator;
+    bool bCameraTransition=false;
+    void ZoomIn();
+    void ZoomOut();
+    void AdjustZoom(float Factor);
 private:
     UPROPERTY() TObjectPtr<USpringArmComponent> Arm;
     UPROPERTY() TObjectPtr<UCameraComponent> Camera;

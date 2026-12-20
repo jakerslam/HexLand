@@ -18,6 +18,9 @@ private:
     bool bOpen=false;
     bool bChoices=false;
     int32 ChoicePage=0;
+    bool bDiscard=false;
+    int32 DiscardCounts[5]={};
+    int32 DiscardRequired=0;
     int32 ModeIndex=0,ScenarioIndex=0,GeoIndex=0;
     int32 Seed=42851,Binding=0;
     FString ValueAt(const FString& Field,int32 Index) const;

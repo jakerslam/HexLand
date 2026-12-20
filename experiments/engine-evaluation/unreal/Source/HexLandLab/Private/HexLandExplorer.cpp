@@ -45,7 +45,9 @@ void AHexLandExplorer::BeginPlay()
         Visual->SetStaticMesh(Mesh);
     if(FParse::Param(FCommandLine::Get(),TEXT("HexLandRuntime")))
     {
-        Arm->TargetArmLength=8500;
+        Arm->TargetArmLength=StrategicDistance;
+        Arm->bDoCollisionTest=false;
+        GetCharacterMovement()->SetMovementMode(MOVE_Flying);
         GetCharacterMovement()->MaxWalkSpeed=450;
         Visual->SetVisibility(false);
     }
@@ -63,6 +65,14 @@ void AHexLandExplorer::BeginPlay()
 void AHexLandExplorer::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if(bCameraTransition&&Controller)
+    {
+        Arm->TargetArmLength=FMath::FInterpTo(Arm->TargetArmLength,DesiredArmLength,DeltaSeconds,5.f);
+        Controller->SetControlRotation(FMath::RInterpTo(Controller->GetControlRotation(),DesiredRotation,DeltaSeconds,5.f));
+        if(FMath::Abs(Arm->TargetArmLength-DesiredArmLength)<2.f&&
+           Controller->GetControlRotation().Equals(DesiredRotation,.1f))
+        {Arm->TargetArmLength=DesiredArmLength;Controller->SetControlRotation(DesiredRotation);bCameraTransition=false;}
+    }
     if(Controller&&FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeCapture"))&&
        !FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeGround")))
     {
@@ -99,6 +109,8 @@ void AHexLandExplorer::SetupPlayerInputComponent(UInputComponent* Input)
     Input->BindKey(EKeys::F1, IE_Pressed, this, &AHexLandExplorer::ToggleMap);
     Input->BindKey(EKeys::Enter, IE_Pressed, this, &AHexLandExplorer::AdvanceTurn);
     Input->BindKey(EKeys::V, IE_Pressed, this, &AHexLandExplorer::CycleView);
+    Input->BindKey(EKeys::MouseScrollUp, IE_Pressed, this, &AHexLandExplorer::ZoomIn);
+    Input->BindKey(EKeys::MouseScrollDown, IE_Pressed, this, &AHexLandExplorer::ZoomOut);
     Input->BindKey(EKeys::B, IE_Pressed, this, &AHexLandExplorer::BuildSettlement);
     Input->BindKey(EKeys::R, IE_Pressed, this, &AHexLandExplorer::BuildRoad);
     Input->BindKey(EKeys::U, IE_Pressed, this, &AHexLandExplorer::Upgrade);
@@ -114,14 +126,58 @@ void AHexLandExplorer::Right(float Value)
     if (Controller && Value != 0)
         AddMovementInput(FRotationMatrix(FRotator(0, Controller->GetControlRotation().Yaw, 0)).GetUnitAxis(EAxis::Y), Value);
 }
+void AHexLandExplorer::ZoomIn(){AdjustZoom(.8f);}
+void AHexLandExplorer::ZoomOut(){AdjustZoom(1.25f);}
+void AHexLandExplorer::AdjustZoom(float Factor)
+{
+    if(View==2)return;
+    DesiredArmLength=FMath::Clamp((bCameraTransition?DesiredArmLength:Arm->TargetArmLength)*Factor,250.f,
+        FMath::Max(StrategicDistance*2.f,16000.f));
+    if(Controller)DesiredRotation=Controller->GetControlRotation();
+    bCameraTransition=true;
+}
+void AHexLandExplorer::FitBoard(FVector Center, FVector Extent)
+{
+    int32 W=1280,H=800;
+    if(APlayerController* PC=Cast<APlayerController>(Controller))PC->GetViewportSize(W,H);
+    const float Aspect=float(FMath::Max(W,1))/FMath::Max(H,1);
+    const float TanHorizontal=FMath::Tan(FMath::DegreesToRadians(Camera->FieldOfView*.5f));
+    const float TanVertical=TanHorizontal/Aspect;
+    // At the initial -55 degree pitch, X projects vertically and Y horizontally.
+    StrategicDistance=1.18f*(Extent.X*.574f+FMath::Max(Extent.Y/TanHorizontal,Extent.X*.819f/TanVertical));
+    StrategicDistance=FMath::Max(StrategicDistance,3000.f);
+    if(View!=0) return;
+    SetActorLocation(Center,false,nullptr,ETeleportType::TeleportPhysics);
+    Arm->bDoCollisionTest=false;
+    Arm->TargetArmLength=StrategicDistance;
+    DesiredArmLength=StrategicDistance;
+    bCameraTransition=false;
+    if(Controller)Controller->SetControlRotation(FRotator(-55,0,0));
+}
 void AHexLandExplorer::CycleView()
 {
-    View = (View + 1) % 4;
+    const int32 Previous=View;
+    if(View==0)StrategicLocation=GetActorLocation();
+    View = (View + 1) % 5;
     const bool Runtime=FParse::Param(FCommandLine::Get(),TEXT("HexLandRuntime"));
-    const float Lengths[] = {Runtime?8500.f:850.f, Runtime?2200.f:360.f, 170.f, 950.f};
-    const float Pitches[] = {-55, -30, 0, -35};
+    const float Lengths[] = {Runtime?StrategicDistance:850.f, Runtime?2200.f:360.f, 170.f, 950.f,16000.f};
+    const float Pitches[] = {-55, -30, 0, -35, -25};
+    if(Runtime)
+    {
+        TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+        if(It)It->SetPlanetView(View==4);
+    }
+    if(View==4&&Runtime)
+    {
+        SetActorLocation(FVector(1000000,0,0),false,nullptr,ETeleportType::TeleportPhysics);
+        TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+        if(It)It->ShowPlanet();
+    }
+    if(View==0&&Previous==4&&Runtime)
+        SetActorLocation(StrategicLocation,false,nullptr,ETeleportType::TeleportPhysics);
     if(View==2)
     {
+        GetCharacterMovement()->SetMovementMode(MOVE_Walking);
         Camera->AttachToComponent(GetRootComponent(),FAttachmentTransformRules::SnapToTargetNotIncludingScale);
         Camera->SetRelativeLocation(FVector(0,0,64));
         Camera->bUsePawnControlRotation=true;
@@ -141,14 +197,20 @@ void AHexLandExplorer::CycleView()
                     SetActorLocation(Focus+FVector(0,0,120),false,nullptr,ETeleportType::TeleportPhysics);
             }
         }
+        if(Runtime)GetCharacterMovement()->SetMovementMode(MOVE_Flying);
         Camera->bUsePawnControlRotation=false;
         Camera->AttachToComponent(Arm,FAttachmentTransformRules::SnapToTargetNotIncludingScale);
-        Arm->TargetArmLength=Lengths[View];
+        DesiredArmLength=Lengths[View];
         Visual->SetVisibility(!Runtime);
         if(APlayerController* PC=Cast<APlayerController>(Controller))
         {PC->bShowMouseCursor=true;PC->SetInputMode(FInputModeGameAndUI());}
     }
-    if (Controller) Controller->SetControlRotation(FRotator(Pitches[View], Controller->GetControlRotation().Yaw, 0));
+    if(Controller)
+    {
+        DesiredRotation=FRotator(Pitches[View],Controller->GetControlRotation().Yaw,0);
+        if(View==2||Previous==2){Controller->SetControlRotation(DesiredRotation);bCameraTransition=false;}
+        else bCameraTransition=true;
+    }
 }
 void AHexLandExplorer::Select()
 {

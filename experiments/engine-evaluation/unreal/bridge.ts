@@ -1,9 +1,11 @@
+import {planetPresentation} from './planetPresentation';
+import {projectRegionalPoint,projectPlacement} from './regionalProjection';
 import {gameChoices} from './gameChoices';
 import {expeditionChoices} from './expeditionChoices';
 // Local editor experiment. The TypeScript engine owns all state and validation.
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-import {bindClassicSphereRegion,dispatch,dispatchExpedition,legalActions,currentPlayer,type GameCommand,type ExpeditionCommand} from '../../../packages/engine/src/index';
+import {bindClassicSphereRegion,dispatch,dispatchExpedition,legalActions,currentPlayer,commandRejectionReason,type GameCommand,type ExpeditionCommand} from '../../../packages/engine/src/index';
 import {RULESET} from '../../../packages/content/src/index';
 import {playAiTurn,resolveAiDiscards} from '../../../packages/ai/src/index';
 import {terrainSurfaceHeight,buildingBaseHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
@@ -40,7 +42,7 @@ function decorationPrototype(g:import('three').BufferGeometry,compact=false){
 const prototypes={wheat:decorationPrototype(createDistantWheatGeometry()),grass:decorationPrototype(createGrassTuftGeometry())};
 const sessions = new Map<string,StandardMap>();
 const registry=JSON.parse(readFileSync('experiments/engine-evaluation/unreal/migration/registry.json','utf8')) as {assets:{id:string;destination:string}[]};
-const imported=new Map<string,string>(),animations=new Map<string,string>();
+const imported=new Map<string,string>(),animations=new Map<string,string>(),runningAnimations=new Map<string,string>();
 try {
  const report=JSON.parse(readFileSync('experiments/engine-evaluation/unreal/migration/import-report.json','utf8')) as {id:string;meshes:string[];animations?:string[];prepared?:boolean;skeletal?:boolean;status:string}[];
  for(const entry of report)if(entry.status==='imported'&&(entry.prepared||entry.skeletal||entry.meshes.length===1)&&entry.meshes[0]){
@@ -48,6 +50,16 @@ try {
   if(entry.animations?.[0])animations.set(entry.id,entry.animations.find(p=>p.toLowerCase().includes('idle'))??entry.animations[0]);
  }
 }catch{/* The legacy preview remains available before importing the library. */}
+// Prefer rigid-skin migrations while retaining the original static imports as fallback.
+try{
+ const rigid=JSON.parse(readFileSync('experiments/engine-evaluation/unreal/migration/rigid-animation-report.json','utf8')) as
+  Record<string,{mesh:string;animation:string;clips:string[]}>;
+ for(const [id,r] of Object.entries(rigid)){
+  imported.set(id,r.mesh);animations.set(id,r.animation);
+  const run=r.clips.find(p=>p.includes('_HEX_Run.'));
+  if(run)runningAnimations.set(id,run);
+ }
+}catch{/* Static assets remain available if the optional migration is absent. */}
 function asset(id:string){return imported.get('assets/'+id)??'';}
 
 function snapshot(map:StandardMap) {
@@ -56,7 +68,7 @@ function snapshot(map:StandardMap) {
   const n=world.nodes[s.nodeId]!;
   const metropolis=state?.citiesKnights&&Object.entries(state.citiesKnights.metropolises).find(([,m])=>m?.nodeId===s.nodeId)?.[0];
   const key='harbor' in s?'exploration/harbor':metropolis?'cities-knights/models/metropolis-'+metropolis:s.level===2?'buildings/hexland-city':'buildings/hexland-village';
-  return {...s,asset:asset(key),assetId:key,ownerIndex:map.kind==='game'?map.state.players.findIndex(p=>p.id===s.ownerId):map.state.players.indexOf(s.ownerId),
+  return {...s,asset:asset(key),animation:animations.get('assets/'+key)??'',assetId:key,ownerIndex:map.kind==='game'?map.state.players.findIndex(p=>p.id===s.ownerId):map.state.players.indexOf(s.ownerId),
    ...(world.geographicalLayers?{foundation:true}:{}),x:n.x,y:n.y,z:world.geographicalLayers?buildingBaseHeight(world,s.nodeId,state?.structures??{}):terrainSurfaceHeight(world,n.x,n.y,n.adjacentTileIds)};
  });
  const roads=standardRoads(map).map(r=>{
@@ -67,7 +79,7 @@ function snapshot(map:StandardMap) {
   });
   return {...r,from:path[0],to:path[4],...(world.geographicalLayers?{path}:{})};
  });
- const playerId=standardPlayer(map);
+ const playerId=Object.keys(state?.pendingDiscards??{})[0]??standardPlayer(map);
  const actions=state?legalActions(state,playerId).filter(a=>['upgrade','buildSettlement','buildRoad','buildShip','rollDice','endTurn'].includes(a.type)):[];
  const targets=actions.flatMap<{command:GameCommand;x:number;y:number;z:number}>(command=>{
   if(command.type==='buildRoad'||command.type==='buildShip'){
@@ -81,8 +93,8 @@ function snapshot(map:StandardMap) {
   }
   return [];
  });
- const units:{id:string;asset:string;animation:string;x:number;y:number;z:number;ownerIndex:number;size:number}[]=[];
- const add=(id:string,key:string,x:number,y:number,z:number,ownerIndex=-1,size=450)=>units.push({id,asset:asset(key),animation:animations.get('assets/'+key)??'',x,y,z,ownerIndex,size});
+ const units:{id:string;asset:string;animation:string;runAnimation:string;x:number;y:number;z:number;ownerIndex:number;size:number}[]=[];
+ const add=(id:string,key:string,x:number,y:number,z:number,ownerIndex=-1,size=450)=>units.push({id,asset:asset(key),animation:animations.get('assets/'+key)??'',runAnimation:runningAnimations.get('assets/'+key)??'',x,y,z,ownerIndex,size});
  const edgeUnit=(id:string,key:string,edgeId:string,owner:string)=>{
   const e=world.connections[edgeId];if(!e)return;
   const a=world.nodes[e.fromNodeId]!,b=world.nodes[e.toNodeId]!,x=(a.x+b.x)/2,y=(a.y+b.y)/2;
@@ -100,6 +112,15 @@ function snapshot(map:StandardMap) {
   for(const nodeId of state.citiesKnights?.walls??[])atNode('wall:'+nodeId,'cities-knights/models/city-walls',nodeId,1250);
   const merchant=state.citiesKnights?.merchant;
   if(merchant)atTile('merchant','cities-knights/models/merchant-traveler',merchant.tileId,400,state.players.findIndex(p=>p.id===merchant.ownerId));
+  if(state.citiesKnights){
+   // The fleet is a presentation of the authoritative invasion track.
+   const centers=Object.values(world.tiles).map(t=>axialToWorld(t.q,t.r));
+   const east=Math.max(...centers.map(c=>c.x)),mid=centers.reduce((s,c)=>s+c.y,0)/centers.length;
+   const progress=Math.min(1,Math.max(0,state.citiesKnights.barbarianPosition/7));
+   const x=east+2.1+(1-progress)*4;
+   add('barbarian-flagship','cities-knights/models/barbarian-flagship',x,mid,-.12,-1,850);
+   add('barbarian-escort','cities-knights/models/barbarian-escort',x+.7,mid+1.25,-.12,-1,620);
+  }
   if(state.expansion?.pirateFortressNodeId)atNode('fortress','seafarers/fortress',state.expansion.pirateFortressNodeId,850);
   if(state.expansion?.pirateTileId)atTile('pirate','ships/hexland-sail-ship',state.expansion.pirateTileId,700);
   for(const [name,m] of Object.entries(state.expansion?.wonders??{}))if(m.nodeId)atNode('wonder:'+name,'seafarers/'+name+'-1',m.nodeId,1200);
@@ -146,7 +167,11 @@ function snapshot(map:StandardMap) {
  const status=state&&player?{phase:state.phase,step:state.turnStep,active:currentPlayer(state).name,
   resources:player.resources,victoryPoints:player.victoryPoints,developmentCards:player.developmentCards.length}:undefined;
  const choices=state?gameChoices(state,state.rulesetId===RULESET.id&&state.players.some(p=>p.controller==='ai')?'p1':playerId):map.kind==='expedition'?expeditionChoices(map.state):[];
- return {structures,roads,units,ports,actions,targets,turnCommand,status,choices,options:map.options};
+ const project=(p:number[])=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!);
+ const projectedRoads=world.sphericalRegion?roads.map(r=>({...r,from:project(r.from!),to:project(r.to!),path:r.path?.map(project)})):roads;
+ return {structures:structures.map(p=>projectPlacement(world,p)),roads:projectedRoads,
+  units:units.map(p=>projectPlacement(world,p)),ports:ports.map(p=>projectPlacement(world,p)),actions,
+  targets:targets.map(p=>projectPlacement(world,p)),turnCommand,status,choices,options:map.options};
 }
 
 const saveDirectory=resolve('experiments/engine-evaluation/unreal/Saved/HexLandSessions');
@@ -199,6 +224,10 @@ const server=createServer(async(req,res)=>{
     }
    }catch(error){reply(400,{error:String(error)});return;}
    const id=randomUUID(),world=standardWorld(map);
+   const nodes=Object.values(world.nodes);
+   const minX=Math.min(...nodes.map(n=>n.x)),maxX=Math.max(...nodes.map(n=>n.x));
+   const minY=Math.min(...nodes.map(n=>n.y)),maxY=Math.max(...nodes.map(n=>n.y));
+   const cameraBounds={x:(minX+maxX)/2,y:(minY+maxY)/2,extentX:(maxX-minX)/2+1,extentY:(maxY-minY)/2+1};
    const state=map.kind==='game'?map.state:undefined;
    const structures=standardStructures(map);
    sessions.set(id,map);
@@ -209,7 +238,7 @@ const server=createServer(async(req,res)=>{
     const palette={grass:0x85a55d,fertileSoil:0xb69a55,earth:0x776044,clay:0xb47a4e,sand:0xcab47b,gravel:0x99917a,rock:0x777f83};
     const linear=(v:number)=>{v/=255;return v<.04045?v/12.92:((v+.055)/1.055)**2.4;};
     const add=(x:number,y:number)=>{
-     vertices.push([x,y,unknown.has(tile.id)?-.18:tile.terrainId==='lake'?-.18:terrainSurfaceHeight(world,x,y,[tile.id])]);
+     vertices.push(projectRegionalPoint(world,x,y,unknown.has(tile.id)?-.18:tile.terrainId==='lake'?-.18:terrainSurfaceHeight(world,x,y,[tile.id])));
      if(!unknown.has(tile.id)&&tile.terrainId!=='lake'){
       const slope=world.geographicalLayers?sampleTerrainSlope(world,x,y).gradient:0;
       const surface=world.geographicalLayers?sampleLayeredSurface(world,x,y,slope)!:undefined;
@@ -256,7 +285,7 @@ const server=createServer(async(req,res)=>{
       (j===0||j===3?banks:water).push(...faces);
      }
     }
-    return {vertices,water,banks};
+    return {vertices:vertices.map(p=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!)),water,banks};
    }):undefined;
    const coast=input.terrain===true?createCoastalBeachGeometry(world,.24,(x,y,id)=>terrainSurfaceHeight(world,x,y,[id]),'#dfc582','#64b3b6',-.19):null;
    const shoreline=coast?decorationPrototype(coast,true):undefined;
@@ -289,11 +318,31 @@ const server=createServer(async(req,res)=>{
      rotation:p.rotation,scale:p.scale,height:'height' in p&&typeof p.height==='number'?p.height/.34:p.scale
     }));
    }):undefined;
-   reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,sphericalRegion:world.sphericalRegion,terrain,vegetation,rivers,decorations,shoreline,shoreLand,prototypes:input.terrain===true?prototypes:undefined,...snapshot(map)});return;
+   const waterSurface=world.sphericalRegion?(()=>{
+    const vertices:number[][]=[],triangles:number[][]=[],steps=40;
+    const span=Math.max(cameraBounds.extentX,cameraBounds.extentY)*3+6;
+    for(let j=0;j<=steps;j++)for(let i=0;i<=steps;i++){
+     const x=cameraBounds.x-span+2*span*i/steps,y=cameraBounds.y-span+2*span*j/steps;
+     vertices.push(projectRegionalPoint(world,x,y,-.185));
+     if(i<steps&&j<steps){const a=j*(steps+1)+i;triangles.push([a,a+1,a+steps+1],[a+1,a+steps+2,a+steps+1]);}
+    }
+    return {vertices,triangles};
+   })():undefined;
+   for(const shape of [shoreline,shoreLand])if(shape&&world.sphericalRegion)
+    shape.vertices=shape.vertices.map(p=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!));
+   reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,cameraBounds,waterSurface,sphericalRegion:world.sphericalRegion,terrain,vegetation:vegetation?.map(p=>projectPlacement(world,p)),rivers,decorations:decorations?.map(p=>projectPlacement(world,p)),shoreline,shoreLand,prototypes:input.terrain===true?prototypes:undefined,...snapshot(map)});return;
   }
   const map=sessions.get(input.id);
   if(!map){reply(404,{error:'Unknown session'});return;}
   if(req.url==='/snapshot'){reply(200,snapshot(map));return;}
+  if(req.url==='/planet'){reply(200,planetPresentation(standardWorld(map)));return;}
+  if(req.url==='/save'){
+   mkdirSync(saveDirectory,{recursive:true});
+   const {worldCache:_,...persisted}=map;
+   writeFileSync(saveFile+'.tmp',JSON.stringify({schema:'hexland-unreal-save-v1',map:persisted}));
+   renameSync(saveFile+'.tmp',saveFile);
+   reply(200,{...snapshot(map),saved:true});return;
+  }
   if(map.kind==='expedition'){
    if(req.url!=='/command'){reply(404,{error:'Unknown route'});return;}
    const command=input.command as ExpeditionCommand;
@@ -306,21 +355,15 @@ const server=createServer(async(req,res)=>{
    map.state=result.state;map.worldCache=undefined;
    reply(200,snapshot(map));return;
   }
-  if(req.url==='/save'){
-   mkdirSync(saveDirectory,{recursive:true});
-   const {worldCache:_,...persisted}=map;
-   writeFileSync(saveFile+'.tmp',JSON.stringify({schema:'hexland-unreal-save-v1',map:persisted}));
-   renameSync(saveFile+'.tmp',saveFile);
-   reply(200,{...snapshot(map),saved:true});return;
-  }
-  const state=map.state,playerId=standardPlayer(map);
+  const state=map.state,playerId=Object.keys(state.pendingDiscards)[0]??standardPlayer(map);
   if(req.url==='/actions'){
    reply(200,{actions:legalActions(state,playerId).filter(a=>['upgrade','buildSettlement','buildRoad','buildShip'].includes(a.type))});return;
   }
   if(req.url==='/command'){
    const command=input.command as GameCommand;
    const interactiveClassic=state.rulesetId===RULESET.id&&state.players.some(p=>p.controller==='ai');
-   const choice=command&&gameChoices(state,interactiveClassic?'p1':playerId).some(c=>JSON.stringify(c.command)===JSON.stringify(command));
+   const customDiscard=command?.type==='discardResources'&&!commandRejectionReason(state,command);
+   const choice=customDiscard||(command&&gameChoices(state,interactiveClassic?'p1':playerId).some(c=>JSON.stringify(c.command)===JSON.stringify(command)));
    if(!command||command.playerId!==(interactiveClassic?'p1':playerId)||
     (!choice&&!['upgrade','buildSettlement','buildRoad','buildShip','rollDice','endTurn'].includes(command.type))){reply(400,{error:'Unsupported command'});return;}
    const result=dispatch(state,command);

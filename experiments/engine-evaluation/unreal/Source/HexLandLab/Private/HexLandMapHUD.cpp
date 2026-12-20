@@ -39,6 +39,12 @@ void AHexLandMapHUD::DrawHUD()
 {
     Super::DrawHUD();
     if(!Canvas)return;
+    for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It)
+        if(It->IsPlanetView())
+        {
+            DrawText(TEXT("Globe  |  V  Return to board"),FLinearColor(1,.85,.55),20,20,GEngine->GetSmallFont(),1,false);
+            return;
+        }
     for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It) It->DrawProductionLabels(this);
     DrawText(TEXT("Click a marker to select  |  B  Settlement   U  Upgrade   R  Road   |   Enter  Roll / end turn   |   F1  Maps   V  Camera"),FLinearColor::White,20,20,GEngine->GetSmallFont(),1,false);
     if(!bOpen)
@@ -49,7 +55,21 @@ void AHexLandMapHUD::DrawHUD()
         DrawText(TEXT("Quick load"),FLinearColor::White,300,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
         DrawRect(FLinearColor(.16,.22,.25,1),20,Canvas->ClipY-55,140,38);
         DrawText(bChoices?TEXT("Close actions"):TEXT("Actions"),FLinearColor::White,32,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
-        if(bChoices)
+        if(bDiscard)
+        {
+            DrawRect(FLinearColor(.045,.065,.075,1),20,90,470,360);
+            DrawText(FString::Printf(TEXT("Discard resources  /  %d required"),DiscardRequired),FLinearColor(1,.8,.42),32,100,GEngine->GetMediumFont(),1,false);
+            const TCHAR* Names[]={TEXT("Wood"),TEXT("Brick"),TEXT("Ore"),TEXT("Wheat"),TEXT("Wool")};
+            for(int32 I=0;I<5;I++)
+            {
+                DrawRect(FLinearColor(.12,.17,.19,1),30,135+I*48,450,42);
+                DrawText(FString::Printf(TEXT("%s     %d"),Names[I],DiscardCounts[I]),FLinearColor::White,40,146+I*48,GEngine->GetSmallFont(),1,false);
+                DrawText(TEXT("−"),FLinearColor(1,.8,.42),390,146+I*48,GEngine->GetSmallFont(),1,false);
+                DrawText(TEXT("+"),FLinearColor(1,.8,.42),450,146+I*48,GEngine->GetSmallFont(),1,false);
+            }
+            DrawText(TEXT("Confirm discard"),FLinearColor(1,.8,.42),32,390,GEngine->GetSmallFont(),1,false);
+        }
+        else if(bChoices)
         {
             TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
             if(It)
@@ -102,6 +122,8 @@ void AHexLandMapHUD::DrawHUD()
 }
 bool AHexLandMapHUD::HandleMapClick(float X,float Y)
 {
+    for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It)
+        if(It->IsPlanetView())return true;
     if(!bOpen&&Canvas&&X>=170&&X<=400&&Y>=Canvas->ClipY-55&&Y<=Canvas->ClipY-17)
     {
         TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
@@ -109,7 +131,27 @@ bool AHexLandMapHUD::HandleMapClick(float X,float Y)
         return true;
     }
     if(!bOpen&&Canvas&&X>=20&&X<=160&&Y>=Canvas->ClipY-55&&Y<=Canvas->ClipY-17)
-    {bChoices=!bChoices;ChoicePage=0;return true;}
+    {if(bDiscard){bDiscard=false;bChoices=true;}else bChoices=!bChoices;ChoicePage=0;return true;}
+    if(!bOpen&&bDiscard&&X>=20&&X<=490&&Y>=130&&Y<=450)
+    {
+        if(Y>=385)
+        {
+            int32 Total=0;for(int32 Count:DiscardCounts)Total+=Count;
+            if(Total==DiscardRequired)
+            {
+                TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+                if(It)It->SubmitDiscard(DiscardCounts);
+                bDiscard=false;bChoices=false;
+            }
+        }
+        else
+        {
+            int32 I=FMath::Clamp(int32((Y-135)/48),0,4);
+            if(X>=420)DiscardCounts[I]=FMath::Min(DiscardRequired,DiscardCounts[I]+1);
+            else if(X>=360)DiscardCounts[I]=FMath::Max(0,DiscardCounts[I]-1);
+        }
+        return true;
+    }
     if(!bOpen&&bChoices&&X>=20&&X<=490&&Y>=90&&Y<=450)
     {
         TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
@@ -118,7 +160,21 @@ bool AHexLandMapHUD::HandleMapClick(float X,float Y)
         if(Y>=410){ChoicePage=(ChoicePage+(X<255?Pages-1:1))%Pages;return true;}
         if(Y>=130&&Y<410)
         {
-            It->SubmitChoice(FMath::Clamp(ChoicePage,0,Pages-1)*8+int32((Y-130)/35));
+            int32 Index=FMath::Clamp(ChoicePage,0,Pages-1)*8+int32((Y-130)/35);
+            const auto& Items=It->GetChoices();
+            if(Items.IsValidIndex(Index))
+            {
+                auto Command=Items[Index]->GetObjectField(TEXT("command"));
+                if(Command->GetStringField(TEXT("type"))==TEXT("discardResources"))
+                {
+                    DiscardRequired=0;
+                    const auto Resources=Command->GetObjectField(TEXT("resources"));
+                    for(const auto& Pair:Resources->Values)DiscardRequired+=int32(Pair.Value->AsNumber());
+                    for(int32& Count:DiscardCounts)Count=0;
+                    bDiscard=true;
+                }
+                else It->SubmitChoice(Index);
+            }
             bChoices=false;
         }
         return true;

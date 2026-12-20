@@ -1,0 +1,188 @@
+{
+  "assets/buildings/hexland-city": {
+    "mesh": "/Game/HexLand/AnimatedV2/buildings/hexland_city/hexland_city.hexland_city",
+    "animation": "/Game/HexLand/AnimatedV2/buildings/hexland_city/hexland_city_Anim.hexland_city_Anim",
+    "materialsMatched": 7,
+    "materialSlots": 7,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/buildings/hexland_city/hexland_city_Anim.hexland_city_Anim"
+    ]
+  },
+  "assets/buildings/hexland-windmill": {
+    "mesh": "/Game/HexLand/AnimatedV2/buildings/hexland_windmill/hexland_windmill.hexland_windmill",
+    "animation": "/Game/HexLand/AnimatedV2/buildings/hexland_windmill/hexland_windmill_Anim.hexland_windmill_Anim",
+    "materialsMatched": 2,
+    "materialSlots": 2,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/buildings/hexland_windmill/hexland_windmill_Anim.hexland_windmill_Anim"
+    ]
+  },
+  "assets/cities-knights/models/barbarian-crew": {
+    "mesh": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_crew/barbarian_crew.barbarian_crew",
+    "animation": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_crew/barbarian_crew_Anim.barbarian_crew_Anim",
+    "materialsMatched": 8,
+    "materialSlots": 8,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_crew/barbarian_crew_Anim.barbarian_crew_Anim"
+    ]
+  },
+  "assets/cities-knights/models/barbarian-escort": {
+    "mesh": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_escort/barbarian_escort.barbarian_escort",
+    "animation": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_escort/barbarian_escort_Anim.barbarian_escort_Anim",
+    "materialsMatched": 6,
+    "materialSlots": 6,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_escort/barbarian_escort_Anim.barbarian_escort_Anim"
+    ]
+  },
+  "assets/cities-knights/models/barbarian-flagship": {
+    "mesh": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_flagship/barbarian_flagship.barbarian_flagship",
+    "animation": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_flagship/barbarian_flagship_Anim.barbarian_flagship_Anim",
+    "materialsMatched": 8,
+    "materialSlots": 8,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_flagship/barbarian_flagship_Anim.barbarian_flagship_Anim"
+    ]
+  },
+  "assets/cities-knights/models/barbarian-guard": {
+    "mesh": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_guard/barbarian_guard.barbarian_guard",
+    "animation": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_guard/barbarian_guard_Anim.barbarian_guard_Anim",
+    "materialsMatched": 10,
+    "materialSlots": 10,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_guard/barbarian_guard_Anim.barbarian_guard_Anim"
+    ]
+  },
+  "assets/cities-knights/models/barbarian-leader": {
+    "mesh": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_leader/barbarian_leader.barbarian_leader",
+    "animation": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_leader/barbarian_leader_Anim.barbarian_leader_Anim",
+    "materialsMatched": 10,
+    "materialSlots": 10,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_leader/barbarian_leader_Anim.barbarian_leader_Anim"
+    ]
+  },
+  "assets/cities-knights/models/barbarian-longship": {
+    "mesh": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_longship/barbarian_longship.barbarian_longship",
+    "animation": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_longship/barbarian_longship_Anim.barbarian_longship_Anim",
+    "materialsMatched": 6,
+    "materialSlots": 6,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_longship/barbarian_longship_Anim.barbarian_longship_Anim"
+    ]
+  },
+  "assets/cities-knights/models/barbarian-veteran": {
+    "mesh": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_veteran/barbarian_veteran.barbarian_veteran",
+    "animation": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_veteran/barbarian_veteran_Anim.barbarian_veteran_Anim",
+    "materialsMatched": 10,
+    "materialSlots": 10,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_veteran/barbarian_veteran_Anim.barbarian_veteran_Anim"
+    ]
+  },
+  "assets/cities-knights/models/barbarian-warrior": {
+    "mesh": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_warrior/barbarian_warrior.barbarian_warrior",
+    "animation": "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_warrior/barbarian_warrior_Anim.barbarian_warrior_Anim",
+    "materialsMatched": 8,
+    "materialSlots": 8,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/cities_knights/models/barbarian_warrior/barbarian_warrior_Anim.barbarian_warrior_Anim"
+    ]
+  },
+  "assets/cities-knights/models/lod1/barbarian-escort": {
+    "mesh": "/Game/HexLand/AnimatedV2/cities_knights/models/lod1/barbarian_escort/barbarian_escort.barbarian_escort",
+    "animation": "/Game/HexLand/AnimatedV2/cities_knights/models/lod1/barbarian_escort/barbarian_escort_Anim.barbarian_escort_Anim",
+    "materialsMatched": 6,
+    "materialSlots": 6,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/cities_knights/models/lod1/barbarian_escort/barbarian_escort_Anim.barbarian_escort_Anim"
+    ]
+  },
+  "assets/cities-knights/models/lod1/barbarian-flagship": {
+    "mesh": "/Game/HexLand/AnimatedV2/cities_knights/models/lod1/barbarian_flagship/barbarian_flagship.barbarian_flagship",
+    "animation": "/Game/HexLand/AnimatedV2/cities_knights/models/lod1/barbarian_flagship/barbarian_flagship_Anim.barbarian_flagship_Anim",
+    "materialsMatched": 8,
+    "materialSlots": 8,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/cities_knights/models/lod1/barbarian_flagship/barbarian_flagship_Anim.barbarian_flagship_Anim"
+    ]
+  },
+  "assets/cities-knights/models/lod1/barbarian-longship": {
+    "mesh": "/Game/HexLand/AnimatedV2/cities_knights/models/lod1/barbarian_longship/barbarian_longship.barbarian_longship",
+    "animation": "/Game/HexLand/AnimatedV2/cities_knights/models/lod1/barbarian_longship/barbarian_longship_Anim.barbarian_longship_Anim",
+    "materialsMatched": 6,
+    "materialSlots": 6,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/cities_knights/models/lod1/barbarian_longship/barbarian_longship_Anim.barbarian_longship_Anim"
+    ]
+  },
+  "assets/cities-knights/models/merchant-traveler": {
+    "mesh": "/Game/HexLand/AnimatedV2/cities_knights/models/merchant_traveler/merchant_traveler.merchant_traveler",
+    "animation": "/Game/HexLand/AnimatedV2/cities_knights/models/merchant_traveler/merchant_traveler_Anim.merchant_traveler_Anim",
+    "materialsMatched": 9,
+    "materialSlots": 9,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/cities_knights/models/merchant_traveler/merchant_traveler_Anim.merchant_traveler_Anim"
+    ]
+  },
+  "assets/robbers/guard": {
+    "mesh": "/Game/HexLand/AnimatedV2/robbers/guard/guard.guard",
+    "animation": "/Game/HexLand/AnimatedV2/robbers/guard/guardHexRigidRig_HEX_Idle.guardHexRigidRig_HEX_Idle",
+    "materialsMatched": 8,
+    "materialSlots": 8,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/robbers/guard/guardHexRigidRig_HEX_Idle.guardHexRigidRig_HEX_Idle",
+      "/Game/HexLand/AnimatedV2/robbers/guard/guardHexRigidRig_HEX_Lift.guardHexRigidRig_HEX_Lift",
+      "/Game/HexLand/AnimatedV2/robbers/guard/guardHexRigidRig_HEX_Place.guardHexRigidRig_HEX_Place",
+      "/Game/HexLand/AnimatedV2/robbers/guard/guardHexRigidRig_HEX_Rummage.guardHexRigidRig_HEX_Rummage",
+      "/Game/HexLand/AnimatedV2/robbers/guard/guardHexRigidRig_HEX_Run.guardHexRigidRig_HEX_Run",
+      "/Game/HexLand/AnimatedV2/robbers/guard/guardHexRigidRig_HEX_Surprise.guardHexRigidRig_HEX_Surprise",
+      "/Game/HexLand/AnimatedV2/robbers/guard/guardHexRigidRig_HEX_Walk.guardHexRigidRig_HEX_Walk"
+    ]
+  },
+  "assets/robbers/looter": {
+    "mesh": "/Game/HexLand/AnimatedV2/robbers/looter/looter.looter",
+    "animation": "/Game/HexLand/AnimatedV2/robbers/looter/looterHexRigidRig_HEX_Idle.looterHexRigidRig_HEX_Idle",
+    "materialsMatched": 8,
+    "materialSlots": 8,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/robbers/looter/looterHexRigidRig_HEX_Idle.looterHexRigidRig_HEX_Idle",
+      "/Game/HexLand/AnimatedV2/robbers/looter/looterHexRigidRig_HEX_Lift.looterHexRigidRig_HEX_Lift",
+      "/Game/HexLand/AnimatedV2/robbers/looter/looterHexRigidRig_HEX_Place.looterHexRigidRig_HEX_Place",
+      "/Game/HexLand/AnimatedV2/robbers/looter/looterHexRigidRig_HEX_Rummage.looterHexRigidRig_HEX_Rummage",
+      "/Game/HexLand/AnimatedV2/robbers/looter/looterHexRigidRig_HEX_Run.looterHexRigidRig_HEX_Run",
+      "/Game/HexLand/AnimatedV2/robbers/looter/looterHexRigidRig_HEX_Surprise.looterHexRigidRig_HEX_Surprise",
+      "/Game/HexLand/AnimatedV2/robbers/looter/looterHexRigidRig_HEX_Walk.looterHexRigidRig_HEX_Walk"
+    ]
+  },
+  "assets/robbers/robber": {
+    "mesh": "/Game/HexLand/AnimatedV2/robbers/robber/robber.robber",
+    "animation": "/Game/HexLand/AnimatedV2/robbers/robber/robberHexRigidRig_HEX_Idle.robberHexRigidRig_HEX_Idle",
+    "materialsMatched": 8,
+    "materialSlots": 8,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/robbers/robber/robberHexRigidRig_HEX_Idle.robberHexRigidRig_HEX_Idle",
+      "/Game/HexLand/AnimatedV2/robbers/robber/robberHexRigidRig_HEX_Lift.robberHexRigidRig_HEX_Lift",
+      "/Game/HexLand/AnimatedV2/robbers/robber/robberHexRigidRig_HEX_Place.robberHexRigidRig_HEX_Place",
+      "/Game/HexLand/AnimatedV2/robbers/robber/robberHexRigidRig_HEX_Rummage.robberHexRigidRig_HEX_Rummage",
+      "/Game/HexLand/AnimatedV2/robbers/robber/robberHexRigidRig_HEX_Run.robberHexRigidRig_HEX_Run",
+      "/Game/HexLand/AnimatedV2/robbers/robber/robberHexRigidRig_HEX_Surprise.robberHexRigidRig_HEX_Surprise",
+      "/Game/HexLand/AnimatedV2/robbers/robber/robberHexRigidRig_HEX_Walk.robberHexRigidRig_HEX_Walk"
+    ]
+  },
+  "assets/robbers/scout": {
+    "mesh": "/Game/HexLand/AnimatedV2/robbers/scout/scout.scout",
+    "animation": "/Game/HexLand/AnimatedV2/robbers/scout/scoutHexRigidRig_HEX_Idle.scoutHexRigidRig_HEX_Idle",
+    "materialsMatched": 8,
+    "materialSlots": 8,
+    "clips": [
+      "/Game/HexLand/AnimatedV2/robbers/scout/scoutHexRigidRig_HEX_Idle.scoutHexRigidRig_HEX_Idle",
+      "/Game/HexLand/AnimatedV2/robbers/scout/scoutHexRigidRig_HEX_Lift.scoutHexRigidRig_HEX_Lift",
+      "/Game/HexLand/AnimatedV2/robbers/scout/scoutHexRigidRig_HEX_Place.scoutHexRigidRig_HEX_Place",
+      "/Game/HexLand/AnimatedV2/robbers/scout/scoutHexRigidRig_HEX_Rummage.scoutHexRigidRig_HEX_Rummage",
+      "/Game/HexLand/AnimatedV2/robbers/scout/scoutHexRigidRig_HEX_Run.scoutHexRigidRig_HEX_Run",
+      "/Game/HexLand/AnimatedV2/robbers/scout/scoutHexRigidRig_HEX_Surprise.scoutHexRigidRig_HEX_Surprise",
+      "/Game/HexLand/AnimatedV2/robbers/scout/scoutHexRigidRig_HEX_Walk.scoutHexRigidRig_HEX_Walk"
+    ]
+  }
+}

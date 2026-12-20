@@ -42,10 +42,19 @@ FVector Point(const TArray<TSharedPtr<FJsonValue>>& V)
 FVector PointObject(const TSharedPtr<FJsonObject>& O)
 {
     return FVector(O->GetNumberField(TEXT("x"))*1000, -O->GetNumberField(TEXT("y"))*1000, O->GetNumberField(TEXT("z"))*1000);
+ }
+FRotator SurfaceRotation(const TSharedPtr<FJsonObject>& O)
+{
+    const TArray<TSharedPtr<FJsonValue>>* Normal=nullptr;
+    if(!O->TryGetArrayField(TEXT("normal"),Normal)||Normal->Num()!=3)return FRotator::ZeroRotator;
+    const FVector N((*Normal)[0]->AsNumber(),-(*Normal)[1]->AsNumber(),(*Normal)[2]->AsNumber());
+    return FQuat::FindBetweenNormals(FVector::UpVector,N.GetSafeNormal()).Rotator();
 }
 }
 AHexLandRuntimeWorld::AHexLandRuntimeWorld()
 {
+    PrimaryActorTick.bCanEverTick=true;
+    PrimaryActorTick.bStartWithTickEnabled=false;
     Floor=CreateDefaultSubobject<UBoxComponent>(TEXT("Temporary floor"));
     SetRootComponent(Floor);
     Floor->SetBoxExtent(FVector(20000,20000,25));
@@ -71,6 +80,7 @@ void AHexLandRuntimeWorld::BeginPlay()
         Fog->GetComponent()->SetFogDensity(0.002f);
     if(auto* Ocean=GetWorld()->SpawnActor<AStaticMeshActor>(FVector(0,0,-185),FRotator::ZeroRotator))
     {
+        OceanActor=Ocean;
         Ocean->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
         Ocean->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane")));
         Ocean->SetActorScale3D(FVector(2000,2000,1));
@@ -85,7 +95,7 @@ void AHexLandRuntimeWorld::BeginPlay()
     FParse::Value(FCommandLine::Get(), TEXT("HexRadius="), Radius);
     Body->SetNumberField(TEXT("seed"),Seed);
     Body->SetNumberField(TEXT("radius"),Radius);
-    if(!FParse::Param(FCommandLine::Get(),TEXT("HexFixture"))&&!FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeTest")))
+    if(!FParse::Param(FCommandLine::Get(),TEXT("HexFixture")))
     {
         FString Mode=TEXT("classic"),Scenario=TEXT("standard");
         FParse::Value(FCommandLine::Get(),TEXT("HexMode="),Mode);
@@ -101,6 +111,29 @@ void AHexLandRuntimeWorld::BeginPlay()
         Body->SetStringField(TEXT("geographyPreset"), Geography);
     Request(TEXT("/session"),Body,true);
 }
+void AHexLandRuntimeWorld::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    AActor* Actor=TravelingRobber.Get();
+    if(!Actor){SetActorTickEnabled(false);return;}
+    TravelElapsed+=DeltaSeconds;
+    const float T=FMath::Clamp(TravelElapsed/FMath::Max(TravelDuration,.01f),0.f,1.f);
+    const float Eased=T*T*(3-2*T);
+    FVector Position=FMath::Lerp(TravelStart,TravelEnd,Eased);
+    FCollisionQueryParams Params;Params.AddIgnoredActor(Actor);
+    TArray<FHitResult> Hits;
+    GetWorld()->LineTraceMultiByChannel(Hits,Position+FVector(0,0,6000),Position-FVector(0,0,6000),ECC_Visibility,Params);
+    for(const auto& Hit:Hits)
+        if(Cast<UProceduralMeshComponent>(Hit.GetComponent()))
+        {Position.Z=FMath::Max(Position.Z,Hit.ImpactPoint.Z+5);break;}
+    Actor->SetActorLocation(T>=1?TravelEnd:Position);
+    if(T>=1)
+    {
+        if(auto* C=Cast<USkeletalMeshComponent>(Actor->GetRootComponent()))
+            if(!TravelIdle.IsEmpty())if(auto* Idle=LoadObject<UAnimSequence>(nullptr,*TravelIdle))C->PlayAnimation(Idle,true);
+        TravelingRobber.Reset();SetActorTickEnabled(false);
+    }
+}
 void AHexLandRuntimeWorld::Request(const FString& Route,const TSharedPtr<FJsonObject>& Body,bool bWorld)
 {
     if(bBusy) return;
@@ -115,7 +148,11 @@ void AHexLandRuntimeWorld::Request(const FString& Route,const TSharedPtr<FJsonOb
     Http->SetHeader(TEXT("Content-Type"),TEXT("application/json"));
     Http->SetContentAsString(Json);
     Http->SetTimeout(30);
-    Http->OnProcessRequestComplete().BindWeakLambda(this,[this,bWorld](FHttpRequestPtr R,FHttpResponsePtr S,bool Ok){Receive(R,S,Ok,bWorld);});
+    Http->OnProcessRequestComplete().BindWeakLambda(this,[this,bWorld,Route](FHttpRequestPtr R,FHttpResponsePtr S,bool Ok)
+    {
+        if(Route==TEXT("/planet")){bBusy=false;ReceivePlanet(S,Ok);}
+        else Receive(R,S,Ok,bWorld);
+    });
     if(!Http->ProcessRequest()) bBusy=false;
 }
 void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Response,bool bSuccess,bool bWorld)
@@ -140,6 +177,8 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
         // Only replace the old scene after the new map has been accepted.
         for(auto& Actor:Managed)if(Actor)Actor->Destroy();
         Managed.Reset();
+        TravelingRobber.Reset();SetActorTickEnabled(false);
+        if(PlanetActor){PlanetActor->Destroy();PlanetActor=nullptr;}
         for(auto& Entry:Construction)if(Entry.Value)Entry.Value->Destroy();
         Construction.Reset();
         for(auto& Component:Vegetation)if(Component)Component->DestroyComponent();
@@ -149,12 +188,29 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
         bSelected=false;
         Session=Data->GetStringField(TEXT("id"));
         GenerateTerrain(Data);
+        const TSharedPtr<FJsonObject>* Bounds=nullptr;
+        if(Data->TryGetObjectField(TEXT("cameraBounds"),Bounds))
+            if(auto* Pawn=Cast<AHexLandExplorer>(UGameplayStatics::GetPlayerPawn(GetWorld(),0)))
+                Pawn->FitBoard(FVector((*Bounds)->GetNumberField(TEXT("x"))*1000,-(*Bounds)->GetNumberField(TEXT("y"))*1000,250),
+                    FVector((*Bounds)->GetNumberField(TEXT("extentX"))*1000,(*Bounds)->GetNumberField(TEXT("extentY"))*1000,0));
     }
     Reconcile(Data);
     bool bSaved=false;
     if(Data->TryGetBoolField(TEXT("saved"),bSaved)&&bSaved)StatusLine=TEXT("Quick save complete  |  ")+StatusLine;
     UE_LOG(LogTemp,Display,TEXT("HexLand runtime reconciled %d legal targets"),Targets.Num());
-    if(FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeTest"))) AdvanceTest();
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeTest"))||
+       FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeMatchTest"))) AdvanceTest();
+    if(bWorld&&FParse::Param(FCommandLine::Get(),TEXT("HexPlanetCapture")))
+    {
+        TWeakObjectPtr<AHexLandRuntimeWorld> Weak(this);
+        FTimerHandle Handle;
+        GetWorldTimerManager().SetTimer(Handle,FTimerDelegate::CreateLambda([Weak]()
+        {
+            if(!Weak.IsValid())return;
+            if(auto* Pawn=Cast<AHexLandExplorer>(UGameplayStatics::GetPlayerPawn(Weak->GetWorld(),0)))
+                for(int32 I=0;I<4;I++)Pawn->CycleView();
+        }),2,false);
+    }
     if(bWorld&&FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeCapture")))
     {
         const bool Ground=FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeGround"));
@@ -221,6 +277,36 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
 }
 void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
 {
+    ++TerrainBuildCount;
+    const TSharedPtr<FJsonObject>* WaterSurfaceData=nullptr;
+    const bool CurvedWater=Data->TryGetObjectField(TEXT("waterSurface"),WaterSurfaceData);
+    if(OceanActor)OceanActor->SetActorHiddenInGame(CurvedWater);
+    if(CurvedWater)
+    {
+        TArray<FVector> Vertices,Normals;
+        TArray<int32> Triangles;
+        TArray<FVector2D> UV;
+        TArray<FProcMeshTangent> Tangents;
+        for(const auto& V:(*WaterSurfaceData)->GetArrayField(TEXT("vertices")))
+        {
+            FVector P=Point(V->AsArray());Vertices.Add(P);UV.Add(FVector2D(P.X/1000,P.Y/1000));
+        }
+        for(const auto& V:(*WaterSurfaceData)->GetArrayField(TEXT("triangles")))
+        {
+            const auto& T=V->AsArray();
+            Triangles.Append({int32(T[0]->AsNumber()),int32(T[2]->AsNumber()),int32(T[1]->AsNumber())});
+        }
+        UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices,Triangles,UV,Normals,Tangents);
+        if(auto* Actor=GetWorld()->SpawnActor<AActor>())
+        {
+            auto* Mesh=NewObject<UProceduralMeshComponent>(Actor);
+            Actor->SetRootComponent(Mesh);Actor->AddInstanceComponent(Mesh);Mesh->RegisterComponent();
+            Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Mesh->CreateMeshSection(0,Vertices,Triangles,Normals,UV,TArray<FColor>(),Tangents,false);
+            if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_water")))Mesh->SetMaterial(0,Mat);
+            Managed.Add(Actor);
+        }
+    }
     const TArray<TSharedPtr<FJsonValue>>* Tiles;
     if(!Data->TryGetArrayField(TEXT("terrain"),Tiles)) return;
     for(const auto& Value:*Tiles)
@@ -368,7 +454,8 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
                 auto O=V->AsObject();
                 if(O->GetStringField(TEXT("species"))!=Species) continue;
                 const float Scale=O->GetNumberField(TEXT("height"))*1000/Height;
-                FTransform Transform(FRotator(0,-FMath::RadiansToDegrees(O->GetNumberField(TEXT("rotation"))),0),PointObject(O),FVector(Scale));
+                const FQuat Rotation=SurfaceRotation(O).Quaternion()*FRotator(0,-FMath::RadiansToDegrees(O->GetNumberField(TEXT("rotation"))),0).Quaternion();
+                FTransform Transform(Rotation,PointObject(O),FVector(Scale));
                 Component->AddInstance(Transform);
             }
         }
@@ -438,6 +525,7 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
         AStaticMeshActor* A=Cast<AStaticMeshActor>(Construction.FindRef(Key));
         if(!A)
         {
+            if(AActor* Previous=Construction.FindRef(Key)){Previous->Destroy();Construction.Remove(Key);}
             A=GetWorld()->SpawnActor<AStaticMeshActor>(Position,Rotation);
             if(!A) return;
             A->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
@@ -456,12 +544,38 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
         bool City=O->GetNumberField(TEXT("level"))>1;
         FString AssetPath;
         O->TryGetStringField(TEXT("asset"),AssetPath);
-        auto* Mesh=AssetPath.IsEmpty()?nullptr:LoadObject<UStaticMesh>(nullptr,*AssetPath);
+        UObject* AssetObject=AssetPath.IsEmpty()?nullptr:LoadObject<UObject>(nullptr,*AssetPath);
+        if(auto* Skeletal=Cast<USkeletalMesh>(AssetObject))
+        {
+            const FString Key=TEXT("structure:")+O->GetStringField(TEXT("nodeId"));
+            Wanted.Add(Key);
+            AActor* A=Construction.FindRef(Key);
+            USkeletalMeshComponent* Component=A?Cast<USkeletalMeshComponent>(A->GetRootComponent()):nullptr;
+            if(!Component)
+            {
+                if(A){A->Destroy();Construction.Remove(Key);}
+                A=GetWorld()->SpawnActor<AActor>();
+                if(!A)continue;
+                Component=NewObject<USkeletalMeshComponent>(A);
+                A->SetRootComponent(Component);A->AddInstanceComponent(Component);Component->RegisterComponent();
+                Construction.Add(Key,A);
+            }
+            if(Component->GetSkeletalMeshAsset()!=Skeletal)
+            {
+                Component->SetSkeletalMesh(Skeletal);
+                FString Clip;O->TryGetStringField(TEXT("animation"),Clip);
+                if(!Clip.IsEmpty())if(auto* Anim=LoadObject<UAnimSequence>(nullptr,*Clip))Component->PlayAnimation(Anim,true);
+            }
+            const float Scale=(City?1050.f:720.f)/FMath::Max(1.f,Skeletal->GetBounds().BoxExtent.GetMax()*2);
+            A->SetActorLocationAndRotation(PointObject(O),SurfaceRotation(O));A->SetActorScale3D(FVector(Scale));
+            continue;
+        }
+        auto* Mesh=Cast<UStaticMesh>(AssetObject);
         if(!Mesh)Mesh=LoadObject<UStaticMesh>(nullptr,City?TEXT("/Game/Generated/Preview/city"):TEXT("/Game/Generated/Preview/village"));
         if(!Mesh) continue;
         const float Scale=(City?1050.f:720.f)/FMath::Max(1.f,Mesh->GetBounds().BoxExtent.GetMax()*2);
         const FString Key=TEXT("structure:")+O->GetStringField(TEXT("nodeId"));
-        Place(Key,Mesh,PointObject(O),FVector(Scale),FRotator::ZeroRotator);
+        Place(Key,Mesh,PointObject(O),FVector(Scale),SurfaceRotation(O));
         double Owner=0;
         if(O->TryGetNumberField(TEXT("ownerIndex"),Owner)&&Owner>=0)
         {
@@ -591,13 +705,31 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
                     Construction.Add(Key,A);
                 }
                 const float Scale=float(Size)/FMath::Max(1.f,Skeletal->GetBounds().BoxExtent.GetMax()*2);
-                A->SetActorLocation(PointObject(O));A->SetActorScale3D(FVector(Scale));
+                const FVector Destination=PointObject(O);
+                if(Key==TEXT("unit:robber")&&TravelingRobber.Get()==A&&TravelEnd.Equals(Destination,1))
+                {A->SetActorScale3D(FVector(Scale));continue;}
+                if(Key==TEXT("unit:robber")&&FVector::Dist(A->GetActorLocation(),Destination)>100&&
+                   !A->GetActorLocation().IsNearlyZero()&&O->HasField(TEXT("runAnimation")))
+                {
+                    FString Run;O->TryGetStringField(TEXT("runAnimation"),Run);
+                    auto* Clip=Run.IsEmpty()?nullptr:LoadObject<UAnimSequence>(nullptr,*Run);
+                    if(Clip)
+                    {
+                        TravelingRobber=A;TravelStart=A->GetActorLocation();TravelEnd=Destination;
+                        TravelElapsed=0;TravelDuration=FMath::Clamp(FVector::Dist(TravelStart,TravelEnd)/7000.f,.3f,1.4f);
+                        O->TryGetStringField(TEXT("animation"),TravelIdle);
+                        if(auto* C=Cast<USkeletalMeshComponent>(A->GetRootComponent()))C->PlayAnimation(Clip,true);
+                        SetActorTickEnabled(true);
+                        A->SetActorScale3D(FVector(Scale));continue;
+                    }
+                }
+                A->SetActorLocationAndRotation(Destination,SurfaceRotation(O));A->SetActorScale3D(FVector(Scale));
                 continue;
             }
             if(auto* Mesh=Cast<UStaticMesh>(Object))
             {
                 const float Scale=float(Size)/FMath::Max(1.f,Mesh->GetBounds().BoxExtent.GetMax()*2);
-                Place(Key,Mesh,PointObject(O),FVector(Scale),FRotator::ZeroRotator);
+                Place(Key,Mesh,PointObject(O),FVector(Scale),SurfaceRotation(O));
             }
         }
     for(auto It=Construction.CreateIterator();It;++It)
@@ -668,24 +800,55 @@ void AHexLandRuntimeWorld::BuildSelected(const FString& Type)
 
 void AHexLandRuntimeWorld::AdvanceTest()
 {
-    const FString Types[]={TEXT("buildSettlement"),TEXT("buildRoad"),TEXT("upgrade")};
-    if(TestStep==3)
+    const bool MatchTest=FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeMatchTest"));
+    const int32 Limit=MatchTest?1500:40;
+    if(TestStep>=Limit||StatusLine.StartsWith(TEXT("finished")))
     {
-        UE_LOG(LogTemp,Display,TEXT("HEX_RUNTIME_TEST passed settlement, road, upgrade and reconciliation"));
+        UE_LOG(LogTemp,Display,TEXT("HEX_RUNTIME_TEST %s: %d commands, terrain builds %d, %s"),
+            StatusLine.StartsWith(TEXT("finished"))?TEXT("finished"):TEXT("limit"),
+            TestStep,TerrainBuildCount,*StatusLine);
         FPlatformMisc::RequestExit(false);
         return;
     }
-    const FString Type=Types[TestStep];
-    for(const auto& T:Targets) if(T.Type==Type)
+    TSharedPtr<FJsonObject> Command;
+    // Setup uses the same selected construction commands as the normal UI.
+    if(StatusLine.StartsWith(TEXT("setup")))
     {
-        Selection=T.Position;
-        bSelected=true;
-        ++TestStep;
-        BuildSelected(Type);
+        for(const auto& T:Targets)
+            if(T.Type==TEXT("buildSettlement")||T.Type==TEXT("buildRoad"))
+            {Command=T.Command;break;}
+    }
+    else if(!Choices.IsEmpty())
+    {
+        auto First=Choices[0]->GetObjectField(TEXT("command"));
+        const FString Type=First->GetStringField(TEXT("type"));
+        if(Type==TEXT("discardResources")||Type==TEXT("moveRobber"))Command=First;
+    }
+    if(MatchTest&&!Command.IsValid()&&TurnCommand.IsValid()&&
+       TurnCommand->GetStringField(TEXT("type"))==TEXT("endTurn"))
+    {
+        for(const FString& Type:{FString(TEXT("upgrade")),FString(TEXT("buildSettlement")),FString(TEXT("buildRoad"))})
+        {
+            for(const auto& T:Targets)if(T.Type==Type){Command=T.Command;break;}
+            if(Command.IsValid())break;
+        }
+    }
+    if(!Command.IsValid()&&TurnCommand.IsValid())Command=TurnCommand;
+    if(!Command.IsValid())
+        for(const auto& T:Targets)
+            if(T.Type==TEXT("upgrade")||T.Type==TEXT("buildSettlement")||T.Type==TEXT("buildRoad"))
+            {Command=T.Command;break;}
+    if(!Command.IsValid())
+    {
+        UE_LOG(LogTemp,Error,TEXT("HEX_RUNTIME_TEST stalled at %d: %s"),TestStep,*StatusLine);
+        FPlatformMisc::RequestExit(false);
         return;
     }
-    UE_LOG(LogTemp,Error,TEXT("HEX_RUNTIME_TEST no target for %s"),*Type);
-    FPlatformMisc::RequestExit(false);
+    auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("id"),Session);
+    Body->SetObjectField(TEXT("command"),Command);
+    ++TestStep;
+    Request(TEXT("/command"),Body,false);
 }
 
 void AHexLandRuntimeWorld::SwitchMap(const FString& Mode,const FString& Scenario,int32 Seed,const FString& Geography,bool Spherical)
@@ -709,6 +872,53 @@ void AHexLandRuntimeWorld::AdvanceTurn()
     Body->SetObjectField(TEXT("command"),TurnCommand);
     Request(TEXT("/command"),Body,false);
 }
+void AHexLandRuntimeWorld::ShowPlanet()
+{
+    if(PlanetActor||bBusy||Session.IsEmpty())return;
+    auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("id"),Session);
+    Request(TEXT("/planet"),Body,false);
+}
+void AHexLandRuntimeWorld::ReceivePlanet(FHttpResponsePtr Response,bool bSuccess)
+{
+    TSharedPtr<FJsonObject> Data;
+    if(!bSuccess||!Response.IsValid()||Response->GetResponseCode()!=200||
+       !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Response->GetContentAsString()),Data)||!Data.IsValid())
+        return;
+    const TArray<TSharedPtr<FJsonValue>> *Points=nullptr,*Pigments=nullptr,*Faces=nullptr;
+    if(!Data->TryGetArrayField(TEXT("vertices"),Points)||!Data->TryGetArrayField(TEXT("colors"),Pigments)||
+       !Data->TryGetArrayField(TEXT("triangles"),Faces)||Points->Num()!=Pigments->Num())return;
+    TArray<FVector> Vertices,Normals;
+    TArray<int32> Triangles;
+    TArray<FVector2D> UV;
+    TArray<FLinearColor> Colors;
+    TArray<FProcMeshTangent> Tangents;
+    for(int32 I=0;I<Points->Num();I++)
+    {
+        const auto& P=(*Points)[I]->AsArray();
+        FVector Normal(P[0]->AsNumber(),P[1]->AsNumber(),P[2]->AsNumber());
+        Vertices.Add(Normal*5000);Normals.Add(Normal);
+        UV.Add(FVector2D(Normal.X,Normal.Y));
+        const auto& C=(*Pigments)[I]->AsArray();
+        Colors.Add(FLinearColor(C[0]->AsNumber(),C[1]->AsNumber(),C[2]->AsNumber(),1));
+    }
+    for(const auto& Face:*Faces)
+        for(const auto& Index:Face->AsArray())Triangles.Add(int32(Index->AsNumber()));
+    PlanetActor=GetWorld()->SpawnActor<AActor>(FVector(1000000,0,0),FRotator::ZeroRotator);
+    if(!PlanetActor)return;
+    auto* Mesh=NewObject<UProceduralMeshComponent>(PlanetActor);
+    PlanetActor->SetRootComponent(Mesh);PlanetActor->AddInstanceComponent(Mesh);Mesh->RegisterComponent();
+    Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Mesh->CreateMeshSection_LinearColor(0,Vertices,Triangles,Normals,UV,Colors,Tangents,false,false);
+    PlanetActor->SetActorLocation(FVector(1000000,0,0));
+    if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_planet")))Mesh->SetMaterial(0,Mat);
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexPlanetCapture")))
+    {
+        FTimerHandle Handle;
+        GetWorldTimerManager().SetTimer(Handle,FTimerDelegate::CreateLambda([]()
+        {FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir()/TEXT("HexRuntimePlanet.png"),false,false);}),2,false);
+    }
+}
 void AHexLandRuntimeWorld::QuickSave()
 {
     if(bBusy||Session.IsEmpty())return;
@@ -724,6 +934,23 @@ void AHexLandRuntimeWorld::QuickLoad()
     Body->SetBoolField(TEXT("terrain"),true);
     Request(TEXT("/session"),Body,true);
 }
+void AHexLandRuntimeWorld::SubmitDiscard(const int32* Counts)
+{
+    if(bBusy||Session.IsEmpty()||Choices.IsEmpty())return;
+    auto First=Choices[0]->GetObjectField(TEXT("command"));
+    if(First->GetStringField(TEXT("type"))!=TEXT("discardResources"))return;
+    auto Command=MakeShared<FJsonObject>();
+    Command->SetStringField(TEXT("type"),TEXT("discardResources"));
+    Command->SetStringField(TEXT("playerId"),First->GetStringField(TEXT("playerId")));
+    auto Resources=MakeShared<FJsonObject>();
+    const TCHAR* Names[]={TEXT("wood"),TEXT("brick"),TEXT("ore"),TEXT("wheat"),TEXT("wool")};
+    for(int32 I=0;I<5;I++)if(Counts[I]>0)Resources->SetNumberField(Names[I],Counts[I]);
+    Command->SetObjectField(TEXT("resources"),Resources);
+    auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("id"),Session);
+    Body->SetObjectField(TEXT("command"),Command);
+    Request(TEXT("/command"),Body,false);
+}
 void AHexLandRuntimeWorld::SubmitChoice(int32 Index)
 {
     if(bBusy||!Choices.IsValidIndex(Index)||Session.IsEmpty())return;
@@ -734,7 +961,7 @@ void AHexLandRuntimeWorld::SubmitChoice(int32 Index)
 }
 void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD)
 {
-    if(!HUD)return;
+    if(!HUD||bPlanetView)return;
     auto* PC=GetWorld()->GetFirstPlayerController();
     if(!PC)return;
     if(!StatusLine.IsEmpty())HUD->DrawText(StatusLine,FLinearColor(1,.85,.55),20,42,GEngine->GetSmallFont(),1,false);
