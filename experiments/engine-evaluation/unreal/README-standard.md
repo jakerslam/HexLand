@@ -120,3 +120,14 @@ The native HUD now separates the active turn and inventory from map labels. Brid
 The Actions panel groups spatial commands by type. Choose an action, then click a gold destination marker. If several commands share a destination, choose the specific action in the overlay. Cancel target exits without changing the engine state. Non-spatial actions remain in the list.
 
 [Native expedition targeting](../results/standard-unreal/expedition-targeting-seed123.png) was captured at seed 123. The `-HexTargetingTest` runtime test cancels and restarts targeting, selects a destination and confirms the command reconciles without regenerating terrain. Add `-HexTargetingCapture` to capture the markers. This tests the native targeting methods, not a physical mouse or touch device.
+
+### Ocean and production labels
+
+Native production and port labels now have a contrasting backing. The matched
+[baseline](../results/standard-unreal/classic-ocean-baseline-seed123.png) and
+[ocean study](../results/standard-unreal/classic-ocean-study-seed123.png)
+use Classic seed 123, the same strategic camera and 1280 × 800 viewport. The study
+reduces the overhead specular hotspot but its soft noise still needs artistic
+approval. Use `-HexOceanStudy` to enable it; the existing water remains the
+default. Regenerate the native material with
+`Content/Python/create_ocean_study.py` using the Unreal Python commandlet.

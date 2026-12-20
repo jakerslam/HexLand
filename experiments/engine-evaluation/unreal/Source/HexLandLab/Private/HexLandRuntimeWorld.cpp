@@ -85,7 +85,10 @@ void AHexLandRuntimeWorld::BeginPlay()
         Ocean->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
         Ocean->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane")));
         Ocean->SetActorScale3D(FVector(2000,2000,1));
-        UMaterialInterface* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_water"));
+        UMaterialInterface* Mat=nullptr;
+        if(FParse::Param(FCommandLine::Get(),TEXT("HexOceanStudy")))
+            Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WaterStudy/M_ocean_study"));
+        if(!Mat) Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_water"));
         if(!Mat) Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Surfaces/M_ocean"));
         if(Mat) Ocean->GetStaticMeshComponent()->SetMaterial(0,Mat);
         Ocean->SetActorEnableCollision(false);
@@ -426,7 +429,11 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
             Actor->SetRootComponent(Mesh);Actor->AddInstanceComponent(Mesh);Mesh->RegisterComponent();
             Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Mesh->CreateMeshSection(0,Vertices,Triangles,Normals,UV,TArray<FColor>(),Tangents,false);
-            if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_water")))Mesh->SetMaterial(0,Mat);
+            UMaterialInterface* Mat=nullptr;
+            if(FParse::Param(FCommandLine::Get(),TEXT("HexOceanStudy")))
+                Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/HexLand/WaterStudy/M_ocean_study"));
+            if(!Mat)Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_water"));
+            if(Mat)Mesh->SetMaterial(0,Mat);
             Managed.Add(Actor);
         }
     }
@@ -1302,13 +1309,24 @@ void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD)
     {
         FVector2D Screen;
         if(PC->ProjectWorldLocationToScreen(Label.Key,Screen))
-            HUD->DrawText(Label.Value,FLinearColor(1,.78,.35),Screen.X-12,Screen.Y-8,GEngine->GetSmallFont(),1,false);
+        {
+            HUD->DrawRect(FLinearColor(.12,.085,.045),Screen.X-22,Screen.Y-12,44,24);
+            HUD->DrawRect(FLinearColor(.79,.67,.43),Screen.X-20,Screen.Y-10,40,20);
+            HUD->DrawText(Label.Value,FLinearColor(.08,.055,.03),Screen.X-13,Screen.Y-8,GEngine->GetSmallFont(),1,false);
+        }
     }
     for(const auto& Label:ProductionLabels)
     {
         FVector2D Screen;
         if(!PC->ProjectWorldLocationToScreen(Label.Key,Screen))continue;
         const FString Text=FString::FromInt(Label.Value);
-        HUD->DrawText(Text,FLinearColor(1,.89,.65),Screen.X-5,Screen.Y-8,GEngine->GetSmallFont(),1,false);
+        const bool Hot=Label.Value==6||Label.Value==8;
+        // Layered rectangles give the production tokens a readable, softly clipped silhouette.
+        HUD->DrawRect(FLinearColor(.15,.10,.045),Screen.X-14,Screen.Y-11,28,22);
+        HUD->DrawRect(FLinearColor(.15,.10,.045),Screen.X-11,Screen.Y-13,22,26);
+        HUD->DrawRect(FLinearColor(.88,.77,.53),Screen.X-12,Screen.Y-9,24,18);
+        HUD->DrawRect(FLinearColor(.88,.77,.53),Screen.X-9,Screen.Y-11,18,22);
+        HUD->DrawText(Text,Hot?FLinearColor(.58,.075,.035):FLinearColor(.11,.075,.035),
+            Screen.X-(Label.Value>=10?8:4),Screen.Y-8,GEngine->GetSmallFont(),1,false);
     }
 }
