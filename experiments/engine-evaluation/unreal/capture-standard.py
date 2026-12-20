@@ -9,6 +9,7 @@ parser.add_argument('--ground',action='store_true')
 parser.add_argument('--ground-study',action='store_true')
 parser.add_argument('--ocean-study',action='store_true')
 parser.add_argument('--coastal-water',action='store_true')
+parser.add_argument('--strategic-lighting',action='store_true')
 parser.add_argument('--crop-study',action='store_true')
 parser.add_argument('--mountain-study',action='store_true')
 parser.add_argument('--woodland-study',action='store_true')
@@ -48,6 +49,7 @@ for mode in args.modes.split(','):
     if args.ground_study:command.append('-HexGroundStudy')
     if args.ocean_study:command.append('-HexOceanStudy')
     if args.coastal_water:command.append('-HexCoastalWater')
+    if args.strategic_lighting:command.append('-HexStrategicLighting')
     if args.crop_study:command.append('-HexCropStudy')
     if args.mountain_study:command.append('-HexMountainStudy')
     if args.woodland_study:command.append('-HexWoodlandStudy')
@@ -83,6 +85,8 @@ for mode in args.modes.split(','):
                         'camera':{'view':'ground' if args.ground else 'strategic',
                                   'comparison':args.comparison_view,'actualTransform':None},
                     }
+                    if args.profile_fixture:
+                        metadata['stateFile']=str(root/'unreal/Saved/HexLandSessions/profile-fixture.json')
                     target=out/(mode+('-ground' if args.ground else '')+args.suffix+'.png')
                     settings=pathlib.Path('/tmp/hex-visual-settings-'+str(process.pid)+'.json')
                     settings.write_text(json.dumps(metadata))

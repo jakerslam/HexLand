@@ -1,0 +1,171 @@
+{
+  "host": {
+    "cpu": "Apple M3 Pro",
+    "arch": "arm64",
+    "memoryBytes": 19327352832
+  },
+  "seed": 123,
+  "fixtureSha256": "72c9cd4903bb629f888bbd7d05037e875ec977ff0b20bcfde5bd4cb0bd4e99cd",
+  "viewport": [
+    1280,
+    800
+  ],
+  "fpsCap": 60,
+  "coastalWater": false,
+  "cachedSky": false,
+  "method": "Native editor Metal, alternating camera order, last 300 of 600 CSV frames. Comparison framing is approximate. Percentiles are per trial.",
+  "results": [
+    {
+      "trial": 1,
+      "projection": "live",
+      "elapsedMs": 27999,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 19.509577666666665,
+        "p50": 19.4928,
+        "p95": 20.497,
+        "p99": 21.0099
+      },
+      "GameThreadTime": {
+        "mean": 1.7041753333333334,
+        "p50": 1.6584,
+        "p95": 2.139,
+        "p99": 2.3078
+      },
+      "RenderThreadTime": {
+        "mean": 19.50256,
+        "p50": 19.4955,
+        "p95": 20.5055,
+        "p99": 21.0515
+      },
+      "GPUTime": {
+        "mean": 19.287623,
+        "p50": 19.2235,
+        "p95": 20.0659,
+        "p99": 20.3095
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "trial": 1,
+      "projection": "cached",
+      "elapsedMs": 29000,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 19.315962333333335,
+        "p50": 19.2542,
+        "p95": 20.4623,
+        "p99": 20.8945
+      },
+      "GameThreadTime": {
+        "mean": 1.6865833333333333,
+        "p50": 1.649,
+        "p95": 2.1047,
+        "p99": 2.2874
+      },
+      "RenderThreadTime": {
+        "mean": 19.30988,
+        "p50": 19.2385,
+        "p95": 20.4398,
+        "p99": 20.8972
+      },
+      "GPUTime": {
+        "mean": 19.134655,
+        "p50": 19.0613,
+        "p95": 19.8162,
+        "p99": 20.095
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "trial": 2,
+      "projection": "cached",
+      "elapsedMs": 28984,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 19.398981,
+        "p50": 19.3163,
+        "p95": 20.493,
+        "p99": 20.9858
+      },
+      "GameThreadTime": {
+        "mean": 1.6862926666666667,
+        "p50": 1.6391,
+        "p95": 2.1374,
+        "p99": 2.2941
+      },
+      "RenderThreadTime": {
+        "mean": 19.393247333333335,
+        "p50": 19.3107,
+        "p95": 20.4923,
+        "p99": 20.9883
+      },
+      "GPUTime": {
+        "mean": 19.220766333333334,
+        "p50": 19.1504,
+        "p95": 19.8567,
+        "p99": 20.1245
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "trial": 2,
+      "projection": "live",
+      "elapsedMs": 27918,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 19.465011,
+        "p50": 19.4314,
+        "p95": 20.4146,
+        "p99": 20.6911
+      },
+      "GameThreadTime": {
+        "mean": 1.7340776666666666,
+        "p50": 1.694,
+        "p95": 2.1668,
+        "p99": 2.4004
+      },
+      "RenderThreadTime": {
+        "mean": 19.458670333333334,
+        "p50": 19.4175,
+        "p95": 20.4043,
+        "p99": 20.7116
+      },
+      "GPUTime": {
+        "mean": 19.277979666666667,
+        "p50": 19.2197,
+        "p95": 19.9148,
+        "p99": 20.2645
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    }
+  ],
+  "aggregate": {
+    "live": {
+      "trialMeanMs": 19.48729433333333,
+      "minMs": 19.465011,
+      "maxMs": 19.509577666666665
+    },
+    "cached": {
+      "trialMeanMs": 19.35747166666667,
+      "minMs": 19.315962333333335,
+      "maxMs": 19.398981
+    }
+  }
+}

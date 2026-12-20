@@ -49,3 +49,9 @@ unscored. The coastal and grove studies are opt-in.
 Scores compare the specific views, not the renderers as a whole. Material,
 animation, night, performance and interaction quality need further matched
 review. Preserve the approved defaults until visual acceptance.
+
+The matched [lighting reference](results/standard-unreal/citiesKnights-lumen-study-reference.png)
+and [strategic lighting study](results/standard-unreal/citiesKnights-strategic-lighting-study.png)
+retain similar board readability in daylight. Ground and night lighting
+remain unscored. The [two-trial report](results/standard-unreal/native-lighting-tournament.json)
+records the GPU timing difference.

@@ -1,4 +1,5 @@
 #include "HexLandRuntimeWorld.h"
+#include "HAL/IConsoleManager.h"
 #include "HexLandExplorer.h"
 #include "UnrealClient.h"
 #include "Engine/Canvas.h"
@@ -192,6 +193,15 @@ AHexLandRuntimeWorld::AHexLandRuntimeWorld()
 void AHexLandRuntimeWorld::BeginPlay()
 {
     Super::BeginPlay();
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexStrategicLighting")))
+    {
+        // Opt-in GPU study. Preserve direct light, skylight and contact shadows.
+        if(auto* GI=IConsoleManager::Get().FindConsoleVariable(TEXT("r.Lumen.DiffuseIndirect.Allow")))
+            GI->Set(0,ECVF_SetByCode);
+        if(auto* Reflections=IConsoleManager::Get().FindConsoleVariable(TEXT("r.Lumen.Reflections.Allow")))
+            Reflections->Set(0,ECVF_SetByCode);
+        UE_LOG(LogTemp,Display,TEXT("HEX_STRATEGIC_LIGHTING enabled"));
+    }
     bCachedSky=FParse::Param(FCommandLine::Get(),TEXT("HexCachedSky"));
     auto* Sun=GetWorld()->SpawnActor<ADirectionalLight>(FVector(0,0,10000),FRotator(-45,-35,0));
     if(Sun)

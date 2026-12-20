@@ -66,3 +66,29 @@ editor game viewport on Metal and does not establish a Three.js comparison.
 Set `HEX_PROFILE_SKY_STUDY=1` for the live/cached sky tournament.
 `-HexCachedSky` captures the skylight after startup and on night changes
 instead of continuously. The default remains live capture pending review.
+
+
+## Strategic lighting experiment
+
+`-HexStrategicLighting` disables Lumen diffuse indirect and reflections for
+the process. Direct light and skylight remain enabled. It is opt-in because
+ground-level and night quality need separate approval. Compare the matched
+[full lighting](../results/standard-unreal/citiesKnights-lumen-study-reference.png)
+and [strategic lighting](../results/standard-unreal/citiesKnights-strategic-lighting-study.png)
+captures. The board remains readable in both. Reflections and indirect
+lighting are reduced in the study.
+
+Run the same tournament with `HEX_PROFILE_LIGHTING_STUDY=1` and optionally
+`HEX_PROFILE_TRIALS=2`. On the native Mac Metal viewport, two alternating
+trials at 1280 × 800 and a 60 FPS cap measured 19.49 ms mean frame time
+with Lumen and 16.67 ms with strategic lighting. Mean GPU time fell from
+19.29 ms to 12.77 ms. The latter frame time is capped, so it does not measure
+maximum throughput. See the [lighting report](../results/standard-unreal/native-lighting-tournament.json).
+The [cached-sky report](../results/standard-unreal/native-sky-tournament.json)
+measured 19.49 ms live and 19.36 ms cached across two trials. That small
+difference does not justify changing the default.
+
+The ground-view HUD now hides strategic board markers. The
+[ground capture](../results/standard-unreal/citiesKnights-ground-hud-review.png)
+shows the reduced overlay. The ground scene still has faceted trunks and
+needs additional terrain and building review.

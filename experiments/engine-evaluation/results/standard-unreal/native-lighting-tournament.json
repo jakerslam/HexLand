@@ -1,0 +1,171 @@
+{
+  "host": {
+    "cpu": "Apple M3 Pro",
+    "arch": "arm64",
+    "memoryBytes": 19327352832
+  },
+  "seed": 123,
+  "fixtureSha256": "72c9cd4903bb629f888bbd7d05037e875ec977ff0b20bcfde5bd4cb0bd4e99cd",
+  "viewport": [
+    1280,
+    800
+  ],
+  "fpsCap": 60,
+  "coastalWater": false,
+  "cachedSky": false,
+  "method": "Native editor Metal, alternating camera order, last 300 of 600 CSV frames. Comparison framing is approximate. Percentiles are per trial.",
+  "results": [
+    {
+      "trial": 1,
+      "projection": "lumen",
+      "elapsedMs": 29993,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 19.506089333333332,
+        "p50": 19.4836,
+        "p95": 20.6162,
+        "p99": 21.0103
+      },
+      "GameThreadTime": {
+        "mean": 1.7511763333333332,
+        "p50": 1.702,
+        "p95": 2.2102,
+        "p99": 2.3748
+      },
+      "RenderThreadTime": {
+        "mean": 19.499751333333332,
+        "p50": 19.4712,
+        "p95": 20.6096,
+        "p99": 20.9802
+      },
+      "GPUTime": {
+        "mean": 19.31570766666667,
+        "p50": 19.2383,
+        "p95": 20.0177,
+        "p99": 20.3582
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "trial": 1,
+      "projection": "strategic",
+      "elapsedMs": 26893,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 16.667334,
+        "p50": 16.662,
+        "p95": 16.7709,
+        "p99": 16.8717
+      },
+      "GameThreadTime": {
+        "mean": 1.1518323333333333,
+        "p50": 1.1411,
+        "p95": 1.2563,
+        "p99": 1.2983
+      },
+      "RenderThreadTime": {
+        "mean": 1.9173056666666666,
+        "p50": 1.8856,
+        "p95": 2.1595,
+        "p99": 2.3133
+      },
+      "GPUTime": {
+        "mean": 12.783350666666667,
+        "p50": 12.7462,
+        "p95": 13.1012,
+        "p99": 13.4272
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "trial": 2,
+      "projection": "strategic",
+      "elapsedMs": 33046,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 16.667107666666666,
+        "p50": 16.6642,
+        "p95": 16.7818,
+        "p99": 16.8656
+      },
+      "GameThreadTime": {
+        "mean": 1.1486293333333333,
+        "p50": 1.1351,
+        "p95": 1.2526,
+        "p99": 1.3506
+      },
+      "RenderThreadTime": {
+        "mean": 1.9511026666666667,
+        "p50": 1.911,
+        "p95": 2.2498,
+        "p99": 2.5962
+      },
+      "GPUTime": {
+        "mean": 12.749420666666667,
+        "p50": 12.7243,
+        "p95": 13.04,
+        "p99": 13.3549
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    },
+    {
+      "trial": 2,
+      "projection": "lumen",
+      "elapsedMs": 29992,
+      "sampleFrames": 300,
+      "capturedFrames": 600,
+      "units": "milliseconds except draw calls",
+      "FrameTime": {
+        "mean": 19.472341666666665,
+        "p50": 19.389,
+        "p95": 20.6931,
+        "p99": 20.9745
+      },
+      "GameThreadTime": {
+        "mean": 1.731196,
+        "p50": 1.6904,
+        "p95": 2.1634,
+        "p99": 2.2773
+      },
+      "RenderThreadTime": {
+        "mean": 19.466037,
+        "p50": 19.4001,
+        "p95": 20.6559,
+        "p99": 20.9825
+      },
+      "GPUTime": {
+        "mean": 19.268639666666665,
+        "p50": 19.214,
+        "p95": 19.9419,
+        "p99": 20.4074
+      },
+      "RHI/DrawCalls": {
+        "status": "unavailable"
+      }
+    }
+  ],
+  "aggregate": {
+    "lumen": {
+      "trialMeanMs": 19.4892155,
+      "minMs": 19.472341666666665,
+      "maxMs": 19.506089333333332
+    },
+    "strategic": {
+      "trialMeanMs": 16.66722083333333,
+      "minMs": 16.667107666666666,
+      "maxMs": 16.667334
+    }
+  }
+}

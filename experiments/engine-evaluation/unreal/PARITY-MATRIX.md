@@ -33,7 +33,7 @@ import or test passing.
 | Vegetation | Partial | Instanced foliage and optional studies. Close-up density and material fidelity differ. |
 | Weather and audio | Partial | Native day/night, cloud and wind controls work. Production weather, audio and cloud quality remain incomplete. |
 | Collision and attachments | Partial | Terrain selection works. Comprehensive per-asset collision and attachment verification remains. |
-| Performance | Partial | Native developed-board profiles exist. Matched fixture comparison is documented separately. |
+| Performance | Partial | Native developed-board profiles and opt-in lighting trials exist. Strategic lighting reduces measured GPU time, with visual tradeoffs. See [visual studies](VISUAL-STUDIES.md). |
 | Distribution | Partial | Local editor runtime works. Native packaging and streaming require separate validation. |
 
 Evidence lives in [runtime captures and reports](../results/standard-unreal/),

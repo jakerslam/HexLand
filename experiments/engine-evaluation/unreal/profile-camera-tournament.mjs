@@ -14,7 +14,8 @@ const trials=Number(process.env.HEX_PROFILE_TRIALS??3);
 if(!Number.isInteger(trials)||trials<1||trials>10)throw Error('Invalid trial count');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const skyStudy=process.env.HEX_PROFILE_SKY_STUDY==='1';
-const variants=skyStudy?['live','cached']:['perspective','orthographic'];
+const lightingStudy=process.env.HEX_PROFILE_LIGHTING_STUDY==='1';
+const variants=lightingStudy?['lumen','strategic']:skyStudy?['live','cached']:['perspective','orthographic'];
 const results=[];
 for(let trial=0;trial<trials;trial++)for(const projection of (trial%2?[...variants].reverse():variants)){
  const before=new Set(files()),started=Date.now();
@@ -24,6 +25,7 @@ for(let trial=0;trial<trials;trial++)for(const projection of (trial%2?[...varian
   '-ExecCmds=t.MaxFPS 60',
   '-DisablePlugins=PythonScriptPlugin,EditorScriptingUtilities,ModelContextProtocol,ToolsetRegistry,EditorToolset,BlueprintToolsets,AutomationTestToolset,PCGToolset,PerfToolset'];
  if(projection==='orthographic')args.push('-HexOrthographic');
+ if(projection==='strategic')args.push('-HexStrategicLighting');
  if(process.env.HEX_PROFILE_COASTAL_WATER==='1')args.push('-HexCoastalWater');
  if(projection==='cached'||process.env.HEX_PROFILE_CACHED_SKY==='1')args.push('-HexCachedSky');
  const proc=spawn(editor,args,{stdio:'ignore'});
