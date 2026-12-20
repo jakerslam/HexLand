@@ -25,6 +25,7 @@ public:
     float DesiredArmLength=850;
     FRotator DesiredRotation=FRotator::ZeroRotator;
     bool bCameraTransition=false;
+    float OrthoWidthPerArm=1.1547f;
     void ZoomIn();
     void ZoomOut();
     void AdjustZoom(float Factor);

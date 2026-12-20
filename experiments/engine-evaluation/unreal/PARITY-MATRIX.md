@@ -114,3 +114,21 @@ interaction. The engine validates the final command.
 
 The native `-HexPairTest` fixture selected both roads and reconciled the result.
 Unit tests also check Cities & Knights Road Building pairs against the engine.
+
+### Orthographic strategic comparison
+
+The opt-in `-HexOrthographic` camera uses orthographic projection for the
+strategic view and returns to perspective for regional and ground views.
+[The updated native capture](../results/standard-unreal/citiesKnights-orthographic-comparison.png)
+matches the [Three.js fixture](../results/standard-unreal/three-citiesKnights-developed-comparison.png)
+more closely in board framing. The camera width accounts for Unreal's viewport
+axis scaling. Materials, water and vegetation still differ substantially.
+
+The [orthographic native profile](../results/standard-unreal/native-orthographic-profile.json)
+measured 59.65 ms mean, p50 42.30, p95 126.22 and p99 250.43 over 300 frames.
+This run showed substantial stalls and should be repeated under controlled
+machine load before drawing performance conclusions. It is separate from the
+earlier perspective profile. The profiling script now selects orthographic
+comparison mode. Reproduce the capture with `capture-standard.py --modes
+citiesKnights --scenario standard --profile-fixture --comparison-view
+--orthographic --suffix=-orthographic-comparison`.

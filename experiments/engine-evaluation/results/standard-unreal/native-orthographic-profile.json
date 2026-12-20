@@ -1,0 +1,46 @@
+{
+  "host": {
+    "cpu": "Apple M3 Pro",
+    "arch": "arm64",
+    "memoryBytes": 19327352832
+  },
+  "seed": 123,
+  "ruleset": "hexland-cities-knights",
+  "fixtureSha256": "72c9cd4903bb629f888bbd7d05037e875ec977ff0b20bcfde5bd4cb0bd4e99cd",
+  "viewport": [
+    1280,
+    800
+  ],
+  "startupAndCaptureMs": 213095,
+  "method": "Native Metal, 60 FPS cap, orthographic comparison camera, last 300 of 600 CSV frames.",
+  "sampleFrames": 300,
+  "capturedFrames": 600,
+  "units": "milliseconds except draw calls",
+  "FrameTime": {
+    "mean": 59.64690133333333,
+    "p50": 42.3027,
+    "p95": 126.2209,
+    "p99": 250.4339
+  },
+  "GameThreadTime": {
+    "mean": 13.908569333333332,
+    "p50": 7.9977,
+    "p95": 28.2594,
+    "p99": 181.8455
+  },
+  "RenderThreadTime": {
+    "mean": 43.758995,
+    "p50": 33.2115,
+    "p95": 103.997,
+    "p99": 250.5565
+  },
+  "GPUTime": {
+    "mean": 37.41043233333333,
+    "p50": 33.9088,
+    "p95": 64.0493,
+    "p99": 81.5404
+  },
+  "RHI/DrawCalls": {
+    "status": "unavailable"
+  }
+}

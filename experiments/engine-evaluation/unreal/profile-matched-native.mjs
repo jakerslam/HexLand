@@ -13,7 +13,7 @@ const files=()=>existsSync(dir)?readdirSync(dir,{recursive:true}).filter(n=>Stri
 const before=new Set(files()),start=Date.now();
 const proc=spawn(editor,[join(root,'HexLandLab.uproject'),'/Engine/Maps/Entry?game=/Script/HexLandLab.HexLandDemoMode',
  '-game','-windowed','-ResX=1280','-ResY=800','-ForceRes','-nosplash','-NoSound','-HexLandRuntime',
- '-HexProfileFixture','-HexProfileCamera','-HexComparisonView','-csvCaptureFrames=600','-csvCompression=0','-ExecCmds=t.MaxFPS 60',
+ '-HexProfileFixture','-HexProfileCamera','-HexComparisonView','-HexOrthographic','-csvCaptureFrames=600','-csvCompression=0','-ExecCmds=t.MaxFPS 60',
  '-DisablePlugins=PythonScriptPlugin,EditorScriptingUtilities,ModelContextProtocol,ToolsetRegistry,EditorToolset,BlueprintToolsets,AutomationTestToolset,PCGToolset,PerfToolset'],{stdio:'ignore'});
 let exited=false;proc.once('exit',()=>exited=true);proc.once('error',()=>exited=true);
 try{
@@ -31,8 +31,8 @@ try{
   if(exited)throw Error('Unreal exited before capture');
  }
  if(!report)throw Error('Native profile timed out');
- writeFileSync('experiments/engine-evaluation/results/standard-unreal/native-matched-profile.json',
+ writeFileSync('experiments/engine-evaluation/results/standard-unreal/native-orthographic-profile.json',
   JSON.stringify({host:{cpu:os.cpus()[0]?.model,arch:os.arch(),memoryBytes:os.totalmem()},seed:state.seed,ruleset:state.rulesetId,
    fixtureSha256:createHash('sha256').update(fixture).digest('hex'),viewport:[1280,800],startupAndCaptureMs:Date.now()-start,
-   method:'Native Metal, 60 FPS cap, comparison camera, last 300 of 600 CSV frames.',...report},null,2)+'\n');
+   method:'Native Metal, 60 FPS cap, orthographic comparison camera, last 300 of 600 CSV frames.',...report},null,2)+'\n');
 }finally{proc.kill('SIGTERM');}

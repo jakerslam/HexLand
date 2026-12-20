@@ -50,6 +50,8 @@ void AHexLandExplorer::BeginPlay()
         GetCharacterMovement()->SetMovementMode(MOVE_Flying);
         GetCharacterMovement()->MaxWalkSpeed=450;
         Visual->SetVisibility(false);
+        if(FParse::Param(FCommandLine::Get(),TEXT("HexOrthographic")))
+            Camera->ProjectionMode=ECameraProjectionMode::Orthographic;
     }
     if (Controller) Controller->SetControlRotation(FRotator(-55, 0, 0));
     if (APlayerController* PC = Cast<APlayerController>(Controller))
@@ -65,6 +67,8 @@ void AHexLandExplorer::BeginPlay()
 void AHexLandExplorer::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if(Camera->ProjectionMode==ECameraProjectionMode::Orthographic)
+        Camera->OrthoWidth=Arm->TargetArmLength*OrthoWidthPerArm;
     if(FParse::Param(FCommandLine::Get(),TEXT("HexBuildingFocus"))&&Controller)
     {
         TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
@@ -189,12 +193,21 @@ void AHexLandExplorer::FitBoard(FVector Center, FVector Extent)
     Arm->bDoCollisionTest=false;
     const float Distance=FParse::Param(FCommandLine::Get(),TEXT("HexComparisonView"))?StrategicDistance*.78f:StrategicDistance;
     Arm->TargetArmLength=Distance;
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexOrthographic")))
+    {
+        Camera->ProjectionMode=ECameraProjectionMode::Orthographic;
+        const float Width=FParse::Param(FCommandLine::Get(),TEXT("HexComparisonView"))?
+            17000.f/1.76166842f:Distance*2*TanHorizontal;
+        OrthoWidthPerArm=Width/Distance;
+        Camera->OrthoWidth=Width;
+    }
     DesiredArmLength=Distance;
     bCameraTransition=false;
     if(Controller)Controller->SetControlRotation(FRotator(-55,0,0));
 }
 void AHexLandExplorer::FocusReview(FVector Center)
 {
+    Camera->ProjectionMode=ECameraProjectionMode::Perspective;
     SetActorLocation(Center+FVector(0,0,180),false,nullptr,ETeleportType::TeleportPhysics);
     Arm->bDoCollisionTest=false;
     Arm->TargetArmLength=2400;
@@ -207,6 +220,8 @@ void AHexLandExplorer::CycleView()
     const int32 Previous=View;
     if(View==0)StrategicLocation=GetActorLocation();
     View = (View + 1) % 5;
+    Camera->ProjectionMode=View==0&&FParse::Param(FCommandLine::Get(),TEXT("HexOrthographic"))?
+        ECameraProjectionMode::Orthographic:ECameraProjectionMode::Perspective;
     const bool Runtime=FParse::Param(FCommandLine::Get(),TEXT("HexLandRuntime"));
     const float Lengths[] = {Runtime?StrategicDistance:850.f, Runtime?2200.f:360.f, 170.f, 950.f,16000.f};
     const float Pitches[] = {-55, -30, 0, -35, -25};
