@@ -19,6 +19,7 @@ parser.add_argument('--legacy-ownership',action='store_true')
 parser.add_argument('--material-test',action='store_true')
 parser.add_argument('--hud-test',action='store_true')
 parser.add_argument('--hud-menu',action='store_true')
+parser.add_argument('--comparison-view',action='store_true')
 parser.add_argument('--suffix',default='')
 parser.add_argument('--scenario',default='',help='Override the scenario for a single mode')
 parser.add_argument('--modes',default='classic,seafarers,citiesKnights,tradersBarbarians,explorersPirates')
@@ -34,7 +35,7 @@ for mode in args.modes.split(','):
       '-game','-windowed','-ResX=1280','-ResY=800','-ForceRes','-nosplash','-NoSound','-HexLandRuntime',
       '-HexBridgePort='+str(args.port),'-HexSeed='+str(args.seed),'-HexRuntimeCapture',
       '-HexMode='+mode,'-HexScenario='+(args.scenario or scenarios[mode]),
-      '-DisablePlugins=ModelContextProtocol,ToolsetRegistry,EditorToolset,BlueprintToolsets,AutomationTestToolset,PCGToolset,PerfToolset']
+      '-DisablePlugins=PythonScriptPlugin,EditorScriptingUtilities,ModelContextProtocol,ToolsetRegistry,EditorToolset,BlueprintToolsets,AutomationTestToolset,PCGToolset,PerfToolset']
     if args.ground:command.append('-HexRuntimeGround')
     if args.ground_study:command.append('-HexGroundStudy')
     if args.ocean_study:command.append('-HexOceanStudy')
@@ -49,6 +50,7 @@ for mode in args.modes.split(','):
     if args.material_test:command.append('-HexMaterialTest')
     if args.hud_test or args.hud_menu:command.append('-HexHudTest')
     if args.hud_menu:command.append('-HexHudMenuCapture')
+    if args.comparison_view:command.append('-HexComparisonView')
     with (root/'Saved'/('capture-'+mode+'.log')).open('w') as log:
         process=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT)
         try:

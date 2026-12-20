@@ -1,0 +1,58 @@
+{
+  "seed": 123,
+  "ruleset": "hexland-cities-knights",
+  "fixtureSha256": "72c9cd4903bb629f888bbd7d05037e875ec977ff0b20bcfde5bd4cb0bd4e99cd",
+  "viewport": [
+    1280,
+    800
+  ],
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)",
+  "actualThreeCamera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1.7616684217717942,
+    "rotation": -1.5707963267948966,
+    "tilt": 0.6108652381980153
+  },
+  "renderStats": {
+    "forestTrees": 56,
+    "forestDetails": 110,
+    "forestSpecies": {
+      "oak": 19,
+      "pine": 20,
+      "birch": 17
+    },
+    "fps": 120,
+    "averageFps": 120,
+    "frameMs": 8.400000005960464,
+    "frameP95Ms": 9,
+    "frameP99Ms": 9.399999991059303,
+    "frameMaxMs": 10.699999988079071,
+    "frameSpikes": 0,
+    "drawCalls": 533,
+    "triangles": 1176592,
+    "geometries": 364,
+    "textures": 40,
+    "materials": 705,
+    "cpuRenderP95Ms": 6.299999997019768,
+    "animationUpdateP95Ms": 0.5,
+    "initializationMs": 2600.2000000029802,
+    "initializationCount": 1,
+    "terrainLayerBuildCount": 5,
+    "terrainLayerCacheHits": 0,
+    "reflectionMs": 3.7000000029802322,
+    "reflectionBytes": 2097152,
+    "wakeSamples": 20,
+    "vessels": 2,
+    "estimatedTextureMemoryBytes": 1843200
+  },
+  "host": "Apple M3 Pro",
+  "projection": "Approximate strategic camera match, native perspective and Three orthographic",
+  "threeCamera": {
+    "x": 0.3,
+    "y": 0,
+    "zoom": 1,
+    "rotation": -1.5707963267948966,
+    "tilt": 0.6108652381980153
+  }
+}

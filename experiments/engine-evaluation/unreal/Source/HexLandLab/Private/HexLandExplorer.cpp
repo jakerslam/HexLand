@@ -113,7 +113,8 @@ void AHexLandExplorer::Tick(float DeltaSeconds)
        FParse::Param(FCommandLine::Get(),TEXT("HexProfileCamera")))&&
        !FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeGround")))
     {
-        SetActorLocation(FVector(0,0,250),false,nullptr,ETeleportType::TeleportPhysics);
+        const float FocusHeight=FParse::Param(FCommandLine::Get(),TEXT("HexComparisonView"))?0.f:250.f;
+        SetActorLocation(FVector(0,0,FocusHeight),false,nullptr,ETeleportType::TeleportPhysics);
         Controller->SetControlRotation(FRotator(-55,0,0));
     }
     if(FParse::Param(FCommandLine::Get(),TEXT("HexRuntimeFlyover"))&&Controller)
@@ -186,8 +187,9 @@ void AHexLandExplorer::FitBoard(FVector Center, FVector Extent)
     if(View!=0) return;
     SetActorLocation(Center,false,nullptr,ETeleportType::TeleportPhysics);
     Arm->bDoCollisionTest=false;
-    Arm->TargetArmLength=StrategicDistance;
-    DesiredArmLength=StrategicDistance;
+    const float Distance=FParse::Param(FCommandLine::Get(),TEXT("HexComparisonView"))?StrategicDistance*.78f:StrategicDistance;
+    Arm->TargetArmLength=Distance;
+    DesiredArmLength=Distance;
     bCameraTransition=false;
     if(Controller)Controller->SetControlRotation(FRotator(-55,0,0));
 }

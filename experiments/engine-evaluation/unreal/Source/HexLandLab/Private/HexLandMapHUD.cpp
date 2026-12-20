@@ -87,6 +87,11 @@ void AHexLandMapHUD::DrawHUD()
 {
     Super::DrawHUD();
     if(!Canvas)return;
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexComparisonView")))
+    {
+        for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It)It->DrawProductionLabels(this,Canvas);
+        return;
+    }
     TextQueue.Reset();
     ON_SCOPE_EXIT { FlushUiText(); };
     if(!bHudTestDone&&Catalog.IsValid()&&FParse::Param(FCommandLine::Get(),TEXT("HexHudTest")))

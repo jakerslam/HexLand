@@ -1,0 +1,72 @@
+# Native client parity matrix
+
+Three.js remains the production reference. Status describes the Unreal client
+at this checkpoint. Functional equivalence applies only to the stated boundary.
+Visual equivalence requires matched visual review and is not inferred from an
+import or test passing.
+
+| Capability | Status | Evidence and remaining work |
+| --- | --- | --- |
+| Five mode catalogs | Functionally equivalent | Shared constructors and catalog tests. Native menu exposes all five modes. |
+| Scenario generation | Functionally equivalent | Same seeded TypeScript constructors. Catalog test covers every entry. |
+| Logical topology | Functionally equivalent | Native consumes stable world IDs and edges. Regional projection leaves the graph intact. |
+| Concealed territory | Partial | Hidden tiles use fog and local revelation. Full per-player security review remains. |
+| Layered geography | Partial | Shared samples, seam blending and terrain placement. See native terrain tests. |
+| Spherical regions | Partial | Projected positions and normals. Global globe remains a separate overview. |
+| Continuous globe zoom | Missing | Globe and regional views switch. Continuous globe-to-region traversal is unavailable. |
+| Camera and selection | Partial | Strategic, regional, ground, settlement and globe views. Native picking and target menus work. |
+| Classic actions | Partial | Native automated match finishes. Human full-match usability remains unverified. |
+| Seafarers actions | Partial | Native automated match finishes. Scenario-specific manual coverage remains unverified. |
+| Cities & Knights actions | Partial | Native automated match finishes. Detailed decisions and knight presentation have targeted tests. |
+| Traders & Barbarians actions | Partial | Native automated match finishes. Full manual logistics review remains. |
+| Explorers & Pirates actions | Partial | Native automated match finishes. Setup is preplaced; movement and cargo UI remain partial. |
+| Authoritative validation | Functionally equivalent | Commands pass through the shared engine. Native actors cannot resolve rules. |
+| Incremental updates | Functionally equivalent | Five automated matches report one terrain build each. Map switching rebuilds terrain. |
+| Local save and load | Partial | Shared bridge save format and native quick slot. Broad manual restoration coverage remains. |
+| Static model import | Functionally equivalent | 257 selected runtime meshes resolve. Individual submeshes and placement need review. |
+| Material assignments | Improved | 136 slots restored on 18 rigid animated imports. Fresh-process scan finds no default slots on selected meshes. |
+| Ownership tint | Improved | Imported color parameters retained. Material comparison shows recovered city and windmill detail. |
+| Road surface | Improved | Persistent terrain-sampled paving with bevels. Legacy comparison remains available. |
+| Cavalry | Partial | Paired mounts and riders, active and inactive poses, terrain-sampled motion. Authored mounting transitions remain incomplete. |
+| Animated architecture | Partial | Rigid clips restored for 18 assets. Construction and attachment review remains. |
+| Water and coast | Partial | Native shoreline ribbons and water. Surface appearance and waves differ from the web reference. |
+| Vegetation | Partial | Instanced foliage and optional studies. Close-up density and material fidelity differ. |
+| Weather and audio | Missing | Full production weather and audio behavior is not integrated. Optional drifting clouds exist. |
+| Collision and attachments | Partial | Terrain selection works. Comprehensive per-asset collision and attachment verification remains. |
+| Performance | Partial | Native developed-board profiles exist. Matched fixture comparison is documented separately. |
+| Distribution | Partial | Local editor runtime works. Native packaging and streaming require separate validation. |
+
+Evidence lives in [runtime captures and reports](../results/standard-unreal/),
+[automated tests](.), [material verification](migration/rigid-material-verify.json)
+and [selected-mesh scan](migration/asset-material-scan.json).
+
+## Matched developed-board comparison
+
+The [Three.js capture](../results/standard-unreal/three-citiesKnights-developed-comparison.png)
+and [Unreal capture](../results/standard-unreal/citiesKnights-developed-comparison.png)
+use the same Cities & Knights seed 123 state, SHA-256
+`72c9cd4903bb629f888bbd7d05037e875ec977ff0b20bcfde5bd4cb0bd4e99cd`.
+Both use a 1280 × 800 viewport and approximately matched strategic orientation.
+Projection and framing differ, and Unreal's southern edge is clipped in this
+capture. Native water is brighter and flatter, vegetation sparser, and mountain
+surfaces smoother than the production reference. These remain visual regressions.
+
+### Hardware measurements
+
+On the same M3 Pro, 19.2 GB machine, visible Chrome Metal measured 8.33 ms
+mean (p50 8.3, p95 9.1, p99 9.2) over 300 requestAnimationFrame intervals.
+Native Metal measured 23.14 ms mean (p50 22.59, p95 25.70, p99 48.95)
+over the last 300 of 600 CSV frames, with a 60 FPS cap. Native GPU time
+averaged 22.48 ms. Browser RAF and native engine frame times have different
+measurement semantics and caps; this is one run per client, not a controlled
+speedup claim. Native draw calls were unavailable. Browser startup includes
+navigation and warmup; native startup includes editor launch and capture, so
+startup numbers are not directly comparable.
+
+Reports [Three.js](../results/standard-unreal/three-developed-profile.json) and
+[Unreal](../results/standard-unreal/native-matched-profile.json).
+Reproduce with the profile fixture generated by `prepare-native-profile.mjs`,
+the local standard-preview Vite server on port 47939, then
+`node experiments/engine-evaluation/benchmark-matched-three.mjs` and
+`node experiments/engine-evaluation/unreal/profile-matched-native.mjs`.
+The scripts require hardware Metal and a local Unreal installation.

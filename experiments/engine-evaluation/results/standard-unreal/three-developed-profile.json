@@ -1,0 +1,65 @@
+{
+  "host": {
+    "cpu": "Apple M3 Pro",
+    "arch": "arm64",
+    "memoryBytes": 19327352832
+  },
+  "seed": 123,
+  "ruleset": "hexland-cities-knights",
+  "fixtureSha256": "72c9cd4903bb629f888bbd7d05037e875ec977ff0b20bcfde5bd4cb0bd4e99cd",
+  "startupMs": 8904,
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)",
+  "frames": 300,
+  "frameMs": {
+    "mean": 8.332999999999998,
+    "p50": 8.300000000001091,
+    "p95": 9.100000000000364,
+    "p99": 9.200000000000728
+  },
+  "visibility": "visible",
+  "canvas": [
+    1280,
+    800
+  ],
+  "camera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 1.7616684217717942,
+    "rotation": -1.5707963267948966,
+    "tilt": 0.6108652381980153
+  },
+  "rendererStats": {
+    "forestTrees": 56,
+    "forestDetails": 110,
+    "forestSpecies": {
+      "oak": 19,
+      "pine": 20,
+      "birch": 17
+    },
+    "fps": 120,
+    "averageFps": 120,
+    "frameMs": 8.299999997019768,
+    "frameP95Ms": 9.099999994039536,
+    "frameP99Ms": 9.300000011920929,
+    "frameMaxMs": 10.299999997019768,
+    "frameSpikes": 0,
+    "drawCalls": 534,
+    "triangles": 1177120,
+    "geometries": 364,
+    "textures": 40,
+    "materials": 705,
+    "cpuRenderP95Ms": 6.399999991059303,
+    "animationUpdateP95Ms": 0.5,
+    "initializationMs": 2527.300000011921,
+    "initializationCount": 1,
+    "terrainLayerBuildCount": 5,
+    "terrainLayerCacheHits": 0,
+    "reflectionMs": 3.3999999910593033,
+    "reflectionBytes": 2097152,
+    "wakeSamples": 47,
+    "vessels": 2,
+    "estimatedTextureMemoryBytes": 1843200
+  },
+  "jsHeap": 100083073,
+  "method": "Visible Chrome Metal, 1280x800 viewport, 300 RAF intervals after warmup, approximate strategic camera match."
+}
