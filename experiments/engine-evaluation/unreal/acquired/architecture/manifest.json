@@ -1,0 +1,105 @@
+{
+  "publisher": "Kenney",
+  "pack": "Castle Kit",
+  "license": "CC0-1.0",
+  "official": "https://kenney.nl/assets/castle-kit",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "mirror": "https://github.com/GeorgeQLe/assets-3d-medieval/tree/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a",
+  "assets": [
+    {
+      "file": "fbx/bridge-draw.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/bridge-draw.fbx",
+      "sha256": "698c5faf8f56dfb9d4d213f95eace752a6cf624a51859906ca80910a347aadb4"
+    },
+    {
+      "file": "fbx/bridge-straight.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/bridge-straight.fbx",
+      "sha256": "76178a96497b0af963ebe2df49467cae10e79658a85886284bdb1b74821d4fe8"
+    },
+    {
+      "file": "fbx/gate.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/gate.fbx",
+      "sha256": "2902b66f40775e9ac2fb272d22b418307cec3adbf17c41aa49073958e6b217a6"
+    },
+    {
+      "file": "fbx/door.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/door.fbx",
+      "sha256": "843b890bd99df11ea3618abc59b96a0e38178056c5f717e911ac20e6073ed9fe"
+    },
+    {
+      "file": "fbx/wall.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/wall.fbx",
+      "sha256": "69cd3c951ebb02249fa1a4a6fb022bf271dc6b0be36eaaef1e90b0a4d35cc0c5"
+    },
+    {
+      "file": "fbx/wall-half-modular.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/wall-half-modular.fbx",
+      "sha256": "9d7bdf01903bf40f8c8fdadbbac3be719306751bb821eac12ae6783c6ecf67a6"
+    },
+    {
+      "file": "fbx/wall-corner.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/wall-corner.fbx",
+      "sha256": "ac689bf5538268fbb83d22fe6f7c2dd94831f1b2466a716fce4ba5f42071b842"
+    },
+    {
+      "file": "fbx/wall-doorway.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/wall-doorway.fbx",
+      "sha256": "f9ae53f61a992aa8ac7f761fee85c28fcf78d67d602409df0331a358df92a33b"
+    },
+    {
+      "file": "fbx/wall-narrow-gate.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/wall-narrow-gate.fbx",
+      "sha256": "5ed728877213ed2fa4743d1a03ac0e361d9b8f221e770e4f03e200c20d657c35"
+    },
+    {
+      "file": "fbx/tower-square-base.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/tower-square-base.fbx",
+      "sha256": "032eed379d7399d66527a7b00b27ddac5420fbf9239871b0ae96c064637203ac"
+    },
+    {
+      "file": "fbx/tower-square-mid-windows.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/tower-square-mid-windows.fbx",
+      "sha256": "eeea9d3280f4c0b0aefabd88b1c674ac3f7260c52b4a69eb9267a69545e2ffca"
+    },
+    {
+      "file": "fbx/tower-square-top-roof.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/tower-square-top-roof.fbx",
+      "sha256": "bd1080f6a8ff65f79ab978e246e3c1f817c1438d802718b43c05b21902d1176d"
+    },
+    {
+      "file": "fbx/tower-hexagon-base.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/tower-hexagon-base.fbx",
+      "sha256": "eca5cd4895390c68be6c4bcf428234e760eba527bab030f88b442e328b721475"
+    },
+    {
+      "file": "fbx/tower-hexagon-mid.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/tower-hexagon-mid.fbx",
+      "sha256": "cb76d2720b8e4b49e14eae0d2e8ab3bb36e60da053eef1b6eead56a3858a162e"
+    },
+    {
+      "file": "fbx/tower-hexagon-top.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/tower-hexagon-top.fbx",
+      "sha256": "f68ee7720a7786ca754f622fa452baae51cd561aca6093b59c637090b8c267b5"
+    },
+    {
+      "file": "fbx/tower-hexagon-roof.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/tower-hexagon-roof.fbx",
+      "sha256": "f63bc40ac47967c6112627f4e15202f80a04a1a61dd5487a516161234007ef9e"
+    },
+    {
+      "file": "fbx/tower-square.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/tower-square.fbx",
+      "sha256": "3bab84ecf38785c6af53f13e729e797cf76576d7d5321fcae5763ca2aa534aa6"
+    },
+    {
+      "file": "fbx/flag-banner-long.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/flag-banner-long.fbx",
+      "sha256": "b91a603945746cd40a0e9770d4be6c488a5c66dbe4df254ee8f09df7eaee68ed"
+    },
+    {
+      "file": "fbx/stairs-stone.fbx",
+      "source": "https://raw.githubusercontent.com/GeorgeQLe/assets-3d-medieval/ce28cabc1229b4c0a9ac24a6d2e7704c70fc486a/assets/kenney/castle-kit/Models/FBX%20format/stairs-stone.fbx",
+      "sha256": "9bf3222fd4af6d8d157a75978f7dd5360007af0038ae5de3dce1628150463d13"
+    }
+  ]
+}
