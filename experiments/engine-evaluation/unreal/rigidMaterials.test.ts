@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+test('all rigid animated imports have independently verified material assignments',()=>{
+ const read=(name:string)=>JSON.parse(readFileSync('experiments/engine-evaluation/unreal/migration/'+name+'.json','utf8'));
+ const rigid=read('rigid-animation-report'),verified=read('rigid-material-verify');
+ assert.deepEqual(Object.keys(verified).sort(),Object.keys(rigid).sort());
+ for(const [id,row] of Object.entries(verified) as [string,{slots:number;unresolved:string[];error?:string}][]){
+  assert.ok(row.slots>0,id);
+  assert.deepEqual(row.unresolved,[],id);
+  assert.equal(row.error,undefined,id);
+ }
+});

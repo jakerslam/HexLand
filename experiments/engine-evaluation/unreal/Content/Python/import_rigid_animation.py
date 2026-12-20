@@ -46,9 +46,9 @@ for entry in registry:
         material=by_name.get(key)
         if material is None and len(slots)==len(old):material=old[i].get_editor_property('material_interface')
         if material:
-            slot.set_editor_property('material_interface',material);matched+=1
+            slot.set_editor_property('material_interface',material);slots[i]=slot;matched+=1
     mesh.set_editor_property('materials',slots)
-    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh,only_if_is_dirty=False)
     previous=result.get(asset,{}).get('clips',[])
     for stale in previous:
         if stale not in clips and stale.startswith('/Game/HexLand/AnimatedV2/'):

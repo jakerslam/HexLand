@@ -254,3 +254,22 @@ captures use the same seed, camera and lighting. Run
 from this directory with the bridge running. Add `--legacy-road` for the
 previous rendering. The close-up also exposes remaining mountain and
 building material fidelity issues.
+
+### Animated material restoration
+
+A native close-up exposed that the rigid-skin imports had saved Unreal's
+WorldGridMaterial in their slots. The source static meshes retained the correct
+materials. The repair restored 136 slots across 18 animated assets and a
+separate editor process verified all assignments. The importer now writes each
+modified material struct back into its array and forces a save.
+
+[Before](../results/standard-unreal/citiesKnights-materials-before.png) and
+[after](../results/standard-unreal/citiesKnights-materials-after.png) show
+the same seed and camera. The repaired city and windmill recover their
+original textures and material slots. Ownership tint now uses the imported
+material's color parameter, and mesh changes clear stale overrides.
+
+Run `Content/Python/repair_rigid_materials.py` as a Python commandlet after
+importing rigid animations. Repeat with `HEX_MATERIAL_VERIFY=1` in a new
+editor process to generate the verification report. Individual visual review
+of all repaired assets is still outstanding.

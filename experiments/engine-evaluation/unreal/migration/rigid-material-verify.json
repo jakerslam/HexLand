@@ -1,0 +1,92 @@
+{
+  "assets/buildings/hexland-city": {
+    "slots": 7,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/buildings/hexland-windmill": {
+    "slots": 2,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/cities-knights/models/barbarian-crew": {
+    "slots": 8,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/cities-knights/models/barbarian-escort": {
+    "slots": 6,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/cities-knights/models/barbarian-flagship": {
+    "slots": 8,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/cities-knights/models/barbarian-guard": {
+    "slots": 10,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/cities-knights/models/barbarian-leader": {
+    "slots": 10,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/cities-knights/models/barbarian-longship": {
+    "slots": 6,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/cities-knights/models/barbarian-veteran": {
+    "slots": 10,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/cities-knights/models/barbarian-warrior": {
+    "slots": 8,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/cities-knights/models/lod1/barbarian-escort": {
+    "slots": 6,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/cities-knights/models/lod1/barbarian-flagship": {
+    "slots": 8,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/cities-knights/models/lod1/barbarian-longship": {
+    "slots": 6,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/cities-knights/models/merchant-traveler": {
+    "slots": 9,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/robbers/guard": {
+    "slots": 8,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/robbers/looter": {
+    "slots": 8,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/robbers/robber": {
+    "slots": 8,
+    "changed": 0,
+    "unresolved": []
+  },
+  "assets/robbers/scout": {
+    "slots": 8,
+    "changed": 0,
+    "unresolved": []
+  }
+}

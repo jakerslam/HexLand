@@ -65,6 +65,18 @@ void AHexLandExplorer::BeginPlay()
 void AHexLandExplorer::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if(FParse::Param(FCommandLine::Get(),TEXT("HexBuildingFocus"))&&Controller)
+    {
+        TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+        FVector Focus;
+        if(It&&It->GetSettlementFocus(Focus))
+        {
+            SetActorLocation(Focus+FVector(0,0,180),false,nullptr,ETeleportType::TeleportPhysics);
+            Arm->TargetArmLength=1900;
+            Controller->SetControlRotation(FRotator(-38,45,0));
+            return;
+        }
+    }
     if(FParse::Param(FCommandLine::Get(),TEXT("HexRoadFocus"))&&Controller)
     {
         TActorIterator<AHexLandRuntimeWorld> It(GetWorld());

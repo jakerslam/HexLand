@@ -127,10 +127,30 @@ void TintOwnership(UMeshComponent* Component,int32 Owner,const FLinearColor& Col
     const TArray<FName> Slots=Component->GetMaterialSlotNames();
     for(int32 I=0;I<Slots.Num();I++)
     {
-        if(!Slots[I].ToString().ToLower().Contains(TEXT("ownership")))continue;
+        const FString Slot=Slots[I].ToString().ToLower();
+        if(FParse::Param(FCommandLine::Get(),TEXT("HexMaterialTest")))
+        {
+            static TSet<FString> Seen;
+            const FString Key=GetNameSafe(Component->GetMaterial(I))+TEXT(":")+Slot;
+            if(!Seen.Contains(Key))
+            {Seen.Add(Key);UE_LOG(LogTemp,Display,TEXT("HexMaterial slot %s"),*Key);}
+        }
+        if(!Slot.Contains(TEXT("owner"))&&!Slot.Contains(TEXT("ownership")))continue;
         auto* Material=Cast<UMaterialInstanceDynamic>(Component->GetMaterial(I));
         if(!Material)Material=Component->CreateDynamicMaterialInstance(I);
-        if(Material)Material->SetVectorParameterValue(TEXT("DiffuseColor"),Color);
+        if(Material)
+        {
+            // Interchange glTF materials use BaseColorFactor, while the
+            // Blender/FBX character materials use DiffuseColor.
+            Material->SetVectorParameterValue(TEXT("BaseColorFactor"),Color);
+            Material->SetVectorParameterValue(TEXT("DiffuseColor"),Color);
+            if(FParse::Param(FCommandLine::Get(),TEXT("HexMaterialTest")))
+            {
+                FLinearColor Actual;
+                const bool Found=Material->GetVectorParameterValue(FMaterialParameterInfo(TEXT("BaseColorFactor")),Actual);
+                UE_LOG(LogTemp,Display,TEXT("HexMaterial ownership %s base=%d matches=%d"),*Slot,Found,Found&&Actual.Equals(Color,.001f));
+            }
+        }
     }
 }
 FVector Point(const TArray<TSharedPtr<FJsonValue>>& V)
@@ -896,7 +916,11 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
             A->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
             Construction.Add(Key,A);
         }
-        if(A->GetStaticMeshComponent()->GetStaticMesh()!=Mesh) A->GetStaticMeshComponent()->SetStaticMesh(Mesh);
+        if(A->GetStaticMeshComponent()->GetStaticMesh()!=Mesh)
+        {
+            A->GetStaticMeshComponent()->EmptyOverrideMaterials();
+            A->GetStaticMeshComponent()->SetStaticMesh(Mesh);
+        }
         A->SetActorLocationAndRotation(Position,Rotation);
         A->SetActorScale3D(Scale);
         if(Key.StartsWith(TEXT("road:")))
@@ -928,6 +952,8 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
         FString AssetPath;
         O->TryGetStringField(TEXT("asset"),AssetPath);
         UObject* AssetObject=AssetPath.IsEmpty()?nullptr:LoadObject<UObject>(nullptr,*AssetPath);
+        if(FParse::Param(FCommandLine::Get(),TEXT("HexMaterialTest")))
+            UE_LOG(LogTemp,Display,TEXT("HexMaterial asset requested=%s loaded=%s"),*AssetPath,*GetPathNameSafe(AssetObject));
         if(auto* Skeletal=Cast<USkeletalMesh>(AssetObject))
         {
             Wanted.Add(Key);
@@ -944,6 +970,7 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
             }
             if(Component->GetSkeletalMeshAsset()!=Skeletal)
             {
+                Component->EmptyOverrideMaterials();
                 Component->SetSkeletalMesh(Skeletal);
                 FString Clip;O->TryGetStringField(TEXT("animation"),Clip);
                 if(!Clip.IsEmpty())if(auto* Anim=LoadObject<UAnimSequence>(nullptr,*Clip))Component->PlayAnimation(Anim,true);
@@ -958,25 +985,29 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
         if(!Mesh) continue;
         const float Scale=(City?1050.f:720.f)/FMath::Max(1.f,Mesh->GetBounds().BoxExtent.GetMax()*2);
         Place(Key,Mesh,PointObject(O),FVector(Scale),SurfaceRotation(O));
-        // Imported ownership slots remain distinct from category and natural materials.
+        // Preserve imported textures and material response on ownership slots.
         if(auto* Building=Cast<AStaticMeshActor>(Construction.FindRef(Key)))
-        {
-            const auto& Slots=Mesh->GetStaticMaterials();
-            if(Owner>=0)for(int32 I=0;I<Slots.Num();I++)
+            if(Owner>=0)
             {
-                const FString Name=Slots[I].MaterialSlotName.ToString().ToLower();
-                if(!Name.Contains(TEXT("owner"))&&!Name.Contains(TEXT("ownership")))continue;
                 auto* Component=Building->GetStaticMeshComponent();
-                auto* Material=Cast<UMaterialInstanceDynamic>(Component->GetMaterial(I));
-                if(!Material)
-                    if(auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial")))
+                if(FParse::Param(FCommandLine::Get(),TEXT("HexLegacyOwnership")))
+                {
+                    const auto& Slots=Mesh->GetStaticMaterials();
+                    for(int32 I=0;I<Slots.Num();I++)
                     {
-                        Material=UMaterialInstanceDynamic::Create(Base,Component);
-                        Component->SetMaterial(I,Material);
+                        if(!Slots[I].MaterialSlotName.ToString().ToLower().Contains(TEXT("owner")))continue;
+                        auto* Material=Cast<UMaterialInstanceDynamic>(Component->GetMaterial(I));
+                        if(!Material)
+                            if(auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Engine/BasicShapes/BasicShapeMaterial")))
+                            {
+                                Material=UMaterialInstanceDynamic::Create(Base,Component);
+                                Component->SetMaterial(I,Material);
+                            }
+                        if(Material)Material->SetVectorParameterValue(TEXT("Color"),OwnerColor(int32(Owner)));
                     }
-                if(Material)Material->SetVectorParameterValue(TEXT("Color"),OwnerColor(int32(Owner)));
+                }
+                else TintOwnership(Component,int32(Owner),OwnerColor(int32(Owner)));
             }
-        }
         if(O->HasField(TEXT("foundation")))
         {
             auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube"));
