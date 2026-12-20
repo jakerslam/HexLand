@@ -29,6 +29,8 @@ public:
     void DrawProductionLabels(AHUD* HUD);
     void AdvanceTurn();
     bool CanAdvanceTurn() const { return TurnCommand.IsValid() && !bBusy; }
+    const TArray<TSharedPtr<FJsonObject>>& GetChoices() const { return Choices; }
+    void SubmitChoice(int32 Index);
     bool GetSettlementFocus(FVector& Position) const;
 private:
     UPROPERTY() TObjectPtr<UBoxComponent> Floor;
@@ -39,6 +41,7 @@ private:
     TArray<TPair<FVector,FString>> PortLabels;
     TSharedPtr<FJsonObject> TurnCommand;
     FString StatusLine;
+    TArray<TSharedPtr<FJsonObject>> Choices;
     TArray<FHexLandTarget> Targets;
     FVector Selection = FVector::ZeroVector;
     bool bSelected = false;

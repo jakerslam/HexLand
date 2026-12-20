@@ -9,9 +9,9 @@ The Unreal client starts Classic with one human and two AI players. Select a col
 | Rolling and ending turns | Partial | Shared engine commands; native button added |
 | Construction | Partial | Legal markers and validated commands for settlements, roads and upgrades |
 | AI | Partial | Shared heuristic executes opposing turns in bounded batches |
-| Trades, development cards, robber and discard decisions | Missing native controls | Engine retains rules; native interaction remains to implement |
+| Trades, development cards, robber and discard decisions | Partial | Native paginated action menu exposes engine-validated bank trades, card actions, robber destinations and discard suggestions; free-form discards and two-road card combinations remain limited |
 | Visual parity and performance | Partial | Existing comparison captures. New HUD capture stalled during native rendering and remains unverified. |
 
-Three.js remains the production client. Native full match completion, save restoration, all expansion decisions, globe overview and matched performance measurements remain unverified. The bridge serves local development only. The next priority is explicit decision dialogs for discards, robber placement, trades and development cards, followed by a complete native match.
+Three.js remains the production client. A bridge-only Classic run at seed 123 reached the engine finished phase after 63 human commands with AI turns. This does not verify native interaction or a human-played match. Save restoration, all expansion decisions, globe overview and matched performance measurements remain unverified. The bridge serves local development only. The next priority is native visual verification, full discard and development-card selection, expansion decision dialogs and save restoration.
 
 Native distribution requires a packaged platform build and the simulation service. Browser access would require a separate streaming or supported web delivery solution, with GPU hosting and additional operational costs for streaming. Production deployment remains subject to release approval.

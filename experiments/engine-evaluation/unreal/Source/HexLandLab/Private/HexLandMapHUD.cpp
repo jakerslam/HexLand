@@ -42,6 +42,30 @@ void AHexLandMapHUD::DrawHUD()
     for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It) It->DrawProductionLabels(this);
     DrawText(TEXT("Click a marker to select  |  B  Settlement   U  Upgrade   R  Road   |   Enter  Roll / end turn   |   F1  Maps   V  Camera"),FLinearColor::White,20,20,GEngine->GetSmallFont(),1,false);
     if(!bOpen)
+    {
+        DrawRect(FLinearColor(.16,.22,.25,1),20,Canvas->ClipY-55,140,38);
+        DrawText(bChoices?TEXT("Close actions"):TEXT("Actions"),FLinearColor::White,32,Canvas->ClipY-45,GEngine->GetSmallFont(),1,false);
+        if(bChoices)
+        {
+            TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+            if(It)
+            {
+                const auto& Items=It->GetChoices();
+                const int32 Pages=FMath::Max(1,FMath::DivideAndRoundUp(Items.Num(),8));
+                const int32 Page=FMath::Clamp(ChoicePage,0,Pages-1);
+                DrawRect(FLinearColor(.045,.065,.075,1),20,90,470,360);
+                DrawText(TEXT("Actions"),FLinearColor(1,.8,.42),32,99,GEngine->GetMediumFont(),1,false);
+                if(Items.IsEmpty())DrawText(TEXT("No additional actions available"),FLinearColor::White,32,135,GEngine->GetSmallFont(),1,false);
+                for(int32 Row=0;Row<8&&Page*8+Row<Items.Num();Row++)
+                {
+                    DrawRect(FLinearColor(.12,.17,.19,1),30,130+Row*35,450,31);
+                    DrawText(Items[Page*8+Row]->GetStringField(TEXT("label")),FLinearColor::White,40,137+Row*35,GEngine->GetSmallFont(),1,false);
+                }
+                DrawText(FString::Printf(TEXT("<     Page %d / %d     >"),Page+1,Pages),FLinearColor(1,.8,.42),32,420,GEngine->GetSmallFont(),1,false);
+            }
+        }
+    }
+    if(!bOpen)
         for(TActorIterator<AHexLandRuntimeWorld> It(GetWorld());It;++It)
             if(It->CanAdvanceTurn())
             {
@@ -74,6 +98,21 @@ void AHexLandMapHUD::DrawHUD()
 }
 bool AHexLandMapHUD::HandleMapClick(float X,float Y)
 {
+    if(!bOpen&&Canvas&&X>=20&&X<=160&&Y>=Canvas->ClipY-55&&Y<=Canvas->ClipY-17)
+    {bChoices=!bChoices;ChoicePage=0;return true;}
+    if(!bOpen&&bChoices&&X>=20&&X<=490&&Y>=90&&Y<=450)
+    {
+        TActorIterator<AHexLandRuntimeWorld> It(GetWorld());
+        if(!It)return true;
+        const int32 Pages=FMath::Max(1,FMath::DivideAndRoundUp(It->GetChoices().Num(),8));
+        if(Y>=410){ChoicePage=(ChoicePage+(X<255?Pages-1:1))%Pages;return true;}
+        if(Y>=130&&Y<410)
+        {
+            It->SubmitChoice(FMath::Clamp(ChoicePage,0,Pages-1)*8+int32((Y-130)/35));
+            bChoices=false;
+        }
+        return true;
+    }
     if(!bOpen&&Canvas&&X>=Canvas->ClipX-160&&X<=Canvas->ClipX-20&&Y>=Canvas->ClipY-55&&Y<=Canvas->ClipY-17)
     {
         TActorIterator<AHexLandRuntimeWorld> It(GetWorld());

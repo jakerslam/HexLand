@@ -1,8 +1,10 @@
+import {classicChoices} from './classicChoices';
 // Local editor experiment. The TypeScript engine owns all state and validation.
 import {createServer} from 'node:http';
 import {randomUUID} from 'node:crypto';
-import {bindClassicSphereRegion,dispatch,dispatchExpedition,legalActions,currentPlayer,type GameState,type GameCommand,type ExpeditionCommand} from '../../../packages/engine/src/index';
-import {playAiTurn} from '../../../packages/ai/src/index';
+import {bindClassicSphereRegion,dispatch,dispatchExpedition,legalActions,currentPlayer,type GameCommand,type ExpeditionCommand} from '../../../packages/engine/src/index';
+import {RULESET} from '../../../packages/content/src/index';
+import {playAiTurn,resolveAiDiscards} from '../../../packages/ai/src/index';
 import {terrainSurfaceHeight,buildingBaseHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
 import {makeInteractiveFixture} from '../src/fixture';
 import {standardCatalog,createStandardMap,standardWorld,standardStructures,standardRoads,standardPlayer,type StandardMap,type StandardMapOptions} from './standardMaps';
@@ -141,8 +143,10 @@ function snapshot(map:StandardMap) {
  const player=state?.players.find(p=>p.id==='p1');
  const status=state&&player?{phase:state.phase,step:state.turnStep,active:currentPlayer(state).name,
   resources:player.resources,victoryPoints:player.victoryPoints,developmentCards:player.developmentCards.length}:undefined;
- return {structures,roads,units,ports,actions,targets,turnCommand,status,options:map.options};
+ const choices=state?.rulesetId===RULESET.id?classicChoices(state):[];
+ return {structures,roads,units,ports,actions,targets,turnCommand,status,choices,options:map.options};
 }
+
 const server=createServer(async(req,res)=>{
  const reply=(status:number,data:unknown)=>{
   res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});
@@ -291,11 +295,14 @@ const server=createServer(async(req,res)=>{
   }
   if(req.url==='/command'){
    const command=input.command as GameCommand;
-   if(!command||command.playerId!==playerId||!['upgrade','buildSettlement','buildRoad','buildShip','rollDice','endTurn'].includes(command.type)){reply(400,{error:'Unsupported command'});return;}
+   const interactiveClassic=state.rulesetId===RULESET.id&&state.players.some(p=>p.controller==='ai');
+   const choice=interactiveClassic&&command&&classicChoices(state).some(c=>JSON.stringify(c.command)===JSON.stringify(command));
+   if(!command||command.playerId!==(interactiveClassic?'p1':playerId)||
+    (!choice&&!['upgrade','buildSettlement','buildRoad','buildShip','rollDice','endTurn'].includes(command.type))){reply(400,{error:'Unsupported command'});return;}
    const result=dispatch(state,command);
    if(!result.ok){reply(400,{error:result.reason});return;}
-   map.state=result.state;
-   if(state.rulesetId==='classic'&&state.players.some(p=>p.controller==='ai')){
+   map.state=resolveAiDiscards(result.state);
+   if(state.rulesetId===RULESET.id&&state.players.some(p=>p.controller==='ai')){
     for(let i=0;i<30&&map.state.phase!=='finished'&&currentPlayer(map.state).controller==='ai';i++){
      const next=playAiTurn(map.state,20);
      if(next===map.state)break;

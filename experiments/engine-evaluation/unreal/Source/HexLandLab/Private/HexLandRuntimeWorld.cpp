@@ -546,6 +546,9 @@ void AHexLandRuntimeWorld::Reconcile(const TSharedPtr<FJsonObject>& Data)
             PortLabels.Emplace(PointObject(O)+FVector(0,0,100),O->GetStringField(TEXT("label")));
         }
     TurnCommand.Reset();
+    Choices.Reset();
+    if(const TArray<TSharedPtr<FJsonValue>>* Values;Data->TryGetArrayField(TEXT("choices"),Values))
+        for(const auto& Value:*Values)Choices.Add(Value->AsObject());
     const TSharedPtr<FJsonObject>* Turn=nullptr;
     if(Data->TryGetObjectField(TEXT("turnCommand"),Turn))TurnCommand=*Turn;
     StatusLine.Empty();
@@ -702,6 +705,14 @@ void AHexLandRuntimeWorld::AdvanceTurn()
     auto Body=MakeShared<FJsonObject>();
     Body->SetStringField(TEXT("id"),Session);
     Body->SetObjectField(TEXT("command"),TurnCommand);
+    Request(TEXT("/command"),Body,false);
+}
+void AHexLandRuntimeWorld::SubmitChoice(int32 Index)
+{
+    if(bBusy||!Choices.IsValidIndex(Index)||Session.IsEmpty())return;
+    auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("id"),Session);
+    Body->SetObjectField(TEXT("command"),Choices[Index]->GetObjectField(TEXT("command")));
     Request(TEXT("/command"),Body,false);
 }
 void AHexLandRuntimeWorld::DrawProductionLabels(AHUD* HUD)
