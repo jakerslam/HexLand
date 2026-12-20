@@ -1,9 +1,12 @@
-import {writeFileSync} from 'node:fs';
+import {writeFileSync,mkdirSync} from 'node:fs';
+import {resolve,join} from 'node:path';
 import {createStandardMap,standardWorld} from '../standardMaps';
 import {axialToWorld,sampleTerrainSlope} from '../../../../packages/world/src/index';
 import {nativeSurfaceHeight} from '../nativeTerrain';
 
-const world=standardWorld(createStandardMap({mode:'classic',scenario:'standard',seed:123,radius:3,geography:'rollingCountryside',binding:'flat'}));
+const seed=Number(process.env.HEX_PCG_SEED??123);
+if(!Number.isSafeInteger(seed))throw Error('Invalid seed');
+const world=standardWorld(createStandardMap({mode:'classic',scenario:'standard',seed,radius:3,geography:'rollingCountryside',binding:'flat'}));
 const vertices:number[][]=[],triangles:number[][]=[],cells:object[]=[];
 for(const tile of Object.values(world.tiles)){
  if(tile.terrainId==='lake')continue;
@@ -22,4 +25,6 @@ for(const tile of Object.values(world.tiles)){
  }
  cells.push({id:tile.id,terrain:tile.terrainId,x:c.x,y:c.y,height:h(c.x,c.y),slope:sampleTerrainSlope(world,c.x,c.y).gradient});
 }
-writeFileSync(new URL('./pcg-region.json',import.meta.url),JSON.stringify({seed:123,vertices,triangles,cells}));
+const output=resolve(process.env.HEX_PCG_OUTPUT??new URL('.',import.meta.url).pathname);
+mkdirSync(output,{recursive:true});
+writeFileSync(join(output,'pcg-region.json'),JSON.stringify({seed,vertices,triangles,cells}));
