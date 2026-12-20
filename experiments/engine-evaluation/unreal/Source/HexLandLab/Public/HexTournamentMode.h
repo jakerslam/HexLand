@@ -49,4 +49,11 @@ private:
     int32 ShotIndex=0, MovieFrame=0;
     bool bCaptureStarted=false, bMovieStarted=false, bRPGTestFinished=false;
     TArray<float> FrameTimes;
+    // Fixed-camera studio capture and a wall-clock sampling window.
+    FString StudioLabel;
+    UPROPERTY() TObjectPtr<class ACameraActor> StudioCamera;
+    double StudioStart=0, StudioLast=0;
+    bool bStudioCaptured=false, bStudioFinished=false;
+    TArray<double> StudioFrameMs;
+    void TickStudioCapture();
 };
