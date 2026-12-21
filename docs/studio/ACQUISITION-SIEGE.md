@@ -112,7 +112,9 @@ The KayKit understory subset now uses a repeatable Blender glTF-to-FBX
 conversion script and Unreal import/PCG assembly script. Each duplicate level
 retains the generated Classic region and existing canopy PCG output, tags the
 forest sampling surface, applies the existing island terrain material to the
-land mesh, and generates grass, bush and stone instances using native PCG.
+land mesh, places acquired coastal water below it, and generates grass, bush
+and stone instances using native PCG. This is a static surface test; wave
+motion has not been verified in the capture.
 The saved duplicate maps are `Island_kaykit_understory_456` and
 `Island_kaykit_understory_789`; the source files remain unmodified. Re-run
 `tournament/export_pcg_region.ts` and `tournament/build_pcg_region.py` first to
@@ -123,14 +125,15 @@ rebuild the region FBX inputs, then set `HEX_UNDERSTORY_SEED` to 456 or 789 and
 
 Both seeds generated stable canopy plus understory counts. Locked UE 5.9
 runtime captures used 1280×800, the same camera, daylight, Lumen/SSR and virtual
-shadow settings. Seed 456 measured p50 16.67 ms, p95 16.86 ms and p99 17.58 ms;
-process memory was 6.16 GiB. Seed 789 is captured for visual consistency but
+shadow settings. The 456 post-water sample measured p50 16.67 ms, p95 16.85 ms
+and p99 16.96 ms; process memory was 6.50 GiB. Seed 789 is captured for visual consistency but
 was not used as an independent performance sample. These timings are a single
 run on a small sparse region and are not comparable to the larger authored
 village benchmarks. The screenshots expose unresolved quality issues: the
 ground material is pale and low-detail, canopy clusters are undersized or
-poorly shaped at overview scale, and settlement, roads, river, coast, water,
-characters and gameplay objects are absent. The pass establishes real
+poorly shaped at overview scale, and settlement, roads, river, coastline
+shaping, characters and gameplay objects are absent. The water plane fills the
+gaps but is not a shoreline treatment. The pass establishes real
 generated-world integration only; it does not meet the requested island
 quality bar. It remains isolated from the production world and Three.js.
 

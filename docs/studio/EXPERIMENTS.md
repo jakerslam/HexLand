@@ -85,8 +85,9 @@ experimental village does not replace the approved woodland.
 The KayKit Forest Nature grass, bush and rock candidates now run through a
 native PCG graph in copies of generated Classic forest regions 456 and 789.
 The graph filters by the existing forest-surface tag, and therefore does not
-paint these meshes across the complete board. Seed 456 generated 50 grass, 34
-bushes and 11 rocks; seed 789 generated 56, 33 and 10. The two matched runtime
+paint these meshes across the complete board. A coastal water material fills
+the omitted lake/ocean areas under the land mesh. Seed 456 generated 50 grass,
+34 bushes and 11 rocks; seed 789 generated 56, 33 and 10. The two matched runtime
 captures are [seed 456](evidence/generated-understory-456.png) and
 [seed 789](evidence/generated-understory-789.png). The current scene remains a
 terrain prototype: surface color is pale, mature canopy is not readable at

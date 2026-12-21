@@ -94,11 +94,26 @@ for seed in (int(os.environ.get("HEX_UNDERSTORY_SEED", "456")),):
         elif label == "Forest cells for PCG sampling":
             forest_surface = actor
     assert region_actor and forest_surface
+    origin, extent = region_actor.get_actor_bounds(False)
     terrain_material = unreal.load_asset("/Game/Tournament/Materials/M_IslandTerrainV3")
     if terrain_material:
         terrain_mesh_component = region_actor.get_component_by_class(unreal.StaticMeshComponent)
         if terrain_mesh_component:
             terrain_mesh_component.set_material(0, terrain_material)
+    for existing in list(actors.get_all_level_actors()):
+        if existing.get_actor_label() == "Generated region surrounding water":
+            actors.destroy_actor(existing)
+    plane = unreal.load_asset("/Engine/BasicShapes/Plane")
+    water_material = unreal.load_asset("/Game/HexLand/WaterStudy/M_ocean_coastal")
+    if plane and water_material:
+        water = actors.spawn_actor_from_class(
+            unreal.StaticMeshActor,
+            unreal.Vector(0, 0, min(origin.z - extent.z - 20, -20)),
+        )
+        water.set_actor_label("Generated region surrounding water")
+        water.static_mesh_component.set_static_mesh(plane)
+        water.static_mesh_component.set_material(0, water_material)
+        water.set_actor_scale3d(unreal.Vector(250, 250, 1))
     for existing in list(actors.get_all_level_actors()):
         if existing.get_actor_label() == "KayKit understory, seed " + str(seed):
             actors.destroy_actor(existing)
