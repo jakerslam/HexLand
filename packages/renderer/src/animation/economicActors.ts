@@ -98,7 +98,7 @@ export function createEconomicActors(scene:THREE.Scene){
    const turnEase=turn*turn*(3-2*turn);
    actor.group.rotation.z=heading+Math.PI*(1-turnEase);
    const striking=work?t<.28:actor.kind==='builder'&&t>.65;
-   poseWorker(actor.group,now,!striking,striking,actor.kind==='delivery'&&(!work||t>=.28));
+   poseWorker(actor.group,now/1000,!striking,striking,actor.kind==='delivery'&&(!work||t>=.28));
    actor.tool.rotation.y=striking?Math.sin(t*65)*.95:0;
    actor.tool.visible=(work||actor.kind==='builder')&&striking;
    actor.cargo.visible=actor.kind==='delivery'&&(!work||t>=.28);

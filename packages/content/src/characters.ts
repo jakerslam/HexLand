@@ -16,10 +16,11 @@ export interface CharacterDefinition {
 }
 const city='/assets/cities-knights/models/';
 const original='Original HexLand Blender asset';
-const worker={model:'/assets/environment/worker.glb',source:'assets/blender/hexland-worker.blend',skeleton:'worker-pivots',animations:['Idle','Walk','Work','Carry'],slots:{cargo:'hands'},tintRegions:[],presentation:'worker' as const};
+const quaterniusWorker='Worker by Quaternius via Poly Pizza, CC0 1.0 (model published 2022-02-22)';
+const worker={model:'/assets/environment/worker.glb',source:'assets/blender/hexland-worker.blend',skeleton:'quaternius-humanoid',animations:['Idle_Neutral','Walk','Run','Interact'],slots:{cargo:'hands'},tintRegions:[],provenance:quaterniusWorker,presentation:'worker' as const};
 const bandit=(id:string)=>({model:'/assets/robbers/'+id+'.glb',source:'assets/blender/robbers/'+id+'.blend',skeleton:'bandit-pivots',animations:['Idle','Walk','Run','Lift','Place','Rummage','Surprise'],slots:{rightShoulder:'SackShoulderR',leftShoulder:'SackShoulderL',cargo:'SackHands'} as Partial<Record<CharacterSlot,string>>,tintRegions:[],presentation:'bandit' as const});
 function define(data:Pick<CharacterDefinition,'id'|'label'|'family'|'category'|'role'|'strategicClass'|'model'|'source'|'skeleton'|'animations'|'slots'|'tintRegions'|'presentation'> & Partial<CharacterDefinition>):CharacterDefinition{
- return {...data,physicalHeight:data.physicalHeight??1.75,closeUpScale:1,lods:{0:data.model,1:data.model,2:data.model},lodIndices:{1:characterLodIndexUrl(data.model),2:characterLodIndexUrl(data.model)},selectionRadius:data.selectionRadius??.35,materials:'HexLand stylized PBR',audio:'Existing presentation audio',provenance:original};
+ return {...data,physicalHeight:data.physicalHeight??1.75,closeUpScale:1,lods:{0:data.model,1:data.model,2:data.model},lodIndices:{1:characterLodIndexUrl(data.model),2:characterLodIndexUrl(data.model)},selectionRadius:data.selectionRadius??.35,materials:'HexLand stylized PBR',audio:'Existing presentation audio',provenance:data.provenance??original};
 }
 const model=(file:string)=>({model:city+file+'.glb',source:'assets/blender/cities-knights/'+file+'.blend',skeleton:'cities-character',animations:[] as string[],slots:{},tintRegions:[],presentation:'model' as const});
 export const CHARACTER_ASSETS:readonly CharacterDefinition[]=[
@@ -33,8 +34,8 @@ export const CHARACTER_ASSETS:readonly CharacterDefinition[]=[
  define({...model('barbarian-warrior'),id:'barbarian-warrior',label:'Barbarian warrior',family:'barbarian',category:'standard',role:'soldier',strategicClass:'soldier'}),
  define({...model('barbarian-crew'),id:'barbarian-crew',label:'Barbarian crew',family:'barbarian',category:'standard',role:'worker',strategicClass:'civilian'}),
  define({...model('barbarian-leader'),id:'barbarian-leader',label:'Barbarian chieftain',family:'barbarian',category:'significant',role:'boss',strategicClass:'boss'}),
- define({id:'pirate-crew',label:'Pirate crew',family:'pirate',category:'standard',role:'worker',strategicClass:'civilian',model:'/assets/characters/pirate-crew.glb',source:'assets/blender/characters/pirate-crew.blend',skeleton:'worker-pivots',animations:['Idle','Walk','Work','Carry'],slots:{cargo:'hands'},tintRegions:[],presentation:'worker'}),
- define({id:'pirate-captain',label:'Pirate captain',family:'pirate',category:'significant',role:'leader',strategicClass:'hero',model:'/assets/characters/pirate-captain.glb',source:'assets/blender/characters/pirate-captain.blend',skeleton:'worker-pivots',animations:['Idle','Walk','Work','Carry'],slots:{cargo:'hands'},tintRegions:[],presentation:'worker'}),
+ define({id:'pirate-crew',label:'Pirate crew',family:'pirate',category:'standard',role:'worker',strategicClass:'civilian',model:'/assets/characters/pirate-crew.glb',source:'assets/blender/characters/pirate-crew.blend',skeleton:'quaternius-humanoid',animations:['Idle_Neutral','Walk','Run','Interact'],slots:{cargo:'hands'},tintRegions:[],provenance:quaterniusWorker,presentation:'worker'}),
+ define({id:'pirate-captain',label:'Pirate captain',family:'pirate',category:'significant',role:'leader',strategicClass:'hero',model:'/assets/characters/pirate-captain.glb',source:'assets/blender/characters/pirate-captain.blend',skeleton:'quaternius-humanoid',animations:['Idle_Neutral','Walk','Run','Interact'],slots:{cargo:'hands'},tintRegions:[],provenance:quaterniusWorker,presentation:'worker'}),
  define({...model('merchant-traveler'),id:'merchant-leader',label:'Traveling merchant',family:'merchant',category:'significant',role:'leader',strategicClass:'hero',mount:city+'merchant-packhorse.glb'}),
 ];
 export function characterAsset(id:string):CharacterDefinition{

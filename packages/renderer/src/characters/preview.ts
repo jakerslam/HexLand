@@ -30,13 +30,14 @@ export async function createCharacterPreview(def:CharacterDefinition){
  const height=def.presentation==='mounted'?2.7:def.physicalHeight;
  const factor=height/Math.max(size.y,.001);
  normalized.scale.setScalar(factor);body.position.set(-center.x,-bounds.min.y,-center.z);
- const mixers=models.map(model=>new THREE.AnimationMixer(model));
+ const mixers=models.map((model,index)=>{if(def.presentation==='worker'){model.userData.workerAnimations=files[index]!.animations;return null;}return new THREE.AnimationMixer(model);});
  const worker=new THREE.Group();worker.userData.workerRig=models[0];
  let motion:PreviewMotion='Idle',time=0,duration=1;
  function setMotion(next:PreviewMotion){
   if(next===motion&&root.userData.started)return;
   motion=next;root.userData.started=true;time=0;duration=1;
   mixers.forEach((m,i)=>{
+   if(!m)return;
    m.stopAllAction();
    const clips=files[i]!.animations;
    let selected=clips.filter(c=>c.name.toLowerCase().includes(next.toLowerCase()));
@@ -45,16 +46,21 @@ export async function createCharacterPreview(def:CharacterDefinition){
    if(!selected.length&&['Walk','Run'].includes(next)&&def.presentation==='model')selected=clips;
    selected.forEach(c=>{duration=Math.max(duration,c.duration);m.clipAction(c).setEffectiveTimeScale(next==='Run'&&def.presentation==='model'?1.7:1).play();});
   });
-  if(def.presentation==='worker')poseWorker(worker,0,false,false);
+  if(def.presentation==='worker'){
+   const key=['Lift','Place','Rummage'].includes(next)?'Interact':next==='Run'?'Run':next==='Walk'?'Walk':'Idle_Neutral';
+   const clip=files[0]!.animations.find(item=>item.name.toLowerCase().endsWith(key.toLowerCase()));
+   duration=clip?.duration??1;
+   poseWorker(worker,0,next==='Walk'||next==='Run',['Lift','Place','Rummage'].includes(next),false,next==='Run');
+  }
  }
  setMotion('Idle');
  function applyLod(level:0|1|2){applyCharacterLod(root,level);}
- return {root,setMotion,setLod:applyLod,update(dt:number,loop=true){if(!loop&&time>=duration)return;const step=loop?dt:Math.min(dt,duration-time);time+=step;mixers.forEach(m=>m.update(step));if(!loop&&time>=duration){mixers.forEach(m=>m.setTime(duration-.0001));}
-  if(def.presentation==='worker')poseWorker(worker,time*(motion==='Run'?1.7:1),motion==='Walk'||motion==='Run',false);
+ return {root,setMotion,setLod:applyLod,update(dt:number,loop=true){if(!loop&&time>=duration)return;const step=loop?dt:Math.min(dt,duration-time);time+=step;mixers.forEach(m=>m?.update(step));if(!loop&&time>=duration){mixers.forEach(m=>m?.setTime(duration-.0001));}
+  if(def.presentation==='worker')poseWorker(worker,time*(motion==='Run'?1.7:1),motion==='Walk'||motion==='Run',['Lift','Place','Rummage'].includes(motion),false,motion==='Run');
  },seek(fraction:number){
   time=Math.max(0,Math.min(1,fraction))*duration;
-  mixers.forEach(m=>{m.setTime(time);});if(def.presentation==='worker')poseWorker(worker,time*(motion==='Run'?1.7:1),motion==='Walk'||motion==='Run',false);
- },dispose(){const skeletons=new Set<THREE.Skeleton>();root.traverse(o=>{if(o instanceof THREE.SkinnedMesh)skeletons.add(o.skeleton);});skeletons.forEach(s=>s.dispose());mixers.forEach((m,i)=>{m.stopAllAction();m.uncacheRoot(models[i]!);});root.removeFromParent();}};
+  mixers.forEach(m=>{m?.setTime(time);});if(def.presentation==='worker')poseWorker(worker,time*(motion==='Run'?1.7:1),motion==='Walk'||motion==='Run',['Lift','Place','Rummage'].includes(motion),false,motion==='Run');
+ },dispose(){const skeletons=new Set<THREE.Skeleton>();root.traverse(o=>{if(o instanceof THREE.SkinnedMesh)skeletons.add(o.skeleton);});skeletons.forEach(s=>s.dispose());mixers.forEach((m,i)=>{m?.stopAllAction();m?.uncacheRoot(models[i]!);});root.removeFromParent();}};
 }
 /** Lightweight presentation instance for the existing pirate stronghold. */
 export function createPirateCharacter(id:'pirate-captain'|'pirate-crew'){
