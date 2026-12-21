@@ -1,0 +1,92 @@
+{
+  "CommonTree_1": {
+    "meshes": 1,
+    "triangles": 6265,
+    "materials": [
+      "Bark_NormalTree",
+      "Leaves_NormalTree"
+    ],
+    "min_xyz_m": [
+      -2.1945,
+      -2.3532,
+      -0.2428
+    ],
+    "max_xyz_m": [
+      2.117,
+      2.2245,
+      7.022
+    ],
+    "uv_layers": 1,
+    "images_px": {
+      "Bark_NormalTree.png": [
+        2048,
+        2048
+      ],
+      "Bark_NormalTree_Normal.png": [
+        2048,
+        2048
+      ],
+      "Leaves_NormalTree_C.png": [
+        1024,
+        1024
+      ]
+    }
+  },
+  "CommonTree_3": {
+    "meshes": 1,
+    "triangles": 3505,
+    "materials": [
+      "Bark_NormalTree",
+      "Leaves_NormalTree"
+    ],
+    "min_xyz_m": [
+      -1.9865,
+      -2.1801,
+      -0.2428
+    ],
+    "max_xyz_m": [
+      2.0764,
+      2.061,
+      9.1824
+    ],
+    "uv_layers": 1,
+    "images_px": {
+      "Bark_NormalTree.png": [
+        2048,
+        2048
+      ],
+      "Bark_NormalTree_Normal.png": [
+        2048,
+        2048
+      ],
+      "Leaves_NormalTree_C.png": [
+        1024,
+        1024
+      ]
+    }
+  },
+  "Fern_1": {
+    "meshes": 1,
+    "triangles": 288,
+    "materials": [
+      "Leaves"
+    ],
+    "min_xyz_m": [
+      -1.3812,
+      -1.3738,
+      -0.0773
+    ],
+    "max_xyz_m": [
+      1.4457,
+      1.2785,
+      0.7629
+    ],
+    "uv_layers": 1,
+    "images_px": {
+      "Leaves.png": [
+        2048,
+        2048
+      ]
+    }
+  }
+}
