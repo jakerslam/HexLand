@@ -3,6 +3,7 @@ import {resolve,join} from 'node:path';
 import {createStandardMap,standardWorld} from '../standardMaps';
 import {axialToWorld,sampleTerrainSlope} from '../../../../packages/world/src/index';
 import {nativeSurfaceHeight} from '../nativeTerrain';
+import {flatTopHexPoint,HEX_REGION_SIDE_SAMPLES} from './hexRegionGeometry';
 
 const seed=Number(process.env.HEX_PCG_SEED??123);
 if(!Number.isSafeInteger(seed))throw Error('Invalid seed');
@@ -10,12 +11,13 @@ const world=standardWorld(createStandardMap({mode:'classic',scenario:'standard',
 const vertices:number[][]=[],triangles:number[][]=[],cells:object[]=[];
 for(const tile of Object.values(world.tiles)){
  if(tile.terrainId==='lake')continue;
- const c=axialToWorld(tile.q,tile.r), base=vertices.length, rings=8, sides=36;
+ // A cell is exactly six-sided. Axial neighbors meet on the flat-top grid's
+ // 30° axes, so corners are at 0°, 60°... and each hex has six outer vertices.
+ const c=axialToWorld(tile.q,tile.r), base=vertices.length, rings=8, sides=HEX_REGION_SIDE_SAMPLES;
  const h=(x:number,y:number)=>nativeSurfaceHeight(world,x,y,[tile.id]);
  vertices.push([c.x,c.y,h(c.x,c.y)]);
  for(let ring=1;ring<=rings;ring++)for(let i=0;i<sides;i++){
-  const a=i*Math.PI*2/sides, edge=Math.cos(Math.PI/6)/Math.cos(((a+Math.PI/6)%(Math.PI/3))-Math.PI/6);
-  const x=c.x+Math.cos(a)*edge*ring/rings,y=c.y+Math.sin(a)*edge*ring/rings;
+  const a=i*Math.PI*2/sides,[x,y]=flatTopHexPoint([c.x,c.y],a,ring/rings);
   vertices.push([x,y,h(x,y)]);
  }
  for(let i=0;i<sides;i++)triangles.push([base,base+1+i,base+1+(i+1)%sides]);

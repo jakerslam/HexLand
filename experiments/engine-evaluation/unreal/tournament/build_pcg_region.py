@@ -28,5 +28,6 @@ for name,faces in [('Region',data['triangles']),('ForestSurface',forest)]:
     bpy.context.view_layer.objects.active=obj
     obj.select_set(True)
     for p in mesh.polygons:p.use_smooth=True
-    bpy.ops.export_scene.fbx(filepath=str(root/(name+'.fbx')),use_selection=True,axis_forward='-Y',axis_up='Z')
+    output_name={'Region':'RegionHexSixSides','ForestSurface':'ForestSurfaceHexSixSides'}[name]
+    bpy.ops.export_scene.fbx(filepath=str(root/(output_name+'.fbx')),use_selection=True,axis_forward='-Y',axis_up='Z')
     obj.select_set(False)

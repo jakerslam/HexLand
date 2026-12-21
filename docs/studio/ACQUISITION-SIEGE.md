@@ -123,17 +123,31 @@ rebuild the region FBX inputs, then set `HEX_UNDERSTORY_SEED` to 456 or 789 and
 `Content/Python/create_kaykit_understory_regions.py` with
 `tournament/run-editor-python.py --interactive`.
 
-Both seeds generated stable canopy plus understory counts. Locked UE 5.9
-runtime captures used 1280×800, the same camera, daylight, Lumen/SSR and virtual
-shadow settings. The 456 post-water sample measured p50 16.67 ms, p95 16.85 ms
-and p99 16.96 ms; process memory was 6.50 GiB. Seed 789 is captured for visual consistency but
-was not used as an independent performance sample. These timings are a single
-run on a small sparse region and are not comparable to the larger authored
-village benchmarks. The screenshots expose unresolved quality issues: the
+The first capture exposed a geometry defect: region boundaries placed corners
+at 30° even though `axialToWorld` uses flat-top cells whose corners lie at
+0°, 60° and so on. That rotated the hex boundaries against the axial neighbor
+directions, producing overlaps and triangular gaps. The exporter now emits
+exactly six outer vertices per cell, aligned to the flat-top axial grid. Two
+tests verify six corners and shared-side spacing, and the running Unreal
+captures confirm the six-sided boundaries on both seeds. Imported assets are
+`RegionHexSixSides` and `ForestSurfaceHexSixSides` in the experimental copies;
+the original source meshes remain intact.
+
+Corrected seed 456 has 52 grass, 33 bushes and 12 rocks; seed 789 has 59 grass,
+37 bushes and 10 rocks. Locked UE 5.9 runtime captures used 1280×800, the same
+camera, daylight, Lumen/SSR and virtual shadow settings. The 456 run measured
+p50 17.61 ms, p95 20.14 ms and p99 22.27 ms with 6.53 GiB process memory; seed
+789 measured 16.67/16.78/16.88 ms with 6.16 GiB. These are single-run samples
+from a small sparse scene, not a matched before/after performance comparison
+and not comparable to the larger authored village benchmarks. The screenshots expose unresolved quality issues: the
 ground material is pale and low-detail, canopy clusters are undersized or
 poorly shaped at overview scale, and settlement, roads, river, coastline
 shaping, characters and gameplay objects are absent. The water plane fills the
-gaps but is not a shoreline treatment. The pass establishes real
+gaps but is not a shoreline treatment. Directly assigning the existing
+`MI_*` WebGround materials produced white terrain because their shared
+`M_ground` parent expects vertex-color inputs missing from this FBX. That test
+was reverted; the saved captures use the known-good fallback material. A
+vertex-color migration is a separate unverified task. The pass establishes real
 generated-world integration only; it does not meet the requested island
 quality bar. It remains isolated from the production world and Three.js.
 

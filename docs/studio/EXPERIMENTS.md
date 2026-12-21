@@ -86,8 +86,11 @@ The KayKit Forest Nature grass, bush and rock candidates now run through a
 native PCG graph in copies of generated Classic forest regions 456 and 789.
 The graph filters by the existing forest-surface tag, and therefore does not
 paint these meshes across the complete board. A coastal water material fills
-the omitted lake/ocean areas under the land mesh. Seed 456 generated 50 grass,
-34 bushes and 11 rocks; seed 789 generated 56, 33 and 10. The two matched runtime
+the omitted lake/ocean areas under the land mesh. The region exporter now emits
+exactly six outer vertices per flat-top cell, matching `axialToWorld` and the
+30° axial neighbor axes. Before this fix, the corners were rotated by 30°,
+which made adjacent cells overlap and left triangular gaps. Seed 456 generated
+52 grass, 33 bushes and 12 rocks; seed 789 generated 59, 37 and 10. The two runtime
 captures are [seed 456](evidence/generated-understory-456.png) and
 [seed 789](evidence/generated-understory-789.png). The current scene remains a
 terrain prototype: surface color is pale, mature canopy is not readable at

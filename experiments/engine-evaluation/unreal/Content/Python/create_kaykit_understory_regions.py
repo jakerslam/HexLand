@@ -72,6 +72,29 @@ unreal.EditorAssetLibrary.save_loaded_asset(graph)
 counts_by_seed = {}
 region_bounds = {}
 pending_components = []
+
+def load_generated_mesh(seed, name):
+    asset_path = f"/Game/Tournament/PCG/Region{seed}/{name}"
+    if not unreal.EditorAssetLibrary.does_asset_exist(asset_path):
+        task = unreal.AssetImportTask()
+        task.filename = str(project / "tournament" / "regions" / str(seed) / (name + ".fbx"))
+        task.destination_path = f"/Game/Tournament/PCG/Region{seed}"
+        task.destination_name = name
+        task.automated = True
+        task.save = True
+        options = unreal.FbxImportUI()
+        options.import_mesh = True
+        options.import_as_skeletal = False
+        options.import_animations = False
+        options.import_materials = False
+        options.import_textures = False
+        options.static_mesh_import_data.combine_meshes = True
+        task.options = options
+        tools.import_asset_tasks([task])
+    mesh = unreal.load_asset(asset_path)
+    assert isinstance(mesh, unreal.StaticMesh), asset_path
+    return mesh
+
 for seed in (int(os.environ.get("HEX_UNDERSTORY_SEED", "456")),):
     source = f"/Game/Tournament/PCG/Region{seed}/WoodlandRegion"
     target = f"/Game/Tournament/Island_kaykit_understory_{seed}"
@@ -94,12 +117,18 @@ for seed in (int(os.environ.get("HEX_UNDERSTORY_SEED", "456")),):
         elif label == "Forest cells for PCG sampling":
             forest_surface = actor
     assert region_actor and forest_surface
+    region_mesh = load_generated_mesh(seed, "RegionHexSixSides")
+    forest_mesh = load_generated_mesh(seed, "ForestSurfaceHexSixSides")
+    region_actor.static_mesh_component.set_static_mesh(region_mesh)
+    forest_surface.static_mesh_component.set_static_mesh(forest_mesh)
     origin, extent = region_actor.get_actor_bounds(False)
     terrain_material = unreal.load_asset("/Game/Tournament/Materials/M_IslandTerrainV3")
-    if terrain_material:
-        terrain_mesh_component = region_actor.get_component_by_class(unreal.StaticMeshComponent)
-        if terrain_mesh_component:
-            terrain_mesh_component.set_material(0, terrain_material)
+    terrain_mesh_component = region_actor.get_component_by_class(unreal.StaticMeshComponent)
+    applied_materials = []
+    if terrain_mesh_component and terrain_material:
+        for index in range(terrain_mesh_component.get_num_materials()):
+            terrain_mesh_component.set_material(index, terrain_material)
+        applied_materials.append(terrain_material.get_path_name())
     for existing in list(actors.get_all_level_actors()):
         if existing.get_actor_label() == "Generated region surrounding water":
             actors.destroy_actor(existing)
@@ -113,7 +142,15 @@ for seed in (int(os.environ.get("HEX_UNDERSTORY_SEED", "456")),):
         water.set_actor_label("Generated region surrounding water")
         water.static_mesh_component.set_static_mesh(plane)
         water.static_mesh_component.set_material(0, water_material)
+        water.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
         water.set_actor_scale3d(unreal.Vector(250, 250, 1))
+    for existing in list(actors.get_all_level_actors()):
+        if existing.get_actor_label() == "Generated-region capture start":
+            actors.destroy_actor(existing)
+    player_start = actors.spawn_actor_from_class(
+        unreal.PlayerStart, unreal.Vector(0, 0, max(origin.z + extent.z + 500, 2000)),
+    )
+    player_start.set_actor_label("Generated-region capture start")
     for existing in list(actors.get_all_level_actors()):
         if existing.get_actor_label() == "KayKit understory, seed " + str(seed):
             actors.destroy_actor(existing)
@@ -171,7 +208,7 @@ def finish_when_generated(dt):
     handle = globals().get("_kaykit_tick_handle")
     if handle is not None:
         unreal.unregister_slate_post_tick_callback(handle)
-    unreal.log("HEX_KAYKIT_UNDERSTORY_REGIONS " + json.dumps({"counts": counts_by_seed, "bounds": region_bounds}))
+    unreal.log("HEX_KAYKIT_UNDERSTORY_REGIONS " + json.dumps({"counts": counts_by_seed, "bounds": region_bounds, "materials": applied_materials}))
     return
 
 _kaykit_tick_handle = unreal.register_slate_post_tick_callback(finish_when_generated)
