@@ -16,6 +16,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--use-capture-runner', action='store_true', help='Use the adapted Broken Sky bounded runner')
 parser.add_argument('--map', default='Island_hybrid_v6')
 parser.add_argument('--output', required=True, type=Path, help='PNG destination without extension')
+parser.add_argument('--camera', help='Optional position,target in centimeters: px,py,pz,tx,ty,tz')
 parser.add_argument('--editor', default=os.environ.get('UNREAL_EDITOR',
     '/Users/Shared/Epic Games/UE_5.9/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor'))
 args = parser.parse_args()
@@ -33,6 +34,11 @@ cmd = [args.editor, str(root / 'HexLandLab.uproject'), '/Game/Tournament/' + arg
        '-game', '-windowed', '-ResX=1280', '-ResY=800', '-ForceRes', '-nosplash',
        '-NoSound', '-ExecCmds=t.MaxFPS 60', '-TournamentStudioCapture=' + label,
        '-abslog=' + str(log)]
+if args.camera:
+    values = args.camera.split(',')
+    if len(values) != 6 or not all(v.strip().replace('.', '', 1).replace('-', '', 1).isdigit() for v in values):
+        raise SystemExit('--camera requires six comma-separated numeric values')
+    cmd.insert(-1, '-TournamentStudioCamera=' + ','.join(v.strip() for v in values))
 start = time.monotonic()
 start_wall = time.time()
 def capture_default():

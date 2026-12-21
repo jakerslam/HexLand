@@ -28,8 +28,20 @@ void AHexTournamentMode::TickStudioCapture()
     {
         StudioCamera=GetWorld()->SpawnActor<ACameraActor>();
         if(!StudioCamera) return;
-        // World centimeters. The camera sits beside the road looking into the village.
-        const FVector Position(-6500,1400,650), Target(-10000,4500,1850);
+        // Keep authored-island captures unchanged; generated-region captures can
+        // supply a world-space camera and target with six comma-separated values.
+        FVector Position(-6500,1400,650), Target(-10000,4500,1850);
+        FString CameraOverride;
+        if(FParse::Value(FCommandLine::Get(),TEXT("TournamentStudioCamera="),CameraOverride,false))
+        {
+            TArray<FString> Values;
+            CameraOverride.ParseIntoArray(Values,TEXT(","),true);
+            if(Values.Num()==6)
+            {
+                Position=FVector(FCString::Atof(*Values[0]),FCString::Atof(*Values[1]),FCString::Atof(*Values[2]));
+                Target=FVector(FCString::Atof(*Values[3]),FCString::Atof(*Values[4]),FCString::Atof(*Values[5]));
+            }
+        }
         StudioCamera->SetActorLocationAndRotation(Position,(Target-Position).Rotation());
         StudioCamera->GetCameraComponent()->bConstrainAspectRatio=false;
         StudioCamera->GetCameraComponent()->SetFieldOfView(65);

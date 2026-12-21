@@ -81,3 +81,15 @@ canopy. Keep it as an experimental candidate for further art review.
 [Evidence and decisions](ACQUISITION-SIEGE.md) record imported external content,
 matched native captures, performance and unresolved quality issues. The
 experimental village does not replace the approved woodland.
+
+The KayKit Forest Nature grass, bush and rock candidates now run through a
+native PCG graph in copies of generated Classic forest regions 456 and 789.
+The graph filters by the existing forest-surface tag, and therefore does not
+paint these meshes across the complete board. Seed 456 generated 50 grass, 34
+bushes and 11 rocks; seed 789 generated 56, 33 and 10. The two matched runtime
+captures are [seed 456](evidence/generated-understory-456.png) and
+[seed 789](evidence/generated-understory-789.png). The current scene remains a
+terrain prototype: surface color is pale, mature canopy is not readable at
+strategic distance, and buildings/roads/shore are absent. This is evidence of
+procedural integration, not an A+ island or art approval. The graph and maps
+remain experimental.

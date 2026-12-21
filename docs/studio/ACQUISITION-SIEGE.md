@@ -22,6 +22,7 @@ placement is still useful for positioning assets on HexLand geography.
 | Poly Haven PBR, CC0 | Yes, 5 sets | Unreal material graphs | Ground, path and foundations | Experimental | [Manifest](../../experiments/engine-evaluation/unreal/acquired/materials/polyhaven-manifest.json), [material capture](evidence/external-materials.png) |
 | Broken Sky, MIT | Capture workflow adapted | Tests and native capture | Optional capture runner | Yes, tooling | [License and runner](../../experiments/engine-evaluation/unreal/tools/README.md) |
 | ALS Refactored, MIT | Source inspected at `25201895ab2e65ee775762244fdd64e4a4838626` | UE 5.9 Mac editor and game targets plus native runtime | Isolated village locomotion study | Experimental | Patched upstream Control Rig API; a standing ALS mannequin moves over imported terrain in a camera-follow capture. Not retargeted to HexLand characters and not integrated into gameplay. |
+| KayKit Forest Nature undergrowth, CC0-1.0 | Yes, three glTF models and shared atlas; Blender-validated | FBX conversion and native UE 5.9 import | Native PCG in copies of generated Classic forest regions 456 and 789 | Experimental | [Source manifest](../../experiments/engine-evaluation/unreal/tournament/candidates/kaykit-understory/README.md), [456 capture](evidence/generated-understory-456.png), [789 capture](evidence/generated-understory-789.png) |
 
 The source manifests pin upstream URLs and hashes. Imported Unreal assets and
 editable source downloads are kept together. The Kenney palette is assigned
@@ -104,6 +105,38 @@ to inspect the scene. Capture outputs include camera and map hashes.
 The showcase and PCG study are not production-approved. No gameplay or deployment
 changes were made. The isolated assets still need close-up and strategic review,
 and the PCG graph needs matched performance and distribution tests.
+
+## Generated-region undergrowth integration
+
+The KayKit understory subset now uses a repeatable Blender glTF-to-FBX
+conversion script and Unreal import/PCG assembly script. Each duplicate level
+retains the generated Classic region and existing canopy PCG output, tags the
+forest sampling surface, applies the existing island terrain material to the
+land mesh, and generates grass, bush and stone instances using native PCG.
+The saved duplicate maps are `Island_kaykit_understory_456` and
+`Island_kaykit_understory_789`; the source files remain unmodified. Re-run
+`tournament/export_pcg_region.ts` and `tournament/build_pcg_region.py` first to
+rebuild the region FBX inputs, then set `HEX_UNDERSTORY_SEED` to 456 or 789 and
+`HEX_UNDERSTORY_FBX_DIR` to the converted asset folder when invoking
+`Content/Python/create_kaykit_understory_regions.py` with
+`tournament/run-editor-python.py --interactive`.
+
+Both seeds generated stable canopy plus understory counts. Locked UE 5.9
+runtime captures used 1280×800, the same camera, daylight, Lumen/SSR and virtual
+shadow settings. Seed 456 measured p50 16.67 ms, p95 16.86 ms and p99 17.58 ms;
+process memory was 6.16 GiB. Seed 789 is captured for visual consistency but
+was not used as an independent performance sample. These timings are a single
+run on a small sparse region and are not comparable to the larger authored
+village benchmarks. The screenshots expose unresolved quality issues: the
+ground material is pale and low-detail, canopy clusters are undersized or
+poorly shaped at overview scale, and settlement, roads, river, coast, water,
+characters and gameplay objects are absent. The pass establishes real
+generated-world integration only; it does not meet the requested island
+quality bar. It remains isolated from the production world and Three.js.
+
+The Studio capture tool now accepts `--camera px,py,pz,tx,ty,tz` (centimeters)
+for regions outside the older showcase's fixed coordinates. Without the option,
+existing showcase camera framing is unchanged.
 
 ## ALS compatibility
 

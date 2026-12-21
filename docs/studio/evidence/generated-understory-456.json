@@ -1,0 +1,58 @@
+{
+  "engineVersion": "5.9.0-61469031+++UE5+Release-5.9",
+  "commandLine": "/Game/Tournament/Island_kaykit_understory_456 -game -windowed -ResX=1280 -ResY=800 -ForceRes -nosplash -NoSound -ExecCmds=\"t.MaxFPS 60\" -TournamentStudioCapture=capture_218e351283cd46e193bea4c205545bf3 -TournamentStudioCamera=0,-12000,9000,0,0,900 -abslog=\"<repo>/experiments/engine-evaluation/unreal/Saved/StudioCapture/capture_218e351283cd46e193bea4c205545bf3.log\"",
+  "sampleMethod": "wall-clock frame intervals, 7 to 22 seconds after camera lock",
+  "samples": 892,
+  "p50Ms": 16.669001430273056,
+  "p95Ms": 16.857583075761795,
+  "p99Ms": 17.580460757017136,
+  "processPhysicalBytes": 6613209504,
+  "cameraPositionCm": [
+    0,
+    -12000,
+    9000
+  ],
+  "cameraPitchYawRoll": [
+    -34.01934998982648,
+    89.99999999999999,
+    3.83731648604077e-15
+  ],
+  "horizontalFov": 65,
+  "projection": "perspective",
+  "viewport": [
+    1280,
+    800
+  ],
+  "rendererCvars": {
+    "r.ScreenPercentage": "0",
+    "r.AntiAliasingMethod": "4",
+    "r.DynamicGlobalIlluminationMethod": "1",
+    "r.ReflectionMethod": "1",
+    "r.Shadow.Virtual.Enable": "1",
+    "r.VSync": "0",
+    "t.MaxFPS": "60",
+    "sg.ViewDistanceQuality": "3",
+    "sg.ShadowQuality": "3",
+    "sg.TextureQuality": "3"
+  },
+  "schema": "hexland-studio-capture-v1",
+  "map": "Island_kaykit_understory_456",
+  "mapSha256": "b0d5a66224230913fca70b19bd9a229140564946d4a2a44e8ea3919d0bf7c849",
+  "imageSha256": "8f273613185ae8d96901280673ed2bc3f85f114d62e4cbf5bc5f9dd18f9dbc13",
+  "commit": "e2f2e3e1c3822301e6b78e0a49deaa25f86ba4f0",
+  "workingTreeStatus": [
+    "M experiments/engine-evaluation/unreal/Source/HexLandLab/Private/HexTournamentStudioCapture.cpp",
+    " M experiments/engine-evaluation/unreal/tournament/studio-capture.py",
+    "?? experiments/engine-evaluation/unreal/Content/Python/create_kaykit_understory_regions.py",
+    "?? experiments/engine-evaluation/unreal/Content/Tournament/Acquired/",
+    "?? experiments/engine-evaluation/unreal/Content/Tournament/Island_kaykit_understory_456.umap",
+    "?? experiments/engine-evaluation/unreal/Content/Tournament/Island_kaykit_understory_789.umap",
+    "?? experiments/engine-evaluation/unreal/Content/Tournament/PCG/KayKitUnderstoryGraph.uasset",
+    "?? experiments/engine-evaluation/unreal/tournament/candidates/kaykit-understory/convert_to_fbx.py"
+  ],
+  "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "architecture": "arm64",
+  "launchToCompletedCaptureSeconds": 41.137,
+  "launchToScreenshotSeconds": 24.712,
+  "environment": "authored daytime island"
+}
