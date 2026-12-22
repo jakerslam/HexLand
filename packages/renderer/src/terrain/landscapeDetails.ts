@@ -1,3 +1,4 @@
+import {riverVisualOccupies as riverOccupies} from '../riverChannel';
 import {fieldWorkSites} from './farmland/fieldWorkSites';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -128,7 +129,7 @@ export function createLandscapeDetails(world:WorldGraph,hidden:ReadonlySet<strin
  };
  const rebuild=(nextStructures:Record<string,Structure>,nextRoads:Record<string,Road>)=>{
   for(const mesh of meshes){mesh.removeFromParent();mesh.dispose();}meshes=[];
-  const points=landscapeDetailPlacements(world,nextStructures,nextRoads).filter(p=>!concealed.has(p.tileId)),dummy=new THREE.Object3D(),color=new THREE.Color();
+  const points=landscapeDetailPlacements(world,nextStructures,nextRoads).filter(p=>!concealed.has(p.tileId)&&!riverOccupies(world,p.x,p.y,.025*p.scale)),dummy=new THREE.Object3D(),color=new THREE.Color();
   for(const kind of kinds){
    const selected=points.filter(p=>p.kind===kind).sort((a,b)=>a.tint-b.tint);if(!selected.length)continue;
    const mesh=new THREE.InstancedMesh(geometries[kind],material,selected.length);mesh.name='Landscape details: '+kind;mesh.raycast=()=>{};mesh.receiveShadow=true;

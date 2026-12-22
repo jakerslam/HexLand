@@ -6,7 +6,7 @@ import {distanceToSegment} from '../../roadGeometry';
 import {composeFarmland,type WheatPlant} from './farmlandComposition';
 import {FARMLAND_PALETTE as p} from './farmlandPalette';
 import type {MaterialRuntime} from '../../materials/materialRegistry';
-import {WORLD_MOTION_DIRECTIONS} from '../../visualConfiguration';
+import {ROAD_ART,WORLD_MOTION_DIRECTIONS} from '../../visualConfiguration';
 
 export interface FarmlandRenderOptions{paintover?:boolean;cropDensity?:number;showInfrastructure?:boolean;structures?:Record<string,Structure>;transitions?:TerrainTransitionSettings}
 export interface FarmlandLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];cropCount:number;update:(time:number,wind?:number,strength?:number,zoom?:number,interaction?:{value:THREE.Vector4})=>void}
@@ -27,7 +27,7 @@ export function createFarmlandLayer(world:WorldGraph,roads:Record<string,Road>,o
  const geometry=createWheatClusterGeometry(),distantGeometry=createDistantWheatGeometry(),cropMeshes:THREE.InstancedMesh[]=[];
  if(options.paintover){accentGrainHeads(geometry);accentGrainHeads(distantGeometry);}
  geometries.push(geometry,distantGeometry);let distant=false;
- const groups:[WheatPlant[],WheatPlant[]]=[[],[]];for(const plant of plants){const fades=plant.faded||roadSegments.some(({a,b})=>distanceToSegment(plant.x,plant.y,a.x,a.y,b.x,b.y)<.145);groups[fades?1:0].push(plant);}
+ const groups:[WheatPlant[],WheatPlant[]]=[[],[]];for(const plant of plants){if(roadSegments.some(({a,b})=>distanceToSegment(plant.x,plant.y,a.x,a.y,b.x,b.y)<ROAD_ART.width/2+.025))continue;const fades=plant.faded;groups[fades?1:0].push(plant);}
  const windStrength={value:1};
  const pointerInteraction={value:new THREE.Vector4()};
  const windAngle=THREE.MathUtils.degToRad(WORLD_MOTION_DIRECTIONS.wind),windDirection=new THREE.Vector2(Math.cos(windAngle),Math.sin(windAngle));

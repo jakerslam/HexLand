@@ -1,3 +1,4 @@
+import {ROAD_ART} from '../../visualConfiguration';
 import type {Road,Structure} from '@hexlands/engine';
 import type {WorldGraph} from '@hexlands/world';
 import {buildingFootprintsForTile,overlapsBuildingFootprint,type BuildingFootprint} from '../buildingFootprint';
@@ -42,7 +43,8 @@ export function woodlandClearings(world:WorldGraph,roads:Record<string,Road>,str
  });
  for(const f of footprints){const r=Math.hypot(f.halfX,f.halfY);buildingIndex.insert(f,f.x-r,f.y-r,f.x+r,f.y+r);}
  return{segments,footprints,intersects(x:number,y:number,radius:number){
+  const roadRadius=Math.max(options.roadClearance,ROAD_ART.width/2);
   return overlapsBuildingFootprint(buildingIndex.near(x,y,radius),x,y,radius)||
-   roadIndex.near(x,y,radius+options.roadClearance).some(segment=>segmentDistance(x,y,segment)<options.roadClearance+radius);
+   roadIndex.near(x,y,radius+roadRadius).some(segment=>segmentDistance(x,y,segment)<roadRadius+radius);
  }};
 }

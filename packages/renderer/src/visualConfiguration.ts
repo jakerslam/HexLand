@@ -23,4 +23,4 @@ export const MAP_INDICATOR_OPACITY=.78;
 
 export type ArtLightingPreset=keyof typeof ART_LIGHTING_PRESETS;
 
-export const ROAD_ART={width:.18,surfaceLift:.02,railWidth:.02,junctionRadiusScale:.95} as const;
+export const ROAD_ART={width:.36,surfaceLift:.02,railWidth:.02,junctionRadiusScale:.95} as const;

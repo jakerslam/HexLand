@@ -1,3 +1,4 @@
+import {roadRiverSpans} from './riverChannel';
 import * as THREE from 'three';
 import type {Road,Structure} from '@hexlands/engine';
 import type {WorldGraph} from '@hexlands/world';
@@ -26,7 +27,11 @@ export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,pl
   const nx=-dy/length,ny=dx/length,ownerColor=new THREE.Color(showPlayerColors?(players.find(player=>player.id===road.ownerId)?.color??'#66513a'):'#998a78');
   let hash=2166136261;for(const character of connection.id)hash=Math.imul(hash^character.charCodeAt(0),16777619);const random=()=>{hash=(hash+0x6d2b79f5)|0;let value=hash;value=Math.imul(value^(value>>>15),value|1);value^=value+Math.imul(value^(value>>>7),value|61);return((value^(value>>>14))>>>0)/4294967296;};
   const trim=(nodeId:string)=>structures[nodeId]?.level===2?.2:structures[nodeId]?.level===1?.135:0,bendRadius=Math.min(length*.24,width*ROAD_ART.junctionRadiusScale),startBend=bendAt(connection.fromNodeId,road),endBend=bendAt(connection.toNodeId,road),trimStart=Math.min(length*.28,Math.max(trim(connection.fromNodeId),startBend?bendRadius:0)),trimEnd=Math.min(length*.28,Math.max(trim(connection.toNodeId),endBend?bendRadius:0));
-  const stations=Array.from({length:7},(_,index)=>{const t=trimStart/length+(1-(trimStart+trimEnd)/length)*index/6,endpoint=index===0||index===6,edgeWarp=endpoint?0:(random()-.5)*.01;return{x:a.x+dx*t+nx*edgeWarp,y:a.y+dy*t+ny*edgeWarp,half:endpoint?half:half+(random()-.5)*.008,z:roadSurfaceHeight(world,connection.id,t,structures,placementOptions)+ROAD_ART.surfaceLift};});
+  const spans=roadRiverSpans(world,a,b).filter(([lo,hi])=>hi>trimStart/length&&lo<1-trimEnd/length);
+  const startT=trimStart/length,endT=1-trimEnd/length;
+  const cuts=[...new Set([...Array.from({length:7},(_,i)=>startT+(endT-startT)*i/6),
+   ...spans.flatMap(([lo,hi])=>[Math.max(startT,lo),Math.min(endT,hi)])])].filter(t=>t>=startT&&t<=endT).sort((x,y)=>x-y);
+  const stations=cuts.map(t=>({x:a.x+dx*t,y:a.y+dy*t,half,z:roadSurfaceHeight(world,connection.id,t,structures,placementOptions)+ROAD_ART.surfaceLift}));
   // Smooth only the visual deck. Keep the original endpoint elevations so
   // neighboring roads and structures meet at the same canonical height.
   const rawHeights=stations.map(station=>station.z);
@@ -42,13 +47,17 @@ export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,pl
    const sx=to.x-from.x,sy=to.y-from.y,len=Math.hypot(sx,sy);if(len<1e-5)return;
    const ux=sx/len,uy=sy/len,vx=-uy,vy=ux;
    const rows=Math.max(1,Math.round(len/.045));
-   for(let row=0;row<rows;row++)for(let column=0;column<3;column++){
+   for(let row=0;row<rows;row++)for(let column=0;column<6;column++){
     const t=(row+.5)/rows,cx=from.x+sx*t,cy=from.y+sy*t,cz=THREE.MathUtils.lerp(from.z,to.z,t);
-    const lateral=(column-1)*width*.23+(row%2?1:-1)*width*.025;
-    const x=cx+vx*lateral,y=cy+vy*lateral,hl=len/rows*.45,hw=width*.105;
+    const lateral=(column-2.5)*width*.145+(row%2?1:-1)*width*.018;
+    const x=cx+vx*lateral,y=cy+vy*lateral,hl=len/rows*.44,hw=width*.064;
     const color=stonePalette[Math.floor(random()*stonePalette.length)]!;
-    const skew=(random()-.5)*.16;
-    const outline=[[-1,0],[-.53,-1],[.48,-1],[1,0],[.52,1],[-.48,1]].map(([a,b])=>[a!+(random()-.5)*.12,b!+(random()-.5)*.1]);
+    const skew=(random()-.5)*.08;
+    // Rounded, slightly irregular river stones with a low beveled crown.
+    const outline=Array.from({length:10},(_,i)=>{
+     const angle=i*Math.PI*2/10,radius=.94+random()*.10;
+     return [Math.cos(angle)*radius,Math.sin(angle)*radius];
+    });
     const ring=(scale:number,z:number)=>outline.map(([a,b])=>new THREE.Vector3(x+ux*a!*hl*scale+vx*(b!+skew*a!)*hw*scale,y+uy*a!*hl*scale+vy*(b!+skew*a!)*hw*scale,cz+z+(to.z-from.z)*a!*hl*scale/len));
     const lower=ring(1,.001),upper=ring(.82,.009+random()*.003);
     for(let k=1;k<upper.length-1;k++)pushTriangle(upper[0]!,upper[k]!,upper[k+1]!,color);
@@ -57,6 +66,8 @@ export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,pl
   };
   for(let index=0;index<stations.length-1;index++){
    const from=stations[index],to=stations[index+1],innerFrom=from.half-railWidth*1.6,innerTo=to.half-railWidth*1.6,points=(station:{x:number;y:number;half:number;z:number},offset:number)=>new THREE.Vector3(station.x+nx*offset,station.y+ny*offset,station.z);
+   const midT=(cuts[index]!+cuts[index+1]!)/2;
+   if(spans.some(([lo,hi])=>midT>lo&&midT<hi))continue;
    pushQuad(points(from,innerFrom),points(from,-innerFrom),points(to,-innerTo),points(to,innerTo),mortar);
    cobbles(from,to);
    for(const side of [-1,1]){
@@ -84,6 +95,34 @@ export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,pl
     if(showOutlines)pushQuad(points(from,railOuterFrom),points(from,railInnerFrom),points(to,railInnerTo),points(to,railOuterTo),tint(ownerColor,1));
     const trackOuterFrom=side*.034,trackInnerFrom=side*.022,trackOuterTo=side*.034,trackInnerTo=side*.022;
     if(showOutlines)pushQuad(points(from,trackOuterFrom),points(from,trackInnerFrom),points(to,trackInnerTo),points(to,trackOuterTo),tint(track,.88+random()*.15));
+   }
+  }
+  // Replace the submerged stretch with a stone arch. The deck is the same
+  // width as the road and meets its sampled elevation at both abutments.
+  for(const [rawLo,rawHi] of spans){
+   const lo=Math.max(startT,rawLo),hi=Math.min(endT,rawHi);
+   if(hi-lo<.015)continue;
+   const z0=roadSurfaceHeight(world,connection.id,lo,structures,placementOptions)+ROAD_ART.surfaceLift;
+   const z1=roadSurfaceHeight(world,connection.id,hi,structures,placementOptions)+ROAD_ART.surfaceLift;
+   const rise=Math.min(.23,Math.max(.10,(hi-lo)*length*.3));
+   const stone=new THREE.Color('#9d907b'),joint=new THREE.Color('#776c5c'),coping=new THREE.Color('#b9aa90');
+   const deck=(t:number)=>({x:a.x+dx*(lo+(hi-lo)*t),y:a.y+dy*(lo+(hi-lo)*t),z:THREE.MathUtils.lerp(z0,z1,t)+Math.sin(Math.PI*t)*rise});
+   const point=(t:number,side:number,z:number)=>{const p=deck(t);return new THREE.Vector3(p.x+nx*side,p.y+ny*side,p.z+z);};
+   const soffit=(t:number)=>-.24+Math.pow(Math.max(0,Math.sin(Math.PI*t)),.72)*.13;
+   const count=16;
+   for(let j=0;j<count;j++){
+    const t=j/count,u=(j+1)/count,from=deck(t),to=deck(u);
+    pushQuad(point(t,-half,0),point(t,half,0),point(u,half,0),point(u,-half,0),mortar);
+    cobbles(from,to);
+    pushQuad(point(t,-half,soffit(t)),point(u,-half,soffit(u)),point(u,half,soffit(u)),point(t,half,soffit(t)),joint);
+    for(const side of [-1,1]){
+     const w=side*half;
+     pushQuad(point(t,w,soffit(t)),point(u,w,soffit(u)),point(u,w,0),point(t,w,0),tint(stone,j%3===0?.9:1));
+     // Voussoir joints and a low coping along the parapet.
+     pushQuad(point(t,w,0),point(u,w,0),point(u,w,.035),point(t,w,.035),stone);
+     pushQuad(point(t,w,.035),point(u,w,.035),point(u,w-side*.025,.035),point(t,w-side*.025,.035),coping);
+     pushQuad(point(t,w-side*.025,.035),point(u,w-side*.025,.035),point(u,w-side*.025,0),point(t,w-side*.025,0),stone);
+    }
    }
   }
   // A two-road bend is rendered once per junction. The quadratic connector

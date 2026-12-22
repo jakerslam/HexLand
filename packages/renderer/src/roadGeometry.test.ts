@@ -1,0 +1,30 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createGame} from '@hexlands/engine';
+import {createRoadGeometry} from './roadGeometry';
+import {roadRiverSpans} from './riverChannel';
+import {roadSurfaceHeight} from './terrain/terrainPlacement';
+import {ROAD_ART} from './visualConfiguration';
+
+test('river-crossing roads form an arched deck no wider than their road footprint',()=>{
+ const game=createGame({seed:42}),world=game.world,connection=Object.values(world.connections)[0]!;
+ const a=world.nodes[connection.fromNodeId]!,b=world.nodes[connection.toNodeId]!;
+ const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+ world.geographicalRivers=[{width:.24,points:[{x:mx-nx*.6,y:my-ny*.6,height:0},{x:mx+nx*.6,y:my+ny*.6,height:-.1}]}];
+ const road={id:'test-road',connectionId:connection.id,ownerId:game.activePlayerId};
+ const spans=roadRiverSpans(world,a,b);
+ assert.equal(spans.length,1);
+ const [lo,hi]=spans[0]!,geometry=createRoadGeometry(world,{[road.id]:road},game.players);
+ assert.ok(geometry);
+ const positions=geometry.getAttribute('position'),half=ROAD_ART.width/2;
+ let archPeak=-Infinity,outermost=0;
+ for(let i=0;i<positions.count;i++){
+  const x=positions.getX(i)-a.x,y=positions.getY(i)-a.y,t=(x*dx+y*dy)/(length*length),lateral=Math.abs(x*nx+y*ny);
+  if(t>=lo&&t<=hi&&lateral<=half+.002)archPeak=Math.max(archPeak,positions.getZ(i));
+  outermost=Math.max(outermost,lateral);
+ }
+ const abutment=Math.max(roadSurfaceHeight(world,connection.id,lo),roadSurfaceHeight(world,connection.id,hi))+ROAD_ART.surfaceLift;
+ assert.ok(archPeak>abutment+.04,'the bridge rises above both abutments');
+ assert.ok(outermost<=half+.027,'the bridge and shoulders stay close to the existing road footprint');
+ geometry.dispose();
+});

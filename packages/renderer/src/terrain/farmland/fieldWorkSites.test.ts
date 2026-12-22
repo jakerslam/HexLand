@@ -17,3 +17,16 @@ test('harvest clearings are stable and keep crop geometry away from field tools'
  }
  assert.ok(count>0);
 });
+
+test('river banks remain clear of crop tufts',async()=>{
+ const {attachRiverValleys}=await import('@hexlands/world');
+ const {riverVisualOccupies}=await import('../../riverChannel');
+ const game=createGame({seed:42851});
+ const fields=Object.values(game.world.tiles).filter(t=>t.terrainId==='farmland');
+ const first=fields[0]!,other=Object.values(game.world.tiles).find(t=>t.id!==first.id)!;
+ const before=composeFarmland(game.world,first).plants.length;
+ attachRiverValleys(game.world,[ [first.id,other.id] ]);
+ const {plants}=composeFarmland(game.world,first);
+ assert.ok(plants.length<before);
+ assert.ok(plants.every(p=>!riverVisualOccupies(game.world,p.x,p.y,.035)));
+});

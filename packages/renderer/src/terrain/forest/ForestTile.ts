@@ -1,3 +1,4 @@
+import {riverVisualOccupies as riverOccupies} from '../../riverChannel';
 import {cloverCover} from '../groundCover';
 import {createLeafLitterGeometry} from './leafLitter';
 import {createGrassTuftGeometry} from '../pasture/pastureModels';
@@ -70,8 +71,8 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
  const woodedTiles=new Set(vegetation.map(point=>point.tileId));
  for(const tile of Object.values(world.tiles))if(tile.terrainId==='forest'||woodedTiles.has(tile.id)){
   const composition=composeForest(world,tile,{density:options.density,detailDensity:options.detailDensity,variant:options.variantByTile?.[tile.id]??options.variant,species:options.species,roads:visibleRoads,structures:visibleStructures,vegetation,woodland}),center=worldPosition(tile.q,tile.r);
-  for(const tree of composition.trees)trees[tree.model].push({...tree,x:tree.x+center.x,y:tree.y+center.y});
-  for(const detail of tile.terrainId!=='forest'||options.gallery&&options.treeFocus?[]:composition.details)details[detail.kind].push({...detail,x:detail.x+center.x,y:detail.y+center.y});
+  for(const tree of composition.trees){const x=tree.x+center.x,y=tree.y+center.y;if(!riverOccupies(world,x,y,tree.trunkRadius))trees[tree.model].push({...tree,x,y});}
+  for(const detail of tile.terrainId!=='forest'||options.gallery&&options.treeFocus?[]:composition.details){const x=detail.x+center.x,y=detail.y+center.y;if(!riverOccupies(world,x,y,detail.kind==="log"?detail.size*.12:detail.kind==="bush"?detail.size*.09:.035))details[detail.kind].push({...detail,x,y});}
  }
  // Loose stones thin out beyond exposed formations using the shared field.
  if(options.terrainTransitions?.enabled&&options.terrainTransitions.geology>0){
@@ -182,7 +183,12 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   const material=makeMaterial(id,color,extra);
   if(id==='vegetation.grass-blades')applyWoodlandWind(material,.024,.18);
   const mesh=addInstanced(geometry,material,items,castsShadow);
-  if(mesh)registerVisibility(mesh,items.map(item=>({x:item.x,y:item.y,radius:Math.max(item.scale.x,item.scale.y)*.55})));
+  if(mesh){
+   // Use the actual mesh dimensions. Grass is already modeled at world size.
+   geometry.computeBoundingBox();const box=geometry.boundingBox!;
+   const rx=Math.max(Math.abs(box.min.x),Math.abs(box.max.x)),ry=Math.max(Math.abs(box.min.y),Math.abs(box.max.y));
+   registerVisibility(mesh,items.map(item=>({x:item.x,y:item.y,radius:Math.hypot(rx*item.scale.x,ry*item.scale.y)})));
+  }
  };
  addDetails(createRockGeometry(),'terrain.gravel',FOREST_PALETTE.rock,makeItems('rock',undefined,.065),true,{vertexColors:true,map:null});
  addDetails(createBushGeometry(),'vegetation.bush-foliage','#ffffff',makeItems('bush',undefined,.115),true);
@@ -197,6 +203,7 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
    const x=random()*2-1,y=(random()*2-1)*Math.sqrt(3)/2;
    if(Math.sqrt(3)*Math.abs(x)+Math.abs(y)>Math.sqrt(3))continue;
    const scale=.72+random()*.66;
+   if(riverOccupies(world,center.x+x,center.y+y,.015))continue;
    forestGrass.push({x:center.x+x,y:center.y+y,rotation:random()*Math.PI*2,scale:new THREE.Vector3(scale,scale,scale),faded:false});
   }
  }
@@ -206,6 +213,7 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   if(tile.terrainId!=='forest'||options.gallery&&options.treeFocus)continue;
   for(const patch of cloverCover(world,tile)){
    if(patch.tint>Math.min(.5,.24*woodland.leafLitter))continue;
+   if(riverOccupies(world,patch.x,patch.y,.025))continue;
    const size=.8+patch.scale*.5;
    litter.push({x:patch.x,y:patch.y,rotation:patch.rotation,scale:new THREE.Vector3(size,size,size),z:.026,faded:false});
   }
@@ -237,7 +245,7 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   for(const batch of treeBatches){
    let changed=false;
    batch.items.forEach((tree,index)=>{
-    const hidden=clearings.intersects(tree.x,tree.y,tree.radius*.65);
+    const hidden=clearings.intersects(tree.x,tree.y,tree.trunkRadius);
     if(hidden!==batch.hidden[index]){batch.hidden[index]=hidden;batch.mesh.setMatrixAt(index,hidden?zero:batch.matrices[index]!);changed=true;}
    });
    if(changed)batch.mesh.instanceMatrix.needsUpdate=true;

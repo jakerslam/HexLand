@@ -1,3 +1,4 @@
+import {riverVisualOccupies as riverOccupies} from '../../riverChannel';
 import {fieldWorkSites} from './fieldWorkSites';
 import {seededRandom,sampleTerrainInfluences,type TerrainTransitionSettings,type HexTile,type WorldGraph} from '@hexlands/world';
 import type {Structure} from '@hexlands/engine';
@@ -25,13 +26,15 @@ export function composeFarmland(world:WorldGraph,tile:HexTile,options:{density?:
   const cellSeed=(world.seed^Math.imul(row+0x9e3779b9,0x85ebca6b)^Math.imul(column+0x7f4a7c15,0xc2b2ae35)^0x4f1bbcdc)>>>0,random=seededRandom(cellSeed),worldX=column*xStep+stagger,localX=worldX+(random()-.5)*.012-center.x,localY=y+(random()-.5)*.01-center.y;
   const overlapsBuilding=overlapsBuildingFootprint(buildings,center.x+localX,center.y+localY,.025);
   if(!pointInHex(localX,localY))continue;
+  // Leave the channel and its banks clear, including the width of a crop tuft.
+  if(riverOccupies(world,center.x+localX,center.y+localY,.035))continue;
   if(workSites.some(site=>Math.hypot(center.x+localX-site.x,center.y+localY-site.y)<.13))continue;
   if(options.transitions?.enabled){
    const w=sampleTerrainInfluences(world,center.x+localX,center.y+localY,options.transitions).farmland;
    const threshold=tile.terrainId==='farmland'?1:w*options.transitions.cultivation*.65;
    if(random()>threshold)continue;
   }
-  plants.push({x:center.x+localX,y:center.y+localY,height:.23+random()*.16,scale:.82+random()*.32,rotation:(random()-.5)*.62,colorIndex:Math.floor(random()*5),faded:overlapsBuilding});
+  plants.push({x:center.x+localX,y:center.y+localY,height:.23+random()*.16,scale:1.02+random()*.32,rotation:(random()-.5)*.62,colorIndex:Math.floor(random()*5),faded:overlapsBuilding});
   }
  }
  return{tileId:tile.id,plants};

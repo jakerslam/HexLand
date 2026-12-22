@@ -1,3 +1,5 @@
+import {ROAD_ART} from '../../visualConfiguration';
+import {riverVisualOccupies as riverOccupies} from '../../riverChannel';
 import {sampleTerrainHeight} from '@hexlands/world';
 import {createContactShadowResources} from '../../lighting/contactShadows';
 import * as THREE from 'three';
@@ -58,11 +60,11 @@ export function createPastureLayer(world:WorldGraph,roads:Record<string,Road>,st
   const geometry=animalParts[partName],isWool=partName==='wool';for(const [groupIndex,items] of sheepGroups.entries())addInstances(geometry,sheepInstances(items),isWool?'#ffffff':partName==='muzzle'?'#bda990':partName==='legs'?'#594a3c':partName==='ears'?'#765d4b':partName==='eyes'?'#2f2924':'#514438',groupIndex===1,false,undefined,items);
   void partIndex;
  }
- const grassGroups:[MeadowDetail[],MeadowDetail[]]=[[],[]];for(const item of grass){const fades=item.faded||roadSegments.some(({a,b})=>distanceToSegment(item.x,item.y,a.x,a.y,b.x,b.y)<.115);grassGroups[fades?1:0].push(item);}
+ const grassGroups:[MeadowDetail[],MeadowDetail[]]=[[],[]];for(const item of grass){if(riverOccupies(world,item.x,item.y,.02)||roadSegments.some(({a,b})=>distanceToSegment(item.x,item.y,a.x,a.y,b.x,b.y)<ROAD_ART.width/2+.015))continue;const fades=item.faded||roadSegments.some(({a,b})=>distanceToSegment(item.x,item.y,a.x,a.y,b.x,b.y)<.115);grassGroups[fades?1:0].push(item);}
  const grassGeometry=createGrassTuftGeometry();for(const [groupIndex,items] of grassGroups.entries())addInstances(grassGeometry,items.map(item=>({x:item.x,y:item.y,rotation:item.rotation,scale:item.scale,z:.016})),p.grass,groupIndex===1,false,'vegetation.grass-blades',undefined,true);
  const flowerGroups:[MeadowDetail[],MeadowDetail[]]=[[],[]];for(const item of flowers){const fades=item.faded||roadSegments.some(({a,b})=>distanceToSegment(item.x,item.y,a.x,a.y,b.x,b.y)<.11);flowerGroups[fades?1:0].push(item);}
  const flowerGeometry=createMeadowFlowerGeometry();for(const [groupIndex,items] of flowerGroups.entries())addInstances(flowerGeometry,items.map(item=>({x:item.x,y:item.y,rotation:item.rotation,scale:item.scale,color:new THREE.Color(item.colorIndex===0?p.flower:p.flowerLight),z:.016})),'#ffffff',groupIndex===1,false,'vegetation.broadleaf-foliage');
- addInstances(createCloverGeometry(),clover.filter(item=>!roadSegments.some(({a,b})=>distanceToSegment(item.x,item.y,a.x,a.y,b.x,b.y)<.13))
+ addInstances(createCloverGeometry(),clover.filter(item=>!riverOccupies(world,item.x,item.y,.035)).filter(item=>!roadSegments.some(({a,b})=>distanceToSegment(item.x,item.y,a.x,a.y,b.x,b.y)<ROAD_ART.width/2+.025))
   .map(item=>({...item,z:.016,color:new THREE.Color().setScalar(.88+item.tint*.18)})),'#ffffff',false,false,'vegetation.grass-blades',undefined,true);
  const escapeProgress=new Map<SheepPlacement,number>(),cursorFleeing=new Set<SheepPlacement>();
  let previousTime:number|null=null;const update=(time:number,cursor?:{x:number;y:number}|null,robberTileId?:string,onFlee?:()=>void,instant=false)=>{const delta=instant||previousTime===null?0:Math.min(.06,Math.max(0,time-previousTime));previousTime=time;for(const animal of sheep){const blocked=animal.tileId===robberTileId;escapeProgress.set(animal,instant?(blocked?1:0):Math.max(0,Math.min(1,(escapeProgress.get(animal)??0)+(blocked?1:-1)*delta*1.7)));}
