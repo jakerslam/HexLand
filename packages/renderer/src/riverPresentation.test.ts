@@ -42,3 +42,42 @@ test('cascades occur only on steep downhill river surfaces',()=>{
   river.disposeInstances();river.geometries.forEach(g=>g.dispose());river.materials.forEach(m=>m.dispose());
  }
 });
+
+test('vegetation clearance tracks the visible channel rather than the carved valley',async()=>{
+ const {riverCurve,channelWidth,riverVisualOccupies}=await import('./riverChannel');
+ const game=createGame({seed:42851,ruleset:'tradersBarbarians',tradersScenario:'rivers'});
+ const course=game.rivers!.courses[0]!,{curve,mouth}=riverCurve(game.world,course);
+ const t=.45,p=curve.getPoint(t),d=curve.getTangent(t),width=channelWidth(t,p,mouth);
+ assert.ok(riverVisualOccupies(game.world,p.x,p.y));
+ const outside=width+.12;
+ assert.equal(riverVisualOccupies(game.world,p.x-d.y*outside,p.y+d.x*outside),false);
+});
+
+test('road bridges span only the river crossing and ignore parallel roads',async()=>{
+ const {roadRiverSpans}=await import('./riverChannel');
+ const game=createGame({seed:42851});
+ game.world.geographicalRivers=[{width:.32,points:[{x:0,y:-1,height:0},{x:0,y:1,height:-.1}]}];
+ const spans=roadRiverSpans(game.world,{x:-.7,y:0},{x:.7,y:0});
+ assert.equal(spans.length,1);
+ assert.ok(spans[0]![0]>0&&spans[0]![0]<.5&&spans[0]![1]>.5&&spans[0]![1]<1);
+ assert.deepEqual(roadRiverSpans(game.world,{x:.5,y:-.5},{x:.5,y:.5}),[]);
+});
+
+test('river mouth reaches open water with a continuous shallow-water blend',async()=>{
+ const {riverCurve}=await import('./riverChannel');
+ const game=createGame({seed:42851,ruleset:'tradersBarbarians',tradersScenario:'rivers'});
+ for(const course of game.rivers!.courses){
+  const {curve,mouth}=riverCurve(game.world,course);
+  assert.ok(mouth);
+  const end=curve.getPoint(1),along=(end.x-mouth!.x)*mouth!.dx+(end.y-mouth!.y)*mouth!.dy;
+  assert.ok(along>.55,'the channel continues beyond the shoreline');
+  const river=createRiverPresentation(game.world,[course],()=>0,'#64c3c4');
+  const surface=river.group.children.find(child=>child.type==='Mesh'&&
+   (child as import('three').Mesh).geometry.getAttribute('mouth')) as import('three').Mesh;
+  assert.ok(surface);
+  const mouthBlend=surface.geometry.getAttribute('mouth')!,position=surface.geometry.getAttribute('position')!;
+  assert.ok(mouthBlend.getX(mouthBlend.count-1)>.99);
+  assert.ok(Math.abs(position.getZ(position.count-1)+.17)<1e-5,'the river meets ocean water height offshore');
+  river.disposeInstances();river.geometries.forEach(g=>g.dispose());river.materials.forEach(m=>m.dispose());
+ }
+});

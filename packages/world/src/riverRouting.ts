@@ -41,3 +41,26 @@ export function routeRiverControls(world:WorldGraph,course:readonly string[],hei
  points.push({x:last.x+d.x*.9,y:last.y+d.y*.9});
  return points;
 }
+
+
+/** Sample the smoothed path once so terrain and render geometry share it. */
+export function smoothRiverControls(points:readonly Point[],steps=8):Point[]{
+ if(points.length<2)return [...points];
+ const result:Point[]=[];
+ const extrapolate=(a:Point,b:Point):Point=>({x:2*a.x-b.x,y:2*a.y-b.y});
+ const interval=(a:Point,b:Point)=>Math.max(1e-4,Math.sqrt(Math.hypot(b.x-a.x,b.y-a.y)));
+ const cubic=(a:number,b:number,c:number,d:number,t:number,d0:number,d1:number,d2:number)=>{
+  const m1=((b-a)/d0-(c-a)/(d0+d1)+(c-b)/d1)*d1;
+  const m2=((c-b)/d1-(d-b)/(d1+d2)+(d-c)/d2)*d1;
+  return (2*b-2*c+m1+m2)*t*t*t+(-3*b+3*c-2*m1-m2)*t*t+m1*t+b;
+ };
+ for(let i=0;i<points.length-1;i++){
+  const b=points[i]!,c=points[i+1]!,a=points[i-1]??extrapolate(b,c),d=points[i+2]??extrapolate(c,b);
+  const d0=interval(a,b),d1=interval(b,c),d2=interval(c,d);
+  for(let j=0;j<steps;j++){
+   const t=j/steps;
+   result.push({x:cubic(a.x,b.x,c.x,d.x,t,d0,d1,d2),y:cubic(a.y,b.y,c.y,d.y,t,d0,d1,d2)});
+  }
+ }
+ result.push({...points.at(-1)!});return result;
+}

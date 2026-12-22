@@ -635,7 +635,7 @@ export function WorldView({state,mode,paintover=false,ambientOceanFish=false,pro
   const attackPresentation=runtimeState.barbarianAttack?createAttackPresentation(scene,(state,x,y)=>terrainSurfaceHeight(state.world,x,y,[],state.structures,placementOptions)):null;
   attackPresentation?.sync(runtimeState);
 
-  const river=runtimeState.rivers?createRiverPresentation(runtimeState.world,runtimeState.rivers.courses,(x,y,id)=>terrainSurfaceHeight(runtimeState.world,x,y,[id],runtimeState.structures,placementOptions)):null;
+  const river=runtimeState.rivers?createRiverPresentation(runtimeState.world,runtimeState.rivers.courses,(x,y,id)=>terrainSurfaceHeight(runtimeState.world,x,y,[id],runtimeState.structures,placementOptions),baseOceanOptions?.shallowColor):null;
   if(river){
    scene.add(river.group);geometries.push(...river.geometries);materials.push(...river.materials);
   }

@@ -22,3 +22,20 @@ test('coastal profiles vary continuously along edges and respect navigation clea
  }
  const field=createCoastField(world);assert.ok(field.texture.image.data.byteLength>0);field.texture.dispose();
 });
+
+test('river outlets widen the beach locally and leave inland courses unchanged',async()=>{
+ const {createWorldFromTiles,riverControlPoints}=await import('@hexlands/world');
+ const {riverMouths,deltaInfluence}=await import('./riverMouths');
+ const {coastalProfile}=await import('./coastline');
+ const tile=(q:number,r:number)=>({id:`${q},${r}`,q,r,terrainId:'pasture' as const,deposits:[]});
+ const world=createWorldFromTiles(42,[tile(0,0),tile(0,-1)]);
+ const points=riverControlPoints(world,['0,0','0,-1']);
+ world.geographicalRivers=[{width:.32,points:points.map((p,i)=>({...p,height:1-i*.1}))}];
+ const mouths=riverMouths(world);
+ assert.equal(mouths.length,1);
+ const mouth=mouths[0]!;
+ assert.equal(deltaInfluence(mouths,mouth.x,mouth.y),1);
+ assert.equal(deltaInfluence(mouths,20,20),0);
+ const sample={x:mouth.x,y:mouth.y,normal:{x:mouth.dx,y:mouth.dy},tileIds:['0,-1','0,-1'] as const,mix:0};
+ assert.ok(coastalProfile(world,sample).width>COASTAL_BEACH_WIDTH);
+});

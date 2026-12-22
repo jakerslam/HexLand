@@ -1,3 +1,4 @@
+import {cachedRiverMouths,deltaInfluence} from './riverMouths';
 import * as THREE from 'three';
 import type {WorldGraph,WorldNode} from '@hexlands/world';
 
@@ -19,7 +20,8 @@ export function coastalProfile(world:WorldGraph,sample:CoastSample){
  const rock=THREE.MathUtils.lerp(rocky(sample.tileIds[0]),rocky(sample.tileIds[1]),sample.mix);
  const phase=world.seed%97,x=sample.x,y=sample.y;
  const variation=.5+.25*Math.sin(x*2.1+y*1.3+phase)+.25*Math.sin(y*4.3-x*2.7+phase*.4);
- return {rock,width:COASTAL_BEACH_WIDTH*(.62+.38*variation)*(1-.25*rock)};
+ const delta=deltaInfluence(cachedRiverMouths(world),sample.x,sample.y);
+ return {rock,width:COASTAL_BEACH_WIDTH*(.62+.38*variation)*(1-.25*rock)+delta*.16,delta};
 }
 const CORNER_RADIUS=.54;
 const ARC_STEPS=24;
@@ -60,7 +62,8 @@ export function coastlineForWorld(world:WorldGraph):Coastline{
  }
  for(const edge of edges){
   const start=corners.get(edge.from.id)!.samples.at(-1)!,end=corners.get(edge.to.id)!.samples[0]!,samples:CoastSample[]=[];
-  for(let step=0;step<=8;step++){const t=step/8;samples.push({x:THREE.MathUtils.lerp(start.x,end.x,t),y:THREE.MathUtils.lerp(start.y,end.y,t),normal:edge.normal,tileIds:[edge.tileId,edge.tileId],mix:0});}
+  const steps=cachedRiverMouths(world).some(m=>Math.hypot((start.x+end.x)/2-m.x,(start.y+end.y)/2-m.y)<1.5)?48:8;
+  for(let step=0;step<=steps;step++){const t=step/steps;samples.push({x:THREE.MathUtils.lerp(start.x,end.x,t),y:THREE.MathUtils.lerp(start.y,end.y,t),normal:edge.normal,tileIds:[edge.tileId,edge.tileId],mix:0});}
   sections.push(samples);
  }
  const tileVertices=new Map<string,WorldNode[]>();

@@ -1,4 +1,4 @@
-import {routeRiverControls} from './riverRouting';
+import {routeRiverControls,smoothRiverControls} from './riverRouting';
 import type {TerrainId,WorldGraph,WorldElevation} from './index';
 import {DEFAULT_ELEVATION,sampleBaseTerrainHeight,sampleTerrainHeight as sampleHeightForRiver} from './elevation';
 import {createSphereTopology,type SphereTopology,type SphereVector} from './spherical';
@@ -395,10 +395,13 @@ export function attachRiverValleys(world:WorldGraph,courses:readonly (readonly s
  const rivers:GeographicalRiver[]=[];
  for(const course of courses){
   if(course.length<2)continue;
-  const points=riverControlPoints(world,course).map(p=>({...p,height:sampleHeightForRiver(world,p.x,p.y)}));
+  const points=smoothRiverControls(riverControlPoints(world,course),8).map(p=>({...p,height:sampleHeightForRiver(world,p.x,p.y)}));
   if(points.length<2)continue;
   points[0]!.height-=.035;
-  for(let i=1;i<points.length;i++)points[i]!.height=Math.min(points[i]!.height-.035,points[i-1]!.height-.005);
+  for(let i=1;i<points.length;i++){
+   const a=points[i-1]!,b=points[i]!,step=Math.hypot(b.x-a.x,b.y-a.y);
+   b.height=Math.min(b.height-.035/8,a.height-step*.015);
+  }
   rivers.push({width:.32,points});
  }
  world.geographicalRivers=rivers;
@@ -416,4 +419,17 @@ export function carveRiverValleys(world:WorldGraph,x:number,y:number,height:numb
   }
  }
  return result;
+}
+
+/** Half width of the visible river bank. The wider carved valley can still
+ * support vegetation. */
+export const RIVER_SURFACE_HALF_WIDTH=.115;
+/** Test the visible channel and bank, with an optional object footprint. */
+export function riverOccupies(world:WorldGraph,x:number,y:number,margin=0):boolean{
+ for(const river of world.geographicalRivers??[])for(let i=1;i<river.points.length;i++){
+  const a=river.points[i-1]!,b=river.points[i]!,dx=b.x-a.x,dy=b.y-a.y;
+  const t=clamp(((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
+  if(Math.hypot(x-a.x-t*dx,y-a.y-t*dy)<Math.min(river.width,RIVER_SURFACE_HALF_WIDTH)+margin)return true;
+ }
+ return false;
 }

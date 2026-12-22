@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateWorld,applyGeographicalLayers,flatGeographyInputs,generateGeographicalLayers,geographyPreset,GEOGRAPHY_PRESETS,validateGeographyConfig,sampleTerrainHeight,sampleLayeredSurface,axialToWorld,generatePlanet,sampleSphericalLayers,createRegionalView,attachRiverValleys,SURFACES} from './index';
+import {generateWorld,applyGeographicalLayers,flatGeographyInputs,generateGeographicalLayers,geographyPreset,GEOGRAPHY_PRESETS,validateGeographyConfig,sampleTerrainHeight,sampleLayeredSurface,axialToWorld,generatePlanet,sampleSphericalLayers,createRegionalView,attachRiverValleys,riverControlPoints,SURFACES} from './index';
+import {smoothRiverControls} from './riverRouting';
 
 const world=()=>generateWorld(42,2,{terrainCounts:{forest:4,farmland:4,pasture:4,clay:3,mountain:3,desert:1},productivityWeights:{5:1}});
 test('presets validate and generation is independent of input order',()=>{
@@ -54,7 +55,9 @@ test('river valley presentation preserves the scenario course and creates a down
  const w=applyGeographicalLayers(world()),courses=[['0,0','0,1','0,2']];
  attachRiverValleys(w,courses);
  const river=w.geographicalRivers![0]!;
- assert.ok(river.points.length===3);
+ const expected=smoothRiverControls(riverControlPoints(w,courses[0]!),8);
+ assert.equal(river.points.length,expected.length);
+ expected.forEach((point,index)=>{assert.ok(Math.abs(river.points[index]!.x-point.x)<1e-10);assert.ok(Math.abs(river.points[index]!.y-point.y)<1e-10);});
  for(let i=1;i<river.points.length;i++)assert.ok(river.points[i]!.height<river.points[i-1]!.height);
  const p=river.points[1]!;
  assert.ok(sampleTerrainHeight(w,p.x,p.y)<=p.height+1e-6);

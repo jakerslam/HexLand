@@ -1,3 +1,5 @@
+import {riverCurve,channelWidth} from './riverChannel';
+import {cachedRiverMouths} from './terrain/transitions/riverMouths';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {axialToWorld,riverControlPoints,seededRandom,type WorldGraph} from '@hexlands/world';
@@ -11,44 +13,66 @@ export function riverCourseCurve(world:WorldGraph,course:readonly string[]){
 /** A surface ribbon follows each authored river course. Terrain sampling keeps
  * the water visible over the same elevation used by the rest of the board. */
 export function createRiverPresentation(world:WorldGraph,courses:readonly (readonly string[])[],
- height:(x:number,y:number,tileId:string)=>number){
+ height:(x:number,y:number,tileId:string)=>number,oceanShallowColor='#64c3c4'){
  const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];
  group.name='Rivers of Catan';
- const bank=new THREE.MeshStandardMaterial({color:'#897f60',roughness:.92,side:THREE.DoubleSide,transparent:true,depthWrite:false});
- const water=new THREE.MeshStandardMaterial({color:'#397f91',roughness:.29,metalness:.08,side:THREE.DoubleSide});
+ const bank=new THREE.MeshStandardMaterial({color:'#777e62',roughness:.92,side:THREE.DoubleSide,transparent:true,depthWrite:false});
+ const water=new THREE.MeshStandardMaterial({color:'#4796a6',roughness:.23,metalness:.08,side:THREE.DoubleSide,transparent:true,depthWrite:false});
  const flowTime={value:0};
+ const oceanShallow=new THREE.Color(oceanShallowColor);
  bank.onBeforeCompile=shader=>{
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 bankUv;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nbankUv=uv;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 bankUv;')
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 bankUv; attribute float mouth; varying float bankMouth;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nbankUv=uv; bankMouth=mouth;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 bankUv; varying float bankMouth;')
    .replace('#include <color_fragment>',`#include <color_fragment>
     float grain=sin(bankUv.x*91.0+sin(bankUv.y*18.0))*sin(bankUv.x*37.0-bankUv.y*31.0);
     float wet=1.0-smoothstep(.20,.49,abs(bankUv.y-.5));
     diffuseColor.rgb*=.94+grain*.10-wet*.20;
-    diffuseColor.a*=1.0-smoothstep(.34,.5,abs(bankUv.y-.5));
+    float edge=abs(bankUv.y-.5)*2.0;
+    diffuseColor.a*=smoothstep(.55,.78,edge)*(1.0-smoothstep(.82,1.0,edge))*(1.0-bankMouth);
    `);
  };
  bank.customProgramCacheKey=()=> 'hexland-river-bank';
  water.onBeforeCompile=shader=>{
-  shader.uniforms.riverTime=flowTime;
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 riverUv; attribute float rapid; attribute float cascade; varying float riverRapid; varying float riverCascade;')
-   .replace('#include <begin_vertex>','#include <begin_vertex>\nriverUv=uv; riverRapid=rapid; riverCascade=cascade;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float riverTime; varying vec2 riverUv; varying float riverRapid; varying float riverCascade;')
-   .replace('#include <color_fragment>',`#include <color_fragment>
-    float shallows=smoothstep(.23,.49,abs(riverUv.y-.5));
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.30,.23),shallows*.52);
-    float ripple=sin(riverUv.x*32.0-riverTime*2.0+sin(riverUv.y*8.0));
-    float glimmer=smoothstep(.83,1.0,ripple)*sin(riverUv.y*3.14159);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.49,.76,.77),glimmer*(.32+riverRapid*.28));
-    float crest=sin(riverUv.x*77.0-riverTime*3.5+sin(riverUv.y*12.0)*1.8);
-    float froth=smoothstep(.75,1.0,crest)*sin(riverUv.y*3.14159)*riverRapid;
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.85,.80),froth*.65);
-    float streak=sin(riverUv.y*45.0+sin(riverUv.x*14.0-riverTime*4.0)*1.5);
-    float falling=smoothstep(.15,.9,streak)*riverCascade*sin(riverUv.y*3.14159);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.88,.85),falling*.72);
-   `);
+  shader.uniforms.riverTime=flowTime;shader.uniforms.oceanShallow={value:oceanShallow};
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 riverUv; attribute float rapid; attribute float cascade; varying float riverRapid; varying float riverCascade; attribute float mouth; varying float riverMouth;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nriverUv=uv; riverRapid=rapid; riverCascade=cascade; riverMouth=mouth;');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`#include <common>
+   uniform float riverTime;
+   uniform vec3 oceanShallow;
+   varying float riverMouth;
+   varying vec2 riverUv;
+   varying float riverRapid;
+   varying float riverCascade;
+   float riverHash(vec2 p){
+    vec3 p3=fract(vec3(p.xyx)*.1031);
+    p3+=dot(p3,p3.yzx+33.33);
+    return fract((p3.x+p3.y)*p3.z);
+   }
+   float riverNoise(vec2 p){
+    vec2 i=floor(p),f=fract(p);
+    f=f*f*(3.0-2.0*f);
+    return mix(mix(riverHash(i),riverHash(i+vec2(1.,0.)),f.x),
+     mix(riverHash(i+vec2(0.,1.)),riverHash(i+vec2(1.,1.)),f.x),f.y);
+   }
+  `).replace('#include <color_fragment>',`#include <color_fragment>
+   float edge=abs(riverUv.y-.5)*2.0;
+   float drift=riverUv.x-riverTime*.22;
+   float broad=riverNoise(vec2(drift*7.0,riverUv.y*3.8));
+   float fine=riverNoise(vec2(drift*27.0+broad*1.7,riverUv.y*11.0));
+   float threads=riverNoise(vec2(drift*12.0,riverUv.y*24.0+broad*2.0));
+   float shallows=smoothstep(.70,1.0,edge);
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.30,.23),shallows*.32);
+   diffuseColor.rgb*=.98+broad*.04;
+   float foam=smoothstep(.40,.80,fine*.52+threads*.48);
+   float rapidFoam=riverRapid*foam*(1.0-edge*.45);
+   float cascadeFoam=riverCascade*(.23+.77*smoothstep(.34,.78,threads));
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.91,.87),max(rapidFoam*.75,cascadeFoam));
+   diffuseColor.rgb=mix(diffuseColor.rgb,oceanShallow*(.99+fine*.02),riverMouth);
+   diffuseColor.a*=1.0-smoothstep(.62,.96,riverMouth);
+  `);
  };
- water.customProgramCacheKey=()=> 'hexland-river-current-cascade';
+ water.customProgramCacheKey=()=> 'hexland-river-current-clean-v3';
  materials.push(bank,water);
  const bankSites:{x:number;y:number;z:number;angle:number;scale:number}[]=[];
  const rapids:{x:number;y:number;z:number;dx:number;dy:number;slope:number;phase:number;direction:number}[]=[];
@@ -56,7 +80,7 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
  const leaves:{curve:THREE.CatmullRomCurve3;course:readonly string[];phase:number}[]=[];
  for(const course of courses){
   if(course.length<2)continue;
-  const curve=riverCourseCurve(world,course);
+  const {curve,mouth}=riverCurve(world,course);
   const random=seededRandom((world.seed^course.join(',').split('').reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261))>>>0);
   const bankCount=Math.ceil(curve.getLength()*2);
   const nearestTile=(x:number,y:number)=>course.reduce((best,id)=>{
@@ -66,7 +90,7 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
   for(let i=1;i<bankCount;i++){
    const t=(i+random()*.35)/bankCount,p=curve.getPoint(t),d=curve.getTangent(t);
    if(random()<.7){
-    const side=random()<.5?-1:1,offset=.22+random()*.12,x=p.x-d.y*offset*side,y=p.y+d.x*offset*side;
+    const side=random()<.5?-1:1,offset=.12+random()*.07,x=p.x-d.y*offset*side,y=p.y+d.x*offset*side;
     bankSites.push({x,y,z:height(x,y,nearestTile(x,y))+.025,angle:random()*Math.PI*2,scale:.7+random()*.5});
    }
    if(i%5===0)leaves.push({curve,course,phase:t});
@@ -90,7 +114,7 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
    const lo=Math.max(0,(i-1)/samples),hi=Math.min(1,(i+1)/samples);
    const a=curve.getPoint(lo),b=curve.getPoint(hi);
    const drop=(sampledHeights[Math.max(0,i-1)]!-sampledHeights[Math.min(samples,i+1)]!)*direction;
-   return THREE.MathUtils.smoothstep(drop/Math.max(.001,a.distanceTo(b)),.30,.72);
+   return THREE.MathUtils.smoothstep(drop/Math.max(.001,a.distanceTo(b)),.12,.42);
   });
   // Foam gathers where a steep reach meets gentler downstream water.
   for(let i=1;i<samples;i++){
@@ -106,24 +130,27 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
     rapids.push({x:p.x,y:p.y,z:surfaceAt(phase),dx:d.x,dy:d.y,slope,phase,direction});
    }
   }
-  for(const [width,offset,material] of [[.24,.032,bank],[.17,.047,water]] as const){
-   const vertices:number[]=[],indices:number[]=[],uvs:number[]=[],rapidValues:number[]=[],cascadeValues:number[]=[];
+  for(const [width,offset,material] of [[.115,.018,bank],[.08,.026,water]] as const){
+   const vertices:number[]=[],indices:number[]=[],uvs:number[]=[],rapidValues:number[]=[],cascadeValues:number[]=[],mouthValues:number[]=[];
    for(let i=0;i<=samples;i++){
     const t=i/samples,p=curve.getPoint(t),d=curve.getTangent(t);
     const tileId=course.reduce((best,id)=>{
      const a=world.tiles[best]!,b=world.tiles[id]!,pa=axialToWorld(a.q,a.r),pb=axialToWorld(b.q,b.r);
      return Math.hypot(pb.x-p.x,pb.y-p.y)<Math.hypot(pa.x-p.x,pa.y-p.y)?id:best;
     },course[0]!);
-    const w=width*(.88+.09*Math.sin(t*17)+.03*Math.sin(t*49))*Math.min(1,.06+t*10)*Math.min(1,.18+(1-t)*18);
+    const alongMouth=mouth?(p.x-mouth.x)*mouth.dx+(p.y-mouth.y)*mouth.dy:-10;
+    const mouthBlend=mouth?THREE.MathUtils.smoothstep(alongMouth,-.42,.48):0;
+    const w=channelWidth(t,p,mouth,material===bank);
     for(const sign of [-1,1]){
      const x=p.x-sign*d.y*w,y=p.y+sign*d.x*w;
-     vertices.push(x,y,height(x,y,tileId)+offset);
+     const z=THREE.MathUtils.lerp(height(x,y,tileId)+offset,-.17, mouth?THREE.MathUtils.smoothstep(alongMouth,.02,.35):0);
+     vertices.push(x,y,z);mouthValues.push(mouthBlend);
      uvs.push((direction>0?t:1-t)*course.length,sign<0?0:1);rapidValues.push(strengths[i]!);cascadeValues.push(cascades[i]!);
     }
     if(i<samples){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
    }
-   const geometry=new THREE.BufferGeometry();geometry.setIndex(indices);geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setAttribute('rapid',new THREE.Float32BufferAttribute(rapidValues,1));geometry.setAttribute('cascade',new THREE.Float32BufferAttribute(cascadeValues,1));geometry.computeVertexNormals();
-   geometries.push(geometry);const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;group.add(mesh);
+   const geometry=new THREE.BufferGeometry();geometry.setIndex(indices);geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setAttribute('mouth',new THREE.Float32BufferAttribute(mouthValues,1));geometry.setAttribute('rapid',new THREE.Float32BufferAttribute(rapidValues,1));geometry.setAttribute('cascade',new THREE.Float32BufferAttribute(cascadeValues,1));geometry.computeVertexNormals();
+   geometries.push(geometry);const mesh=new THREE.Mesh(geometry,material);mesh.receiveShadow=true;mesh.renderOrder=material===water?3:2;group.add(mesh);
   }
  }
  // One instanced bank mesh provides small stones and reed clumps.
@@ -153,9 +180,9 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
  // Small, elongated foam flecks travel downstream only on sufficiently steep
  // sections of the existing surface. They share one instanced draw.
  const foamGeometry=new THREE.CircleGeometry(1,7);
- const foamMaterial=new THREE.MeshBasicMaterial({color:'#b9d9d2',transparent:true,opacity:.65,depthWrite:false,side:THREE.DoubleSide});
+ const foamMaterial=new THREE.MeshBasicMaterial({color:'#e1f3ed',transparent:true,opacity:.83,depthWrite:false,side:THREE.DoubleSide});
  geometries.push(foamGeometry);materials.push(foamMaterial);
- const foam=new THREE.InstancedMesh(foamGeometry,foamMaterial,rapids.length*2);
+ const foam=new THREE.InstancedMesh(foamGeometry,foamMaterial,rapids.length*4);
  foam.frustumCulled=false;foam.raycast=()=>{};group.add(foam);
  const poolFoam=new THREE.InstancedMesh(foamGeometry,foamMaterial,plungePools.length*3);
  poolFoam.frustumCulled=false;poolFoam.raycast=()=>{};group.add(poolFoam);
@@ -163,13 +190,13 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
   if(!motion)time=0;
   flowTime.value=time;foam.visible=motion;
   rapids.forEach(({x,y,z,dx,dy,slope,phase,direction},i)=>{
-   for(let j=0;j<2;j++){
-    const cycle=(time*.16+phase*7+j*.5)%1;
-    const travel=direction*(cycle-.5)*.035,side=j===0?-.055:.055;
+   for(let j=0;j<4;j++){
+    const cycle=(time*.23+phase*7+j*.25)%1;
+    const travel=direction*(cycle-.5)*.035,side=(j-1.5)*.032;
     dummy.position.set(x+dx*travel-dy*side,y+dy*travel+dx*side,z+slope*travel+.055);
     dummy.rotation.set(0,0,Math.atan2(dy,dx));
     const fade=Math.sin(cycle*Math.PI);
-    dummy.scale.set(.045*fade,.009*fade,1);dummy.updateMatrix();foam.setMatrixAt(i*2+j,dummy.matrix);
+    dummy.scale.set(.055*fade,.012*fade,1);dummy.updateMatrix();foam.setMatrixAt(i*4+j,dummy.matrix);
    }
   });
   foam.instanceMatrix.needsUpdate=true;

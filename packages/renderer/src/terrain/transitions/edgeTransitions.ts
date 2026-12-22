@@ -1,3 +1,4 @@
+import {riverVisualDistance} from '../../riverChannel';
 import * as THREE from 'three';
 import type {TerrainId,WorldGraph} from '@hexlands/world';
 import {coastlineForWorld,coastalProfile,COASTAL_BEACH_WIDTH,coastSampleHeight,type CoastSample} from './coastline';
@@ -46,7 +47,7 @@ export function createCoastalLandColorTransitionGeometry(world:WorldGraph,width:
  const sand=new THREE.Color(beachColor);
  return coastalBand(world,10,(sample,t)=>{
   const profile=coastalProfile(world,sample),distance=-width*(profile.width/COASTAL_BEACH_WIDTH)*(1-t),x=sample.x+sample.normal.x*distance,y=sample.y+sample.normal.y*distance;
-  return{position:new THREE.Vector3(x,y,coastSampleHeight(sample,x,y,heightAt)+.02),color:sand,alpha:t*t*(3-2*t)};
+  return{position:new THREE.Vector3(x,y,coastSampleHeight(sample,x,y,heightAt)+.02),color:sand,alpha:t*t*(3-2*t)*THREE.MathUtils.smoothstep(riverVisualDistance(world,x,y),-.025,.025)};
  },true);
 }
 
@@ -54,10 +55,12 @@ export function createCoastalLandColorTransitionGeometry(world:WorldGraph,width:
 export function createCoastalBeachGeometry(world:WorldGraph,width:number,heightAt:(x:number,y:number,tileId:string)=>number,innerColor='#dfc582',outerColor='#64b3b6',waterLevel=-.27):THREE.BufferGeometry|null{
  if(width<=0)return null;
  const sand=new THREE.Color(innerColor),gravel=new THREE.Color('#9b9179'),water=new THREE.Color(outerColor);
- return coastalBand(world,10,(sample,t)=>{
+ return coastalBand(world,24,(sample,t)=>{
   const profile=coastalProfile(world,sample),reach=width*profile.width/COASTAL_BEACH_WIDTH;
   const x=sample.x+sample.normal.x*reach*t,y=sample.y+sample.normal.y*reach*t,z=THREE.MathUtils.lerp(coastSampleHeight(sample,sample.x,sample.y,heightAt)+.02,waterLevel,t);
   const shore=transitionColor(sand,gravel,profile.rock*.85);
-  return{position:new THREE.Vector3(x,y,z),color:transitionColor(shore,water,t*t*(3-2*t)),alpha:1-THREE.MathUtils.smoothstep(t,.62,1)};
+  // Cut the beach at the actual water spline, including its flared outlet.
+  const landAlpha=THREE.MathUtils.smoothstep(riverVisualDistance(world,x,y),-.025,.025);
+  return{position:new THREE.Vector3(x,y,z),color:transitionColor(shore,water,t*t*(3-2*t)),alpha:(1-THREE.MathUtils.smoothstep(t,.62,1))*landAlpha};
  },true);
 }
