@@ -133,3 +133,17 @@ The imported rigs use idle, walk and gallop from their source pack.
 A Chromium fixture with isolated lighting rendered all seven props and both
 animal rigs. [Village props](assets/environment/quaternius/village-prop.png) ·
 [Stag](assets/environment/quaternius/stag.png).
+
+### Reflection edge seam
+
+The moving ocean reflection can end inside the camera view. The previous
+shader switched immediately from the reflection texture to the sky color
+at its UV bounds, causing a straight color break across continuous waves.
+The shader now blends into the sky near the edge of the reflection texture.
+
+A Chromium fixture intentionally put the reflection edge in open water.
+Temporarily disabling the planar reflection removed the seam. With the
+blend enabled, the largest adjacent column brightness jump at the edge
+fell from 4.95 to 0.25 on a 255-level scale.
+[Before](assets/environment/water-reflection/before.png) ·
+[After](assets/environment/water-reflection/after.png).

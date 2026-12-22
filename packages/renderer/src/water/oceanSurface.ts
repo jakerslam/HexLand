@@ -197,10 +197,15 @@ void main(){
  vec3 sky=mix(uSky*.64,uSky*1.1,clamp(N.z*.55+nv*.45,0.0,1.0));
  vec2 reflUv=vReflection.xy/max(.0001,vReflection.w)+N.xy*(.012+.018*uRoughness);
  vec3 reflection=sky*uSkyIntensity;
- if(uReflectionOn>.5 && all(greaterThan(reflUv,vec2(0))) && all(lessThan(reflUv,vec2(1)))){
+ // Reflections only cover the mirror camera's view. Feather that edge into
+ // the sky reflection so the render target cannot leave a straight seam.
+ vec2 reflectionInset=min(reflUv,1.0-reflUv);
+ float reflectionEdge=min(reflectionInset.x,reflectionInset.y);
+ if(uReflectionOn>.5 && reflectionEdge>0.0){
   vec2 blur=vec2(.0015*uRoughness);
   vec3 planar=(texture2D(uReflection,reflUv).rgb*2.0+texture2D(uReflection,reflUv+blur).rgb+texture2D(uReflection,reflUv-blur).rgb)*.25;
-  reflection=mix(reflection,planar,uReflectionIntensity);
+  float coverage=smoothstep(0.0,.045,reflectionEdge);
+  reflection=mix(reflection,planar,uReflectionIntensity*coverage);
  }
  vec3 L=normalize(uSun);
  float spec=pow(max(dot(N,normalize(L+V)),0.0),mix(180.0,24.0,uRoughness));
