@@ -1,5 +1,6 @@
+import {routeRiverControls} from './riverRouting';
 import type {TerrainId,WorldGraph,WorldElevation} from './index';
-import {DEFAULT_ELEVATION,sampleTerrainHeight as sampleHeightForRiver} from './elevation';
+import {DEFAULT_ELEVATION,sampleBaseTerrainHeight,sampleTerrainHeight as sampleHeightForRiver} from './elevation';
 import {createSphereTopology,type SphereTopology,type SphereVector} from './spherical';
 
 export const GEOGRAPHICAL_TERRAINS=['lake','farmland','pasture','forest','clay','mountain','desert'] as const;
@@ -384,22 +385,21 @@ export function sampleProjectedGeography(world:WorldGraph,x:number,y:number){
  lastProjectionSample.set(world,{x,y,value});return value;
 }
 export interface GeographicalRiver {width:number;points:{x:number;y:number;height:number}[]}
-/** Carve a shallow valley along an existing scenario river. The course remains
- * authoritative; this field only changes the presentation surface. */
+/** Shared downstream-facing river controls for carving and presentation. */
+export function riverControlPoints(world:WorldGraph,course:readonly string[]){
+ return routeRiverControls(world,course,(x,y)=>sampleBaseTerrainHeight(world,x,y));
+}
+/** The scenario course remains authoritative. This profile only changes the surface. */
 export function attachRiverValleys(world:WorldGraph,courses:readonly (readonly string[])[]):void{
- if(!world.geographicalLayers)return;
  delete world.geographicalRivers;
  const rivers:GeographicalRiver[]=[];
  for(const course of courses){
-  const points=course.map(id=>world.tiles[id]).filter(t=>!!t).map(t=>{
-   const x=1.5*t.q,y=Math.sqrt(3)*(t.r+t.q/2);
-   return {x,y,height:sampleHeightForRiver(world,x,y)};
-  });
+  if(course.length<2)continue;
+  const points=riverControlPoints(world,course).map(p=>({...p,height:sampleHeightForRiver(world,p.x,p.y)}));
   if(points.length<2)continue;
-  if(points[0]!.height<points.at(-1)!.height)points.reverse();
   points[0]!.height-=.035;
-  for(let i=1;i<points.length;i++)points[i]!.height=Math.min(points[i]!.height-.035,points[i-1]!.height-.015);
-  rivers.push({width:.7,points});
+  for(let i=1;i<points.length;i++)points[i]!.height=Math.min(points[i]!.height-.035,points[i-1]!.height-.005);
+  rivers.push({width:.32,points});
  }
  world.geographicalRivers=rivers;
 }

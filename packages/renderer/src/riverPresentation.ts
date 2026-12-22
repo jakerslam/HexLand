@@ -1,19 +1,11 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {axialToWorld,seededRandom,type WorldGraph} from '@hexlands/world';
+import {axialToWorld,riverControlPoints,seededRandom,type WorldGraph} from '@hexlands/world';
 
 /** Shared centerline for river surfaces and water wildlife. Courses require two tiles. */
 export function riverCourseCurve(world:WorldGraph,course:readonly string[]){
- const points=course.map(id=>{const t=world.tiles[id]!;const p=axialToWorld(t.q,t.r);return new THREE.Vector3(p.x,p.y,0);});
- const last=points.at(-1)!,previous=points.at(-2)!,out=last.clone().sub(previous).normalize();
- const meander:THREE.Vector3[]=[points[0]!];
- for(let i=1;i<points.length;i++){
-  const a=points[i-1]!,b=points[i]!,direction=b.clone().sub(a).normalize();
-  const middle=a.clone().lerp(b,.5),bend=(i%2?1:-1)*.23;
-  middle.x-=direction.y*bend;middle.y+=direction.x*bend;meander.push(middle,b);
- }
- meander.push(last.clone().addScaledVector(out,.9));
- return new THREE.CatmullRomCurve3(meander);
+ const points=riverControlPoints(world,course).map(p=>new THREE.Vector3(p.x,p.y,0));
+ return new THREE.CatmullRomCurve3(points);
 }
 
 /** A surface ribbon follows each authored river course. Terrain sampling keeps
