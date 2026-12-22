@@ -242,15 +242,15 @@
 /* Keep the dice's anchor fixed; animate only the pair inside it. */
 .dice-result-bottom{bottom:14px;transform:translateX(-50%);}
 .dice-result-bottom:hover,.dice-result-bottom:active{transform:translateX(-50%)}
-.dice-pair{display:flex;align-items:center;gap:8px;transform-origin:50% 55%}
-.dice-result-bottom:disabled .dice-pair.hint-pulse::before,.dice-result-bottom:disabled .dice-pair.hint-pulse::after{display:none;animation:none}
+.dice-pair{display:flex;align-items:center;gap:8px;transform-origin:50% 55%}.dice-number-pair{position:relative;display:flex;align-items:center;gap:8px;transform-origin:50% 55%}
+.dice-result-bottom:disabled .dice-number-pair.hint-pulse::before,.dice-result-bottom:disabled .dice-number-pair.hint-pulse::after{display:none;animation:none}
 .dice-result-bottom.dice-bounce,.dice-result-bottom.dice-wobble{animation:none}
 .dice-result-bottom.dice-bounce .dice-pair{animation:dice-bounce-up-down .78s cubic-bezier(.34,1.3,.52,1) both}
 .dice-result-bottom.dice-wobble .dice-pair{animation:dice-small-wobble .36s ease-in-out both}
 .dice-result-bottom.dice-bounce .dice-face{transform-origin:center;animation-duration:.78s;animation-timing-function:linear;animation-fill-mode:both}
-.dice-result-bottom.dice-bounce .dice-face:nth-child(1){animation-name:dice-spin-clockwise}
-.dice-result-bottom.dice-bounce .dice-face:nth-child(2){animation-name:dice-spin-counterclockwise}
-.dice-result-bottom.dice-bounce .dice-face:nth-child(3){animation-name:dice-spin-clockwise}
+.dice-result-bottom.dice-bounce .dice-number-pair>.dice-face:nth-child(1){animation-name:dice-spin-clockwise}
+.dice-result-bottom.dice-bounce .dice-number-pair>.dice-face:nth-child(2){animation-name:dice-spin-counterclockwise}
+.dice-result-bottom.dice-bounce .dice-pair>.dice-event-face{animation-name:dice-spin-clockwise}
 .dice-event-face{overflow:hidden;padding:3px}
 .dice-event-face .ck-event-icon{display:block;width:100%;height:100%;margin:0}
 @keyframes dice-spin-clockwise{0%{transform:rotate(0)}100%{transform:rotate(720deg)}}
@@ -301,7 +301,7 @@
 .hint-pulse{position:relative;isolation:isolate;--hint-pulse-color:#ffe36c}
 .hint-pulse::before,.hint-pulse::after{content:"";position:absolute;z-index:2;inset:-6px;border:4px solid var(--hint-pulse-color);border-radius:inherit;box-shadow:0 0 11px #ffd64fbf,inset 0 0 5px #ffd64f55;pointer-events:none;animation:hint-pulse-ring 3s cubic-bezier(.16,.68,.26,1) infinite}
 .hint-pulse::before{animation-delay:1.5s}
-.dice-pair.hint-pulse::before,.dice-pair.hint-pulse::after{border-radius:10px}
+.dice-number-pair.hint-pulse::before,.dice-number-pair.hint-pulse::after{border-radius:10px}
 @keyframes hint-pulse-ring{0%{opacity:.92;transform:scale(.92)}28%{opacity:.75}100%{opacity:0;transform:scale(1.65)}}
 .hint-ready{outline:2px solid #ffe36c!important;outline-offset:2px;box-shadow:0 0 12px #ffd64f99!important}
 @media(prefers-reduced-motion:reduce){.hint-pulse::before,.hint-pulse::after{animation:none;opacity:.9}}
@@ -895,7 +895,7 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 @media(max-width:480px){.game-mode-tile{gap:4px;padding:4px}.mode-tile-art{width:34px;height:30px}}
 
 /* Input feedback and map recovery */
-.dice-pair.dice-roll-ready{scale:1.25}
+.dice-number-pair.dice-roll-ready{scale:1.25}
 .dice-pair.dice-nudge{animation:dice-nudge-horizontal .66s ease-in-out}
 @keyframes dice-nudge-horizontal{
  0%,100%{transform:translateX(0)}
@@ -967,5 +967,3 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 
 .ambient-controls select{min-height:36px;max-width:180px;padding:0 8px;border:1px solid #9b8868;border-radius:7px;background:#40372c;color:#fff1d4;font:inherit;font-size:12px}
 .settings-indicator-suboptions{margin-left:14px;padding-left:10px;border-left:2px solid #d9cba9}.settings-indicator-suboptions input:disabled{opacity:.5}
-.ck-event-icon{margin-left:8px;flex:none}
-@media(max-width:700px){.ck-event-icon{margin-left:6px}}
