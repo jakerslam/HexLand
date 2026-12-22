@@ -248,8 +248,11 @@
 .dice-result-bottom.dice-bounce .dice-pair{animation:dice-bounce-up-down .78s cubic-bezier(.34,1.3,.52,1) both}
 .dice-result-bottom.dice-wobble .dice-pair{animation:dice-small-wobble .36s ease-in-out both}
 .dice-result-bottom.dice-bounce .dice-face{transform-origin:center;animation-duration:.78s;animation-timing-function:linear;animation-fill-mode:both}
-.dice-result-bottom.dice-bounce .dice-face:first-child{animation-name:dice-spin-clockwise}
-.dice-result-bottom.dice-bounce .dice-face:last-child{animation-name:dice-spin-counterclockwise}
+.dice-result-bottom.dice-bounce .dice-face:nth-child(1){animation-name:dice-spin-clockwise}
+.dice-result-bottom.dice-bounce .dice-face:nth-child(2){animation-name:dice-spin-counterclockwise}
+.dice-result-bottom.dice-bounce .dice-face:nth-child(3){animation-name:dice-spin-clockwise}
+.dice-event-face{overflow:hidden;padding:3px}
+.dice-event-face .ck-event-icon{display:block;width:100%;height:100%;margin:0}
 @keyframes dice-spin-clockwise{0%{transform:rotate(0)}100%{transform:rotate(720deg)}}
 @keyframes dice-spin-counterclockwise{0%{transform:rotate(0)}100%{transform:rotate(-720deg)}}
 @keyframes dice-bounce-up-down{0%{transform:translateY(0)}20%{transform:translateY(-28px)}38%{transform:translateY(-8px)}50%{transform:translateY(0)}61%{transform:translateY(-7px)}70%{transform:translateY(0)}79%{transform:translateY(-4px)}86%,100%{transform:translateY(0)}}
