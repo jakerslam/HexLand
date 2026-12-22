@@ -286,7 +286,8 @@ export function createOceanSurface(world:WorldGraph,input:OceanSettings=DEFAULT_
  geometry.translate(0,0,-.18);
  const material=new THREE.ShaderMaterial({uniforms,vertexShader:VERTEX,fragmentShader:FRAGMENT,side:THREE.FrontSide,transparent:true,depthWrite:false});
  const mesh=new THREE.Mesh(geometry,material);const coastalDetails=createCoastalDetails(world,concealed);mesh.add(coastalDetails.group);mesh.name='ContinuousOcean';mesh.frustumCulled=false;mesh.renderOrder=-2;
- const bedGeometry=new THREE.PlaneGeometry(160,160);bedGeometry.translate(0,0,-.65);
+ // Leave enough depth for a whale's full swim pose below the wave troughs.
+ const bedGeometry=new THREE.PlaneGeometry(160,160);bedGeometry.translate(0,0,-1.18);
  const bedMaterial=new THREE.ShaderMaterial({uniforms:{...uniforms,uRefraction:{value:settings.refraction}},vertexShader:`
  varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0);}
  `,fragmentShader:`

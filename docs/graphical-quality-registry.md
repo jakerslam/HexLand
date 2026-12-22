@@ -92,10 +92,10 @@ and water motion still need review.
 ## Ocean wildlife
 
 Whales, whale sharks and dolphins swim below the wave surface in closed
-lanes that check the visible water, shore, rocks and dock clearance. One
-group stays in view when the camera shows enough open water. A new group
-settles into view before the previous group dives away. Whale and whale
-shark groups have one or two animals. They cruise slowly and ease into
+lanes that check the visible water, shore, rocks and dock clearance. Groups
+stay on their swim lanes while in view. The renderer can place new groups
+after the camera moves away from their habitat. Whale and whale shark
+groups have one or two animals. They cruise slowly and ease into
 tight turns. Dolphin pods have three to six. Each dolphin follows its own
 track within the group's swim lane, adjusts its pace around neighbors, and
 breaches on its own timer. Reduced motion holds animals at their swimming
@@ -107,10 +107,10 @@ The [original desktop](assets/environment/ocean-wildlife/desktop.png) and
 first version of the ocean wildlife. Physical mobile performance is
 unverified.
 
-Swimming bodies use a shared depth pass so translucent skin sections keep a
-stable draw order. A short grace period prevents relocations from a passing
-wave or a camera-edge crossing. A Chromium playback check verified rendered
-wildlife pixels across dives and handoffs at desktop and mobile viewport sizes.
+Swimming bodies use solid shading tinted by the water, and the ocean floor
+sits below their swim depth. The previous timed fades have been removed.
+A Chromium playback check kept the same animals in view over 136 simulated
+seconds with no ocean-floor clipping at desktop and mobile viewport sizes.
 
 ### Wildlife habitats
 
