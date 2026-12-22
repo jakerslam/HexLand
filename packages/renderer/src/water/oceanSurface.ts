@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {createCoastalDetails} from './coastalDetails';
 import type {WorldGraph,HexTile} from '@hexlands/world';
 import {coastlineForWorld,coastalProfile} from '../terrain/transitions/coastline';
-import {DEFAULT_WAVES,normalizeWaves,WAVE_GLSL,WAVE_VELOCITY_GLSL,sampleOceanWave,type WaveSettings} from '../nautical/oceanWaves';
+import {DEFAULT_WAVES,normalizeWaves,WAVE_GLSL,WAVE_VELOCITY_GLSL,OCEAN_WAVELET_SCALE_GLSL,sampleOceanWave,type WaveSettings} from '../nautical/oceanWaves';
 export const WATER_DEBUG_VIEWS=['off','height','normal','depth','foam','direction','velocity','coast','reflection','vessels','wake','wind'] as const;
 export type WaterQuality='low'|'medium'|'high'|'ultra';
 export interface OceanSettings{
@@ -177,12 +177,14 @@ void main(){
  vec2 local=fract(waveletSpace/cellSize)-.5;
  float seed=hash21(cell);
  vec2 shift=vec2(hash21(cell+13.7),hash21(cell+41.3))-.5;
- float lifetime=3.0+hash21(cell+7.8)*4.0;
+ float lifetime=1.5+hash21(cell+7.8)*2.0;
  float life=fract(uTime/lifetime+hash21(cell+23.1));
- float born=smoothstep(0.0,.23,life)*(1.0-smoothstep(.60,1.0,life));
+ float born=sin(3.14159265359*life);
+ float waveScale=${OCEAN_WAVELET_SCALE_GLSL};
  local-=shift*vec2(.32,.30);
  local.y-=(life-.5)*.12;
- float span=mix(.12,.29,seed)*mix(.65,1.0,born);
+ local/=waveScale;
+ float span=mix(.12,.29,seed);
  float taper=1.0-smoothstep(span*.55,span,abs(local.x));
  float curve=local.y-.035*cos(local.x/span*2.0+seed*3.0);
  float aa=max(fwidth(curve),.004);

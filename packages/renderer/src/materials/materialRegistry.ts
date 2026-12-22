@@ -39,7 +39,7 @@ export const MATERIAL_DEFINITIONS:Record<MaterialId,MaterialDefinition>={
  'terrain.grass':def('terrain.grass','Meadow grass','terrain','grass','#a1c565',.96,1.2,'Fresh green fields with painted grass tufts, moss and sparse exposed earth.',0,.42),
  'terrain.forest-soil':def('terrain.forest-soil','Forest floor','terrain','soil','#6f984e',.99,1.15,'Lush woodland ground with warm soil, leaf litter and soft moss.',0,.34),
  'terrain.exposed-dirt':def('terrain.exposed-dirt','Exposed dirt','terrain','soil','#bb8a59',.98,1.2,'Warm packed earth with low-contrast clods and small mineral flecks.'),
- 'terrain.agricultural-soil':def('terrain.agricultural-soil','Cultivated soil','terrain','soil','#d1aa55',.99,1.25,'Warm golden earth visible between abundant wheat rows.',0,.34),
+ 'terrain.agricultural-soil':def('terrain.agricultural-soil','Cultivated soil','terrain','soil','#d4aa47',.99,1.25,'Warm golden earth visible between abundant wheat rows.',0,.34),
  'terrain.clay':def('terrain.clay','Terracotta clay','terrain','soil','#c98556',.98,1.08,'Warm terracotta hills with soft sediment variation.',0,.42),
  'terrain.mountain-rock':def('terrain.mountain-rock','Mountain stone','terrain','stone','#a3adb5',.96,.95,'Cool mineral facets, layered weathering and soft edge lights.',0,.46),
  'terrain.gravel':def('terrain.gravel','Gravel','terrain','stone','#999c96',.96,1.5,'Small broken stone variation over a quiet gray earth base.'),

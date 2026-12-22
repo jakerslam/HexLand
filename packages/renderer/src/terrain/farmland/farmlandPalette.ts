@@ -1,7 +1,7 @@
 export const FARMLAND_PALETTE={
- soil:'#c3973e',
- soilLight:'#dfb750',
- furrow:'#9e7835',
+ soil:'#d4aa47',
+ soilLight:'#e8c35a',
+ furrow:'#a37c31',
  stubble:'#f0d273',
  stem:'#7e8e3f',
  leaf:'#879d45',

@@ -9,6 +9,8 @@ export const WAVE_COMPONENTS=[
  {angle:1.16,length:1.55,amplitude:.004,phase:1.4},
  {angle:-1.35,length:8.9,amplitude:.012,phase:5.7},
 ] as const;
+export function oceanWaveletScale(progress:number){return .5+.5*Math.sin(Math.PI*Math.max(0,Math.min(1,progress)));}
+export const OCEAN_WAVELET_SCALE_GLSL='0.5+0.5*sin(3.14159265359*life)';
 export function normalizeWaves(input:Partial<WaveSettings>={}):WaveSettings{
  input=input&&typeof input==='object'?input:{};
  const clamp=(n:number|undefined,f:number,lo:number,hi:number)=>Number.isFinite(n)?Math.max(lo,Math.min(hi,n!)):f;
