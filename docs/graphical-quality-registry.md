@@ -88,3 +88,18 @@ Chromium rendered the preset on all five mode fixtures. A Classic save
 was loaded and switched between looks with identical world, road, structure
 and event data before and after the switch. Physical Android GPU performance
 and water motion still need review.
+
+## Ocean wildlife
+
+Offshore routes use camera framing, shoreline, rocks and dock clearance.
+Whale and whale shark sightings alternate in groups of one or two.
+Dolphin pods contain three to six animals and breach in sequence. Existing
+fishing shoals continue to use their own presentation. Reduced motion
+suppresses wildlife sightings.
+
+In Chromium, the world camera fit produced all three species in desktop and
+mobile viewport simulations. The captures use the real ocean shader over
+simplified land so the animals and surface splashes are easy to inspect.
+[Desktop](assets/environment/ocean-wildlife/desktop.png) ·
+[Mobile](assets/environment/ocean-wildlife/mobile.png).
+Physical mobile performance is unverified.
