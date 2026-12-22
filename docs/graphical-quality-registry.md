@@ -94,9 +94,9 @@ and water motion still need review.
 Whales, whale sharks and dolphins swim below the wave surface in closed
 lanes that check the visible water, shore, rocks and dock clearance. Groups
 stay on their swim lanes while in view. The renderer can place new groups
-after the camera moves away from their habitat. Whale and whale shark
-groups have one or two animals. They cruise slowly and ease into
-tight turns. Dolphin pods have three to six. Each dolphin follows its own
+after the camera moves away from their habitat. Whales and whale sharks
+swim alone on wider loops where there is enough open water. They slow
+further through bends. Dolphin pods have three to six. Each dolphin follows its own
 track within the group's swim lane, adjusts its pace around neighbors, and
 breaches on its own timer. Reduced motion holds animals at their swimming
 depth.
@@ -111,6 +111,13 @@ Swimming bodies use solid shading tinted by the water, and the ocean floor
 sits below their swim depth. The previous timed fades have been removed.
 A Chromium playback check kept the same animals in view over 136 simulated
 seconds with no ocean-floor clipping at desktop and mobile viewport sizes.
+
+A second playback check with planar reflections enabled reproduced the
+blink on reflection refreshes. The nested mirror render left its waterline
+clipping plane active for the rest of the main draw. Rendering the mirror
+before the main pass removed those blank frames in Chromium. The desktop
+and mobile fixtures each showed one whale and one whale shark on separate
+lanes alongside a dolphin pod.
 
 ### Wildlife habitats
 

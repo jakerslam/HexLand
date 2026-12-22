@@ -309,8 +309,11 @@ ${WAVE_GLSL.replace("uniform float uTime, uAmplitude, uLength, uSpeed, uSteepnes
  const mirror=new THREE.OrthographicCamera(),plane=new THREE.Plane(new THREE.Vector3(0,0,1),.18),bias=new THREE.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1);
  const forward=new THREE.Vector3(),up=new THREE.Vector3(),lastMatrix=new THREE.Matrix4();let lastUpdate=-Infinity;
  let reflectionMs=0;
- if(target)mesh.onBeforeRender=(renderer,scene,camera)=>{
-  if(!(camera instanceof THREE.OrthographicCamera))return;
+ // Keep this outside renderer.render(scene, camera). A nested reflection
+ // render leaves Three's internal global clipping state set to the sea plane
+ // during the parent draw, clipping submerged meshes on reflection frames.
+ function renderReflection(renderer:THREE.WebGLRenderer,scene:THREE.Scene,camera:THREE.Camera){
+  if(!target||!mesh.visible||!(camera instanceof THREE.OrthographicCamera))return;
   const now=performance.now(),moved=!lastMatrix.equals(camera.matrixWorld);
   if(now-lastUpdate<(moved?Math.min(45,1000/settings.reflectionHz):1000/settings.reflectionHz))return;
   lastUpdate=now;lastMatrix.copy(camera.matrixWorld);
@@ -335,7 +338,7 @@ ${WAVE_GLSL.replace("uniform float uTime, uAmplitude, uLength, uSpeed, uSteepnes
   const t=THREE.MathUtils.smoothstep(distance,0,2),atten=THREE.MathUtils.lerp(1-settings.coastalAttenuation,1,t);
   return sampleOceanWave(x,y,time,settings.waves).height*atten;
  };
- return {mesh,seabed,settings,uniforms,sampleHeight,setPointerWakes(wakes:readonly THREE.Vector4[],ripples:readonly THREE.Vector4[]){
+ return {mesh,seabed,settings,uniforms,renderReflection,sampleHeight,setPointerWakes(wakes:readonly THREE.Vector4[],ripples:readonly THREE.Vector4[]){
   for(let i=0;i<12;i++){if(wakes[i])uniforms.uPointerWakes.value[i]!.copy(wakes[i]!);else uniforms.uPointerWakes.value[i]!.set(0,0,0,0);}
   for(let i=0;i<4;i++){if(ripples[i])uniforms.uPointerRipples.value[i]!.copy(ripples[i]!);else uniforms.uPointerRipples.value[i]!.set(0,0,0,0);}
  },setVessels(vessels:readonly {x:number;y:number;heading:number;travelHeading?:number;speed:number;wake:readonly {x:number;y:number;time:number;speed:number}[]}[],time:number){

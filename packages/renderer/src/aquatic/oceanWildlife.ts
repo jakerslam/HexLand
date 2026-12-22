@@ -4,7 +4,7 @@ import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
 import {seededRandom,type WorldGraph} from '@hexlands/world';
 import {isNavigablePoint,type NavigableWater} from '../nautical/navigation';
 import {PORT_DOCK} from '../nautical/portDock';
-import {advancePatrol,largeSwimmerDistance,formationPosition,patrolClearsWater,patrolPose,type OceanFormationMember,type OceanPatrol} from './oceanPatrol';
+import {advancePatrol,largeSwimmerDistance,patrolClearsWater,patrolPose,type OceanFormationMember,type OceanPatrol} from './oceanPatrol';
 import {createDolphinSwimmer,dolphinLane,stepDolphinPod,DOLPHIN_LANE_LIMIT,DOLPHIN_POD_SPEED,type DolphinSwimmer} from './dolphinPod';
 import {timeWithoutWildlife,WILDLIFE_REFIT_DELAY} from './wildlifeVisibility';
 import {createSmallWaterRipples} from '../nautical/waterDisturbance';
@@ -14,10 +14,13 @@ type Point={x:number;y:number};
 type Animal={
  root:THREE.Group; body:THREE.Group; rig:THREE.Object3D; mixer:THREE.AnimationMixer;
  materials:THREE.MeshStandardMaterial[]; surface:{value:number};
- formation:OceanFormationMember; swimDepth:number; leapingAboveWater:boolean; phase:number;
+ swimDepth:number; leapingAboveWater:boolean; phase:number;
 };
 type Sighting={patrol:OceanPatrol;phase:number;age:number;animals:Animal[];species:Species;swimmers?:DolphinSwimmer[];offscreenFor:number};
 const dimensions:Record<Species,number>={whale:1.45,shark:1.18,dolphin:.54};
+// The ocean's mirror camera renders layer zero only. Keep the swimming
+// bodies out of that pass so they cannot appear twice on the waves.
+const OCEAN_WILDLIFE_LAYER=2;
 const media=new Map<Species,Promise<GLTF>>();
 const axes=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]] as const;
 
@@ -50,7 +53,7 @@ function enclosedWater(world:WorldGraph){
  return lakes.filter(tile=>!open.has(tile.id)).map(tile=>({x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)}));
 }
 
-function animalModel(asset:GLTF,species:Species,phase:number,formation:OceanFormationMember):Animal{
+function animalModel(asset:GLTF,species:Species,phase:number):Animal{
  const rig=cloneRig(asset.scene),body=new THREE.Group(),root=new THREE.Group();
  // Refresh attached skins' inverse bind matrices before measuring the clone.
  rig.updateMatrixWorld(true);
@@ -68,13 +71,14 @@ function animalModel(asset:GLTF,species:Species,phase:number,formation:OceanForm
  if(clip){
   const action=mixer.clipAction(clip).play();
   action.time=phase*clip.duration;
-  action.timeScale=species==='dolphin'?1.35:species==='whale'?.46:.58;
+  action.timeScale=species==='dolphin'?1.35:species==='whale'?.29:.38;
  }
  const surface={value:PORT_DOCK.waterline};
  const swimDepth=(bounds.max.y-bounds.min.y)*scale*.76+.11;
  const materials:THREE.MeshStandardMaterial[]=[];
  rig.traverse(object=>{
   object.raycast=()=>{};
+  object.layers.set(OCEAN_WILDLIFE_LAYER);
   if(!(object instanceof THREE.Mesh))return;
   object.frustumCulled=false;
   const updateMaterial=(source:THREE.Material)=>{
@@ -125,7 +129,7 @@ function animalModel(asset:GLTF,species:Species,phase:number,formation:OceanForm
   object.material=Array.isArray(object.material)?object.material.map(updateMaterial):updateMaterial(object.material);
   object.renderOrder=1;
  });
- return {root,body,rig,mixer,materials,surface,formation,swimDepth,leapingAboveWater:false,phase};
+ return {root,body,rig,mixer,materials,surface,swimDepth,leapingAboveWater:false,phase};
 }
 
 export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:NavigableWater){
@@ -153,39 +157,32 @@ export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:Nav
   return !lakes.some(lake=>Math.hypot(lake.x-p.x,lake.y-p.y)<1.12)
    &&isNavigablePoint(water,p,clearance);
  }
- function findPatrol(camera:THREE.Camera,formation:OceanFormationMember[],pod:boolean,avoid:readonly Point[]){
+ function findPatrol(camera:THREE.Camera,footprint:OceanFormationMember,pod:boolean,avoid:readonly Point[]){
   const visible=(p:Point)=>inView(camera,p.x,p.y,PORT_DOCK.waterline,.03);
-  for(let attempt=0;attempt<124;attempt++){
+  for(let attempt=0;attempt<(pod?124:192);attempt++){
    ndc.set((random()*2-1)*.91,(random()*2-1)*.89);ray.setFromCamera(ndc,camera);
    if(!ray.ray.intersectPlane(plane,hit))continue;
    const center={x:hit.x,y:hit.y};
-   const separation=attempt<92?2.4:1.65;
+   const separation=pod?(attempt<92?2.4:1.65):(attempt<124?3.15:2.65);
    if(!safe(center,.25)||avoid.some(point=>Math.hypot(center.x-point.x,center.y-point.y)<separation))continue;
    const compact=attempt>=48;
-   const patrol={center,angle:random()*Math.PI*2,length:compact?.27+random()*.59:.76+random()*.57,width:compact?.19+random()*.23:.34+random()*.29};
+   const angle=random()*Math.PI*2;
+   const patrol=pod
+    ?{center,angle,length:compact?.27+random()*.59:.76+random()*.57,width:compact?.19+random()*.23:.34+random()*.29}
+    :{center,angle,length:compact?1.0+random()*.32:1.4+random()*.5,width:compact?.84+random()*.16:1.15+random()*.36};
    const lanes=pod?[-DOLPHIN_LANE_LIMIT,0,DOLPHIN_LANE_LIMIT].map(lane=>dolphinLane(patrol,lane)):[patrol];
-   if(lanes.every(lane=>patrolClearsWater(lane,formation,safe,visible)))return patrol;
+   if(lanes.every(lane=>patrolClearsWater(lane,[footprint],safe,visible)))return patrol;
   }
  }
  function spawn(camera:THREE.Camera,species:Species,avoid:readonly Point[]):Sighting|undefined{
   const asset=assets[species];
   if(!asset)return;
-  const pod=species==='dolphin',count=pod?3+Math.floor(random()*4):1+Math.floor(random()*2);
-  const formation=Array.from({length:count},(_,index)=>({
-   along:index===0?.25:-.53,
-   across:count===1?0:index===0?.22:-.23,
-   halfLength:dimensions[species]*.5,
-   clearance:pod?.13:species==='whale'?.31:.27,
-  }));
-  const swimmerFootprint={along:0,across:0,halfLength:dimensions.dolphin*.5,clearance:.16};
-  let patrol=findPatrol(camera,pod?[swimmerFootprint]:formation,pod,avoid);
-  if(!patrol&&!pod&&count>1){
-   formation.length=1;
-   patrol=findPatrol(camera,formation,false,avoid);
-  }
+  const pod=species==='dolphin',count=pod?3+Math.floor(random()*4):1;
+  const footprint={along:0,across:0,halfLength:dimensions[species]*.5,clearance:pod?.16:species==='whale'?.31:.27};
+  const patrol=findPatrol(camera,footprint,pod,avoid);
   if(!patrol)return;
-  const animals=formation.map(member=>{
-   const animal=animalModel(asset,species,random(),member);
+  const animals=Array.from({length:count},()=>{
+   const animal=animalModel(asset,species,random());
    group.add(animal.root);
    return animal;
   });
@@ -205,6 +202,7 @@ export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:Nav
  }
  return {
   update(delta:number,camera:THREE.Camera,sampleWave:(x:number,y:number)=>number,paused:boolean){
+   camera.layers.enable(OCEAN_WILDLIFE_LAYER);
    droplets.visible=!paused;
    if(!loaded){
     if(!loading){
@@ -251,12 +249,12 @@ export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:Nav
    for(const sighting of sightings.values()){
     sighting.age+=delta;
     const {age,patrol,animals,species}=sighting,pod=species==='dolphin';
-    sighting.phase=advancePatrol(patrol,sighting.phase,pod?delta*DOLPHIN_POD_SPEED:largeSwimmerDistance(patrol,sighting.phase,delta,species==='whale'?.14:.175,.33));
+    sighting.phase=advancePatrol(patrol,sighting.phase,pod?delta*DOLPHIN_POD_SPEED:largeSwimmerDistance(patrol,sighting.phase,delta,species==='whale'?.075:.095,.13));
     const pose=patrolPose(patrol,sighting.phase);
     const swimming=sighting.swimmers?stepDolphinPod(patrol,sighting.phase,sighting.swimmers,age,delta,!paused,true,random):undefined;
     for(const [index,animal] of animals.entries()){
      const dolphin=swimming?.[index];
-     const {x,y}=dolphin??formationPosition(pose,animal.formation);
+     const {x,y}=dolphin??pose;
      const surface=PORT_DOCK.waterline+sampleWave(x,y);
      const drift=Math.sin(age*.91+animal.phase*6.28)*.023;
      const depth=animal.swimDepth+drift;
