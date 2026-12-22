@@ -249,17 +249,23 @@ export function setEnvironmentAudio(options:{enabled:boolean;volume:number;activ
  apply();setTerrainHover(hoveredTerrain,hoverLevel);if(rainChanged)updateRain();if(changed)scheduleBirds();if(gullsChanged)scheduleGulls();
 }
 
+function suspendEnvironmentAudio(){
+ pauseRecordings();
+ if(birdsTimer!==undefined)window.clearInterval(birdsTimer);
+ if(gullTimer!==undefined)window.clearTimeout(gullTimer);
+ birdsTimer=undefined;gullTimer=undefined;
+ if(context)void context.suspend().catch(()=>{});
+}
+
+export function stopGameAmbienceForMenu(){
+ sceneActive=false;
+ suspendEnvironmentAudio();
+}
+
 // Background tabs and mobile app switching must stop all ambience immediately.
 if(typeof window!=='undefined'&&typeof document!=='undefined'){
- const suspend=()=>{
-  pauseRecordings();
-  if(birdsTimer!==undefined)window.clearInterval(birdsTimer);
-  if(gullTimer!==undefined)window.clearTimeout(gullTimer);
-  birdsTimer=undefined;gullTimer=undefined;
-  if(context)void context.suspend().catch(()=>{});
- };
  const resume=()=>{if(document.hidden)return;initialize();resumeHover();scheduleBirds();scheduleGulls();scheduleThunder();};
- document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else resume();});
- window.addEventListener('pagehide',suspend);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendEnvironmentAudio();else resume();});
+ window.addEventListener('pagehide',suspendEnvironmentAudio);
  window.addEventListener('pageshow',resume);
 }

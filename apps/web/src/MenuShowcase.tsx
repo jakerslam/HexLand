@@ -1,9 +1,11 @@
 import {generateElevation} from '@hexlands/world';
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useLayoutEffect,useMemo,useState} from 'react';
 import {createGame,type GameState} from '@hexlands/engine';
 import {axialToWorld,type TerrainId} from '@hexlands/world';
 import {LazyWorldView as WorldView} from './LazyPresentation';
 import {setPreviewTerrain} from './galleryWorld';
+import {resumeMenuAudio,silenceMenuLoading} from './audio';
+import {stopGameAmbienceForMenu} from './environmentAudio';
 
 const TERRAIN_COLORS:Record<TerrainId,string>={forest:'#477b46',farmland:'#d6ae49',mountain:'#86929b',clay:'#b57350',pasture:'#83a65c',lake:'#438da9',desert:'#d9bd80'};
 
@@ -61,6 +63,11 @@ export function MenuShowcase({staticScene}:{staticScene:boolean}){
 function MenuShowcaseScene({staticScene}:{staticScene:boolean}){
  const game=useMemo(createMenuCoast,[]);
  const [ready,setReady]=useState(false),[fallback,setFallback]=useState(false);
+ useLayoutEffect(()=>{
+  if(ready){resumeMenuAudio();return;}
+  stopGameAmbienceForMenu();
+  return silenceMenuLoading();
+ },[ready]);
  useEffect(()=>{
   if(ready||staticScene||fallback)return;
   // Keep the menu usable if WebGL cannot produce a frame.

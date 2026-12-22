@@ -11,23 +11,6 @@
   <link rel="preload" as="image" href="/clouds/cumulus_loop_4x4.webp" fetchpriority="low"/>
   <link rel="preload" as="audio" href="/audio/town-theme-menu.mp3"/>
   <link rel="preload" as="audio" href="/audio/menu-click.ogg"/>
-  <script>
-    // Attempt playback before the game bundle loads. Browsers may require a gesture.
-    (function () {
-      try {
-        var settings = JSON.parse(localStorage.getItem('hexlands-settings') || '{}');
-        if (settings.music === false) return;
-        var volume = typeof settings.musicVolume === 'number' && Number.isFinite(settings.musicVolume)
-          ? Math.max(0, Math.min(100, settings.musicVolume)) : 100;
-        var music = new Audio('/audio/town-theme-menu.mp3');
-        music.loop = true;
-        music.preload = 'auto';
-        music.volume = 0.24 * volume / 100;
-        window.hexlandMenuMusic = music;
-        music.play().catch(function () {});
-      } catch (_) {}
-    })();
-  </script>
   <title>Hexlands — A tabletop strategy game</title>
   <style>
     html:root,body,#root{background:#000}

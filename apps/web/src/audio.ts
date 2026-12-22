@@ -24,6 +24,7 @@ const musicTracks:Record<MusicScene,string>={
 let effectsEnabled=false;
 let musicEnabled=false;
 let scene:MusicScene='menu';
+let menuLoading=false;
 let activeMusic:HTMLAudioElement|undefined;
 let musicFadeTimer:number|undefined;
 let musicLevelTimer:number|undefined;
@@ -104,17 +105,10 @@ function suspendMusic(){
 }
 
 function beginMusic(){
- if(!musicEnabled||typeof window==='undefined'||document.visibilityState==='hidden')return;
+ if(!musicEnabled||menuLoading||typeof window==='undefined'||document.visibilityState==='hidden')return;
  if(musicInterlude!==undefined)return;
  const url=currentTrack();
  if(!url)return;
- const startup=window as Window&{hexlandMenuMusic?:HTMLAudioElement};
- if(scene==='menu'&&!activeMusic&&startup.hexlandMenuMusic){
-  activeMusic=startup.hexlandMenuMusic;
-  delete startup.hexlandMenuMusic;
-  liveMusicTracks.add(activeMusic);
-  activeMusic.volume=musicGain();
- }
  if(activeMusic?.src.endsWith(url)){
   if(activeMusic.paused){
    const track=activeMusic;
@@ -214,6 +208,18 @@ function stopEffects(){
  navalVoices.clear();
  if(navalContext)void navalContext.suspend().catch(()=>{});
 }
+/** Keep audio quiet for the lifetime of the black menu overlay. */
+export function silenceMenuLoading(){
+ menuLoading=true;
+ suspendMusic();
+ stopEffects();
+ return()=>{menuLoading=false;};
+}
+
+export function resumeMenuAudio(){
+ if(scene==='menu')beginMusic();
+}
+
 export function setSoundEnabled(value:boolean){effectsEnabled=value;if(!value&&typeof window!=='undefined')stopEffects();}
 export function setInterfaceVolume(value:number){interfaceMaster=Math.max(0,Math.min(1,value));}
 export function setSoundVolume(value:number){soundMaster=Math.max(0,Math.min(1,value));}
@@ -245,7 +251,7 @@ export function setMusicEnabled(value:boolean,nextScene:MusicScene='game'){
 
 /** Restart the menu soundtrack when the main screen is entered again. */
 export function restartMenuMusic(){
- if(!musicEnabled||scene!=='menu'||!activeMusic)return;
+ if(menuLoading||!musicEnabled||scene!=='menu'||!activeMusic)return;
  try{activeMusic.currentTime=0;}catch{/* Media metadata may still be loading. */}
  beginMusic();
 }
@@ -271,9 +277,9 @@ export function setMusicDucked(value:boolean){
 
 let lastSheepSoundAt=-Infinity;
 export function playGameSound(kind:SoundKind){
- if(!effectsEnabled||typeof window==='undefined'||document.hidden)return;
+ if(menuLoading||!effectsEnabled||typeof window==='undefined'||document.hidden)return;
  const play=(url=effects[kind])=>{
-  if(!effectsEnabled||document.hidden||liveEffects.size>=6)return;
+  if(menuLoading||!effectsEnabled||document.hidden||liveEffects.size>=6)return;
   const sound=new Audio(url);
   sound.preload='auto';sound.volume=soundVolumes[kind]*(kind==='uiClick'?interfaceMaster:soundMaster);
   liveEffects.add(sound);
@@ -303,14 +309,14 @@ const navalBuffers=new Map<NavalSound,Promise<AudioBuffer>>();
 const navalVoices=new Set<AudioBufferSourceNode>();
 /** Short positional ambience for cosmetic events, limited to four concurrent voices. */
 export function playNavalSound(kind:NavalSound,x=0,y=0){
- if(!effectsEnabled||typeof window==='undefined'||document.hidden||!window.AudioContext||navalVoices.size>=4)return;
+ if(menuLoading||!effectsEnabled||typeof window==='undefined'||document.hidden||!window.AudioContext||navalVoices.size>=4)return;
  try{
   const context=navalContext??=new AudioContext();
   if(context.state==='suspended')void context.resume().catch(()=>{});
   let buffer=navalBuffers.get(kind);
   if(!buffer){buffer=fetch('/audio/'+kind+'.wav').then(r=>{if(!r.ok)throw Error('Audio unavailable');return r.arrayBuffer();}).then(b=>context.decodeAudioData(b));navalBuffers.set(kind,buffer);void buffer.catch(()=>navalBuffers.delete(kind));}
   void buffer.then(decoded=>{
-   if(!effectsEnabled||navalVoices.size>=4)return;
+   if(menuLoading||!effectsEnabled||navalVoices.size>=4)return;
    const source=context.createBufferSource(),gain=context.createGain(),pan=context.createStereoPanner();
    source.buffer=decoded;source.playbackRate.value=.96+Math.random()*.08;
    gain.gain.value=.38*soundMaster/(1+Math.hypot(x,y)*.08);pan.pan.value=Math.max(-1,Math.min(1,x/8));
@@ -330,7 +336,7 @@ let gallop:HTMLAudioElement|undefined,gallopActive=false;
 export function setKnightGallop(active:boolean){
  if(typeof window==='undefined')return;
  gallopActive=active;
- if(!active||!effectsEnabled||document.hidden){gallop?.pause();return;}
+ if(!active||menuLoading||!effectsEnabled||document.hidden){gallop?.pause();return;}
  if(!gallop){gallop=new Audio('/audio/horse-gallop.mp3');gallop.loop=true;gallop.preload='auto';}
  gallop.volume=.32*soundMaster;
  if(gallop.paused)void gallop.play().catch(()=>{});

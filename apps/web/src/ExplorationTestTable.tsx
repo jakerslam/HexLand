@@ -14,7 +14,7 @@ import {usePreviewWorld} from './expeditionPreviewWorld';
 import {WorldView,type ForestRenderStats} from '@hexlands/renderer';
 import {stepExpeditionAI} from '@hexlands/ai';
 import './exploration-test-table.css';
-import {playGameSound,returnToMenuMusic,updateAtmosphereMusic} from './audio';
+import {playGameSound,updateAtmosphereMusic} from './audio';
 import {HudNavigationIcon} from './HudNavigationIcon';
 import {BuildingUpgradePopup} from './BuildingUpgradePopup';
 import {ExpeditionManual} from './ExpeditionManual';
@@ -351,7 +351,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     activeId={pid} open={playersOpen} onToggle={()=>setPlayersOpen(value=>!value)}/>
    <footer className="actionbar"><div className="actionbar-left-controls">
     {onSettings&&<button className="icon-button settings-button" onClick={onSettings} aria-label="Settings" title="Settings"><InterfaceIcon kind="settings"/></button>}
-    <button className="icon-button home-button" onClick={()=>{returnToMenuMusic(settings?.music??true);void leave();}} aria-label="Home" title="Main menu"><HudNavigationIcon kind="home"/></button>
+    <button className="icon-button home-button" onClick={()=>void leave()} aria-label="Home" title="Main menu"><HudNavigationIcon kind="home"/></button>
     <button className="reference-button manual-button" onClick={()=>setManualOpen(true)} aria-label="Open game manual" title="Game manual"><InterfaceIcon kind="manual" className="book-icon"/></button>
     {state.phase==='finished'&&<button onClick={()=>setResultsDismissed(false)}>Results</button>}
    </div></footer>
