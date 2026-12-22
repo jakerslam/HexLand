@@ -58,10 +58,9 @@ close-up and motion review remain pending.
 
 ## Paintover visuals
 
-**Ready for review.** In a game, enable **Settings → Paintover visuals** to
-try the look on the current board. The setting covers the shared game map
-renderer, including the Explorers & Pirates map. The original look is the
-default while the new one is reviewed.
+Paintover visuals are the default for all five game modes. Turn off
+**Settings → Paintover visuals** to switch to the original look. A saved
+preference is carried over.
 
 The [art direction reference](assets/concept-art/hexland-island-paintover.png)
 calls for golden grain, varied woodland, terracotta sediment, slate faces,
