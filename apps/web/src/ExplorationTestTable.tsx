@@ -99,6 +99,9 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  };
  const leave=async()=>{if(playing){try{await saveSnapshot(state,currentReplay());}catch{setMessage('Unable to save game.');return;}}onBack();};
  const [controlsOpen,setControlsOpen]=useState(()=>!initialState&&window.innerWidth>760);
+ const [buildOpen,setBuildOpen]=useState(false),[targeting,setTargeting]=useState(false);
+ const [hoveredRoute,setHoveredRoute]=useState<string|null>(null);
+ const [panel,setPanel]=useState<'voyage'|'trade'|'recruit'>('voyage');
  const [playersOpen,setPlayersOpen]=useState(false);
  const [diceNudge,setDiceNudge]=useState(0),[diceRolling,setDiceRolling]=useState(false);
  const lastRollKey=useRef(state.lastDice?String(state.turnNumber)+':'+state.lastDice.join(','):'');
@@ -112,7 +115,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
   return()=>window.clearTimeout(timer);
  },[state.lastDice,state.turnNumber]);
  useEffect(()=>{
-  if(playing&&(state.phase==='discard'||state.phase==='placePirate'||state.pendingTrade))setControlsOpen(true);
+  if(playing&&(state.phase==='discard'||state.pendingTrade))setControlsOpen(true);
  },[playing,state.phase,state.pendingTrade]);
  useEffect(()=>{
   if(!playing)return;
@@ -151,7 +154,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const isHuman=(id:string)=>profiles?.[state.players.indexOf(id)]?.controller
   ?profiles[state.players.indexOf(id)]!.controller==='human':id==='p1';
  const humanTurn=isHuman(pid);
- useEffect(()=>{setSelectingShip(false);setInspectedShipId(null);},[pid,state.phase]);
+ useEffect(()=>{setSelectingShip(false);setInspectedShipId(null);setTargeting(false);setBuildOpen(false);},[pid,state.phase]);
  const viewer=humanTurn?pid:state.players.find(isHuman)??'spectator';
  const {view,renderState,harborRotations}=usePreviewWorld(state,viewer,profiles);
  const stressPaths=useMemo(()=>{
@@ -190,7 +193,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     if(result.error){setComputerOpponents(false);setMessage(result.error);break;}
     if(result.command)record(result.command);next=result.state;steps++;
    }
-   setState(next);setTarget('');if(steps)setMessage('Computer played.');
+   setState(next);setTarget('');if(steps)setMessage('');
   },250);
   return ()=>window.clearTimeout(timer);
  },[ambient.active,computerOpponents,humanTurn,pid,state,profiles]);
@@ -203,7 +206,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
   else if(command.type==='rollProduction'||command.type==='rollFish')playGameSound('dice');
   else if(command.type.startsWith('build')||command.type==='deploySettler')playGameSound('build');
   else if(command.type==='tradeResource'||command.type==='deliverCargo')playGameSound('trade');
-  record(command);setState(result.state);setTarget('');setMessage(result.state.winnerId?`${result.state.winnerId} wins.`:'Action completed.');
+  record(command);setState(result.state);setTarget('');setMessage(result.state.winnerId?`${result.state.winnerId} wins.`:'');
   return true;
  };
  const runComputer=(wholeTurn:boolean)=>{
@@ -252,7 +255,8 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    case 'chasePirate':return {type:'chasePirate',playerId,shipId:selectedShip,tileId:id,victimId:selectedVictim};
   }
  };
- const placement:WorldActionDescriptor<ExpeditionCommand>|undefined=playing&&(
+ const worldTargeting=state.phase==='setup'||state.phase==='placePirate'||targeting;
+ const placement:WorldActionDescriptor<ExpeditionCommand>|undefined=playing&&worldTargeting&&(
   state.phase==='setup'||state.phase==='tradeBuild'&&['buildRoad','buildSettlement','buildHarbor','buildShip'].includes(effectiveAction)
  )&&(targetKind==='node'||targetKind==='route')?{
   id:state.phase==='setup'?'setupPlace':effectiveAction,
@@ -278,10 +282,16 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const inspectedShip=inspectedShipId?view.ships[inspectedShipId]:undefined;
  const shipCargo=inspectedShip?Object.values(view.cargo).filter(c=>c.location.kind==='ship'&&c.location.id===inspectedShip.id):[];
  const shipRoutes=ownedShips.map(s=>s.routeId);
- const hintTargets=selectingShip?shipRoutes:filteredTargets;
- const hints=(state.phase==='setup'||playing&&humanTurn)?hintTargets.map(id=>({id,anchor:
+ const constructionTarget=playing&&!selectingShip&&worldTargeting&&
+  (state.phase==='setup'||state.phase==='tradeBuild'&&sharedBuildActions.some(a=>a===effectiveAction))&&
+  (targetKind==='route'||targetKind==='node');
+ const placementTargets=useMemo(()=>constructionTarget?{
+  kind:targetKind==='route'?'connection' as const:'node' as const,ids:filteredTargets
+ }:undefined,[constructionTarget,targetKind,filteredTargets]);
+ const hintTargets=selectingShip?shipRoutes:worldTargeting&&!constructionTarget?filteredTargets:!worldTargeting&&hoveredRoute&&shipRoutes.includes(hoveredRoute)?[hoveredRoute]:[];
+ const hints=useMemo(()=>(playing&&humanTurn)?hintTargets.map(id=>({id,anchor:
   selectingShip||targetKind==='route'?{type:'connection' as const,connectionId:id}:targetKind==='node'?{type:'node' as const,nodeId:id}:{type:'tile' as const,tileId:id},
-  radius:.22,color:'#73d851',pulse:playing&&['setup','tradeBuild'].includes(state.phase)})): [];
+  radius:.30,color:'#ffe36c',pulse:false})):[],[playing,humanTurn,selectingShip,shipRoutes,worldTargeting,constructionTarget,filteredTargets,targetKind]);
  const run=()=>{
   if(state.phase==='setup'||state.phase==='placePirate'||targetKind!=='none'){const command=targetCommand(target);if(command)submit(command);else setMessage('Choose a target first.');return;}
   const c=(value:Omit<ExpeditionCommand,'playerId'>)=>submit({...value,playerId:pid} as ExpeditionCommand);
@@ -309,12 +319,21 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
  const isTurnPhase=state.phase==='tradeBuild'||state.phase==='movement';
  const actions=state.phase==='tradeBuild'?buildActions:moveActions;
  const needsLocation=isTurnPhase&&['buildSettler','buildCrew','transfer','swap'].includes(effectiveAction);
- const guidance=playing&&humanTurn&&!controlsOpen&&settings?.contextualHints!==false?expeditionGuidance(state):null;
+ const guidance=playing&&humanTurn&&!controlsOpen&&!buildOpen?(
+  state.phase==='setup'?{id:'expedition-setup-'+setup?.kind,required:true,text:'Choose a highlighted location for your '+setup?.kind+'.'}:
+  state.phase==='awaitRoll'?{id:'expedition-roll',required:true,text:'Roll the dice to produce resources for everyone.'}:
+  state.phase==='discard'?{id:'expedition-discard',required:true,text:'Choose the resources you must discard in Voyage controls.'}:
+  state.phase==='placePirate'?{id:'expedition-pirate',required:true,text:'Choose a highlighted sea tile for the pirate.'}:
+  worldTargeting&&targetKind!=='none'?{id:'expedition-place-'+effectiveAction,required:false,text:'Choose a highlighted location to '+actionLabels[effectiveAction].toLowerCase()+'.'}:
+  expeditionGuidance(state)):null;
  return <main className={`exploration-test-table ${playing?'game-shell expedition-play':''} ${ambient.active?'ambient-view':''}`}>
-  <section className="exploration-map"><WorldView onAtmosphereSample={updateAtmosphereMusic} ambientOrbit={ambient.active&&ambient.orbit} onCameraControls={ambient.bindCamera} state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} enableBoardProbe={import.meta.env.DEV} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onExpeditionShipPick={selectingShip?id=>{const found=ownedShips.find(s=>s.id===id);if(found){setShip(id);setInspectedShipId(id);setSelectingShip(false);}}:undefined} adaptiveResolution={settings?.adaptiveResolution} graphicsQuality={settings?.graphicsQuality}
+  <section className="exploration-map"><WorldView onAtmosphereSample={updateAtmosphereMusic} ambientOrbit={ambient.active&&ambient.orbit} onCameraControls={ambient.bindCamera} state={renderState} cameraFocusTileIds={playing?state.setup?.startingLandIds:undefined} enableBoardProbe={import.meta.env.DEV} expeditionHarbors={harborRotations} expeditionShips={renderedShips} onExpeditionShipPick={playing&&humanTurn&&(selectingShip||!worldTargeting)?id=>{const found=ownedShips.find(s=>s.id===id);if(found){setShip(id);setInspectedShipId(id);setSelectingShip(false);setControlsOpen(true);}}:undefined} placementTargets={placementTargets} adaptiveResolution={settings?.adaptiveResolution} graphicsQuality={settings?.graphicsQuality}
     paintover={settings?.paintover} worldLighting={settings?.worldLighting} environmentOptions={settings?.environment}
     oceanOptions={{quality:settings?.waterQuality??'high'}} onRenderStats={stressCount?setStressStats:undefined} expeditionMissions={Object.entries(view.sites).flatMap(([tileId,site])=>
-   site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} mode={selectingShip?'selectRoute':state.phase==='placePirate'?'selectTile':targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:playing?0:90}} hintPulses={hints} showPlacementOptions={false} showRobber={false} showCompass={settings?.showCompass??false} showPortIndicators={false}
+   site.kind==='lair'&&site.resolved?[]:[{tileId,kind:site.kind}])} onHover={item=>setHoveredRoute(item?.kind==='connection'?item.id:null)}
+    mode={selectingShip?'selectRoute':!worldTargeting?'inspect':state.phase==='placePirate'?'selectTile':
+     constructionTarget?(targetKind==='route'?(effectiveAction==='buildShip'||setup?.kind==='ship'?'ship':'road'):'settlement'):
+     targetKind==='route'?'selectRoute':targetKind==='node'?'selectNode':targetKind==='tile'?'selectTile':'inspect'} forestOptions={{cameraRotation:playing?0:90}} hintPulses={hints} showPlacementOptions={settings?.placementOptions??true} showRobber={false} showCompass={settings?.showCompass??false} showPortIndicators={false}
     overlays={<>
      {state.councilDockNodeIds.map(id=><span key={id} className="expedition-council-anchor" data-node-id={id} role="img" aria-label="Council delivery anchor" title="Council delivery anchor">⚓</span>)}
      {state.councilDockNodeIds.length>0&&<span className="expedition-council-label" data-tile-id="0,3">Council</span>}
@@ -325,13 +344,17 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
      if(!found){setMessage('Choose one of your highlighted ships.');return;}
      setShip(found.id);setInspectedShipId(found.id);setSelectingShip(false);return;
     }
+    if(playing&&!worldTargeting)return;
     if(playing&&!filteredTargets.includes(id)){setMessage('Choose a highlighted location for this action.');return;}
     if(placement){
      const command=resolveWorldAction(placement,kind as WorldTargetKind,id);
      if(command&&submit(command))setControlsOpen(false);
      return;
     }
-    setTarget(id);setMessage('Location selected.');if(playing)setControlsOpen(false);
+    if(playing&&state.phase==='movement'&&effectiveAction!=='chasePirate'){
+     const command=targetCommand(id);if(command&&submit(command)){setTargeting(false);setControlsOpen(false);}return;
+    }
+    setTarget(id);if(playing){setPanel('voyage');setControlsOpen(true);}
    }}}/></section>
   {ambient.active&&<AmbientControls view={ambient} locations={ambientTourLocations(renderState)} worldKey={'expedition-'+state.scenario+'-'+(initialReplay?.seed??initialState?.randomSeed??seed)} reducedMotion={settings?.environment.reducedMotion} ambience={settings?.ambienceEnabled} music={settings?.music} lowPower={settings?.graphicsQuality==='low'} onAmbience={onAmbientSettings?value=>onAmbientSettings({ambienceEnabled:value}):undefined} onMusic={onAmbientSettings?value=>onAmbientSettings({music:value}):undefined} onLowPower={onAmbientSettings?value=>onAmbientSettings({graphicsQuality:value?'low':'high'}):undefined}/>}
   {playing&&<>
@@ -339,6 +362,8 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
 }>
      <ResourceReadouts resources={view.ownWallet?.resources??{wood:0,brick:0,ore:0,wheat:0,wool:0}}/>
      <SpecialResourceReadout id="gold" label="Gold" count={view.ownWallet?.gold??0} icon={<ResourceIcon resource="gold" size={26}/>} row={6}/>
+     <div className="resource-actions-stack"><button className="topbar-trade-button" aria-label="Trade resources" title="Trade resources"
+      disabled={!humanTurn||state.phase!=='tradeBuild'} onClick={()=>{setPanel('trade');setAction('tradeResource');setControlsOpen(true);setBuildOpen(false);setTargeting(false);}}><InterfaceIcon kind="trade"/></button></div>
    </GameHudHeader>
    <button className={`dice-result-bottom ${diceRolling?'dice-bounce':''}`} type="button"
     aria-disabled={!humanTurn||state.phase!=='awaitRoll'} aria-label={state.lastDice?`Roll dice. Last roll ${state.lastDice[0]} and ${state.lastDice[1]}`:'Roll dice'}
@@ -355,32 +380,31 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     <button className="reference-button manual-button" onClick={()=>setManualOpen(true)} aria-label="Open game manual" title="Game manual"><InterfaceIcon kind="manual" className="book-icon"/></button>
     {state.phase==='finished'&&<button onClick={()=>setResultsDismissed(false)}>Results</button>}
    </div></footer>
-   <button className="build-drawer-toggle" onClick={()=>setControlsOpen(open=>!open)} aria-label={controlsOpen?'Close actions':'Actions'} aria-expanded={controlsOpen} title="Actions"><InterfaceIcon kind="hammer"/></button>
-   {(state.phase==='tradeBuild'||state.phase==='movement')&&humanTurn&&ownedShips.length>0&&<button className="expedition-inspect-ships" onClick={()=>{setSelectingShip(v=>!v);setControlsOpen(false);}}>{selectingShip?'Cancel selection':'Inspect ships'}</button>}
+   <button className="build-drawer-toggle" onClick={()=>{setBuildOpen(open=>!open);setControlsOpen(false);}} aria-label={buildOpen?'Close build menu':'Build'} aria-expanded={buildOpen} title="Build"><InterfaceIcon kind="hammer"/></button>
+   {(state.phase==='tradeBuild'||state.phase==='movement'||state.phase==='discard'||state.phase==='placePirate')&&humanTurn&&<button className="expedition-voyage-toggle icon-button" aria-label="Voyage controls" title="Voyage controls" onClick={()=>{setPanel('voyage');setControlsOpen(v=>!v||panel!=='voyage');setBuildOpen(false);}}><InterfaceIcon kind="cards"/></button>}
+   <button className="end-turn" disabled={!humanTurn||!!state.pendingTrade||!['tradeBuild','movement'].includes(state.phase)} onClick={()=>submit({type:state.phase==='tradeBuild'?'beginMovement':'endTurn',playerId:pid})}>Next</button>
   </>}
-  {playing&&humanTurn&&!controlsOpen&&(message?<div className="turn-action-prompt" role="status">{message}</div>:
-   guidance&&!dismissedGuidance?.has(guidance.id)&&<GuidancePrompt guidance={guidance} onDismiss={onDismissGuidance??(()=>{})}/>)}
-  {playing&&humanTurn&&!controlsOpen&&state.phase!=='finished'&&<div className="expedition-context-bar" aria-label="Current action">
-   {state.phase==='awaitRoll'?null:
-    state.phase==='setup'?<><span>{target?'Location selected':`Choose a highlighted location for your ${setup?.kind}.`}</span>
-     {target?<><button className="primary" onClick={run}>Place {setup?.kind}</button><button onClick={()=>setTarget('')}>Cancel</button></>:
-      <button onClick={()=>setControlsOpen(true)}>Choose location</button>}</>:
-    isTurnPhase&&target?<><span>Location selected</span><button className="primary" onClick={run}>{actionLabels[effectiveAction]}</button><button onClick={()=>setTarget('')}>Cancel</button></>:
-    state.phase==='tradeBuild'?<button onClick={()=>submit({type:'beginMovement',playerId:pid})}>Begin movement</button>:
-    state.phase==='movement'?<button onClick={()=>submit({type:'endTurn',playerId:pid})}>End turn</button>:null}
-  </div>}
-  {playing&&selectingShip&&<aside className="expedition-ship-picker" aria-label="Choose a ship">
-   <b>Choose a highlighted ship</b>
-   {ownedShips.map(s=><button key={s.id} onClick={()=>{setShip(s.id);setInspectedShipId(s.id);setSelectingShip(false);}}>
-    {s.id} · {s.moved} / {expeditionMovementAllowance(state,s)} movement
-   </button>)}
-  </aside>}
-  <GameBuildDrawer standalone={!playing} open={controlsOpen||!playing} title={playing?'Actions':'Exploration test table'} label={playing?'Expedition actions':'Exploration test table'} closeLabel="Close actions panel" onClose={()=>playing?setControlsOpen(false):void leave()} className="exploration-controls" bodyClassName="expedition-controls-body">
-   {playing&&<button onClick={leave}>Save &amp; main menu</button>}
-   {(!playing||humanTurn)?<>{playing?<div className="exploration-ai-controls"><button onClick={async()=>{
-    try{await saveSnapshot(state,currentReplay());setMessage('Game saved.');}catch{setMessage('Unable to save game.');}
-   }}>Save game</button><button disabled={!replayRef.current} onClick={exportReplay}>Export replay</button><button onClick={()=>setManualOpen(true)}>Manual</button><small role="status">{saveStatus}</small></div>:<>
+  {playing&&humanTurn&&!controlsOpen&&!buildOpen&&(message?<div className="turn-action-prompt" role="status">{message}</div>:
+   guidance&&(guidance.required||settings?.contextualHints!==false&&!dismissedGuidance?.has(guidance.id))&&<GuidancePrompt guidance={guidance} onDismiss={onDismissGuidance??(()=>{})}/>)}
+  {playing&&<GameBuildDrawer open={buildOpen} title="Build" label="Buildings you can build" closeLabel="Close build menu" onClose={()=>setBuildOpen(false)}>
+   {sharedBuildActions.map(build=>{
+    const color=profiles?.[state.players.indexOf(pid)]?.color??'#4685ca';
+    return <ConstructionTool key={build} label={sharedBuildLabels[build]} cost={constructionCosts[build]!} inventory={view.ownWallet?.resources??{}}
+     free={state.phase==='setup'} selected={targeting&&effectiveAction===build} disabled={!humanTurn||state.phase!=='tradeBuild'||!!state.pendingTrade}
+     art={build==='buildRoad'?<LazyRoadModelPreview color={color}/>:<LazyBuildingModelPreview kind={build==='buildShip'?'ship':build==='buildSettlement'?'village':'city'} color={color} size={64} height={60} modelScale={2.25}/>}
+     onClick={()=>{setAction(build);setTarget('');setTargeting(true);setBuildOpen(false);setMessage('');}}/>;
+   })}
+   {(['buildSettler',...(state.scenario==='landHo'?[]:['buildCrew'])] as Action[]).map(build=>
+    <ConstructionTool key={build} label={build==='buildSettler'?'Settler':'Crew'} cost={constructionCosts[build]!}
+     inventory={view.ownWallet?.resources??{}} disabled={!humanTurn||state.phase!=='tradeBuild'||!!state.pendingTrade}
+     art={<InterfaceIcon kind="inventory" className="building-art"/>}
+     onClick={()=>{setAction(build);setPanel('recruit');setTarget('');setTargeting(false);setBuildOpen(false);setControlsOpen(true);setMessage('');}}/>)}
+  </GameBuildDrawer>}
+  <GameBuildDrawer standalone={!playing} open={controlsOpen||!playing} title={playing?(panel==='trade'?'Trade':panel==='recruit'?'Recruit':'Voyage controls'):'Exploration test table'} label={playing?'Expedition controls':'Exploration test table'} closeLabel="Close voyage controls" onClose={()=>playing?setControlsOpen(false):void leave()} className={playing?'expedition-voyage-drawer':'exploration-controls'} bodyClassName="expedition-controls-body">
 
+   {(!playing||humanTurn)?<>{playing?null: <><div className="exploration-ai-controls"><button onClick={async()=>{
+    try{await saveSnapshot(state,currentReplay());setMessage('Game saved.');}catch{setMessage('Unable to save game.');}
+   }}>Save game</button><button disabled={!replayRef.current} onClick={exportReplay}>Export replay</button><button onClick={()=>setManualOpen(true)}>Manual</button><small role="status">{saveStatus}</small></div>
    <p>Development prototype. Select a scenario and place pieces on the map.</p>
    <label>Scenario<select value={scenario} onChange={e=>setScenario(e.target.value as ExplorationScenario)}>
     {Object.entries(names).map(([id,name])=><option key={id} value={id}>{name}</option>)}
@@ -406,16 +430,24 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
    <div className="exploration-ai-controls"><button disabled={state.phase==='finished'} onClick={()=>runComputer(false)}>Computer step</button>
     <button disabled={state.phase==='finished'||state.phase==='setup'} onClick={()=>runComputer(true)}>Computer turn</button></div>
    </>}
-   <hr/>
-   <b>{playing?(humanTurn?'Your turn':'Computer’s turn'):pid} · {phaseLabels[state.phase]}</b>
-   <p>{state.players.map((p,i)=>`${profiles?.[i]?.name??p}: ${expeditionVictoryPoints(state,p)} VP`).join(' · ')} / {EXPLORATION_SCENARIOS[state.scenario].victory}</p>
+   {playing&&inspectedShip&&<section className="expedition-manifest" aria-label="Ship manifest">
+    <h3>Ship manifest · {inspectedShip.id}</h3>
+    <p>Movement · {inspectedShip.moved} / {expeditionMovementAllowance(state,inspectedShip)} used</p>
+    <p>Cargo · {shipCargo.reduce((n,c)=>n+expeditionCargoSize(c.kind),0)} / {EXPEDITION_SHIP_CAPACITY} spaces</p>
+    {shipCargo.length?<ul>{shipCargo.map(c=><li key={c.id}>{c.kind} · {expeditionCargoSize(c.kind)} spaces</li>)}</ul>:<p>Empty hold</p>}
+    {state.phase==='movement'&&<button onClick={()=>{setAction('move');setTarget('');setTargeting(true);setInspectedShipId(null);setControlsOpen(false);}}>Select ship to sail</button>}
+    <button onClick={()=>setInspectedShipId(null)}>Close manifest</button>
+   </section>}
+   {!playing&&<hr/>}
+   {!playing&&<b>{playing?(humanTurn?'Your turn':'Computer’s turn'):pid} · {phaseLabels[state.phase]}</b>}
+   {!playing&&<p>{state.players.map((p,i)=>`${profiles?.[i]?.name??p}: ${expeditionVictoryPoints(state,p)} VP`).join(' · ')} / {EXPLORATION_SCENARIOS[state.scenario].victory}</p>}
    {playing&&Object.entries(view.tracks).map(([mission,track])=><p key={mission}>{mission==='pirateLairs'?'Pirate lairs':mission==='fish'?'Fishing':'Spices'} · {track.markers[pid]?.steps??0} progress</p>)}
-   <p>Gold {view.ownWallet?.gold} · {resources.map(r=>`${r} ${view.ownWallet?.resources[r]}`).join(' · ')}</p>
+   {!playing&&<p>Gold {view.ownWallet?.gold} · {resources.map(r=>`${r} ${view.ownWallet?.resources[r]}`).join(' · ')}</p>}
    {state.pendingTrade&&<div><p>{state.pendingTrade.from} offers {JSON.stringify(state.pendingTrade.give)} for {JSON.stringify(state.pendingTrade.receive)}.</p>
     <button onClick={()=>submit({type:'respondTrade',playerId:state.pendingTrade!.to,accept:true})}>Accept</button>
     <button onClick={()=>submit({type:'respondTrade',playerId:state.pendingTrade!.to,accept:false})}>Reject</button>
     <button onClick={()=>submit({type:'cancelTrade',playerId:state.pendingTrade!.from})}>Cancel offer</button></div>}
-   {state.phase==='tradeBuild'&&!state.pendingTrade&&<details><summary>Trade with a player</summary>
+   {state.phase==='tradeBuild'&&!state.pendingTrade&&(!playing||panel==='trade')&&<details open={playing}><summary>Trade with a player</summary>
     <ExpeditionSelect label="Player" value={state.players.includes(tradeTo)&&tradeTo!==pid?tradeTo:state.players.find(p=>p!==pid)!} options={selectOptions(state.players.filter(p=>p!==pid))} onChange={setTradeTo}/>
     <ExpeditionSelect label="Give" value={tradeGive} options={selectOptions([...resources,'gold'] as const)} onChange={setTradeGive}/>
     <label>Give quantity<input type="number" min="1" value={tradeGiveCount} onChange={e=>setTradeGiveCount(Number(e.target.value))}/></label>
@@ -423,9 +455,9 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     <label>Receive quantity<input type="number" min="1" value={tradeReceiveCount} onChange={e=>setTradeReceiveCount(Number(e.target.value))}/></label>
     <button onClick={()=>submit({type:'offerTrade',playerId:pid,to:tradeTo!==pid?tradeTo:state.players.find(p=>p!==pid)!,
      give:{[tradeGive]:tradeGiveCount},receive:{[tradeReceive]:tradeReceiveCount}})}>Offer trade</button></details>}
-   {state.phase==='setup'&&<p>Place your {setup?.kind} on the map or select a target below.</p>}
-   {placement&&state.phase==='tradeBuild'&&<p>Select a highlighted location on the map or choose a target below.</p>}
-   {playing&&state.phase==='tradeBuild'&&<div className="expedition-build-cards" aria-label="Construction">
+   {!playing&&state.phase==='setup'&&<p>Place your {setup?.kind} on the map or select a target below.</p>}
+   {!playing&&placement&&state.phase==='tradeBuild'&&<p>Select a highlighted location on the map or choose a target below.</p>}
+   {!playing&&state.phase==='tradeBuild'&&<div className="expedition-build-cards" aria-label="Construction">
     <b>Build</b>
     {sharedBuildActions.map(build=>{
      const cost=constructionCosts[build]!;
@@ -436,11 +468,12 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
       onClick={()=>{setAction(build);setTarget('');setControlsOpen(false);}}/>;
     })}
    </div>}
-   {isTurnPhase&&<ExpeditionSelect<Action|''> label="Other action" value={sharedBuildActions.some(a=>a===effectiveAction)?'':effectiveAction}
+   {isTurnPhase&&(!playing||panel==='voyage')&&<ExpeditionSelect<Action|''> label="Other action" value={sharedBuildActions.some(a=>a===effectiveAction)?'':effectiveAction}
     options={[{value:'',label:'Choose an action',disabled:true},...actions.filter(a=>!sharedBuildActions.some(b=>b===a))
+     .filter(a=>!playing||!['buildRoad','buildSettlement','buildHarbor','buildShip','buildSettler','buildCrew'].includes(a))
      .filter(a=>state.scenario==='landHo'&&!['buildCrew','placeCrew','recoverCrew','chasePirate','rollFish','catchFish','deliverCargo'].includes(a)||state.scenario!=='landHo'&&(!(a==='rollFish'||a==='catchFish')||!!view.tracks.fish)&&(!(a==='placeCrew'||a==='recoverCrew')||!!view.tracks.pirateLairs||!!view.tracks.spices))
      .map(value=>({value,label:actionLabels[value]}))]}
-    onChange={value=>{if(value){setAction(value);setTarget('');}}}/>}
+    onChange={value=>{if(value){setAction(value);setTarget('');setTargeting(true);if(['move','deploySettler','placeCrew','recoverCrew','catchFish','chasePirate'].includes(value))setControlsOpen(false);}}}/>}
 
    {playing&&constructionCost&&<div className="expedition-cost" aria-label="Construction cost">
     <b>Cost</b><div>{resources.filter(r=>constructionCost[r]).map(r=><span key={r} className={missingCost.includes(r)?'missing':''}>
@@ -449,11 +482,11 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     {missingCost.length>0&&<small role="status">Insufficient resources</small>}
     {!missingCost.length&&targetKind!=='none'&&!filteredTargets.length&&<small role="status">No legal locations for this action.</small>}
    </div>}
-   {state.phase==='movement'&&!state.pendingTrade&&<button onClick={()=>submit({type:'endTurn',playerId:pid})}>End turn</button>}
-   {state.phase==='tradeBuild'&&!state.pendingTrade&&<button onClick={()=>submit({type:'beginMovement',playerId:pid})}>Begin movement</button>}
+   {!playing&&state.phase==='movement'&&!state.pendingTrade&&<button onClick={()=>submit({type:'endTurn',playerId:pid})}>End turn</button>}
+   {!playing&&state.phase==='tradeBuild'&&!state.pendingTrade&&<button onClick={()=>submit({type:'beginMovement',playerId:pid})}>Begin movement</button>}
    {state.phase==='discard'&&<><p>Discard for {Object.keys(state.pendingDiscards)[0]}</p>
     {resources.map(r=><label key={r}>{r}<input type="number" min="0" value={discard[r]} onChange={e=>setDiscard({...discard,[r]:Number(e.target.value)})}/></label>)}</>}
-   {isTurnPhase&&ownedShips.length>0&&<button onClick={()=>setInspectedShipId(selectedShip)}>View ship manifest</button>}
+   {isTurnPhase&&panel==='voyage'&&ownedShips.length>0&&<button onClick={()=>setInspectedShipId(selectedShip)}>View ship manifest</button>}
    {(isTurnPhase||state.phase==='placePirate')&&<ExpeditionSelect label="Ship" value={selectedShip} onChange={setShip}
     options={[{value:'',label:'Choose',disabled:true},...ownedShips.map(s=>({value:s.id,label:s.id+' · '+s.moved+' moved'}))]}/>}
    {isTurnPhase&&['transfer','placeCrew','deliverCargo'].includes(effectiveAction)&&<ExpeditionSelect label="Cargo" value={selectedCargo} onChange={setCargo}
@@ -464,7 +497,7 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
      options={selectOptions((location==='ship'?ownedShips:ownedHarbors).map(s=>s.id))}/></>}
    {isTurnPhase&&['buyResource','tradeResource','fastGold'].includes(effectiveAction)&&<ExpeditionSelect label="Resource" value={give} options={selectOptions(resources)} onChange={setGive}/>}
    {effectiveAction==='tradeResource'&&state.phase==='tradeBuild'&&<ExpeditionSelect label="Receive" value={receive} options={selectOptions([...resources,'gold'] as const)} onChange={setReceive}/>}
-   {(targetKind!=='none'&&isTurnPhase||state.phase==='setup'||state.phase==='placePirate')&&<ExpeditionSelect label="Target" value={target} onChange={id=>{
+   {!playing&&(targetKind!=='none'&&isTurnPhase||state.phase==='setup'||state.phase==='placePirate')&&<ExpeditionSelect label="Target" value={target} onChange={id=>{
     if(placement){
      const command=resolveWorldAction(placement,targetKind==='route'?'connection':'node',id);if(command&&submit(command))setControlsOpen(false);
     }else setTarget(id);
@@ -472,22 +505,10 @@ export function ExplorationTestTable({onBack,onRematch,onSettings,onStateChange,
     options={[{value:'',label:filteredTargets.length?'Choose a highlighted location':'No legal locations',disabled:true},...filteredTargets.map((id,index)=>({value:id,label:playing?'Location '+(index+1):id}))]}/>}
    {(state.phase==='placePirate'||effectiveAction==='chasePirate'&&state.phase==='movement')&&<ExpeditionSelect label="Steal from" value={victim} onChange={setVictim}
     options={[{value:'',label:'Choose opponent if needed'},...selectOptions(view.pirateVictimsByTile[target]??[])]}/>}
-   {state.pendingTrade||placement?null:state.phase==='discard'?<button onClick={()=>submit({type:'discard',playerId:Object.keys(state.pendingDiscards)[0]!,resources:discard})}>Discard</button>:
+   {state.pendingTrade||placement||playing&&(worldTargeting&&targetKind!=='none'&&!((state.phase==='placePirate'||effectiveAction==='chasePirate')&&target)||panel==='voyage'&&targetKind==='none'&&action==='move')?null:state.phase==='discard'?<button onClick={()=>submit({type:'discard',playerId:Object.keys(state.pendingDiscards)[0]!,resources:discard})}>Discard</button>:
     state.phase!=='finished'&&<button disabled={playing&&(state.phase==='setup'||state.phase==='placePirate'||isTurnPhase&&targetKind!=='none')&&!filteredTargets.includes(target)} onClick={run}>{state.phase==='awaitRoll'?'Roll dice':state.phase==='setup'?'Place '+setup?.kind:state.phase==='placePirate'?'Place pirate':actionLabels[effectiveAction]}</button>}
    <p role="status">{message}</p></>:<p role="status">Computer is playing…</p>}
   </GameBuildDrawer>
-  {playing&&inspectedShip&&<BuildingUpgradePopup title="Ship manifest" onClose={()=>setInspectedShipId(null)}
-   footer={<button className="primary" onClick={()=>{setShip(inspectedShip.id);setAction('move');setTarget('');setInspectedShipId(null);setControlsOpen(true);}}>
-    {state.phase==='movement'?'Select ship to sail':'Select ship'}
-   </button>}>
-   <div className="ck-popup-details">
-    <h3>{inspectedShip.id}</h3>
-    <p>Movement · {inspectedShip.moved} / {expeditionMovementAllowance(state,inspectedShip)} used</p>
-    <p>{inspectedShip.stopped?'Sailing complete':inspectedShip.boosted?'Speed increased':'Ready to sail'}</p>
-    <p>Cargo · {shipCargo.reduce((n,c)=>n+expeditionCargoSize(c.kind),0)} / {EXPEDITION_SHIP_CAPACITY} spaces</p>
-    {shipCargo.length?<ul>{shipCargo.map(c=><li key={c.id}>{c.kind} · {expeditionCargoSize(c.kind)} {expeditionCargoSize(c.kind)===1?'space':'spaces'}</li>)}</ul>:<p>Empty hold</p>}
-   </div>
-  </BuildingUpgradePopup>}
   {playing&&state.phase==='finished'&&!resultsDismissed&&<BuildingUpgradePopup title="Game results" onClose={()=>setResultsDismissed(true)}
    footer={<><button onClick={()=>setResultsDismissed(true)}>View board</button><button disabled={!replayRef.current} onClick={exportReplay}>Export replay</button>{onRematch&&<button onClick={rematch}>Rematch</button>}<button onClick={leave}>Main menu</button></>}>
    <h3>{profiles?.[state.players.indexOf(state.winnerId??'')]?.name??state.winnerId??'Player'} wins!</h3>

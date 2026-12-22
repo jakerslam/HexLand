@@ -30,7 +30,7 @@ export function expeditionGuidance(game:import('@hexlands/engine').ExpeditionSta
    game.scenario==='pirateLairs'?'Send crews to revealed pirate lairs.':
    game.scenario==='fish'?'Catch fish and deliver them to a Council dock.':
    game.scenario==='spices'?'Trade with spice villages and deliver the sacks.':'Choose between settlement, pirate, fishing and spice missions.';
-  return {id:'expedition-movement-'+game.scenario,required:false,text:'Select a ship in Actions to sail or handle cargo. '+mission};
+  return {id:'expedition-movement-'+game.scenario,required:false,text:'Select a ship on the map to inspect its cargo, or open Voyage controls. '+mission};
  }
  return null;
 }

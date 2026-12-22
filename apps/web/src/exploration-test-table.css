@@ -14,76 +14,28 @@
 .exploration-controls .exploration-computer-toggle{flex-direction:row;align-items:center}
 .exploration-computer-toggle input{width:auto;accent-color:#cba75a}
 .exploration-ai-controls{display:flex;gap:5px;flex-wrap:wrap}
-/* Player expeditions keep the world full-screen with a collapsible action panel. */
-.expedition-play{display:block;overflow:hidden}
-.expedition-play .exploration-map{position:absolute;inset:0}
-.expedition-play .exploration-controls{position:absolute;right:12px;top:66px;bottom:12px;width:clamp(220px,25vw,340px);max-height:calc(100% - 78px);border:1px solid #8d7753;border-radius:12px;box-shadow:0 4px 16px #17252b80;background:#26363c;overscroll-behavior:contain}
-.expedition-play .exploration-controls[hidden]{display:none}
-.expedition-context-bar{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:10px;max-width:calc(100% - 24px);padding:8px 12px;border:1px solid #a38b60;border-radius:10px;background:#26363cf5;color:#f4e6c9;box-shadow:0 3px 10px #17252b80;z-index:3}
-.expedition-context-bar span{font-size:.9rem}
-.expedition-context-bar button{min-height:36px;white-space:nowrap;padding:6px 12px;border:1px solid #a38b60;border-radius:6px;background:#34474d;color:#fff0d5;cursor:pointer}
-.expedition-context-bar button.primary{background:#536a3b}
-.expedition-hud{position:absolute;top:10px;right:12px;display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid #a38b60;border-radius:10px;background:#26363c;color:#f4e6c9;box-shadow:0 3px 10px #17252b66}
-.expedition-hud span{font-size:.8rem}
-.expedition-hud button{padding:6px 10px;border:1px solid #a38b60;border-radius:6px;background:#34474d;color:#fff0d5}
-.expedition-play .exploration-controls button:disabled{opacity:.5;cursor:default}
-.expedition-play .exploration-controls label{min-width:0}
-.expedition-play .exploration-controls select{width:100%}
-@media(max-width:760px){
- .expedition-play .exploration-controls{right:6px;top:53px;bottom:6px;width:clamp(170px,33vw,245px);padding:8px;gap:6px;max-height:calc(100% - 59px)}
- .expedition-hud{top:5px;right:6px;gap:6px;padding:5px 7px;font-size:.8rem}
- .expedition-play .exploration-controls button,.expedition-play .exploration-controls select{padding:6px;font-size:.8rem}
-}
+
 .expedition-select{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:.85rem}
 .expedition-select .styled-dropdown{min-width:0}
 .expedition-select .styled-dropdown-list{max-height:min(220px,35vh);overflow-y:auto}
-.expedition-cost{display:grid;gap:4px;padding:8px;border:1px solid #806e50;border-radius:8px;background:#1e2c31}
+.expedition-cost{display:grid;gap:4px;padding:8px;border:1px solid #bba783;border-radius:8px}
 .expedition-cost>div{display:flex;flex-wrap:wrap;gap:5px 10px}
 .expedition-cost span{display:inline-flex;align-items:center;gap:3px;font-weight:700}
-.expedition-cost span.missing,.expedition-cost>small[role=status]{color:#f3ae91}
+.expedition-cost span.missing,.expedition-cost>small[role=status]{color:#a13c26}
 .expedition-cost small{font-weight:400}
-
-.expedition-ship-picker{position:absolute;top:66px;right:12px;display:grid;gap:6px;max-width:calc(100% - 24px);padding:12px;border:1px solid #a38b60;border-radius:10px;background:#26363c;color:#f4e6c9;box-shadow:0 4px 16px #17252b80}
-.expedition-ship-picker button{padding:8px 12px;border:1px solid #a38b60;border-radius:6px;background:#34474d;color:#fff0d5;text-align:left;cursor:pointer}
-@media(max-width:760px){
- .expedition-context-bar{flex-wrap:wrap;width:max-content}
- .expedition-context-bar button,.expedition-hud button{min-height:44px}
- .expedition-hud{max-width:calc(100% - 12px);flex-wrap:wrap}
- .expedition-ship-picker{top:53px;right:6px}
- .expedition-ship-picker button{min-height:40px}
-}
-
-/* Player HUD uses the same anchored elements as the standard game. */
-.expedition-play.game-shell{height:100dvh;width:100vw}
-.expedition-play>.exploration-map{z-index:0}
-.expedition-play>.topbar,.expedition-play>.players-panel,.expedition-play>.players-tab,.expedition-play>.actionbar,.expedition-play>.build-drawer-toggle{z-index:5}
-.expedition-play .expedition-inventory{display:flex;align-items:center;position:relative}
-.expedition-play .expedition-inventory .inventory-track{min-width:72px;text-align:center}
-.expedition-gold-count{display:flex;align-items:center;gap:4px;color:#fff0d2;font-weight:800;text-shadow:0 1px 3px #253333}
-.expedition-play .exploration-controls{top:auto;bottom:86px;right:var(--hud-inset,12px);max-height:min(65vh,calc(100% - 150px));width:min(340px,calc(100% - 24px));z-index:11;box-sizing:border-box;overflow-x:hidden}
-.expedition-play .expedition-context-bar{bottom:88px;z-index:4}
-.expedition-inspect-ships{position:absolute;right:var(--hud-inset,12px);bottom:150px;z-index:5}
-.expedition-play .expedition-ship-picker{top:auto;bottom:194px;right:var(--hud-inset,12px);z-index:12;max-height:45vh;overflow-y:auto}
-@media(max-width:700px),(max-height:500px){
- .expedition-play .exploration-controls{bottom:72px;max-height:calc(100% - 130px);right:8px}
- .expedition-play .expedition-context-bar{bottom:72px}
- .expedition-inspect-ships{bottom:125px;right:8px}
- .expedition-play .expedition-ship-picker{bottom:170px;right:8px}
-}
-.expedition-play>.build-drawer-toggle{z-index:12}
-.expedition-play .exploration-controls{bottom:156px;max-height:calc(100% - 190px)}
-@media(max-width:900px),(max-height:600px){
- .expedition-play .exploration-controls{bottom:118px;max-height:calc(100% - 144px)}
-}
-.expedition-play .exploration-controls{padding:0;gap:0;overflow:hidden;background:var(--popup-surface,#f4e8cd);color:var(--popup-ink,#493b2b)}
+/* Player controls use the shared game shell and build drawer positioning. */
+.expedition-play.game-shell{height:100dvh;width:100vw;display:block}
+.expedition-play>.exploration-map{position:absolute;inset:0;z-index:0}
+.expedition-play>.expedition-voyage-drawer{right:var(--hud-inset,12px);border-right:1px solid var(--popup-border);border-radius:12px;padding:0;gap:0;overflow:hidden;background:var(--popup-surface);color:var(--popup-ink)}
 .expedition-play .expedition-controls-body{display:flex;flex-direction:column;gap:9px;padding:12px;overflow-y:auto;overflow-x:hidden;min-height:0}
-.expedition-play .expedition-controls-body button,.expedition-play .expedition-controls-body input{max-width:100%}
-.expedition-play .expedition-controls-body .styled-dropdown-list{color:#493b2b}
-/* Keep the action drawer clear of the resource column and the hammer button. */
-.expedition-play .exploration-controls{top:200px;bottom:156px;max-height:none}
-@media(max-width:900px),(max-height:600px){
- .expedition-play .exploration-controls{top:58px;bottom:118px;right:86px;width:min(340px,calc(100% - 100px));max-height:none}
+.expedition-play .expedition-voyage-drawer button:disabled{opacity:.5;cursor:default}
+.expedition-play .expedition-voyage-drawer label{min-width:0}
+.expedition-play .expedition-voyage-drawer select{width:100%}
+.expedition-voyage-toggle{position:absolute;left:var(--hud-inset,12px);bottom:calc(var(--hud-inset,12px) + 48px);z-index:6}
+.expedition-manifest{display:grid;gap:5px;padding:8px;border:1px solid #bba783;border-radius:8px}
+.expedition-manifest h3{margin:0;font-size:1rem}
+.expedition-ship-picker{position:absolute;right:var(--hud-inset,12px);bottom:160px;display:grid;gap:6px;max-width:calc(100% - 24px);padding:12px;border:1px solid #a38b60;border-radius:10px;background:#f4e8cd;color:#493b2b;z-index:14}
+@media(max-width:700px),(max-height:600px){
+ .expedition-play>.expedition-voyage-drawer{bottom:calc(var(--build-bottom,62px) + var(--build-button-size,48px) + 8px)}
+ .expedition-voyage-toggle{bottom:calc(var(--hud-inset,8px) + 43px);width:34px;min-width:34px;height:36px;min-height:36px}
 }
-
-.expedition-build-cards{display:flex;flex-direction:column;gap:6px}
-.expedition-build-cards .build-tool{cursor:pointer}
