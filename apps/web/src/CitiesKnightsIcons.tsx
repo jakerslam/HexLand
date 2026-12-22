@@ -98,8 +98,7 @@ function CoinArtwork(){
 }
 
 export function EventDieIcon({face}:{face:'barbarian'|'trade'|'politics'|'science'}){
- return <svg className="ck-event-icon" width="27" height="27" viewBox="0 0 32 32" role="img" aria-label={title(face)+' event'}>
- <rect x="1" y="1" width="30" height="30" rx="6" fill={{barbarian:'#805144',trade:'#a27a32',politics:'#70578b',science:'#427663'}[face]} stroke="#e6cc96" strokeWidth="2"/>
+ return <svg className="ck-event-icon" viewBox="0 0 32 32" role="img" aria-label={title(face)+' event'}>
  <g fill="#ffebba" stroke="#ffebba" strokeWidth="1.5" strokeLinejoin="round">
  {face==='barbarian'?<><path d="m5 22 22 0-4 5H10Z"/><path d="M16 5v15m-2-13-7 12h7Z"/></>:
  face==='trade'?<><path d="M6 12h20l-3-6H9Z"/><path d="M8 16h16v10H8Z"/><path d="M13 17v9m6-9v9" stroke="#a27a32"/></>:
