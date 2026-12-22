@@ -4,7 +4,7 @@ import {axialToWorld,generateWorld} from '@hexlands/world';
 import {composeMountain} from './mountainComposition';
 import {mountainPineSites} from './mountainPines';
 
-test('mountain foothills have a few deterministic small pines',()=>{
+test('mountain foothills have dense, deterministic small pine clusters',()=>{
  const world=generateWorld(42,2,{terrainCounts:{mountain:8,forest:4,pasture:4,clay:3},productivityWeights:{5:1}});
  const mountains=Object.values(world.tiles).filter(t=>t.terrainId==='mountain');
  assert.ok(mountains.length);
@@ -12,7 +12,7 @@ test('mountain foothills have a few deterministic small pines',()=>{
   const composition=composeMountain(world,tile);
   const sites=mountainPineSites(world,tile,composition,{},{});
   assert.deepEqual(sites,mountainPineSites(world,tile,composition,{},{}));
-  assert.ok(sites.length>0&&sites.length<=12);
+  assert.ok(sites.length>0&&sites.length<=22);
   const center=axialToWorld(tile.q,tile.r);
   for(const p of sites){
    assert.ok(Number.isFinite(p.z)&&p.scale>=.29&&p.scale<=.51);

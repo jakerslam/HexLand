@@ -16,7 +16,7 @@ export function mountainPineSites(world:WorldGraph,tile:HexTile,composition:Moun
  const continuous=!!(world.geology?.enabled&&world.geology.mode==='continuous');
  const height=(x:number,y:number)=>sampleTerrainHeight(world,x,y)+(continuous?0:mountainSurfaceHeight(x-center.x,y-center.y,composition.peaks,composition.seed));
  const candidates:{x:number;y:number;z:number;slope:number;order:number}[]=[];
- for(let i=0;i<110;i++){
+ for(let i=0;i<220;i++){
   const dx=(random()*2-1)*.91,dy=(random()*2-1)*.79;
   if(Math.sqrt(3)*Math.abs(dx)+Math.abs(dy)>Math.sqrt(3)*.92)continue;
   const x=center.x+dx,y=center.y+dy,z=height(x,y),e=.025;
@@ -31,9 +31,9 @@ export function mountainPineSites(world:WorldGraph,tile:HexTile,composition:Moun
  eligible.sort((a,b)=>a.order-b.order);
  const sites:MountainPine[]=[];
  for(const c of eligible){
-  if(sites.some(p=>Math.hypot(p.x-c.x,p.y-c.y)<.13))continue;
+  if(sites.some(p=>Math.hypot(p.x-c.x,p.y-c.y)<.10))continue;
   sites.push({x:c.x,y:c.y,z:c.z,scale:.29+random()*.22,rotation:random()*Math.PI*2,tint:.85+random()*.22});
-  if(sites.length>=9+Math.floor(composition.seed%4))break;
+  if(sites.length>=18+Math.floor(composition.seed%5))break;
  }
  return sites;
 }
