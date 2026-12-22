@@ -95,8 +95,11 @@ Whales, whale sharks and dolphins swim below the wave surface in closed
 lanes that check the visible water, shore, rocks and dock clearance. One
 group stays in view when the camera shows enough open water. A new group
 settles into view before the previous group dives away. Whale and whale
-shark groups have one or two animals. Dolphin pods have three to six and
-breach in sequence. Reduced motion holds animals at their swimming depth.
+shark groups have one or two animals. They cruise slowly and ease into
+tight turns. Dolphin pods have three to six. Each dolphin follows its own
+track within the group's swim lane, adjusts its pace around neighbors, and
+breaches on its own timer. Reduced motion holds animals at their swimming
+depth.
 
 Chromium checks used two Classic seeds at desktop and mobile camera fits.
 The [original desktop](assets/environment/ocean-wildlife/desktop.png) and

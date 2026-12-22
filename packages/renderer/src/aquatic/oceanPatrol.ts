@@ -43,3 +43,10 @@ export function advancePatrol(patrol:OceanPatrol,phase:number,distance:number){
  const halfStep=distance/(2*speedAt(phase));
  return (phase+distance/speedAt(phase+halfStep))%(2*Math.PI);
 }
+
+/** Reduce cruising speed through tight curves so large animals turn gradually. */
+export function largeSwimmerDistance(patrol:OceanPatrol,phase:number,dt:number,cruiseSpeed:number,maxTurnRate:number){
+ const tangentSpeed=Math.hypot(patrol.length*Math.sin(phase),patrol.width*Math.cos(phase));
+ const turnRadius=tangentSpeed**3/(patrol.length*patrol.width);
+ return dt*Math.min(cruiseSpeed,turnRadius*maxTurnRate);
+}
