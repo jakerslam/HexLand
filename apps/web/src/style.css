@@ -963,3 +963,4 @@ input,textarea,[contenteditable="true"],[data-selectable-text]{-webkit-user-sele
 }
 
 .ambient-controls select{min-height:36px;max-width:180px;padding:0 8px;border:1px solid #9b8868;border-radius:7px;background:#40372c;color:#fff1d4;font:inherit;font-size:12px}
+.settings-indicator-suboptions{margin-left:14px;padding-left:10px;border-left:2px solid #d9cba9}.settings-indicator-suboptions input:disabled{opacity:.5}
