@@ -1,10 +1,11 @@
+import {carvedRiverHeight} from './riverGeometry';
 import type {WorldGraph} from '../../../packages/world/src/index';
 import {terrainSurfaceHeight} from '../../../packages/renderer/src/terrain/terrainPlacement';
 
 /** Blend legacy per-tile relief into the common surface at every hex boundary.
  * This is a native mesh placement correction, independent of game topology.
  */
-export function nativeSurfaceHeight(world:WorldGraph,x:number,y:number,tileIds:string[]){
+export function nativeUncarvedSurfaceHeight(world:WorldGraph,x:number,y:number,tileIds:string[]){
  if(world.geology?.enabled&&world.geology.mode==='continuous')
   return terrainSurfaceHeight(world,x,y,tileIds);
  const base=terrainSurfaceHeight(world,x,y,[]);
@@ -34,4 +35,8 @@ export function nativeBuildingBaseHeight(world:WorldGraph,nodeId:string,level:1|
   height=Math.max(height,nativeSurfaceHeight(world,node.x+Math.cos(angle)*r,node.y+Math.sin(angle)*r,tiles));
  }
  return Math.max(.065,height-.045);
+}
+
+export function nativeSurfaceHeight(world:WorldGraph,x:number,y:number,tileIds:string[]){
+ return carvedRiverHeight(world,x,y,nativeUncarvedSurfaceHeight(world,x,y,tileIds));
 }

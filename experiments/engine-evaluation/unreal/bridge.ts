@@ -1,3 +1,5 @@
+import {prepareRiverGeometry,riverGeometry,riverExcludes} from './riverGeometry';
+import {nativeUncarvedSurfaceHeight} from './nativeTerrain';
 import {Color} from 'three';
 import {createMountainBoulderGeometry} from '../../../packages/renderer/src/terrain/mountain/mountainModels';
 import {composeMountain} from '../../../packages/renderer/src/terrain/mountain/mountainComposition';
@@ -135,7 +137,7 @@ function terrainTile(world:ReturnType<typeof standardWorld>,tile:ReturnType<type
     }
     const detailed=mountainStudy&&!unknown.has(tile.id)&&tile.terrainId==='mountain';
     const mountainColor=detailed?nativeMountainPigment(world,tile):undefined;
-    const center=axialToWorld(tile.q,tile.r),vertices:number[][]=[],triangles:number[][]=[],sides=detailed||tile.terrainId==='clay'?72:36,rings=detailed||tile.terrainId==='clay'?24:8;
+    const center=axialToWorld(tile.q,tile.r),vertices:number[][]=[],triangles:number[][]=[],sides=detailed||tile.terrainId==='clay'?72:36,rings=riverGeometry(world).length?64:(detailed||tile.terrainId==='clay'?24:8);
     const pigments:number[][]=[];
     const palette={grass:0x85a55d,fertileSoil:0xb69a55,earth:0x776044,clay:0xb47a4e,sand:0xcab47b,gravel:0x99917a,rock:0x777f83};
     const linear=(v:number)=>{v/=255;return v<.04045?v/12.92:((v+.055)/1.055)**2.4;};
@@ -421,11 +423,35 @@ const server=createServer(async(req,res)=>{
    if(input.mountainStudy===true)mountainStudies.add(map);
    if(input.nativeAutoplay===true)testSuggestions.set(id,undefined);
    const unknown=map.kind==='expedition'?new Set(Object.keys(map.state.board.concealed)):new Set(Object.keys(state?.expansion?.fogTiles??{}));
+   if(process.env.HEX_HYDROLOGY==='1'&&state?.rivers){
+    delete world.geographicalRivers;
+    prepareRiverGeometry(world,state.rivers.courses,(x,y)=>{
+     const tile=tileAtVegetationPoint(world,x,y);
+     return nativeUncarvedSurfaceHeight(world,x,y,tile?[tile.id]:[]);
+    });
+   }
    const terrain=input.terrain===true?Object.values(world.tiles).map(tile=>terrainTile(world,tile,unknown,mountainStudies.has(map))):undefined;
-   const vegetation=input.terrain===true?nativeWoodland(world,{...(world.geographicalLayers?{transitions:TERRAIN_TRANSITION_PRESETS.natural}:{})}).filter(v=>!unknown.has(v.tileId)).filter(v=>
+   const vegetation=input.terrain===true?nativeWoodland(world,{...(world.geographicalLayers?{transitions:TERRAIN_TRANSITION_PRESETS.natural}:{})}).filter(v=>!unknown.has(v.tileId)).filter(v=>!riverExcludes(world,v.x,v.y,.25)).filter(v=>
     structures.every(s=>{const n=world.nodes[s.nodeId]!;return Math.hypot(n.x-v.x,n.y-v.y)>.55;})
    ).map(v=>({...v,z:terrainSurfaceHeight(world,v.x,v.y,[v.tileId])})):undefined;
-   const rivers=input.terrain===true?(state?.rivers?.courses??[]).filter(c=>c.length>=2).map(course=>{
+   const rivers=input.terrain===true&&riverGeometry(world).length?riverGeometry(world).map(river=>{
+ const vertices:number[][]=[],water:number[][]=[],banks:number[][]=[];
+ river.samples.forEach((s,i)=>{
+  for(const side of [-1.6,-1,0,1,1.6]){
+   const offset=side*s.halfWidth;
+   const x=s.x-s.flow.y*offset,y=s.y+s.flow.x*offset;
+   const outer=Math.abs(side)>1;
+   const tile=tileAtVegetationPoint(world,x,y);
+   const z=outer?nativeUncarvedSurfaceHeight(world,x,y,tile?[tile.id]:[])+.012:s.water+.018;
+   vertices.push(projectRegionalPoint(world,x,y,z));
+  }
+  if(i<river.samples.length-1)for(let j=0;j<4;j++){
+   const a=i*5+j,faces:[[number,number,number],[number,number,number]]=[[a,a+5,a+1],[a+1,a+5,a+6]];
+   (j===0||j===3?banks:water).push(...faces);
+  }
+ });
+ return {vertices,water,banks};
+ }):input.terrain===true?(state?.rivers?.courses??[]).filter(c=>c.length>=2).map(course=>{
     const curve=riverCourseCurve(world,course),vertices:number[][]=[],water:number[][]=[],banks:number[][]=[];
     const samples=72;
     for(let i=0;i<=samples;i++){
@@ -501,7 +527,7 @@ const server=createServer(async(req,res)=>{
     {radius:world.sphericalRegion.radiusMeters/(world.geographicalLayers?.config.metersPerBoardUnit??DEFAULT_GEOGRAPHY.metersPerBoardUnit)*1000}:undefined;
    reply(200,{schema:'hexland-runtime-v1',layered:!!world.geographicalLayers,id,seed,radius,cameraBounds,waterSurface,globeAnchor,
     coastalWaterSurface:world.sphericalRegion?undefined:coastalSurface,
-    sphericalRegion:world.sphericalRegion,terrain,vegetation:vegetation?.map(p=>projectPlacement(world,p)),rivers,decorations:decorations?.map(p=>projectPlacement(world,p)),shoreline,shoreLand,prototypes:input.terrain===true?(input.referenceWheat?{...prototypes,wheat:referenceWheat}:input.cropStudy?{...prototypes,wheat:studyWheat}:prototypes):undefined,...nativeResponse(id,map)});return;
+    sphericalRegion:world.sphericalRegion,terrain,vegetation:vegetation?.map(p=>projectPlacement(world,p)),rivers,decorations:decorations?.filter(p=>!riverExcludes(world,p.x,p.y,Math.min(.3,p.scale??.1))).map(p=>projectPlacement(world,p)),shoreline,shoreLand,prototypes:input.terrain===true?(input.referenceWheat?{...prototypes,wheat:referenceWheat}:input.cropStudy?{...prototypes,wheat:studyWheat}:prototypes):undefined,...nativeResponse(id,map)});return;
   }
   const map=sessions.get(input.id);
   if(!map){reply(404,{error:'Unknown session'});return;}
