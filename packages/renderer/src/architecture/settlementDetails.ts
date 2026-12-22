@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import type {GameState} from '@hexlands/engine';
 import {logicalTerrainAt,sampleTerrainHeight} from '@hexlands/world';
@@ -12,6 +13,50 @@ function box(x:number,y:number,z:number,a:number,b:number,c:number){
 function barrelPart(radius:number,height:number,z:number){
  return new THREE.CylinderGeometry(radius*.9,radius,height,10).rotateX(Math.PI/2).translate(0,0,z);
 }
+type VillageProp='crate'|'barrel'|'bench'|'market-stall'|'cart'|'well'|'wooden-fence';
+const propRequests=new Map<VillageProp,Promise<THREE.BufferGeometry>>();
+
+function importedProp(name:VillageProp){
+ let request=propRequests.get(name);
+ if(!request){
+  request=new GLTFLoader().loadAsync(`/assets/buildings/quaternius/${name}.glb`).then(({scene})=>{
+   scene.updateMatrixWorld(true);
+   const parts:THREE.BufferGeometry[]=[];
+   scene.traverse(object=>{
+    if(!(object instanceof THREE.Mesh)||!(object.material instanceof THREE.MeshStandardMaterial))return;
+    const geometry=object.geometry.index?object.geometry.toNonIndexed():object.geometry.clone();
+    for(const attribute of Object.keys(geometry.attributes))if(attribute!=='position'&&attribute!=='normal')geometry.deleteAttribute(attribute);
+    if(!geometry.hasAttribute('normal'))geometry.computeVertexNormals();
+    geometry.applyMatrix4(object.matrixWorld).rotateX(Math.PI/2);
+    const color=object.material.color;
+    const values=new Float32Array(geometry.getAttribute('position').count*3);
+    for(let i=0;i<values.length;i+=3){values[i]=color.r;values[i+1]=color.g;values[i+2]=color.b;}
+    geometry.setAttribute('color',new THREE.BufferAttribute(values,3));parts.push(geometry);
+   });
+   const geometry=mergeGeometries(parts);
+   parts.forEach(part=>part.dispose());
+   scene.traverse(object=>{if(object instanceof THREE.Mesh){
+    object.geometry.dispose();
+    for(const material of Array.isArray(object.material)?object.material:[object.material])material.dispose();
+   }});
+   if(!geometry)throw new Error(`No compatible geometry for village prop ${name}`);
+   return geometry;
+  }).catch(error=>{propRequests.delete(name);throw error;});
+  propRequests.set(name,request);
+ }
+ return request;
+}
+
+function fitProp(source:THREE.BufferGeometry,fallback:THREE.BufferGeometry){
+ source.computeBoundingBox();fallback.computeBoundingBox();
+ const original=source.boundingBox!,target=fallback.boundingBox!;
+ const center=original.getCenter(new THREE.Vector3());
+ const size=original.getSize(new THREE.Vector3()),available=target.getSize(new THREE.Vector3());
+ // Match the footprint reserved by the existing road and building clearances.
+ const scale=Math.min(available.x/size.x,available.y/size.y,available.z*1.16/size.z);
+ return source.clone().translate(-center.x,-center.y,-original.min.z).scale(scale,scale,scale);
+}
+
 /** Deterministic, non-interactive props placed clear of roads and neighboring buildings. */
 export function createSettlementDetails(scene:THREE.Scene){
  const wood=mergeGeometries([
@@ -130,6 +175,28 @@ export function createSettlementDetails(scene:THREE.Scene){
   const mesh=new THREE.InstancedMesh(geometry,i<5?materials[i]!:extraMaterial,256);
   mesh.count=0;mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;mesh.raycast=()=>{};scene.add(mesh);return mesh;
  });
+ const replacements:readonly [VillageProp,number][]=[
+  ['crate',0],['barrel',1],['bench',3],['market-stall',6],['cart',9],['well',10],['wooden-fence',19],
+ ];
+ const importsStarted=new Set<VillageProp>();
+ let disposed=false;
+ function loadPlacedProps(){
+  if(typeof window==='undefined')return;
+  for(const [name,slot] of replacements){
+   const mesh=meshes[slot]!;
+   if(mesh.count===0||importsStarted.has(name))continue;
+   importsStarted.add(name);
+   void importedProp(name).then(source=>{
+    if(disposed)return;
+    const previous=mesh.geometry;
+    mesh.geometry=fitProp(source,previous);
+    mesh.material=extraMaterial;
+    mesh.name=`Quaternius village prop: ${name}`;
+    previous.dispose();
+    if(name==='barrel')meshes[2]!.visible=false;
+   }).catch(error=>console.warn(`Village prop ${name} could not be loaded.`,error));
+  }
+ }
  const dummy=new THREE.Object3D();
  const sync=(state:GameState)=>{
   const structures=Object.values(state.structures),roadIds=Object.keys(state.roads),roads=roadIds.map(id=>state.world.connections[id]).filter(Boolean);
@@ -187,7 +254,7 @@ export function createSettlementDetails(scene:THREE.Scene){
      const etile=logicalTerrainAt(state.world,ex,ey);
      if(clearExtra&&etile&&etile.terrainId!=='lake'&&!state.expansion?.fogTiles?.[etile.id]){
       const terrain=tile.terrainId;
-      const choices=terrain==='farmland'?[0,7,8,9,13]:terrain==='pasture'?[6,8,10,14,15]:
+      const choices=terrain==='farmland'?[0,4,7,8,9,13]:terrain==='pasture'?[6,8,10,14,15]:
        terrain==='forest'?[0,9,13,14,15]:[1,2,3,5,10,11,12,15];
       const kind=choices[seed%choices.length]!,count=extraCounts[kind]!;
       if(count<256){place(meshes[5+kind]!,count,ex,ey,terrainSurfaceHeight(state.world,ex,ey,[etile.id])+.012,angle);extraCounts[kind]=count+1;}
@@ -198,6 +265,7 @@ export function createSettlementDetails(scene:THREE.Scene){
   }
   [crates,barrels,barrels,benches,planters].forEach((count,i)=>{meshes[i]!.count=count;meshes[i]!.instanceMatrix.needsUpdate=true;});
   extraCounts.forEach((count,i)=>{meshes[i+5]!.count=count;meshes[i+5]!.instanceMatrix.needsUpdate=true;});
+  loadPlacedProps();
  };
- return {sync,dispose(){for(const mesh of meshes){mesh.removeFromParent();mesh.dispose();mesh.geometry.dispose();}for(const material of materials)material.dispose();}};
+ return {sync,dispose(){disposed=true;for(const mesh of meshes){mesh.removeFromParent();mesh.dispose();mesh.geometry.dispose();}for(const material of materials)material.dispose();}};
 }

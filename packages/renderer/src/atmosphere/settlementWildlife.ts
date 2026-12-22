@@ -6,6 +6,8 @@ import type {Structure,Road} from '@hexlands/engine';
 import {buildingFootprintsForTile,overlapsBuildingFootprint} from '../terrain/buildingFootprint';
 import {terrainSurfaceHeight} from '../terrain/terrainPlacement';
 
+import {createDeer,loadDeer} from './deerModels';
+
 type Animal='deer'|'hen';
 type Habitat={kind:Animal;x:number;y:number;tile:string;phase:number};
 
@@ -116,11 +118,41 @@ export function createSettlementWildlife(world:WorldGraph,hidden:ReadonlySet<str
  material.customProgramCacheKey=()=> 'hexland-wildlife-joints-v1';
  const kinds:Animal[]=['deer','hen'],geometries=kinds.map(animalGeometry);
  let animals:Habitat[]=[],concealed=hidden,last=-Infinity,meshes:THREE.InstancedMesh[]=[],quality:GraphicsPreset='high',density=1;
+ const imported=new Map<number,ReturnType<typeof createDeer>>();
+ const deerAssets:Partial<Record<'deer'|'stag',Awaited<ReturnType<typeof loadDeer>>>>={};
+ let requested=false,disposed=false,previousTime:number|undefined;
+ const deerLimit=()=>quality==='low'?0:quality==='medium'?3:8;
+ function syncDeer(){
+  const count=Math.min(meshes[0]?.count??0,deerLimit());
+  for(const [index,animal] of imported)if(index>=count){animal.dispose();imported.delete(index);}
+  if(!count||typeof window==='undefined')return;
+  if(!requested){
+   requested=true;
+   for(const species of ['deer','stag'] as const)void loadDeer(species).then(asset=>{
+    if(disposed)return;
+    deerAssets[species]=asset;
+    syncDeer();last=-Infinity;
+   }).catch(error=>console.warn(`Woodland ${species} model could not be loaded.`,error));
+  }
+  const deer=animals.filter(animal=>animal.kind==='deer');
+  for(let i=0;i<count;i++){
+   if(imported.has(i))continue;
+   const habitat=deer[i]!;
+   const species=habitat.phase>4.2?'stag':'deer';
+   const asset=deerAssets[species];
+   if(!asset)continue;
+   const model=createDeer(asset,species,habitat.phase/(2*Math.PI));
+   group.add(model.group);imported.set(i,model);
+  }
+ }
  const applyQuality=()=>{
   const fraction=Math.min(1,(quality==='low'?.4:quality==='medium'?.7:1)*density);
   for(const mesh of meshes)mesh.count=Math.ceil(Number(mesh.userData.fullCount)*fraction);
+  syncDeer();
  };
  const sync=(buildings:Record<string,Structure>,paths:Record<string,Road>)=>{
+  for(const animal of imported.values())animal.dispose();
+  imported.clear();
   animals=[];
   for(const tile of Object.values(world.tiles)){
    if(concealed.has(tile.id)||tile.goldField)continue;
@@ -148,6 +180,9 @@ export function createSettlementWildlife(world:WorldGraph,hidden:ReadonlySet<str
  const dummy=new THREE.Object3D();
  const update=(time:number,motion:boolean,stimulus?:WildlifeStimulus)=>{
   animation.time.value=time;animation.enabled.value=motion?1:0;
+  const delta=motion&&previousTime!==undefined?Math.max(0,Math.min(.1,time-previousTime)):0;
+  previousTime=time;
+  for(const animal of imported.values())animal.update(delta);
   const t=motion?time:0;if(t>=last&&t-last<1/12)return;last=t;
   kinds.forEach((kind,k)=>{
    const mesh=meshes[k];if(!mesh)return;
@@ -161,6 +196,12 @@ export function createSettlementWildlife(world:WorldGraph,hidden:ReadonlySet<str
     const alert=Math.min(1,Math.hypot(reaction.x,reaction.y)/.10);
     const turn=Math.atan2(Math.sin(reaction.heading-heading),Math.cos(reaction.heading-heading));
     mesh.geometry.getAttribute('animalAlert').setX(i,alert);
+    const model=kind==='deer'?imported.get(i):undefined;
+    if(model){
+     model.group.visible=true;
+     model.move(x,y,z+.004,heading+turn*alert,alert>.4?'Gallop':wander>.42?'Walk':'Idle');
+    }
+    dummy.scale.setScalar(model?0:1);
     dummy.position.set(x,y,z+.004+Math.abs(Math.sin(t*7+a.phase))*Math.max(wander,alert)*.006);
     dummy.rotation.set(0,0,heading+turn*alert);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
    });mesh.instanceMatrix.needsUpdate=true;mesh.geometry.getAttribute('animalAlert').needsUpdate=true;
@@ -169,5 +210,5 @@ export function createSettlementWildlife(world:WorldGraph,hidden:ReadonlySet<str
  sync(structures,roads);update(0,false);
  return {group,sync,update,setQuality(next:GraphicsPreset|undefined,nextDensity=1){const value=next??'high',amount=Math.max(0,Math.min(1,nextDensity));if(value!==quality||amount!==density){quality=value;density=amount;applyQuality();last=-Infinity;}},setHidden(next:ReadonlySet<string>,s:Record<string,Structure>,r:Record<string,Road>){
   if([...next].sort().join()!==[...concealed].sort().join()){concealed=next;sync(s,r);}
- },dispose(){group.removeFromParent();meshes.forEach(m=>{m.removeFromParent();m.dispose();});geometries.forEach(g=>g.dispose());material.dispose();}};
+ },dispose(){disposed=true;for(const animal of imported.values())animal.dispose();imported.clear();group.removeFromParent();meshes.forEach(m=>{m.removeFromParent();m.dispose();});geometries.forEach(g=>g.dispose());material.dispose();}};
 }

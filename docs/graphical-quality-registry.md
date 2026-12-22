@@ -103,3 +103,15 @@ simplified land so the animals and surface splashes are easy to inspect.
 [Desktop](assets/environment/ocean-wildlife/desktop.png) ·
 [Mobile](assets/environment/ocean-wildlife/mobile.png).
 Physical mobile performance is unverified.
+
+## Quaternius village props and woodland animals
+
+Seven imported props render at existing settlement yard sites and retain
+the reserved footprints. The procedural batches remain available during
+loading. Animated deer and stags share existing woodland and pasture sites,
+with a cap on animated rigs and the existing instanced wildlife on Low.
+The imported rigs use idle, walk and gallop from their source pack.
+
+A Chromium fixture with isolated lighting rendered all seven props and both
+animal rigs. [Village props](assets/environment/quaternius/village-prop.png) ·
+[Stag](assets/environment/quaternius/stag.png).
