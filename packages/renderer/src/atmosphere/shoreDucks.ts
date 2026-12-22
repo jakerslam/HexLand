@@ -32,7 +32,8 @@ function duckGeometry(){
 export type ShoreDuck={x:number;y:number;heading:number;phase:number;size:number;range:number;riverTileId?:string};
 /** Habitat is separate from navigation clearance. Open ocean is ineligible. */
 export function lakeDuckHabitat(world:WorldGraph,x:number,y:number){
- return tileAtVegetationPoint(world,x,y)?.terrainId==='lake';
+ // Maritime boards reuse the lake terrain ID for the ocean.
+ return !world.oceanTiles&&tileAtVegetationPoint(world,x,y)?.terrainId==='lake';
 }
 
 /** Check the whole swimming segment, including the duck's footprint. */
@@ -47,7 +48,7 @@ export function eligibleLakePath(world:WorldGraph,water:NavigableWater,x:number,
 export function shoreDuckSites(world:WorldGraph,water:NavigableWater,hidden?:Record<string,HexTile>,courses:readonly (readonly string[])[]=[],riverHeight?:(x:number,y:number,tileId:string)=>number){
  const random=seededRandom(world.seed^0x4d28a137),sites:ShoreDuck[]=[];
  for(const tile of Object.values(world.tiles)){
-  if(tile.terrainId!=='lake')continue;
+  if(world.oceanTiles||tile.terrainId!=='lake')continue;
   const center=axialToWorld(tile.q,tile.r),heading=random()*Math.PI*2;
   for(let j=-1;j<=1;j++){
    const x=center.x+Math.cos(heading)*j*.22,y=center.y+Math.sin(heading)*j*.22;

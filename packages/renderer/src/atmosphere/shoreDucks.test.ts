@@ -10,7 +10,10 @@ import {overlapsConcealedTile} from '../terrain/concealedDetails';
 test('ordinary ducks never spawn in open ocean',()=>{
  const game=createGame({seed:42851,ruleset:'seafarers',players:[1,2,3].map(n=>({name:String(n),controller:'human'}))});
  const sites=shoreDuckSites(game.world,buildNavigableWater(game.world));
- assert.ok(sites.every(s=>lakeDuckHabitat(game.world,s.x,s.y)));
+ assert.deepEqual(sites,[]);
+ const seaTile=Object.values(game.world.tiles).find(t=>t.terrainId==='lake')!;
+ const center=axialToWorld(seaTile.q,seaTile.r);
+ assert.equal(lakeDuckHabitat(game.world,center.x,center.y),false);
  const dry=generateWorld(42,2,{terrainCounts:{forest:4,farmland:4,mountain:3,clay:3,pasture:4,desert:2},productivityWeights:{5:1}});
  assert.deepEqual(shoreDuckSites(dry,buildNavigableWater(dry)),[]);
 });
@@ -18,6 +21,8 @@ test('ordinary ducks never spawn in open ocean',()=>{
 test('lake ducks have repeatable, concealed-safe swimming paths and reduced scale',()=>{
  const world=generateWorld(42,2,{terrainCounts:{forest:4,farmland:4,mountain:3,clay:3,pasture:4,lake:2,desert:2},productivityWeights:{5:1}});
  const water=buildNavigableWater(world),sites=shoreDuckSites(world,water);
+ const ocean={...world,oceanTiles:true};
+ assert.deepEqual(shoreDuckSites(ocean,buildNavigableWater(ocean)),[]);
  assert.ok(sites.length>0);
  assert.deepEqual(sites,shoreDuckSites(world,water));
  for(const s of sites){
