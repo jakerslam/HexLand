@@ -65,8 +65,9 @@ test('road bridges span only the river crossing and ignore parallel roads',async
 
 test('river mouth reaches open water with a continuous shallow-water blend',async()=>{
  const {riverCurve}=await import('./riverChannel');
- const game=createGame({seed:42851,ruleset:'tradersBarbarians',tradersScenario:'rivers'});
- for(const course of game.rivers!.courses){
+ for(const seed of [42,42851,9012]){
+  const game=createGame({seed,ruleset:'tradersBarbarians',tradersScenario:'rivers'});
+  for(const course of game.rivers!.courses){
   const {curve,mouth}=riverCurve(game.world,course);
   assert.ok(mouth);
   const end=curve.getPoint(1),along=(end.x-mouth!.x)*mouth!.dx+(end.y-mouth!.y)*mouth!.dy;
@@ -79,5 +80,6 @@ test('river mouth reaches open water with a continuous shallow-water blend',asyn
   assert.ok(mouthBlend.getX(mouthBlend.count-1)>.99);
   assert.ok(Math.abs(position.getZ(position.count-1)+.17)<1e-5,'the river meets ocean water height offshore');
   river.disposeInstances();river.geometries.forEach(g=>g.dispose());river.materials.forEach(m=>m.dispose());
+  }
  }
 });
