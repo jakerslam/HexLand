@@ -6,6 +6,7 @@ import {isNavigablePoint,type NavigableWater} from '../nautical/navigation';
 import {PORT_DOCK} from '../nautical/portDock';
 import {advancePatrol,largeSwimmerDistance,formationPosition,patrolClearsWater,patrolPose,type OceanFormationMember,type OceanPatrol} from './oceanPatrol';
 import {createDolphinSwimmer,dolphinLane,stepDolphinPod,DOLPHIN_LANE_LIMIT,DOLPHIN_POD_SPEED,type DolphinSwimmer} from './dolphinPod';
+import {timeWithoutWildlife,WILDLIFE_REFIT_DELAY} from './wildlifeVisibility';
 import {createSmallWaterRipples} from '../nautical/waterDisturbance';
 
 type Species='whale'|'shark'|'dolphin';
@@ -15,7 +16,7 @@ type Animal={
  materials:THREE.MeshStandardMaterial[]; surface:{value:number}; visibility:{value:number};
  formation:OceanFormationMember; swimDepth:number; leapingAboveWater:boolean; phase:number;
 };
-type Sighting={patrol:OceanPatrol;phase:number;age:number;animals:Animal[];species:Species;retiringAt?:number;swimmers?:DolphinSwimmer[]};
+type Sighting={patrol:OceanPatrol;phase:number;age:number;animals:Animal[];species:Species;retiringAt?:number;swimmers?:DolphinSwimmer[];offscreenFor:number};
 const dimensions:Record<Species,number>={whale:1.45,shark:1.18,dolphin:.54};
 const media=new Map<Species,Promise<GLTF>>();
 const axes=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]] as const;
@@ -72,14 +73,16 @@ function animalModel(asset:GLTF,species:Species,phase:number,formation:OceanForm
  const surface={value:PORT_DOCK.waterline},visibility={value:0};
  const swimDepth=(bounds.max.y-bounds.min.y)*scale*.76+.11;
  const materials:THREE.MeshStandardMaterial[]=[];
+ const depthPasses:{parent:THREE.Object3D;mesh:THREE.Mesh}[]=[];
  rig.traverse(object=>{
   object.raycast=()=>{};
   if(!(object instanceof THREE.Mesh))return;
-  const updateMaterial=(source:THREE.Material)=>{
+  object.frustumCulled=false;
+  const updateMaterial=(source:THREE.Material,depthOnly:boolean)=>{
    const material=(source as THREE.MeshStandardMaterial).clone();
    const spotted=species==='shark'&&source.name==='Top';
    material.metalness=0;material.roughness=.71;
-   material.transparent=true;material.depthWrite=false;
+   material.transparent=true;material.depthWrite=depthOnly;material.colorWrite=!depthOnly;
    if(species==='whale')material.color.set(source.name==='Top'?'#345c71':'#a9cbd1');
    if(species==='dolphin')material.color.set(source.name==='Top'?'#547f96':'#c7e3e4');
    if(spotted)material.color.set('#3f7983');
@@ -107,20 +110,33 @@ function animalModel(asset:GLTF,species:Species,phase:number,formation:OceanForm
        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.76,.69),spot*.9);
       `:''}
       float depth=wildlifeSurface-wildlifeZ;
-      float submerged=smoothstep(-.012,.035,depth);
+      float submerged=smoothstep(-.065,.10,depth);
       float transmission=exp(-max(0.0,depth)*1.15);
       vec3 waterTint=vec3(.39,.71,.79);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*waterTint,submerged*.78);
       diffuseColor.a*=wildlifeVisibility*mix(1.0,.84*transmission,submerged);
+      ${depthOnly?'if(wildlifeVisibility < .045) discard;':''}
      `);
    };
-   material.customProgramCacheKey=()=>`hexland-ocean-wildlife-depth-${species}-${spotted}`;
+   material.customProgramCacheKey=()=>`hexland-ocean-wildlife-depth-${species}-${spotted}-${depthOnly}`;
    materials.push(material);
    return material;
   };
-  object.material=Array.isArray(object.material)?object.material.map(updateMaterial):updateMaterial(object.material);
+  const source=object.material;
+  const makeMaterials=(depthOnly:boolean)=>Array.isArray(source)?source.map(material=>updateMaterial(material,depthOnly)):updateMaterial(source,depthOnly);
+  // Render each complete skinned silhouette into depth before its blended
+  // color. The belly and back can otherwise overlap in changing sort order.
+  if(object.parent){
+   const depth=object.clone(false);
+   depth.material=makeMaterials(true);
+   depth.renderOrder=.5;
+   depth.raycast=()=>{};
+   depthPasses.push({parent:object.parent,mesh:depth});
+  }
+  object.material=makeMaterials(false);
   object.renderOrder=1;
  });
+ for(const {parent,mesh} of depthPasses)parent.add(mesh);
  return {root,body,rig,mixer,materials,surface,visibility,formation,swimDepth,leapingAboveWater:false,phase};
 }
 
@@ -191,7 +207,7 @@ export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:Nav
    nextSpecies=(index+1)%rotation.length;
    const phase=random()*Math.PI*2;
    const swimmers=pod?animals.map((_,index)=>createDolphinSwimmer(patrol,phase,index,random)):undefined;
-   return {patrol,animals,age:0,phase,species,swimmers};
+   return {patrol,animals,age:0,phase,species,swimmers,offscreenFor:0};
   }
  }
  function remove(sighting:Sighting){
@@ -220,23 +236,31 @@ export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:Nav
     }
     return;
    }
+   const frameDelta=delta;
    searchTime+=delta;
    if(paused)delta=0;
    time+=delta;
    camera.updateMatrixWorld();
-   const visible=(sighting:Sighting|undefined)=>sighting?.animals.some(animal=>{
+   const inCamera=(sighting:Sighting|undefined,margin:number)=>sighting?.animals.some(animal=>{
     const p=animal.root.position;
-    return inView(camera,p.x,p.y,p.z,0);
-   });
-   const residentVisible=visible(resident);
-   if(outgoing&&!visible(outgoing)&&!residentVisible){remove(outgoing);outgoing=undefined;}
-   const needReplacement=!resident||(!residentVisible&&resident.age>1);
+    // Look at a stable depth so a wave or a leap cannot change the sighting.
+    return inView(camera,p.x,p.y,PORT_DOCK.waterline-animal.swimDepth,margin);
+   })??false;
+   for(const sighting of [resident,outgoing])if(sighting){
+    sighting.offscreenFor=timeWithoutWildlife(sighting.offscreenFor,inCamera(sighting,-.16),frameDelta);
+   }
+   const residentInView=inCamera(resident,0);
+   // Use the normal viewport to recover a sighting, and the padded viewport
+   // before removing it. This keeps the outer edge stable during pan and zoom.
+   const lost=resident!==undefined&&resident.offscreenFor>=WILDLIFE_REFIT_DELAY;
+   if(outgoing&&outgoing.offscreenFor>=WILDLIFE_REFIT_DELAY&&lost){remove(outgoing);outgoing=undefined;}
+   const needReplacement=!resident||lost;
    if(!outgoing&&searchTime>=retryAt&&(needReplacement||!paused&&time>=changeAt)){
-    const next=spawn(camera,residentVisible?resident?.patrol.center:undefined);
+    const next=spawn(camera,residentInView?resident?.patrol.center:undefined);
     if(next){
      outgoing=resident;
      if(outgoing){
-      if(paused||!residentVisible){remove(outgoing);outgoing=undefined;}
+      if(paused||lost){remove(outgoing);outgoing=undefined;}
       else outgoing.retiringAt=outgoing.age+2.8;
      }
      if(!outgoing)next.age=2.8;
@@ -272,9 +296,8 @@ export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:Nav
      animal.surface.value=surface;
      animal.visibility.value=entry*(1-exit);
      const onScreen=inView(camera,x,y,z,-.12);
-     animal.root.visible=onScreen;
-     if(onScreen)animal.mixer.update(delta);
-     const above=z>surface;
+     animal.mixer.update(delta);
+     const above=z-surface>(animal.leapingAboveWater?-.025:.025);
      if(!paused&&pod&&above!==animal.leapingAboveWater&&onScreen){
       splashes.push({x,y,at:time});
       if(splashes.length>14)splashes.shift();

@@ -107,6 +107,11 @@ The [original desktop](assets/environment/ocean-wildlife/desktop.png) and
 first version of the ocean wildlife. Physical mobile performance is
 unverified.
 
+Swimming bodies use a shared depth pass so translucent skin sections keep a
+stable draw order. A short grace period prevents relocations from a passing
+wave or a camera-edge crossing. A Chromium playback check verified rendered
+wildlife pixels across dives and handoffs at desktop and mobile viewport sizes.
+
 ### Wildlife habitats
 
 | Wildlife | Habitat and travel |
