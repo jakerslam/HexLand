@@ -1,0 +1,79 @@
+{
+  "id": "rock_wall_06",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/rock_wall_06",
+  "licenseUrl": "https://polyhaven.com/license",
+  "authors": {
+    "Dario Barresi": "Processing",
+    "Dimitrios Savva": "Photography"
+  },
+  "resolution": "1k",
+  "physicalWidthMeters": 1.3,
+  "maps": {
+    "BaseColor": {
+      "file": "BaseColor.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_wall_06/rock_wall_06_diff_1k.jpg",
+      "md5": "66e5486d7b8f10471418462152de4319",
+      "sha256": "6ff65957b03151c25c7a525c78a80041426ed828ec7624c7eed7d832407da42a",
+      "bytes": 927322,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "colorSpace": "sRGB"
+    },
+    "NormalDX": {
+      "file": "NormalDX.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_wall_06/rock_wall_06_nor_dx_1k.jpg",
+      "md5": "f5e2e8008757dc6f29fc8eb41cde8604",
+      "sha256": "5988c7faf632d98fbf5ed9350e8b498d4d0a311ff4c4afcf50e2276d09c46d98",
+      "bytes": 1201484,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "colorSpace": "Non-Color"
+    },
+    "NormalGL": {
+      "file": "NormalGL.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_wall_06/rock_wall_06_nor_gl_1k.jpg",
+      "md5": "5e0998ef028ad9a446202e1721cc8efd",
+      "sha256": "d083f6456b28f8ceffc0866e9949b2d4315e5f9a7e6bc4ce58e0079cc59693ba",
+      "bytes": 1199505,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "colorSpace": "Non-Color"
+    },
+    "Roughness": {
+      "file": "Roughness.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_wall_06/rock_wall_06_rough_1k.jpg",
+      "md5": "bbb2ee8633f4102b2ef9ef49c0b52b21",
+      "sha256": "cc0847db6f7c34d41d3219f3d9fcdebb85bb8eaff7ee91f850a0546588cf13ef",
+      "bytes": 265407,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "colorSpace": "Non-Color"
+    },
+    "AO": {
+      "file": "AO.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_wall_06/rock_wall_06_ao_1k.jpg",
+      "md5": "0f81dfabd3194ccf51a13c4dcbc522d4",
+      "sha256": "6602b517463e49a8cd25050b1d7720f0e3516191e0eef29d8c3d76a937279e43",
+      "bytes": 730853,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "colorSpace": "Non-Color"
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "id": "stone_wall_05",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/stone_wall_05",
+  "licenseUrl": "https://polyhaven.com/license",
+  "author": "Charlotte Baglioni",
+  "resolution": "1k",
+  "physicalWidthMeters": 2.1,
+  "maps": {
+    "BaseColor": {
+      "file": "BaseColor.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_05/stone_wall_05_diff_1k.jpg",
+      "md5": "2328a634870368815953c5c4332e8d3b",
+      "sha256": "0dbdc815a88f3f4365254fa5a927dfcac46031a28a9b6bdc01654b34a1d4ac7a",
+      "bytes": 837539,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "colorSpace": "sRGB"
+    },
+    "NormalDX": {
+      "file": "NormalDX.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_05/stone_wall_05_nor_dx_1k.jpg",
+      "md5": "048604bc31c83d33c57f2897cda8e614",
+      "sha256": "0bb7308090688440172d19c1a33bc54eaa0f769fa1252c9c89e90afd6f316ece",
+      "bytes": 1279961,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "colorSpace": "Non-Color"
+    },
+    "NormalGL": {
+      "file": "NormalGL.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_05/stone_wall_05_nor_gl_1k.jpg",
+      "md5": "3263c9e6b656e53c6385883c16f1ebf9",
+      "sha256": "e726242629e27941f0027d059ac14328d094664616ebd0b7edc629d9ac4dc100",
+      "bytes": 1281194,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "colorSpace": "Non-Color"
+    },
+    "Roughness": {
+      "file": "Roughness.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_05/stone_wall_05_rough_1k.jpg",
+      "md5": "3348d06a0f3bfd1a363c15403ae176be",
+      "sha256": "95daa537104a049e8a80fa9ce857cad0d3d4697004d9e397b733bd2fc1bd83d7",
+      "bytes": 231944,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "L",
+      "colorSpace": "Non-Color"
+    },
+    "AO": {
+      "file": "AO.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/stone_wall_05/stone_wall_05_ao_1k.jpg",
+      "md5": "a3d638fa736f15400d80f2e0c18ad0ec",
+      "sha256": "ef633acdcb7c847208eda783cd40f824689ac442ca6884799e5950a489b91c89",
+      "bytes": 725383,
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "L",
+      "colorSpace": "Non-Color"
+    }
+  }
+}
