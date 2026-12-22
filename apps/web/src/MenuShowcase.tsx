@@ -1,6 +1,6 @@
-import {generateElevation} from '@hexlands/world';
+import {generateElevation,attachRiverValleys} from '@hexlands/world';
 import {useEffect,useLayoutEffect,useMemo,useState} from 'react';
-import {createGame,type GameState} from '@hexlands/engine';
+import {createGame,createRiversState,type GameState} from '@hexlands/engine';
 import {axialToWorld,type TerrainId} from '@hexlands/world';
 import {LazyWorldView as WorldView} from './LazyPresentation';
 import {setPreviewTerrain} from './galleryWorld';
@@ -52,7 +52,19 @@ export function createMenuCoast(site:'valley'|'harbor'|'woodland'='valley'){
  const coast=edges.filter(e=>e.adjacentTileIds.length===1).sort((a,b)=>{
   const mid=(e:typeof a)=>{const p=world.nodes[e.fromNodeId]!,q=world.nodes[e.toNodeId]!;return Math.hypot((p.x+q.x)/2-3,(p.y+q.y)/2+2);};return mid(a)-mid(b);
  });
- const port=coast[0];if(port){game.ports=[{id:'menu-port',connectionId:port.id,ratio:3}];const n=world.nodes[port.fromNodeId]!;game.structures[n.id]={id:'menu:'+n.id,nodeId:n.id,ownerId:'p1',level:1};}
+ const docks=[coast[0],coast.filter(edge=>edge!==coast[0]).sort((a,b)=>{
+  const distance=(edge:typeof a)=>{const p=world.nodes[edge.fromNodeId]!,q=world.nodes[edge.toNodeId]!;return Math.hypot((p.x+q.x)/2-4,(p.y+q.y)/2-.5);};
+  return distance(a)-distance(b);
+ })[0]].filter((edge):edge is NonNullable<typeof edge>=>!!edge);
+ game.ports=docks.map((edge,index)=>({id:'menu-port-'+index,connectionId:edge.id,ratio:3}));
+ for(const edge of docks){const n=world.nodes[edge.fromNodeId]!;game.structures[n.id]={id:'menu:'+n.id,nodeId:n.id,ownerId:'p1',level:1};}
+ const riverTiles=Object.values(world.tiles);
+ const riverCourse=[[-1,3],[-1.2,1.5],[-1.8,0],[-2.2,-1.5],[-2.8,-3.5],[-3,-4.5]]
+  .map(([x,y])=>riverTiles.reduce((best,t)=>{
+   const p=axialToWorld(t.q,t.r),q=axialToWorld(best.q,best.r);
+   return Math.hypot(p.x-x!,p.y-y!)<Math.hypot(q.x-x!,q.y-y!)?t:best;
+  }).id).filter((id,index,ids)=>index===0||id!==ids[index-1]);
+ if(riverCourse.length>1){game.rivers={...createRiversState(world,['p1','p2']),courses:[riverCourse]};attachRiverValleys(world,game.rivers.courses);}
  game.phase='playing';game.robberTileId='menu:none';game.world.elevation=generateElevation(game.world);return game;
 }
 
@@ -76,10 +88,10 @@ function MenuShowcaseScene({staticScene}:{staticScene:boolean}){
  },[ready,staticScene,fallback]);
  return <><div className="menu-showcase" aria-hidden="true">
   {staticScene||fallback?<img className="menu-still" src="/menu-coast.webp" alt="" onLoad={()=>setReady(true)} onError={()=>setReady(true)}/>:
-   <WorldView state={game} mode="inspect" ambientOceanFish onPick={()=>{}} showIndicators={false} showRoadOutlines={false} showRoadPlayerColors={false} showCompass={false} showPortIndicators={false} showPlacementOptions={false}
+   <WorldView state={game} mode="inspect" showWindGusts ambientOceanFish onPick={()=>{}} showIndicators={false} showRoadOutlines={false} showRoadPlayerColors={false} showCompass={false} showPortIndicators={false} showPlacementOptions={false}
     onFirstFrame={()=>setReady(true)}
     forestOptions={{cameraTilt:50,cameraRotation:18,backgroundColor:'#487f97',showBoundaries:false,showProductivity:false}}
-    oceanOptions={{quality:'medium'}} environmentOptions={{dynamicSun:true,dynamicWind:true,speed:.35}}
+    oceanOptions={{quality:'medium'}} environmentOptions={{dynamicSun:true,dynamicWind:true,speed:1,minWind:.8,maxWind:1.5,gustStrength:.35,calmProbability:0}}
     cinematicCamera/>}
  </div>{!ready&&<div className="menu-loading-screen">
   <div className="menu-wordmark"><h1>HexLand</h1></div>
