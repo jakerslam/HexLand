@@ -8,7 +8,7 @@ import {FARMLAND_PALETTE as p} from './farmlandPalette';
 import type {MaterialRuntime} from '../../materials/materialRegistry';
 import {WORLD_MOTION_DIRECTIONS} from '../../visualConfiguration';
 
-export interface FarmlandRenderOptions{cropDensity?:number;showInfrastructure?:boolean;structures?:Record<string,Structure>;transitions?:TerrainTransitionSettings}
+export interface FarmlandRenderOptions{paintover?:boolean;cropDensity?:number;showInfrastructure?:boolean;structures?:Record<string,Structure>;transitions?:TerrainTransitionSettings}
 export interface FarmlandLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];cropCount:number;update:(time:number,wind?:number,strength?:number,zoom?:number,interaction?:{value:THREE.Vector4})=>void}
 type RoadSegment={a:WorldGraph['nodes'][string];b:WorldGraph['nodes'][string]};
 const fieldColors=['#ddb44d','#efc857','#f4d977','#d8a93d','#f7df91'].map(color=>new THREE.Color(color));
@@ -25,18 +25,35 @@ export function createFarmlandLayer(world:WorldGraph,roads:Record<string,Road>,o
  if(!plants.length)return{group,geometries,materials,cropCount:0,update:()=>{}};
  const cropShaders:{uniforms:{uCropTime:{value:number}}}[]=[];
  const geometry=createWheatClusterGeometry(),distantGeometry=createDistantWheatGeometry(),cropMeshes:THREE.InstancedMesh[]=[];
+ if(options.paintover){accentGrainHeads(geometry);accentGrainHeads(distantGeometry);}
  geometries.push(geometry,distantGeometry);let distant=false;
  const groups:[WheatPlant[],WheatPlant[]]=[[],[]];for(const plant of plants){const fades=plant.faded||roadSegments.some(({a,b})=>distanceToSegment(plant.x,plant.y,a.x,a.y,b.x,b.y)<.145);groups[fades?1:0].push(plant);}
  const windStrength={value:1};
  const pointerInteraction={value:new THREE.Vector4()};
  const windAngle=THREE.MathUtils.degToRad(WORLD_MOTION_DIRECTIONS.wind),windDirection=new THREE.Vector2(Math.cos(windAngle),Math.sin(windAngle));
- const addPlants=(items:WheatPlant[],fade:boolean)=>{if(!items.length)return;const material=materialRuntime?.standard('vegetation.crops',{tint:'#ffffff'},{color:'#ffffff',vertexColors:true,flatShading:true,side:THREE.DoubleSide,transparent:fade,opacity:fade?.32:1,depthWrite:!fade})??new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,flatShading:true,side:THREE.DoubleSide,transparent:fade,opacity:fade?.32:1,depthWrite:!fade});material.onBeforeCompile=shader=>{shader.uniforms.uCropTime={value:0};shader.uniforms.uCropWind={value:windDirection};shader.uniforms.uCropStrength=windStrength;shader.uniforms.uCropPointer=pointerInteraction;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uCropTime;\nuniform vec2 uCropWind;\nuniform float uCropStrength;\nuniform vec4 uCropPointer;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec2 cropWorldPosition = instanceMatrix[3].xy + transformed.xy;\nfloat cropWave = sin(dot(cropWorldPosition, uCropWind) * 9.0 - uCropTime * 1.45);\nvec2 cropLocalWind = normalize(vec2(dot(instanceMatrix[0].xy, uCropWind), dot(instanceMatrix[1].xy, uCropWind)));\nfloat cropHeight = clamp(transformed.z / 0.3, 0.0, 1.0);\nvec2 cropPush = uCropPointer.zw * (1.0 - smoothstep(0.025, 0.425, distance(instanceMatrix[3].xy, uCropPointer.xy)));\nvec2 cropLocalPush = vec2(dot(normalize(instanceMatrix[0].xy), cropPush), dot(normalize(instanceMatrix[1].xy), cropPush));\ntransformed.xy += (cropLocalWind * cropWave * 0.07 * uCropStrength + cropLocalPush * 0.22) * cropHeight * cropHeight;\n#endif');cropShaders.push(shader as unknown as {uniforms:{uCropTime:{value:number}}});};material.customProgramCacheKey=()=> 'hexland-wind-bending-wheat-v3';materials.push(material);const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();for(const [index,plant] of items.entries()){dummy.position.set(plant.x,plant.y,.018+sampleTerrainHeight(world,plant.x,plant.y));dummy.rotation.set(0,0,plant.rotation);dummy.scale.set(plant.scale,plant.scale,plant.scale*plant.height/.34);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);mesh.setColorAt(index,fieldColors[plant.colorIndex]);}mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);cropMeshes.push(mesh);};
+ const addPlants=(items:WheatPlant[],fade:boolean)=>{if(!items.length)return;const material=materialRuntime?.standard('vegetation.crops',{tint:'#ffffff'},{color:'#ffffff',vertexColors:true,flatShading:true,side:THREE.DoubleSide,...(options.paintover?{map:null}:{}),transparent:fade,opacity:fade?.32:1,depthWrite:!fade})??new THREE.MeshLambertMaterial({color:'#ffffff',vertexColors:true,flatShading:true,side:THREE.DoubleSide,transparent:fade,opacity:fade?.32:1,depthWrite:!fade});material.onBeforeCompile=shader=>{shader.uniforms.uCropTime={value:0};shader.uniforms.uCropWind={value:windDirection};shader.uniforms.uCropStrength=windStrength;shader.uniforms.uCropPointer=pointerInteraction;shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nuniform float uCropTime;\nuniform vec2 uCropWind;\nuniform float uCropStrength;\nuniform vec4 uCropPointer;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec2 cropWorldPosition = instanceMatrix[3].xy + transformed.xy;\nfloat cropWave = sin(dot(cropWorldPosition, uCropWind) * 9.0 - uCropTime * 1.45);\nvec2 cropLocalWind = normalize(vec2(dot(instanceMatrix[0].xy, uCropWind), dot(instanceMatrix[1].xy, uCropWind)));\nfloat cropHeight = clamp(transformed.z / 0.3, 0.0, 1.0);\nvec2 cropPush = uCropPointer.zw * (1.0 - smoothstep(0.025, 0.425, distance(instanceMatrix[3].xy, uCropPointer.xy)));\nvec2 cropLocalPush = vec2(dot(normalize(instanceMatrix[0].xy), cropPush), dot(normalize(instanceMatrix[1].xy), cropPush));\ntransformed.xy += (cropLocalWind * cropWave * 0.07 * uCropStrength + cropLocalPush * 0.22) * cropHeight * cropHeight;\n#endif');cropShaders.push(shader as unknown as {uniforms:{uCropTime:{value:number}}});};material.customProgramCacheKey=()=> 'hexland-wind-bending-wheat-v3';materials.push(material);const mesh=new THREE.InstancedMesh(geometry,material,items.length),dummy=new THREE.Object3D();for(const [index,plant] of items.entries()){dummy.position.set(plant.x,plant.y,.018+sampleTerrainHeight(world,plant.x,plant.y));dummy.rotation.set(0,0,plant.rotation);dummy.scale.set(plant.scale,plant.scale,plant.scale*plant.height/.34);dummy.updateMatrix();mesh.setMatrixAt(index,dummy.matrix);mesh.setColorAt(index,fieldColors[plant.colorIndex]);}mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=false;mesh.receiveShadow=false;group.add(mesh);cropMeshes.push(mesh);};
  addPlants(groups[0],false);addPlants(groups[1],true);
  return{group,geometries,materials,cropCount:plants.length,update:(time:number,wind=windAngle,strength=.72,zoom=2,interaction?:{value:THREE.Vector4})=>{
   // Hysteresis keeps small camera changes from switching geometry repeatedly.
   const next=distant?zoom<1.4:zoom<1.1;
   if(next!==distant){distant=next;for(const mesh of cropMeshes)mesh.geometry=distant?distantGeometry:geometry;}
   if(interaction)pointerInteraction.value.copy(interaction.value);else pointerInteraction.value.set(0,0,0,0);windStrength.value=strength/.72;windDirection.set(Math.cos(wind),Math.sin(wind));for(const shader of cropShaders)shader.uniforms.uCropTime.value=time;}};
+}
+
+/** Broaden and light the tips at strategic zoom while keeping each row rooted. */
+function accentGrainHeads(geometry:THREE.BufferGeometry){
+ const positions=geometry.getAttribute('position');
+ const colors=geometry.getAttribute('color');
+ const gold=new THREE.Color('#ffe187'),color=new THREE.Color();
+ for(let i=0;i<positions.count;i++){
+  const tip=THREE.MathUtils.smoothstep(positions.getZ(i),.16,.29);
+  if(tip===0)continue;
+  positions.setXY(i,positions.getX(i)*(1+tip*.27),positions.getY(i)*(1+tip*.48));
+  color.fromBufferAttribute(colors,i).lerp(gold,tip*.48);
+  colors.setXYZ(i,color.r,color.g,color.b);
+ }
+ geometry.computeVertexNormals();
+ geometry.computeBoundingSphere();
 }
 
 function createWheatClusterGeometry(){

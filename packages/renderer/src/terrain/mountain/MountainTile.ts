@@ -10,7 +10,7 @@ import {createMountainBoulderGeometry,createMountainGeometry,mountainSurfaceHeig
 import type {MaterialRuntime} from '../../materials/materialRegistry';
 import {mountainPineSites,createMountainPines,type MountainPine} from './mountainPines';
 
-export interface MountainRenderOptions{peakScale?:number;snowCoverage?:number;detailDensity?:number;showInfrastructure?:boolean}
+export interface MountainRenderOptions{paintover?:boolean;peakScale?:number;snowCoverage?:number;detailDensity?:number;showInfrastructure?:boolean}
 export interface MountainLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];peakCount:number;boulderCount:number}
 type RoadSegment={a:WorldGraph['nodes'][string];b:WorldGraph['nodes'][string]};
 type RaisedBoulder=MountainBoulder&{z:number};
@@ -26,7 +26,7 @@ export function createMountainLayer(world:WorldGraph,roads:Record<string,Road>,s
   const composition=composeMountain(world,tile,{peakScale:options.peakScale,snowCoverage:options.snowCoverage,detailDensity:options.detailDensity,roads:shownRoads,structures:shownStructures}),center={x:1.5*tile.q,y:Math.sqrt(3)*(tile.r+tile.q/2)};
   const mine=mineEntranceSite(world,tile,composition,shownStructures,shownRoads);if(mine)mines.push(mine);
   pines.push(...mountainPineSites(world,tile,composition,shownRoads,shownStructures,mine));
-  if(!(world.geology?.enabled&&world.geology.mode==='continuous')&&composition.peaks.length){const geometry=createMountainGeometry(composition.peaks,composition.seed,options.snowCoverage??.42);geometry.translate(center.x,center.y,0);surfaceGeometry.push(geometry);peakCount+=composition.peaks.length;}
+  if(!(world.geology?.enabled&&world.geology.mode==='continuous')&&composition.peaks.length){const geometry=createMountainGeometry(composition.peaks,composition.seed,options.snowCoverage??.42,options.paintover);geometry.translate(center.x,center.y,0);surfaceGeometry.push(geometry);peakCount+=composition.peaks.length;}
   const summitHeight=Math.max(.1,...composition.peaks.map(peak=>peak.height));
   for(const rock of composition.boulders){const z=mountainSurfaceHeight(rock.x,rock.y,composition.peaks,composition.seed);if(z>.025+summitHeight*.42)continue;const placed={...rock,x:rock.x+center.x,y:rock.y+center.y,z:(!(world.geology?.enabled&&world.geology.mode==='continuous')?z:.025)+rock.size*.22};if(mine&&Math.hypot(placed.x-mine.x,placed.y-mine.y)<.24)continue;(rock.faded||roadSegments.some(({a,b})=>distanceToSegment(placed.x,placed.y,a.x,a.y,b.x,b.y)<.08+placed.size*1.3)?fadedBoulders:boulders).push(placed);}
  }

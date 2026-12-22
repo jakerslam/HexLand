@@ -48,7 +48,7 @@ export function mountainFaceColor(height:number,slope:number,x:number,y:number,e
  return color;
 }
 
-export function createMountainGeometry(peaks:MountainPeak[],seed:number,snowCoverage:number){
+export function createMountainGeometry(peaks:MountainPeak[],seed:number,snowCoverage:number,paintover=false){
  const positions:number[]=[],colors:number[]=[],uvs:number[]=[],normals:number[]=[],normalCache=new Map<string,THREE.Vector3>(),radialSteps=34,angularSteps=72,maxHeight=Math.max(.1,...peaks.map(peak=>peak.height));
  const surfaceNormal=(x:number,y:number)=>{
   const key=x.toFixed(5)+','+y.toFixed(5);let normal=normalCache.get(key);
@@ -74,6 +74,12 @@ export function createMountainGeometry(peaks:MountainPeak[],seed:number,snowCove
   const radius=.12,nearby=(dx:number,dy:number)=>mountainSurfaceHeight(x+dx,y+dy,peaks,seed);
   const enclosure=(nearby(radius,0)+nearby(-radius,0)+nearby(0,radius)+nearby(0,-radius))*.25-height;
   color.multiplyScalar(1-.24*smoothstep(.008,.16,enclosure));
+  if(paintover){
+   // Color the exposed strata without moving vertices or softening the ridge.
+   const seam=Math.sin(height*32+x*3.1-y*1.8+Math.sin(y*6.2)*.48);
+   const cut=smoothstep(.23,.9,slope)*smoothstep(.09,.3,height);
+   color.multiplyScalar(1+cut*(.12*smoothstep(.44,.92,seam)-.17*smoothstep(.54,.96,-seam)));
+  }
   pushTriangle(a,b,c,color);
  };
  const sample=(radius:number,index:number):[number,number,number]=>{

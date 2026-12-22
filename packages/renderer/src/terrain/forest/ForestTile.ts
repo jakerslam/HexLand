@@ -23,7 +23,7 @@ import {MATERIAL_DEFINITIONS,type MaterialId,type MaterialRuntime} from '../../m
 
 export interface ForestRenderOptions{detailFocus?:'log'|'rock'|'floor';treeCraft?:'refined'|'previous';plainMaterials?:boolean;woodland?:Partial<WoodlandSettings>;diagnostics?:boolean;diagnosticMode?:WoodlandDiagnostic;treeFocus?:TreeSpecies|'compare-species'|'compare-ages';treeFocusAge?:TreeAge;treeFocusSpecies?:TreeSpecies;density?:number;detailDensity?:number;variant?:ForestVariant|'auto';species?:'pine'|'broadleaf'|'mixed';variantByTile?:Record<string,ForestVariant>;treeModelStyle?:'procedural'|'kaykit';treeModelPreview?:string;showProductivity?:boolean;showBoundaries?:boolean;showInfrastructure?:boolean;/** Direction from which sunlight hits the board, measured in board-plane degrees. */sunDirection?:number;/** @deprecated Use sunDirection. */lightDirection?:number;lightIntensity?:number;ambientIntensity?:number;lightColor?:string;hemisphereSkyColor?:string;hemisphereGroundColor?:string;shadowIntensity?:number;shadows?:boolean;backgroundColor?:string;cameraTilt?:number;cameraRotation?:number;zoom?:number;gallery?:boolean;wireframe?:boolean}
 export interface ForestLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];treeCount:number;speciesCounts:Record<TreeSpecies,number>;detailCount:number;syncInfrastructure:(roads:Record<string,Road>,structures:Record<string,Structure>)=>void;updateWind:(seconds:number,windDirection:number,paused:boolean,strength?:number,zoom?:number,interaction?:{value:THREE.Vector4})=>void}
-export interface ForestRenderOptions{terrainTransitions?:TerrainTransitionSettings}
+export interface ForestRenderOptions{terrainTransitions?:TerrainTransitionSettings;paintover?:boolean}
 type RoadSegment={a:WorldGraph['nodes'][string];b:WorldGraph['nodes'][string]};
 const worldPosition=(q:number,r:number)=>({x:1.5*q,y:Math.sqrt(3)*(r+q/2)});
 type KayKitTreeTemplate={geometry:THREE.BufferGeometry;material:THREE.Material;height:number};
@@ -119,6 +119,10 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
  // instance matrices, leaving tree identities and geometry untouched.
  const windUniforms={time:{value:0},direction:{value:new THREE.Vector2(1,0)},strength:{value:1},pointer:{value:new THREE.Vector4()}};
  const treeBatches:{mesh:THREE.InstancedMesh;items:TreePlacement[];matrices:THREE.Matrix4[];hidden:boolean[];full:THREE.BufferGeometry;distance?:THREE.BufferGeometry;species:TreeSpecies;age:TreeAge}[]=[];
+ const coolPine=new THREE.Color('#b2dcce');
+ const goldenLeaf=new THREE.Color('#ffe38a');
+ const springLeaf=new THREE.Color('#e9f9b0');
+ const instanceTint=new THREE.Color();
  const treeMaterial=makeMaterial('vegetation.broadleaf-foliage','#ffffff',{vertexColors:true,roughness:1,side:THREE.DoubleSide,map:null});
  const applyWoodlandWind=(material:THREE.Material,amplitude:number,top:number)=>{
   const previous=material.onBeforeCompile;
@@ -147,7 +151,15 @@ export function createForestLayer(world:WorldGraph,roads:Record<string,Road>,str
   const geometry=options.treeCraft==='previous'?createPreviousWoodlandTree(species,age):createWoodlandTree(species,age);geometries.push(geometry);
   const mesh=new THREE.InstancedMesh(geometry,treeMaterial,items.length),dummy=new THREE.Object3D(),dim=TREE_DIMENSIONS[species][age],matrices:THREE.Matrix4[]=[];
   mesh.castShadow=true;mesh.receiveShadow=true;
-  items.forEach((tree,index)=>{dummy.position.set(tree.x,tree.y,.045+groundAt(tree.x,tree.y));dummy.rotation.z=tree.rotation;dummy.scale.set(tree.radius/dim.radius,tree.radius/dim.radius,tree.height/dim.height);dummy.updateMatrix();matrices.push(dummy.matrix.clone());mesh.setMatrixAt(index,dummy.matrix);mesh.setColorAt(index,new THREE.Color().setScalar(tree.tint));});
+  items.forEach((tree,index)=>{dummy.position.set(tree.x,tree.y,.045+groundAt(tree.x,tree.y));dummy.rotation.z=tree.rotation;dummy.scale.set(tree.radius/dim.radius,tree.radius/dim.radius,tree.height/dim.height);dummy.updateMatrix();matrices.push(dummy.matrix.clone());mesh.setMatrixAt(index,dummy.matrix);instanceTint.setScalar(tree.tint);
+   if(options.paintover){
+    // Choose canopy accents from position so the same tree keeps its color
+    // across LOD changes and infrastructure updates.
+    const patch=Math.sin(tree.x*4.7+tree.y*3.1);
+    const accent=species==='pine'?coolPine:patch>.78?goldenLeaf:springLeaf;
+    instanceTint.lerp(accent,species==='pine'?.34:patch>.78?.44:.19);
+   }
+   mesh.setColorAt(index,instanceTint);});
   mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();
   (species==='pine'?proceduralConifers:proceduralBroadleaf).add(mesh);
   treeBatches.push({mesh,items,matrices,hidden:items.map(()=>false),full:geometry,species,age});

@@ -7,7 +7,7 @@ export const WATER_DEBUG_VIEWS=['off','height','normal','depth','foam','directio
 export type WaterQuality='low'|'medium'|'high'|'ultra';
 export interface OceanSettings{
  quality:WaterQuality;waves:WaveSettings;reflection:boolean;reflectionIntensity:number;reflectionRoughness:number;
- skyIntensity:number;fresnel:number;normalStrength:number;shallowDistance:number;foam:number;foamWidth:number;
+ skyIntensity:number;fresnel:number;normalStrength:number;shallowDistance:number;foam:number;foamWidth:number;surfLace?:number;
  coastalAttenuation:number;caustics:number;sunGlint:number;deepColor:string;shallowColor:string;
  wakeIntensity:number;wakeLifetime:number;buoyancy:number;reflectionHz:number;reflectionResolution:number;transparency:number;refraction:number;shoreSpeed:number;windIntensity:number;debug:typeof WATER_DEBUG_VIEWS[number];
 }
@@ -26,7 +26,7 @@ export function normalizeOcean(input:Partial<Omit<OceanSettings,'waves'>>&{waves
  result.reflectionRoughness=clamp(result.reflectionRoughness,d.reflectionRoughness,0,1);result.reflectionIntensity=clamp(result.reflectionIntensity,d.reflectionIntensity,0,1);
  if(!WATER_DEBUG_VIEWS.includes(result.debug))result.debug='off';
  result.coastalAttenuation=clamp(result.coastalAttenuation,d.coastalAttenuation,0,1);result.reflection=typeof result.reflection==='boolean'?result.reflection:d.reflection;
- result.shallowDistance=clamp(result.shallowDistance,d.shallowDistance,.4,6);result.foamWidth=clamp(result.foamWidth,d.foamWidth,.05,1);
+ result.shallowDistance=clamp(result.shallowDistance,d.shallowDistance,.4,6);result.foamWidth=clamp(result.foamWidth,d.foamWidth,.05,1);result.surfLace=clamp(result.surfLace,0,0,1);
  result.transparency=clamp(result.transparency,d.transparency,0,1);
  result.reflectionHz=clamp(result.reflectionHz,d.reflectionHz,1,30);
  result.reflectionResolution=[0,128,256,512,768,1024].includes(result.reflectionResolution)?result.reflectionResolution:0;
@@ -91,7 +91,7 @@ uniform float uRippleDirection,uWindStrength;
 uniform vec4 uVessels[8],uWakeSamples[16],uWakeTravel[16];
 uniform float uVesselSpeed[8],uVesselCount,uWakeCount;
 uniform vec4 uPointerWakes[12],uPointerRipples[4];
-uniform float uReflectionOn,uReflectionIntensity,uRoughness,uSkyIntensity,uFresnel,uNormal,uShallowDistance,uFoam,uFoamWidth,uCaustics,uGlint,uAttenuation,uGrid,uDebug,uTransparency,uShoreSpeed;
+uniform float uReflectionOn,uReflectionIntensity,uRoughness,uSkyIntensity,uFresnel,uNormal,uShallowDistance,uFoam,uFoamWidth,uCaustics,uGlint,uAttenuation,uGrid,uDebug,uTransparency,uShoreSpeed,uSurfLace;
 varying vec3 vWorld;
 varying vec4 vReflection;
 float hash21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -211,6 +211,19 @@ void main(){
  float exposure=mix(1.0,.68,coast.g);
  float foam=line*smoothstep(.35,.82,noise)*uFoam*(.35+.45*surge)*.55*exposure;
 
+ // The wash follows the same coastline field as the existing surf. Two
+ // narrow crests break apart at different scales rather than tinting the beach.
+ float surfPixelWidth=max(.022,fwidth(dist));
+ if(uSurfLace>.001&&dist<.28+surfPixelWidth){
+  vec2 p=vWorld.xy;
+  float breakup=noise21(p*12.0+crossWind*uTime*.09);
+  float wobble=(noise21(p*5.0)-.5)*.052;
+  float edge=abs(dist-(.008+.025*surge+wobble));
+  float lip=1.0-smoothstep(.008,.008+surfPixelWidth,edge);
+  float outer=1.0-smoothstep(.007,.007+surfPixelWidth,abs(dist-(.10+.06*surge+wobble)));
+  float lace=lip*mix(.12,.73,breakup)+outer*smoothstep(.51,.82,breakup)*.32;
+  foam=max(foam,lace*uSurfLace*exposure);
+ }
  color=mix(color,vec3(.72,.88,.82),clamp(foam+pointerFoam,0.0,.85));
  // Optional logical hex grid, evaluated in world coordinates.
  if(uGrid>.5){
@@ -252,7 +265,7 @@ export function createOceanSurface(world:WorldGraph,input:OceanSettings=DEFAULT_
   uCoast:{value:coast.texture},uBounds:{value:coast.bounds},uAttenuation:{value:settings.coastalAttenuation},uGeometry:{value:1},
   uReflection:{value:target?.texture??null},uReflectionMatrix:{value:new THREE.Matrix4()},uReflectionOn:{value:target?1:0},uReflectionIntensity:{value:settings.reflectionIntensity},
   uRoughness:{value:settings.reflectionRoughness},uSkyIntensity:{value:settings.skyIntensity},uFresnel:{value:settings.fresnel},uNormal:{value:settings.normalStrength},
-  uShallowDistance:{value:settings.shallowDistance},uFoam:{value:settings.foam},uFoamWidth:{value:settings.foamWidth},uCaustics:{value:settings.caustics},uGlint:{value:settings.sunGlint},
+  uShallowDistance:{value:settings.shallowDistance},uFoam:{value:settings.foam},uFoamWidth:{value:settings.foamWidth},uSurfLace:{value:settings.surfLace??0},uCaustics:{value:settings.caustics},uGlint:{value:settings.sunGlint},
   uDeep:{value:new THREE.Color(settings.deepColor)},uShallow:{value:new THREE.Color(settings.shallowColor)},uTransparency:{value:settings.transparency},uShoreSpeed:{value:settings.shoreSpeed},uDebug:{value:WATER_DEBUG_VIEWS.indexOf(settings.debug)},uSun:{value:new THREE.Vector3(0,0,1)},uSunColor:{value:new THREE.Color(1,.89,.65)},uSky:{value:new THREE.Color('#b0dce9')},uGrid:{value:1}
  };
  const segments=quality==='low'?80:quality==='ultra'?240:180;
@@ -338,9 +351,9 @@ ${WAVE_GLSL.replace("uniform float uTime, uAmplitude, uLength, uSpeed, uSteepnes
   bedMaterial.uniforms.uRefraction!.value=next.refraction;uniforms.uTransparency.value=next.transparency;uniforms.uShoreSpeed.value=next.shoreSpeed;
   if(target){const s=next.reflectionResolution||(quality==='ultra'?768:quality==='high'?512:256);if(target.width!==s)target.setSize(s,s);}
   uniforms.uDebug.value=WATER_DEBUG_VIEWS.indexOf(next.debug);uniforms.uAttenuation.value=next.coastalAttenuation;uniforms.uReflectionIntensity.value=next.reflectionIntensity;uniforms.uRoughness.value=next.reflectionRoughness;uniforms.uSkyIntensity.value=next.skyIntensity;uniforms.uFresnel.value=next.fresnel;uniforms.uNormal.value=next.normalStrength;
-  uniforms.uShallowDistance.value=next.shallowDistance;uniforms.uFoam.value=next.foam;uniforms.uFoamWidth.value=next.foamWidth;uniforms.uCaustics.value=next.caustics;uniforms.uGlint.value=next.sunGlint;
+  uniforms.uShallowDistance.value=next.shallowDistance;uniforms.uFoam.value=next.foam;uniforms.uFoamWidth.value=next.foamWidth;uniforms.uSurfLace.value=next.surfLace??0;uniforms.uCaustics.value=next.caustics;uniforms.uGlint.value=next.sunGlint;
   uniforms.uDeep.value.set(next.deepColor);uniforms.uShallow.value.set(next.shallowColor);
- },get reflectionMs(){return reflectionMs;},update(time:number,sunDirection:number,grid:boolean,solar?:{x:number;y:number;z:number},sunColor?:string,intensity=1,windDirection?:number,windStrength=1){
+ },get reflectionMs(){return reflectionMs;},update(time:number,sunDirection:number,grid:boolean,solar?:{x:number;y:number;z:number},sunColor?:string|THREE.Color,intensity=1,windDirection?:number,windStrength=1){
   uniforms.uTime.value=time;coastalDetails.update(time,sampleHeight);uniforms.uGrid.value=grid?1:0;if(solar)uniforms.uSun.value.set(solar.x,solar.y,solar.z).normalize();else uniforms.uSun.value.set(Math.cos(sunDirection)*9,Math.sin(sunDirection)*9,15).normalize();
   uniforms.uRippleDirection.value=windDirection??settings.waves.direction;uniforms.uWindStrength.value=windStrength;
   uniforms.uSunColor.value.set(sunColor??'#ffe3a6').multiplyScalar(intensity);

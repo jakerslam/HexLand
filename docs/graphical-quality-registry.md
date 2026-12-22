@@ -55,3 +55,37 @@ of their detailed peak compositions. The prior composition remains available
 through the Varied mountain ridges switch. Review the result for silhouette
 and continuity before approving it. These are software-rendered stills;
 close-up and motion review remain pending.
+
+## Paintover visuals
+
+**Ready for review.** In a game, enable **Settings → Paintover visuals** to
+try the look on the current board. The setting covers the shared game map
+renderer, including the Explorers & Pirates map. The original look is the
+default while the new one is reviewed.
+
+The [art direction reference](assets/concept-art/hexland-island-paintover.png)
+calls for golden grain, varied woodland, terracotta sediment, slate faces,
+warm daylight, and teal water with bright broken surf. The implementation
+keeps the existing board, heights and coastline. It uses the existing
+foliage models and placement system with more canopy and undergrowth
+variation. The water still samples the same coast and uses the game's wind
+and weather.
+
+Matched Chromium captures use the same Classic seed (42851), camera, weather,
+and midday lighting scene within each pair. The desktop frame is overhead.
+The angled frame shows rock faces and the tree silhouettes. The mobile
+capture uses a 390 × 844 viewport and Low graphics.
+
+| View | Original | Paintover visuals |
+| --- | --- | --- |
+| Board | [Desktop baseline](assets/environment/paintover/baseline-desktop.png) | [Desktop paintover](assets/environment/paintover/paintover-desktop.png) |
+| Angled | [Angled baseline](assets/environment/paintover/baseline-close.png) | [Angled paintover](assets/environment/paintover/paintover-close.png) |
+| Mobile | [Mobile baseline](assets/environment/paintover/baseline-mobile.png) | [Mobile paintover](assets/environment/paintover/paintover-mobile.png) |
+
+The captures use a reproducible board seed, so the arrangement of terrain
+types differs from the concept screenshot. The artwork remains the target
+for future work on tree silhouettes, terrain and shoreline materials.
+Chromium rendered the preset on all five mode fixtures. A Classic save
+was loaded and switched between looks with identical world, road, structure
+and event data before and after the switch. Physical Android GPU performance
+and water motion still need review.
