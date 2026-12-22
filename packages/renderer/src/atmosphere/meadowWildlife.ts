@@ -1,3 +1,4 @@
+import {wildlifeTerrainAllows} from './wildlifeHabitats';
 import * as THREE from 'three';
 import {wildlifeReaction,type WildlifeStimulus} from './wildlifeReaction';
 import {logicalTerrainAt} from '@hexlands/world';
@@ -29,7 +30,7 @@ export function createMeadowWildlife(world:WorldGraph,hidden:ReadonlySet<string>
  const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
  const rabbits:{x:number;y:number;phase:number;tile:string}[]=[];
  for(const tile of Object.values(world.tiles)){
-  if(!['pasture','forest'].includes(tile.terrainId)||tile.goldField)continue;
+  if(!wildlifeTerrainAllows('rabbit',tile))continue;
   const random=seededRandom((world.seed^Math.imul(tile.q+91,73856093)^Math.imul(tile.r+31,19349663))>>>0);
   if(random()>.25)continue;
   const center=axialToWorld(tile.q,tile.r);

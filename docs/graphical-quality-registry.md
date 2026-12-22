@@ -91,18 +91,36 @@ and water motion still need review.
 
 ## Ocean wildlife
 
-Offshore routes use camera framing, shoreline, rocks and dock clearance.
-Whale and whale shark sightings alternate in groups of one or two.
-Dolphin pods contain three to six animals and breach in sequence. Existing
-fishing shoals continue to use their own presentation. Reduced motion
-suppresses wildlife sightings.
+Whales, whale sharks and dolphins swim below the wave surface in closed
+lanes that check the visible water, shore, rocks and dock clearance. One
+group stays in view when the camera shows enough open water. A new group
+settles into view before the previous group dives away. Whale and whale
+shark groups have one or two animals. Dolphin pods have three to six and
+breach in sequence. Reduced motion holds animals at their swimming depth.
 
-In Chromium, the world camera fit produced all three species in desktop and
-mobile viewport simulations. The captures use the real ocean shader over
-simplified land so the animals and surface splashes are easy to inspect.
-[Desktop](assets/environment/ocean-wildlife/desktop.png) ·
-[Mobile](assets/environment/ocean-wildlife/mobile.png).
-Physical mobile performance is unverified.
+Chromium checks used two Classic seeds at desktop and mobile camera fits.
+The [original desktop](assets/environment/ocean-wildlife/desktop.png) and
+[mobile](assets/environment/ocean-wildlife/mobile.png) captures show the
+first version of the ocean wildlife. Physical mobile performance is
+unverified.
+
+### Wildlife habitats
+
+| Wildlife | Habitat and travel |
+| --- | --- |
+| Deer and stags | Forest and pasture. They can walk between adjacent eligible hexes along a clear route. |
+| Rabbits | Forest and pasture. They move locally around their home sites. |
+| Sheep | Pasture flocks. |
+| Hens | Settlement yards on pasture and farmland. |
+| Woodland birds | Forest, pasture and farmland. Local flights return to their home sites. |
+| Butterflies | Pasture and farmland. |
+| Ducks | Inland lakes and calm river reaches. |
+| Whales, whale sharks and dolphins | Open ocean away from enclosed lakes, land and docks. |
+| Fish shoals | Their assigned fishing habitat, including coastal grounds and eligible lakes. |
+
+Deer routes prefer a nearby change of biome. They avoid roads, buildings,
+gold fields and concealed hexes. They stay local when there is no clear
+neighboring route.
 
 ## Quaternius village props and woodland animals
 

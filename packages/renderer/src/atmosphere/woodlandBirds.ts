@@ -1,3 +1,4 @@
+import {wildlifeTerrainAllows} from './wildlifeHabitats';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {axialToWorld,logicalTerrainAt,sampleTerrainHeight,seededRandom,type WorldGraph} from '@hexlands/world';
@@ -45,7 +46,7 @@ export function createWoodlandBirds(world:WorldGraph,hidden:ReadonlySet<string>)
  material.customProgramCacheKey=()=> 'hexland-local-birds-v1';
  const birds:{x:number;y:number;tile:string;phase:number;angle:number;heading:number;alert:number}[]=[];
  for(const tile of Object.values(world.tiles)){
-  if(tile.goldField||!['forest','pasture','farmland'].includes(tile.terrainId))continue;
+  if(!wildlifeTerrainAllows('woodlandBird',tile))continue;
   const random=seededRandom((world.seed^Math.imul(tile.q+17,73856093)^Math.imul(tile.r+63,19349663))>>>0);
   if(random()>.28)continue;
   const center=axialToWorld(tile.q,tile.r),angle=random()*Math.PI*2;

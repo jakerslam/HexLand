@@ -5,11 +5,13 @@ import {axialToWorld,seededRandom,sampleTerrainHeight,logicalTerrainAt,type Worl
 import type {Structure,Road} from '@hexlands/engine';
 import {buildingFootprintsForTile,overlapsBuildingFootprint} from '../terrain/buildingFootprint';
 import {terrainSurfaceHeight} from '../terrain/terrainPlacement';
+import {distanceToSegment} from '../roadGeometry';
+import {findDeerCorridor,sampleDeerCorridor,wildlifeTerrainAllows,type DeerCorridor} from './wildlifeHabitats';
 
 import {createDeer,loadDeer} from './deerModels';
 
 type Animal='deer'|'hen';
-type Habitat={kind:Animal;x:number;y:number;tile:string;phase:number};
+type Habitat={kind:Animal;x:number;y:number;tile:string;phase:number;corridor?:DeerCorridor};
 
 function animalGeometry(kind:Animal){
  const parts:THREE.BufferGeometry[]=[];
@@ -121,6 +123,10 @@ export function createSettlementWildlife(world:WorldGraph,hidden:ReadonlySet<str
  const imported=new Map<number,ReturnType<typeof createDeer>>();
  const deerAssets:Partial<Record<'deer'|'stag',Awaited<ReturnType<typeof loadDeer>>>>={};
  let requested=false,disposed=false,previousTime:number|undefined;
+ let pointAllowed=(kind:Animal,x:number,y:number)=>{
+  const tile=logicalTerrainAt(world,x,y);
+  return !!tile&&wildlifeTerrainAllows(kind,tile)&&!concealed.has(tile.id);
+ };
  const deerLimit=()=>quality==='low'?0:quality==='medium'?3:8;
  function syncDeer(){
   const count=Math.min(meshes[0]?.count??0,deerLimit());
@@ -154,18 +160,32 @@ export function createSettlementWildlife(world:WorldGraph,hidden:ReadonlySet<str
   for(const animal of imported.values())animal.dispose();
   imported.clear();
   animals=[];
+  const footprintsByTile=new Map(Object.values(world.tiles).map(tile=>[tile.id,buildingFootprintsForTile(world,tile,buildings)]));
+  const roadSegments=Object.values(paths).flatMap(road=>{
+   const edge=world.connections[road.connectionId];
+   const a=edge&&world.nodes[edge.fromNodeId],b=edge&&world.nodes[edge.toNodeId];
+   return a&&b?[[a,b] as const]:[];
+  });
+  pointAllowed=(kind,x,y)=>{
+   const tile=logicalTerrainAt(world,x,y);
+   if(!tile||!wildlifeTerrainAllows(kind,tile)||concealed.has(tile.id))return false;
+   if(overlapsBuildingFootprint(footprintsByTile.get(tile.id)??[],x,y,.20))return false;
+   return !roadSegments.some(([a,b])=>distanceToSegment(x,y,a.x,a.y,b.x,b.y)<.19);
+  };
   for(const tile of Object.values(world.tiles)){
    if(concealed.has(tile.id)||tile.goldField)continue;
-   const center=axialToWorld(tile.q,tile.r),footprints=buildingFootprintsForTile(world,tile,buildings);
+   const center=axialToWorld(tile.q,tile.r);
    const random=seededRandom((world.seed^Math.imul(tile.q+73,73856093)^Math.imul(tile.r+17,19349663))>>>0);
-   const kind:Animal|undefined=tile.terrainId==='forest'||tile.terrainId==='pasture'?'deer':footprints.length?'hen':undefined;
-   if(!kind||random()>(kind==='deer'?.14:.75))continue;
-   const edges=Object.values(paths).flatMap(r=>{const e=world.connections[r.connectionId];if(!e?.adjacentTileIds.includes(tile.id))return [];const a=world.nodes[e.fromNodeId],b=world.nodes[e.toNodeId];return a&&b?[[a,b] as const]:[];});
-   for(let i=0;i<(kind==='hen'?2:1);i++){
-    const angle=random()*Math.PI*2,r=.2+random()*.32,x=center.x+Math.cos(angle)*r,y=center.y+Math.sin(angle)*r;
-    if(overlapsBuildingFootprint(footprints,x,y,.20))continue;
-    if(edges.some(([a,b])=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-a.x-t*dx,y-a.y-t*dy)<.22;}))continue;
-    animals.push({kind,x,y,tile:tile.id,phase:random()*Math.PI*2});
+   const deer=wildlifeTerrainAllows('deer',tile)&&random()<.14;
+   const hens=wildlifeTerrainAllows('hen',tile)&&Boolean(footprintsByTile.get(tile.id)?.length)&&random()<.75;
+   for(const kind of [...(deer?['deer' as const]:[]),...(hens?['hen' as const]:[])]){
+    for(let i=0;i<(kind==='hen'?2:1);i++){
+     const angle=random()*Math.PI*2,r=.2+random()*.32,x=center.x+Math.cos(angle)*r,y=center.y+Math.sin(angle)*r;
+     if(!pointAllowed(kind,x,y))continue;
+     const phase=random()*Math.PI*2;
+     const corridor=kind==='deer'?findDeerCorridor(world,tile,{x,y},concealed,p=>pointAllowed(kind,p.x,p.y),phase/(2*Math.PI)):undefined;
+     animals.push({kind,x,y,tile:tile.id,phase,corridor});
+    }
    }
   }
   animals.sort((a,b)=>a.phase-b.phase);
@@ -187,10 +207,14 @@ export function createSettlementWildlife(world:WorldGraph,hidden:ReadonlySet<str
   kinds.forEach((kind,k)=>{
    const mesh=meshes[k];if(!mesh)return;
    animals.filter(a=>a.kind===kind).slice(0,mesh.count).forEach((a,i)=>{
-    const wander=Math.max(0,Math.sin(t*.24+a.phase))**3,heading=a.phase+Math.sin(t*.21+a.phase)*.35;
-    let x=a.x+Math.cos(heading)*wander*.065,y=a.y+Math.sin(heading)*wander*.065;
+    const patrol=a.corridor&&motion?sampleDeerCorridor(a.corridor,t,a.phase/(2*Math.PI)):undefined;
+    const wander=patrol?Number(patrol.walking):Math.max(0,Math.sin(t*.24+a.phase))**3;
+    const heading=patrol?.heading??a.phase+Math.sin(t*.21+a.phase)*.35;
+    let x=patrol?.x??a.x+Math.cos(heading)*wander*.065,y=patrol?.y??a.y+Math.sin(heading)*wander*.065;
+    if(!pointAllowed(kind,x,y)){x=a.x;y=a.y;}
     const reaction=wildlifeReaction(x,y,a.phase,motion?stimulus:undefined);
-    if(logicalTerrainAt(world,x+reaction.x,y+reaction.y)?.id===a.tile){x+=reaction.x;y+=reaction.y;}
+    const rx=x+reaction.x,ry=y+reaction.y;
+    if((patrol||logicalTerrainAt(world,rx,ry)?.id===a.tile)&&pointAllowed(kind,rx,ry)){x=rx;y=ry;}
     const tile=logicalTerrainAt(world,x,y);
     const z=tile?terrainSurfaceHeight(world,x,y,[tile.id]):sampleTerrainHeight(world,x,y);
     const alert=Math.min(1,Math.hypot(reaction.x,reaction.y)/.10);

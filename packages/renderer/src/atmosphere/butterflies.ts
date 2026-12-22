@@ -1,3 +1,4 @@
+import {wildlifeTerrainAllows} from './wildlifeHabitats';
 import * as THREE from 'three';
 import {axialToWorld,sampleTerrainHeight,seededRandom,type WorldGraph} from '@hexlands/world';
 
@@ -20,7 +21,7 @@ export function createButterflies(world:WorldGraph,hidden:ReadonlySet<string>){
  const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:1});
  const insects:{x:number;y:number;z:number;phase:number;tileId:string}[]=[];
  for(const tile of Object.values(world.tiles)){
-  if(tile.goldField||!['pasture','farmland'].includes(tile.terrainId))continue;
+  if(!wildlifeTerrainAllows('butterfly',tile))continue;
   const random=seededRandom((world.seed^Math.imul(tile.q+23,73856093)^Math.imul(tile.r+47,19349663))>>>0);
   if(random()>.45)continue;
   const center=axialToWorld(tile.q,tile.r);
