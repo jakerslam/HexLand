@@ -9,6 +9,7 @@ export const ART_LIGHTING_PRESETS={
  softDaylight:{direction:315,intensity:1.18,ambient:.94,light:'#fffdf7',sky:'#edf4f4',ground:'#a7a294',shadows:true,shadowIntensity:.18,background:'#c7d9d8'},
  warmAfternoon:{direction:255,intensity:1.55,ambient:.72,light:'#ffe2b8',sky:'#f5e6d0',ground:'#88725f',shadows:true,shadowIntensity:.3,background:'#d8b99c'},
  materialInspection:{direction:315,intensity:1.1,ambient:1.02,light:'#ffffff',sky:'#f4f5f1',ground:'#a4a39a',shadows:false,shadowIntensity:0,background:'#d9e3e3'},
+ formStudy:{direction:238,intensity:1.8,ambient:.58,light:'#ffe9ca',sky:'#dceaf1',ground:'#716b5b',shadows:true,shadowIntensity:.48,background:'#b7d1d5'},
  // Legacy keys remain aliases so saved presets from the previous Art Studio
  // version continue to load without being rewritten.
  warmEvening:{direction:255,intensity:1.55,ambient:.72,light:'#ffe2b8',sky:'#f5e6d0',ground:'#88725f',shadows:true,shadowIntensity:.3,background:'#d8b99c'},
