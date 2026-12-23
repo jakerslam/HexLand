@@ -97,3 +97,18 @@ terrain prototype: surface color is pale, mature canopy is not readable at
 strategic distance, and buildings/roads/shore are absent. This is evidence of
 procedural integration, not an A+ island or art approval. The graph and maps
 remain experimental.
+
+## Generated-region WebGround input proof (Dec 23)
+
+Both prior seed-456/789 region FBXs reimport with zero vertex colors and zero
+UV layers, explaining why assigning the shared WebGround material cannot
+reproduce its intended inputs. The isolated
+[prepared candidate](../../experiments/engine-evaluation/unreal/tournament/candidates/region-web-ground/README.md)
+reuses the renderer's continuous pigment sampler, existing texture profiles,
+and original region geometry. Blender FBX round-trip verified 931 vertices,
+1,710 triangles, six biome slots and every pigment/UV on each seed; shared-edge
+pigments match exactly. This is a source asset proof, not UE integration.
+A Blender-only preview still shows coarse relief and dark normal/geometric
+seams; the native fallback, PCG collision and production maps stay unchanged.
+The next native step is one visual-only duplicate with explicit vertex-color
+import and matched captures after the woodland access diagnostic.

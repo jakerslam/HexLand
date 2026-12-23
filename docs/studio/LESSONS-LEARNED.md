@@ -9,3 +9,6 @@
 - Native comparisons need actual camera transforms and matched renderer settings.
 
 The [session metrics](METRICS.md) distinguish measurements from hypotheses.
+- Check FBX colors, UVs and material slots after round-trip import, not only in
+  the Blender source. Adding a new mesh attribute can invalidate older RNA
+  layer handles; reacquire all layers before filling them.

@@ -15,3 +15,7 @@ See [retrospective](RETROSPECTIVE.md).
 Pass 7 adds a reusable Blender understory and stone source and clustered
 foreground placement. The isolated launcher exposes the latest study. The
 playbook retains the hybrid as the default until human approval.
+
+Dec 23: prepared an opt-in WebGround material-input FBX for both previously
+rendered generated regions; reused the production pigment sampler and verified
+color/UV/slot geometry round trips in Blender. No native map or art promotion.
