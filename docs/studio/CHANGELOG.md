@@ -15,3 +15,7 @@ See [retrospective](RETROSPECTIVE.md).
 Pass 7 adds a reusable Blender understory and stone source and clustered
 foreground placement. The isolated launcher exposes the latest study. The
 playbook retains the hybrid as the default until human approval.
+
+Dec 24, 2026: prepared isolated seed-123 riverbank PBR and opt-in mesh-contact
+study on the hydrology successor. Blender geometry validation only; native
+comparison and approval remain pending. No default or production change.

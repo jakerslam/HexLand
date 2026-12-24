@@ -97,3 +97,15 @@ terrain prototype: surface color is pale, mature canopy is not readable at
 strategic distance, and buildings/roads/shore are absent. This is evidence of
 procedural integration, not an A+ island or art approval. The graph and maps
 remain experimental.
+
+## Riverbank contact (isolated hydrology successor)
+
+The seed-123 native hydrology screenshot shows orange banks and clipped
+headwaters. Two CC0 Poly Haven riverbank PBR sets were acquired and prepared.
+The material-only Blender render of actual bridge geometry exposed a floating
+bank. Shared carved heights reduced the gap but did not match the triangulated
+terrain; reusing Three.js ray queries on the export reduced 613 sampled
+outer-edge gaps >20 cm to zero (616 hits, six no-hit mouth vertices; ~3 cm
+offset). No changes to water, authoritative terrain, gameplay or default
+runtime. Prepared separate bank tangents and locked camera/material switches
+are not Unreal-compiled. See [candidate](../../experiments/engine-evaluation/unreal/tournament/candidates/riverbank-materials/README.md).

@@ -1,0 +1,54 @@
+{
+  "id": "brown_mud_rocks_01",
+  "source": "https://polyhaven.com/a/brown_mud_rocks_01",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "retrieved": "2026-12-24",
+  "maps": {
+    "BaseColor": {
+      "file": "BaseColor.jpg",
+      "size": 887215,
+      "md5": "19e4d0066282bd8439bdc713310bbbe4",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_rocks_01/brown_mud_rocks_01_diff_1k.jpg",
+      "sha256": "805675195f875f75b8f34410d8ead8b75c25643cdb2c0a8b0936d0f2698cce8c"
+    },
+    "NormalDX": {
+      "file": "NormalDX.jpg",
+      "size": 1417453,
+      "md5": "01d146fc495c3c197b2a24cb1116f6aa",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_rocks_01/brown_mud_rocks_01_nor_dx_1k.jpg",
+      "sha256": "31711c75d19cc50420c75c53eb10026d49a5b4537340c6d57f75fcda767a9072"
+    },
+    "NormalGL": {
+      "file": "NormalGL.jpg",
+      "size": 1400087,
+      "md5": "aea4a53ff5a38070e7dbda4feb81a0b9",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_rocks_01/brown_mud_rocks_01_nor_gl_1k.jpg",
+      "sha256": "755bb531b62b3395879d6df2aeb435d1c97104a0c61b6c0e50a428ce676af738"
+    },
+    "Roughness": {
+      "file": "Roughness.jpg",
+      "size": 719533,
+      "md5": "db5dd3d5b7bc5230f89581c511a51dbd",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_rocks_01/brown_mud_rocks_01_rough_1k.jpg",
+      "sha256": "c1cb623c31d87eee0726a9881fd9f29ddc2b409538774e686f31a8998394598c"
+    },
+    "AO": {
+      "file": "AO.jpg",
+      "size": 376425,
+      "md5": "53d4c7dc97f324922ef854606b7f3da1",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_rocks_01/brown_mud_rocks_01_ao_1k.jpg",
+      "sha256": "40d8c4864dfa0957343d7d3284b5dae2fc39009c50f7efa5dd43d02af9be3ef1"
+    }
+  },
+  "authors": [
+    "Rob Tuytel"
+  ],
+  "repeat_m": 1.3,
+  "texture_influence": 0.6,
+  "tint_linear": [
+    0.15,
+    0.125,
+    0.085
+  ]
+}

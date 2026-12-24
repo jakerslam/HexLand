@@ -30,6 +30,8 @@
 #include "GameFramework/HUD.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Misc/FileHelper.h"
@@ -738,7 +740,19 @@ void AHexLandRuntimeWorld::Receive(FHttpRequestPtr Request,FHttpResponsePtr Resp
             if(!Ground && CaptureExtent.SizeSquared()>0)
                 if(auto* Pawn=Cast<AHexLandExplorer>(UGameplayStatics::GetPlayerPawn(Weak->GetWorld(),0)))
                     Pawn->FitBoard(CaptureCenter,CaptureExtent);
-            if(Ground)
+            if(Ground&&FParse::Param(FCommandLine::Get(),TEXT("HexRiverBankFocus")))
+            {
+                // Seed-123 rivers fixture only: lock the near-bank material diagnostic
+                // rather than interactively moving the player into a crop field.
+                const FVector Location(-1950,-150,459),Target(-1360,-640,125);
+                if(APlayerController* PC=Weak->GetWorld()->GetFirstPlayerController())
+                    if(auto* Camera=Weak->GetWorld()->SpawnActor<ACameraActor>(Location,(Target-Location).Rotation()))
+                    {
+                        Camera->GetCameraComponent()->SetFieldOfView(57.2f);
+                        PC->SetViewTarget(Camera);
+                    }
+            }
+            else if(Ground)
                 if(auto* Pawn=Cast<AHexLandExplorer>(UGameplayStatics::GetPlayerPawn(Weak->GetWorld(),0)))
                 {
                     AActor* Landmark=nullptr;
@@ -951,9 +965,34 @@ void AHexLandRuntimeWorld::GenerateTerrain(const TSharedPtr<FJsonObject>& Data)
             Actor->SetRootComponent(Mesh);Actor->AddInstanceComponent(Mesh);Mesh->RegisterComponent();
             Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Mesh->CreateMeshSection(0,Vertices,Water,Normals,UV,TArray<FColor>(),Tangents,false);
-            Mesh->CreateMeshSection(1,Vertices,Banks,Normals,UV,TArray<FColor>(),Tangents,false);
+            // Leave the historical branch exactly as-is unless an acquired material
+            // is explicitly selected and resolves; banks contain vertices absent
+            // from Water, so their tangent frame must be evaluated independently.
+            const bool StoneStudy=FParse::Param(FCommandLine::Get(),TEXT("HexRiverBankStone"));
+            const bool MudStudy=FParse::Param(FCommandLine::Get(),TEXT("HexRiverBankMud"));
+            UMaterialInterface* BankCandidate=nullptr;
+            if(StoneStudy!=MudStudy)
+            {
+                const TCHAR* Path=StoneStudy?
+                    TEXT("/Game/HexLand/RiverBankStudy/river_small_rocks/M_bank"):
+                    TEXT("/Game/HexLand/RiverBankStudy/brown_mud_rocks_01/M_bank");
+                BankCandidate=LoadObject<UMaterialInterface>(nullptr,Path);
+                UE_LOG(LogTemp,Display,TEXT("Hex river bank candidate %s resolved=%d"),Path,BankCandidate!=nullptr);
+            }
+            if(BankCandidate)
+            {
+                TArray<FVector> BankNormals;
+                TArray<FProcMeshTangent> BankTangents;
+                UKismetProceduralMeshLibrary::CalculateTangentsForMesh(Vertices,Banks,UV,BankNormals,BankTangents);
+                Mesh->CreateMeshSection(1,Vertices,Banks,BankNormals,UV,TArray<FColor>(),BankTangents,false);
+                Mesh->SetMaterial(1,BankCandidate);
+            }
+            else
+            {
+                Mesh->CreateMeshSection(1,Vertices,Banks,Normals,UV,TArray<FColor>(),Tangents,false);
+                if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_clay"))) Mesh->SetMaterial(1,Mat);
+            }
             if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Surfaces/M_river"))) Mesh->SetMaterial(0,Mat);
-            if(auto* Mat=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Generated/Ground/M_clay"))) Mesh->SetMaterial(1,Mat);
             Managed.Add(Actor);
         }
     }

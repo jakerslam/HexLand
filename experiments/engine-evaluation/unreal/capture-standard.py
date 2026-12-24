@@ -6,6 +6,8 @@ parser.add_argument('--unreal',default='/Users/Shared/Epic Games/UE_5.9/Engine/B
 parser.add_argument('--port',type=int,default=47933)
 parser.add_argument('--seed',type=int,default=123)
 parser.add_argument('--ground',action='store_true')
+parser.add_argument('--river-bank',choices=['stone','mud'],help='Opt-in imported riverbank PBR material')
+parser.add_argument('--river-bank-focus',action='store_true',help='Locked near-bank diagnostic, seed 123 Rivers fixture only')
 parser.add_argument('--ground-study',action='store_true')
 parser.add_argument('--ocean-study',action='store_true')
 parser.add_argument('--coastal-water',action='store_true')
@@ -34,6 +36,8 @@ parser.add_argument('--suffix',default='')
 parser.add_argument('--scenario',default='',help='Override the scenario for a single mode')
 parser.add_argument('--modes',default='classic,seafarers,citiesKnights,tradersBarbarians,explorersPirates')
 args=parser.parse_args()
+if args.river_bank_focus and (not args.ground or args.seed!=123 or args.modes!='tradersBarbarians' or args.scenario!='rivers'):
+    parser.error('--river-bank-focus requires --ground --seed 123 --modes tradersBarbarians --scenario rivers')
 scenarios={'classic':'standard','seafarers':'newShores','citiesKnights':'standard',
            'tradersBarbarians':'merchantTrains','explorersPirates':'landHo'}
 out=root.parent/'results/standard-unreal'
@@ -48,6 +52,8 @@ for mode in args.modes.split(','):
       '-HexMode='+mode,'-HexScenario='+(args.scenario or scenarios[mode]),
       '-DisablePlugins=PythonScriptPlugin,EditorScriptingUtilities,ModelContextProtocol,ToolsetRegistry,EditorToolset,BlueprintToolsets,AutomationTestToolset,PCGToolset,PerfToolset']
     if args.ground:command.append('-HexRuntimeGround')
+    if args.river_bank:command.append('-HexRiverBank'+args.river_bank.capitalize())
+    if args.river_bank_focus:command.append('-HexRiverBankFocus')
     if args.ground_study:command.append('-HexGroundStudy')
     if args.ocean_study:command.append('-HexOceanStudy')
     if args.coastal_water:command.append('-HexCoastalWater')

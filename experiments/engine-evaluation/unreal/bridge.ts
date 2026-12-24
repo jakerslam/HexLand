@@ -1,4 +1,5 @@
 import {prepareRiverGeometry,riverGeometry,riverExcludes} from './riverGeometry';
+import {createRiverBankContactSampler} from './riverBankContact';
 import {nativeUncarvedSurfaceHeight} from './nativeTerrain';
 import {Color} from 'three';
 import {createMountainBoulderGeometry} from '../../../packages/renderer/src/terrain/mountain/mountainModels';
@@ -434,6 +435,8 @@ const server=createServer(async(req,res)=>{
    const vegetation=input.terrain===true?nativeWoodland(world,{...(world.geographicalLayers?{transitions:TERRAIN_TRANSITION_PRESETS.natural}:{})}).filter(v=>!unknown.has(v.tileId)).filter(v=>!riverExcludes(world,v.x,v.y,.25)).filter(v=>
     structures.every(s=>{const n=world.nodes[s.nodeId]!;return Math.hypot(n.x-v.x,n.y-v.y)>.55;})
    ).map(v=>({...v,z:terrainSurfaceHeight(world,v.x,v.y,[v.tileId])})):undefined;
+   const bankContact=process.env.HEX_RIVER_BANK_CONTACT==='1'&&terrain&&riverGeometry(world).length&&!world.sphericalRegion?
+    createRiverBankContactSampler(terrain):undefined;
    const rivers=input.terrain===true&&riverGeometry(world).length?riverGeometry(world).map(river=>{
  const vertices:number[][]=[],water:number[][]=[],banks:number[][]=[];
  river.samples.forEach((s,i)=>{
@@ -442,7 +445,12 @@ const server=createServer(async(req,res)=>{
    const x=s.x-s.flow.y*offset,y=s.y+s.flow.x*offset;
    const outer=Math.abs(side)>1;
    const tile=tileAtVegetationPoint(world,x,y);
-   const z=outer?nativeUncarvedSurfaceHeight(world,x,y,tile?[tile.id]:[])+.012:s.water+.018;
+   // The material-only ribbon historically floats over the carved bank. Keep
+   // the previous experiment intact; opt in to using the same surface sampler
+   // as the terrain mesh for the outer bank edge.
+   const z=outer?(bankContact?
+     bankContact.height(x,y,terrainSurfaceHeight(world,x,y,tile?[tile.id]:[])):
+     nativeUncarvedSurfaceHeight(world,x,y,tile?[tile.id]:[])+.012):s.water+.018;
    vertices.push(projectRegionalPoint(world,x,y,z));
   }
   if(i<river.samples.length-1)for(let j=0;j<4;j++){
@@ -468,6 +476,7 @@ const server=createServer(async(req,res)=>{
     }
     return {vertices:vertices.map(p=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!)),water,banks};
    }):undefined;
+   bankContact?.dispose();
    const coast=input.terrain===true?createCoastalBeachGeometry(world,.24,(x,y,id)=>terrainSurfaceHeight(world,x,y,[id]),'#dfc582','#64b3b6',-.19):null;
    const shoreline=coast?decorationPrototype(coast,true):undefined;
    let shoreLand:ReturnType<typeof decorationPrototype>|undefined;

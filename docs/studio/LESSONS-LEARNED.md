@@ -9,3 +9,8 @@
 - Native comparisons need actual camera transforms and matched renderer settings.
 
 The [session metrics](METRICS.md) distinguish measurements from hypotheses.
+
+- Texturing a floating river ribbon does not solve contact. The shared analytic
+  surface can differ from the exported triangles: reuse the existing geometry
+  query on the actual export and measure both contact and interference. A
+  water-only tangent frame does not cover the bank-only vertices.
