@@ -1,3 +1,4 @@
+import {MathUtils} from 'three';
 import type {WorldGraph} from '../../../packages/world/src/index';
 import {riverCourseCurve} from '../../../packages/renderer/src/riverPresentation';
 
@@ -10,7 +11,13 @@ export interface RiverSample {
 export interface RiverGeometry {id:string;samples:RiverSample[]}
 const fields=new WeakMap<WorldGraph,RiverGeometry[]>();
 export function riverGeometry(world:WorldGraph){return fields.get(world)??[];}
-export function prepareRiverGeometry(world:WorldGraph,courses:readonly (readonly string[])[],height:(x:number,y:number)=>number){
+/** Production Three.js tapers the start of a ribbon (first tenth of the
+ * course). Retain a wider minimum for the exported native triangle spacing,
+ * with a smooth blend rather than a hard shoulder. Only the source changes:
+ * downstream channel dimensions and mouth remain precisely the old profile. */
+export function headwaterWidthScale(t:number):number{return .55+.45*MathUtils.smoothstep(t,0,.12);}
+
+export function prepareRiverGeometry(world:WorldGraph,courses:readonly (readonly string[])[],height:(x:number,y:number)=>number,headwaterStudy=false){
  const rivers=courses.filter(c=>c.length>1).map((course,index)=>{
   const curve=riverCourseCurve(world,course);
   let points=curve.getSpacedPoints(Math.max(72,Math.ceil(curve.getLength()/ .035)));
@@ -20,7 +27,9 @@ export function prepareRiverGeometry(world:WorldGraph,courses:readonly (readonly
    const a=points[Math.max(0,i-1)]!,b=points[Math.min(points.length-1,i+1)]!;
    const length=Math.hypot(b.x-a.x,b.y-a.y)||1,flow={x:(b.x-a.x)/length,y:(b.y-a.y)/length};
    const water=Math.min(previous,height(p.x,p.y)-.025);previous=water;
-   const halfWidth=.12+.07*i/(points.length-1),bankWidth=.14;
+   const t=i/(points.length-1);
+   const scale=headwaterStudy?headwaterWidthScale(t):1;
+   const halfWidth=(.12+.07*i/(points.length-1))*scale,bankWidth=.14*(headwaterStudy?(.5+.5*scale):1);
    return {x:p.x,y:p.y,water,bed:water-.075,halfWidth,bankWidth,flow,
     left:{x:p.x-flow.y*halfWidth,y:p.y+flow.x*halfWidth},right:{x:p.x+flow.y*halfWidth,y:p.y-flow.x*halfWidth}};
   });

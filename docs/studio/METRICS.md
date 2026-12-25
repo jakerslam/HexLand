@@ -47,3 +47,11 @@ The machine reports Apple M3 Pro and 18 GiB physical RAM. These samples are
 not proof of a performance improvement. Native build succeeded, TypeScript
 checks passed, all 34 Unreal integration tests passed, and the native RPG
 smoke test passed.
+
+Dec 25 headwater composition: three warmed paired seed-123 bridge HTTP
+session medians 6.029 s existing→6.373 s opt-in (including generation,
+serialization and transfer); response 18,495,414→18,360,819 bytes. Linux
+CPU only, no Unreal frame time. 24 deterministic tests and seven workspace
+TypeScript checks passed. Blender BVH validated 17,523 sampled water hits
+with no >2 cm penetration, both variants, across seeds 123/456/789; 1,848
+bank hits with no absolute gaps >20 cm. Native strategic review pending.

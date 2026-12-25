@@ -1,0 +1,152 @@
+{
+  "native_source_commit": "33c699131cf52802155130cfd85553cbf23d1b33",
+  "native_source_image_sha256": "aec507c62ee9f5cd764818b9e0460b5779de1425741bc7eb73329bef65ff6858",
+  "base_commit": "6e44c11cc1e149283e573263989641de2f81266a",
+  "renderer": "Blender 4.3.2 BVH; three fixed flat Rivers bridge exports",
+  "results": [
+    {
+      "seed": 123,
+      "max_restored_relief_m": 5.405950051620515,
+      "changed_height_vertices": 7140,
+      "new_rock_count": 0,
+      "median_curve_normal_to_triangle_deg_before": 62.7600947736326,
+      "median_curve_normal_to_triangle_deg_after": 6.931548963852329,
+      "before": [
+        {
+          "water_samples": 3423,
+          "terrain_hits": 3405,
+          "water_above_terrain_min_m": 0.44762514531612396,
+          "terrain_over_water_gt_2cm": 0,
+          "bank_hits": 359,
+          "bank_abs_gap_gt_20cm": 0
+        },
+        {
+          "water_samples": 2454,
+          "terrain_hits": 2436,
+          "water_above_terrain_min_m": 0.6119342148303986,
+          "terrain_over_water_gt_2cm": 0,
+          "bank_hits": 257,
+          "bank_abs_gap_gt_20cm": 0
+        }
+      ],
+      "after": [
+        {
+          "water_samples": 3423,
+          "terrain_hits": 3405,
+          "water_above_terrain_min_m": 0.44762514531612396,
+          "terrain_over_water_gt_2cm": 0,
+          "bank_hits": 359,
+          "bank_abs_gap_gt_20cm": 0
+        },
+        {
+          "water_samples": 2454,
+          "terrain_hits": 2436,
+          "water_above_terrain_min_m": 0.6119342148303986,
+          "terrain_over_water_gt_2cm": 0,
+          "bank_hits": 257,
+          "bank_abs_gap_gt_20cm": 0
+        }
+      ],
+      "export_sha256": {
+        "baseline": "04a87f90a41b070b0b25be6e0fb52b23820ebb9d17c99b34fa8c68802e78bce1",
+        "candidate": "d46fa9a1be831a6298a2804d8d8cd4e1cf9800b16f9fec7270ed4507b579877b"
+      }
+    },
+    {
+      "seed": 456,
+      "max_restored_relief_m": 4.194829038116975,
+      "changed_height_vertices": 6072,
+      "new_rock_count": 1,
+      "median_curve_normal_to_triangle_deg_before": 57.89824659410705,
+      "median_curve_normal_to_triangle_deg_after": 6.764091935310656,
+      "before": [
+        {
+          "water_samples": 3423,
+          "terrain_hits": 3405,
+          "water_above_terrain_min_m": 0.5129474401473999,
+          "terrain_over_water_gt_2cm": 0,
+          "bank_hits": 359,
+          "bank_abs_gap_gt_20cm": 0
+        },
+        {
+          "water_samples": 2454,
+          "terrain_hits": 2436,
+          "water_above_terrain_min_m": 0.22423028945922852,
+          "terrain_over_water_gt_2cm": 0,
+          "bank_hits": 257,
+          "bank_abs_gap_gt_20cm": 0
+        }
+      ],
+      "after": [
+        {
+          "water_samples": 3423,
+          "terrain_hits": 3405,
+          "water_above_terrain_min_m": 0.5131763219833374,
+          "terrain_over_water_gt_2cm": 0,
+          "bank_hits": 359,
+          "bank_abs_gap_gt_20cm": 0
+        },
+        {
+          "water_samples": 2454,
+          "terrain_hits": 2436,
+          "water_above_terrain_min_m": 0.22423028945922852,
+          "terrain_over_water_gt_2cm": 0,
+          "bank_hits": 257,
+          "bank_abs_gap_gt_20cm": 0
+        }
+      ],
+      "export_sha256": {
+        "baseline": "92478d0cff6ec13982f0c01dafd8d1ca6940f9cec4139956deb1a0dd4eb6a298",
+        "candidate": "e6a78d4e58420d57c87d53ea7fc4695d66fb77f22b6eea525e54a01c10edd255"
+      }
+    },
+    {
+      "seed": 789,
+      "max_restored_relief_m": 4.3213131661126685,
+      "changed_height_vertices": 5586,
+      "new_rock_count": 3,
+      "median_curve_normal_to_triangle_deg_before": 56.09847125724119,
+      "median_curve_normal_to_triangle_deg_after": 7.458943514718744,
+      "before": [
+        {
+          "water_samples": 3423,
+          "terrain_hits": 3405,
+          "water_above_terrain_min_m": 0.437697172164917,
+          "terrain_over_water_gt_2cm": 0,
+          "bank_hits": 359,
+          "bank_abs_gap_gt_20cm": 0
+        },
+        {
+          "water_samples": 2454,
+          "terrain_hits": 2436,
+          "water_above_terrain_min_m": 0.5745922029018402,
+          "terrain_over_water_gt_2cm": 0,
+          "bank_hits": 257,
+          "bank_abs_gap_gt_20cm": 0
+        }
+      ],
+      "after": [
+        {
+          "water_samples": 3423,
+          "terrain_hits": 3405,
+          "water_above_terrain_min_m": 0.437849760055542,
+          "terrain_over_water_gt_2cm": 0,
+          "bank_hits": 359,
+          "bank_abs_gap_gt_20cm": 0
+        },
+        {
+          "water_samples": 2454,
+          "terrain_hits": 2436,
+          "water_above_terrain_min_m": 0.5745922029018402,
+          "terrain_over_water_gt_2cm": 0,
+          "bank_hits": 257,
+          "bank_abs_gap_gt_20cm": 0
+        }
+      ],
+      "export_sha256": {
+        "baseline": "285a154dd10db6ca9a9aff4d51c1d1e330cca785b757ea19d02f93fbd5c06644",
+        "candidate": "bdfa133493a7dadf9e11ee390329f31af696a733af13ed91ed6dc43c58e9979e"
+      }
+    }
+  ]
+}

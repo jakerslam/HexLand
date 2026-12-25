@@ -130,7 +130,7 @@ function terrainTile(world:ReturnType<typeof standardWorld>,tile:ReturnType<type
     // Restore the production landform for visible legacy mountains. Continuous
     // geology uses its own shared surface and keeps the existing terrain mesh.
     if(!unknown.has(tile.id)&&tile.terrainId==='mountain'&&!world.geology?.enabled){
-     const mesh=nativeMountainMesh(world,tile);
+     const mesh=nativeMountainMesh(world,tile,process.env.HEX_HEADWATER_COMPOSITION==='1'&&!world.sphericalRegion);
      return {id:tile.id,biome:tile.terrainId,number:tile.numberToken,
       vertices:world.sphericalRegion?mesh.vertices.map(p=>projectRegionalPoint(world,p[0]!,p[1]!,p[2]!)):mesh.vertices,
       triangles:mesh.triangles,pigments:mesh.pigments,
@@ -429,7 +429,7 @@ const server=createServer(async(req,res)=>{
     prepareRiverGeometry(world,state.rivers.courses,(x,y)=>{
      const tile=tileAtVegetationPoint(world,x,y);
      return nativeUncarvedSurfaceHeight(world,x,y,tile?[tile.id]:[]);
-    });
+    },process.env.HEX_HEADWATER_COMPOSITION==='1'&&!world.sphericalRegion);
    }
    const terrain=input.terrain===true?Object.values(world.tiles).map(tile=>terrainTile(world,tile,unknown,mountainStudies.has(map))):undefined;
    const vegetation=input.terrain===true?nativeWoodland(world,{...(world.geographicalLayers?{transitions:TERRAIN_TRANSITION_PRESETS.natural}:{})}).filter(v=>!unknown.has(v.tileId)).filter(v=>!riverExcludes(world,v.x,v.y,.25)).filter(v=>

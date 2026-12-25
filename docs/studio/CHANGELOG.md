@@ -19,3 +19,7 @@ playbook retains the hybrid as the default until human approval.
 Dec 24, 2026: prepared isolated seed-123 riverbank PBR and opt-in mesh-contact
 study on the hydrology successor. Blender geometry validation only; native
 comparison and approval remain pending. No default or production change.
+
+Dec 25, 2026: opt-in headwater composition prep, shared production taper
+and corrected carved mountain shading. Three-seed mesh evidence and matched
+Blender comparison; no new native render, default or production change.

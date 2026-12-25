@@ -14,3 +14,10 @@ The [session metrics](METRICS.md) distinguish measurements from hypotheses.
   surface can differ from the exported triangles: reuse the existing geometry
   query on the actual export and measure both contact and interference. A
   water-only tangent frame does not cover the bank-only vertices.
+
+- A strategic screenshot can suggest mountain/water intersection when the
+  exported triangles have sampled clearance. Measure it before changing the
+  course; retain shared centerline and gameplay. When a landform mesh changes
+  only vertex heights, the original analytic-slope normals can point far
+  away from the actual triangle. Recompute them only for changed terrain
+  using the production shading method, then measure the disagreement.

@@ -109,3 +109,15 @@ outer-edge gaps >20 cm to zero (616 hits, six no-hit mouth vertices; ~3 cm
 offset). No changes to water, authoritative terrain, gameplay or default
 runtime. Prepared separate bank tangents and locked camera/material switches
 are not Unreal-compiled. See [candidate](../../experiments/engine-evaluation/unreal/tournament/candidates/riverbank-materials/README.md).
+
+## Headwater composition (isolated successor, Dec 25)
+
+Adapted the production Three.js source-width taper to the shared native
+hydrology. Source 2.40→1.32 m, seed-123 terrain regain max 5.41 m.
+Recomputed carved mountain normals/pigments with production slope/face
+logic; median angle to actual triangle normal 62.76→6.93 degrees.
+Across three seeded exports sampled water did not pierce terrain, before or
+after. Prior screenshot's apparent clipping is not proved to be actual
+terrain intersection. Locked Blender island and headwater comparisons
+remain geometry proxies, not approved art or native proof.
+See [candidate](../../experiments/engine-evaluation/unreal/tournament/candidates/headwater-composition/README.md).

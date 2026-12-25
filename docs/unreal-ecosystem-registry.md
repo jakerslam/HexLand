@@ -32,3 +32,12 @@ are now acquired and imported under the isolated Unreal project. Their visual
 approval remains pending. Broken Sky's bounded capture pattern is used by the
 optional native capture runner. PCGEx was built on UE 5.9 Mac in an isolated
 project; its runtime study is documented in the siege report.
+
+Dec 25: [UE Water Body Actors](https://dev.epicgames.com/documentation/unreal-engine/water-body-actors-in-unreal-engine)
+(native spline width/depth and Landscape Brush, engine terms, UE 5.9 docs)
+reviewed as reference-only. Native Landscape compatibility and native
+water render costs not tested on Mac. Current runtime uses authoritative
+procedural triangles, so reuse existing production taper and native shared
+heightfield rather than transplant a competing Landscape representation.
+[Headwater study evidence](studio/EXPERIMENTS.md#headwater-composition-isolated-successor-dec-25)
+records local geometry validation, no plugin acquisition or adoption.
