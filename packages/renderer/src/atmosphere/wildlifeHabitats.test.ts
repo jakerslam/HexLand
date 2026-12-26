@@ -7,7 +7,7 @@ import {findDeerCorridor,sampleDeerCorridor,wildlifeTerrainAllows} from './wildl
 test('deer choose an adjacent pasture from woodland and follow the same clear corridor home',()=>{
  const world=createGame({seed:42851}).world;
  const home=world.tiles['0,0']!,pasture=world.tiles['1,0']!;
- for(const tile of Object.values(world.tiles)){tile.terrainId='farmland';tile.goldField=false;}
+ for(const tile of Object.values(world.tiles)){tile.terrainId='farmland';delete tile.goldField;}
  home.terrainId='forest';pasture.terrainId='pasture';
  const start=axialToWorld(home.q,home.r);
  const route=findDeerCorridor(world,home,start,new Set(),()=>true,0);
