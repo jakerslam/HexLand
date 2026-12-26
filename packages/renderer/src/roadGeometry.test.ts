@@ -11,7 +11,7 @@ test('river-crossing roads form an arched deck no wider than their road footprin
  const a=world.nodes[connection.fromNodeId]!,b=world.nodes[connection.toNodeId]!;
  const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
  world.geographicalRivers=[{width:.24,points:[{x:mx-nx*.6,y:my-ny*.6,height:0},{x:mx+nx*.6,y:my+ny*.6,height:-.1}]}];
- const road={id:'test-road',connectionId:connection.id,ownerId:game.activePlayerId};
+ const road={id:'test-road',connectionId:connection.id,ownerId:game.players[game.activePlayerIndex]!.id};
  const spans=roadRiverSpans(world,a,b);
  assert.equal(spans.length,1);
  const [lo,hi]=spans[0]!,geometry=createRoadGeometry(world,{[road.id]:road},game.players);
