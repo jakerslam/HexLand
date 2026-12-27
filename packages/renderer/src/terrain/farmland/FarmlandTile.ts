@@ -16,7 +16,9 @@ const fieldColors=['#ddb44d','#efc857','#f4d977','#d8a93d','#f7df91'].map(color=
 /** Reuse the established distant crop mesh earlier in an isolated strategic
  * preview. The production thresholds remain unchanged until visual review. */
 export function useDistantCropGeometry(zoom:number,wasDistant:boolean,preview=false){
- const [enter,exit]=preview?[1.65,1.9]:[1.1,1.4];
+ // A fitted Classic board is approximately 1.74x on desktop/landscape.
+ // Enter at that real strategic view, but retain full detail at zoom 2.
+ const [enter,exit]=preview?[1.85,2.0]:[1.1,1.4];
  return zoom<(wasDistant?exit:enter);
 }
 
