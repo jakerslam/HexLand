@@ -8,10 +8,19 @@ import {FARMLAND_PALETTE as p} from './farmlandPalette';
 import type {MaterialRuntime} from '../../materials/materialRegistry';
 import {ROAD_ART,WORLD_MOTION_DIRECTIONS} from '../../visualConfiguration';
 
-export interface FarmlandRenderOptions{paintover?:boolean;cropDensity?:number;showInfrastructure?:boolean;structures?:Record<string,Structure>;transitions?:TerrainTransitionSettings}
+export interface FarmlandRenderOptions{paintover?:boolean;strategicLodPreview?:boolean;cropDensity?:number;showInfrastructure?:boolean;structures?:Record<string,Structure>;transitions?:TerrainTransitionSettings}
 export interface FarmlandLayer{group:THREE.Group;geometries:THREE.BufferGeometry[];materials:THREE.Material[];cropCount:number;update:(time:number,wind?:number,strength?:number,zoom?:number,interaction?:{value:THREE.Vector4})=>void}
 type RoadSegment={a:WorldGraph['nodes'][string];b:WorldGraph['nodes'][string]};
 const fieldColors=['#ddb44d','#efc857','#f4d977','#d8a93d','#f7df91'].map(color=>new THREE.Color(color));
+
+/** Reuse the established distant crop mesh earlier in an isolated strategic
+ * preview. The production thresholds remain unchanged until visual review. */
+export function useDistantCropGeometry(zoom:number,wasDistant:boolean,preview=false){
+ // A fitted Classic board is approximately 1.74x on desktop/landscape.
+ // Enter at that real strategic view, but retain full detail at zoom 2.
+ const [enter,exit]=preview?[1.85,2.0]:[1.1,1.4];
+ return zoom<(wasDistant?exit:enter);
+}
 
 export function createFarmlandLayer(world:WorldGraph,roads:Record<string,Road>,options:FarmlandRenderOptions={},materialRuntime?:MaterialRuntime):FarmlandLayer{
  const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[],plants:WheatPlant[]=[],roadSegments=options.showInfrastructure===false?[]:Object.values(roads).map(road=>{const connection=world.connections[road.connectionId];if(!connection)return null;const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];return a&&b?{a,b}:null;}).filter((segment):segment is RoadSegment=>segment!==null);
@@ -24,7 +33,7 @@ export function createFarmlandLayer(world:WorldGraph,roads:Record<string,Road>,o
  }
  if(!plants.length)return{group,geometries,materials,cropCount:0,update:()=>{}};
  const cropShaders:{uniforms:{uCropTime:{value:number}}}[]=[];
- const geometry=createWheatClusterGeometry(),distantGeometry=createDistantWheatGeometry(),cropMeshes:THREE.InstancedMesh[]=[];
+ const geometry=createWheatClusterGeometry(),distantGeometry=createDistantWheatGeometry(options.strategicLodPreview===true),cropMeshes:THREE.InstancedMesh[]=[];
  if(options.paintover){accentGrainHeads(geometry);accentGrainHeads(distantGeometry);}
  geometries.push(geometry,distantGeometry);let distant=false;
  const groups:[WheatPlant[],WheatPlant[]]=[[],[]];for(const plant of plants){if(roadSegments.some(({a,b})=>distanceToSegment(plant.x,plant.y,a.x,a.y,b.x,b.y)<ROAD_ART.width/2+.025))continue;const fades=plant.faded;groups[fades?1:0].push(plant);}
@@ -35,7 +44,7 @@ export function createFarmlandLayer(world:WorldGraph,roads:Record<string,Road>,o
  addPlants(groups[0],false);addPlants(groups[1],true);
  return{group,geometries,materials,cropCount:plants.length,update:(time:number,wind=windAngle,strength=.72,zoom=2,interaction?:{value:THREE.Vector4})=>{
   // Hysteresis keeps small camera changes from switching geometry repeatedly.
-  const next=distant?zoom<1.4:zoom<1.1;
+  const next=useDistantCropGeometry(zoom,distant,options.strategicLodPreview===true);
   if(next!==distant){distant=next;for(const mesh of cropMeshes)mesh.geometry=distant?distantGeometry:geometry;}
   if(interaction)pointerInteraction.value.copy(interaction.value);else pointerInteraction.value.set(0,0,0,0);windStrength.value=strength/.72;windDirection.set(Math.cos(wind),Math.sin(wind));for(const shader of cropShaders)shader.uniforms.uCropTime.value=time;}};
 }
@@ -77,7 +86,7 @@ function createWheatClusterGeometry(){
 }
 
 /** Four readable stalks with simple grain silhouettes for strategic zoom. */
-export function createDistantWheatGeometry(){
+export function createDistantWheatGeometry(harvestPreview=false){
  const positions:number[]=[],colors:number[]=[],uvs:number[]=[];
  const stem=new THREE.Color(p.stem),grain=new THREE.Color(p.grainLight);
  const triangle=(a:number[],b:number[],c:number[],color:THREE.Color)=>{
@@ -87,8 +96,17 @@ export function createDistantWheatGeometry(){
   const y=(i%2?1:-1)*.009,z=.30+(i===1?.018:0);
   triangle([x-.005,y,.012],[x+.005,y,.012],[x,y,z],stem);
   triangle([x,y-.005,.012],[x,y+.005,.012],[x,y,z],stem);
-  const bottom=[x,y,z-.085],top=[x,y,z+.025],left=[x-.023,y,z-.032],right=[x+.023,y,z-.032],front=[x,y-.014,z-.032],back=[x,y+.014,z-.032];
-  for(const [a,b] of [[left,front],[front,right],[right,back],[back,left]]){triangle(bottom,a!,b!,grain);triangle(top,b!,a!,grain);}
+  // In the preview, reuse the same faceted kernel construction at two
+  // overlapping heights. An elongated grain silhouette reads as wheat rather
+  // than a single diamond at board zoom, with a bounded triangle cost.
+  const heads=harvestPreview?[
+   {x:x-.006,bottom:z-.10,top:z-.018,middle:z-.053,width:.025,depth:.017},
+   {x:x+.004,bottom:z-.045,top:z+.025,middle:z-.005,width:.022,depth:.015},
+  ]:[{x,bottom:z-.085,top:z+.025,middle:z-.032,width:.023,depth:.014}];
+  for(const h of heads){
+   const bottom=[h.x,y,h.bottom],top=[h.x,y,h.top],left=[h.x-h.width,y,h.middle],right=[h.x+h.width,y,h.middle],front=[h.x,y-h.depth,h.middle],back=[h.x,y+h.depth,h.middle];
+   for(const [a,b] of [[left,front],[front,right],[right,back],[back,left]]){triangle(bottom,a!,b!,grain);triangle(top,b!,a!,grain);}
+  }
  }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.computeVertexNormals();g.computeBoundingSphere();return g;
 }
