@@ -1,0 +1,377 @@
+{
+  "baseCommit": "00fe1aa226ae9399f54b631be94669d359ba8bf7",
+  "runtimeTree": "579c06a4031b94ff4e60dac0fe20579c653070d9",
+  "profile": "natural",
+  "note": "Software Chromium paced stills only; not FPS. Local typecheck 7 workspaces; 526 automated tests with new two tests (test subsequently moved to existing test dir and rerun 2/2); web Vite production build. All screenshots have matching authoritative SHA. Actual desktop full-motion first attempt: roll advanced to exact oracle, Wheat HUD 1 -> 2 and 1.4s card-flight CSS; Build Road button visible but locator evaluation timed out at 30s on SwiftShader. Bounded locator timeout retry separate; no assertion changes. Both bounded normal-rAF action validations passed: desktop full-motion seed 123 retry and mobile reduced-motion seed 789, exact oracle rolls and legal road placement; repeated roll refused, HUD wheat 1\u21922, full resource/spend CSS 1.4s/.82s and reduced spend animation none. SwiftShader frame times remain seconds, not physical timing proof.",
+  "stills": [
+    {
+      "seed": "123",
+      "flag": "0",
+      "tag": "close-base",
+      "view": "close",
+      "stats": "RENDERER\nExport\n2 fps \u00b7 avg 1 \u00b7 p95 5055.2 ms \u00b7 p99 5055.2 ms\nFrame max 5055.2 ms \u00b7 >50 ms 2 \u00b7 CPU render p95 12.00 ms \u00b7 GPU n/a\n581 calls \u00b7 1,152,735 tris \u00b7 719 materials\n323 geometries \u00b7 34 textures \u00b7 1.8 MB texture est.\n9977.8 ms init \u00b7 1 scene init \u00b7 5 terrain builds \u00b7 0 cache hits\nReconcile 0 ms \u00b7 dispatch 0.00 ms \u00b7 save 1.60 ms",
+      "width": 509,
+      "height": 382,
+      "stateHash": "597f95f98ae9b4d609bfe1db67fb349750458ba9fd22d1b47bf7cb0d30d224c9",
+      "worldHash": "6a872e7328b878470249018f1e30322c0a94d14ffcd2e337adfbd8ca34221428",
+      "imageHash": "c70d12e30cd9227a8846ab5fd6a36ea9b1c2c3f932258562cfb36c1dfa027184",
+      "errors": []
+    },
+    {
+      "seed": "123",
+      "flag": "1",
+      "tag": "close-natural",
+      "view": "close",
+      "stats": "RENDERER\nExport\n2 fps \u00b7 avg 1 \u00b7 p95 4973.7 ms \u00b7 p99 4973.7 ms\nFrame max 4973.7 ms \u00b7 >50 ms 2 \u00b7 CPU render p95 23.70 ms \u00b7 GPU n/a\n581 calls \u00b7 1,151,938 tris \u00b7 719 materials\n323 geometries \u00b7 34 textures \u00b7 1.8 MB texture est.\n10004.3 ms init \u00b7 1 scene init \u00b7 5 terrain builds \u00b7 0 cache hits\nReconcile 0 ms \u00b7 dispatch 0.00 ms \u00b7 save 4.40 ms",
+      "width": 509,
+      "height": 382,
+      "stateHash": "597f95f98ae9b4d609bfe1db67fb349750458ba9fd22d1b47bf7cb0d30d224c9",
+      "worldHash": "6a872e7328b878470249018f1e30322c0a94d14ffcd2e337adfbd8ca34221428",
+      "imageHash": "9db07cc5338ef5e75a81dc7c15c77c9685a77b98fba63e1aff09d939833fdde4",
+      "errors": []
+    },
+    {
+      "seed": "123",
+      "flag": "0",
+      "tag": "mobile-base",
+      "view": "mobile",
+      "stats": "RENDERER\nExport\n2 fps \u00b7 avg 1 \u00b7 p95 3165.5 ms \u00b7 p99 3165.5 ms\nFrame max 3165.5 ms \u00b7 >50 ms 2 \u00b7 CPU render p95 14.70 ms \u00b7 GPU n/a\n611 calls \u00b7 1,157,778 tris \u00b7 721 materials\n325 geometries \u00b7 36 textures \u00b7 1.8 MB texture est.\n8718.8 ms init \u00b7 1 scene init \u00b7 5 terrain builds \u00b7 0 cache hits\nReconcile 0 ms \u00b7 dispatch 0.00 ms \u00b7 save 1.40 ms",
+      "width": 717,
+      "height": 331,
+      "stateHash": "597f95f98ae9b4d609bfe1db67fb349750458ba9fd22d1b47bf7cb0d30d224c9",
+      "worldHash": "6a872e7328b878470249018f1e30322c0a94d14ffcd2e337adfbd8ca34221428",
+      "imageHash": "12c607a041a5043482a7eff19ecb5882776fa7adf8edf91d7093e2686df11617",
+      "errors": []
+    },
+    {
+      "seed": "123",
+      "flag": "1",
+      "tag": "mobile-natural",
+      "view": "mobile",
+      "stats": "RENDERER\nExport\n2 fps \u00b7 avg 1 \u00b7 p95 4294.2 ms \u00b7 p99 4294.2 ms\nFrame max 4294.2 ms \u00b7 >50 ms 2 \u00b7 CPU render p95 18.60 ms \u00b7 GPU n/a\n611 calls \u00b7 1,156,981 tris \u00b7 721 materials\n325 geometries \u00b7 36 textures \u00b7 1.8 MB texture est.\n10404.6 ms init \u00b7 1 scene init \u00b7 5 terrain builds \u00b7 0 cache hits\nReconcile 0 ms \u00b7 dispatch 0.00 ms \u00b7 save 1.90 ms",
+      "width": 717,
+      "height": 331,
+      "stateHash": "597f95f98ae9b4d609bfe1db67fb349750458ba9fd22d1b47bf7cb0d30d224c9",
+      "worldHash": "6a872e7328b878470249018f1e30322c0a94d14ffcd2e337adfbd8ca34221428",
+      "imageHash": "4d41789e30f90d6481da8c452c2322cfba304452382f0ab07346012f8108031b",
+      "errors": []
+    },
+    {
+      "seed": "123",
+      "flag": "0",
+      "tag": "seed123-base",
+      "view": "strategic",
+      "stats": "RENDERER\nExport\n2 fps \u00b7 avg 0 \u00b7 p95 9458.7 ms \u00b7 p99 9458.7 ms\nFrame max 9458.7 ms \u00b7 >50 ms 2 \u00b7 CPU render p95 33.80 ms \u00b7 GPU n/a\n609 calls \u00b7 1,157,331 tris \u00b7 719 materials\n323 geometries \u00b7 34 textures \u00b7 1.8 MB texture est.\n20244.1 ms init \u00b7 1 scene init \u00b7 5 terrain builds \u00b7 0 cache hits\nReconcile 0 ms \u00b7 dispatch 0.00 ms \u00b7 save 1.00 ms",
+      "width": 509,
+      "height": 382,
+      "stateHash": "597f95f98ae9b4d609bfe1db67fb349750458ba9fd22d1b47bf7cb0d30d224c9",
+      "worldHash": "6a872e7328b878470249018f1e30322c0a94d14ffcd2e337adfbd8ca34221428",
+      "imageHash": "6f2e7260e2f43fd184b240914fbe4d467f534f40fb1872ca3e54939a9fd63fac",
+      "errors": []
+    },
+    {
+      "seed": "123",
+      "flag": "1",
+      "tag": "seed123-natural",
+      "view": "strategic",
+      "stats": "RENDERER\nExport\n2 fps \u00b7 avg 1 \u00b7 p95 5794.1 ms \u00b7 p99 5794.1 ms\nFrame max 5794.1 ms \u00b7 >50 ms 2 \u00b7 CPU render p95 57.10 ms \u00b7 GPU n/a\n609 calls \u00b7 1,156,534 tris \u00b7 719 materials\n323 geometries \u00b7 34 textures \u00b7 1.8 MB texture est.\n12811.4 ms init \u00b7 1 scene init \u00b7 5 terrain builds \u00b7 0 cache hits\nReconcile 0 ms \u00b7 dispatch 0.00 ms \u00b7 save 22.80 ms",
+      "width": 509,
+      "height": 382,
+      "stateHash": "597f95f98ae9b4d609bfe1db67fb349750458ba9fd22d1b47bf7cb0d30d224c9",
+      "worldHash": "6a872e7328b878470249018f1e30322c0a94d14ffcd2e337adfbd8ca34221428",
+      "imageHash": "a02341f7518cf321bf8d2f6231c2190dd3d2f348bd9193d92e34badfa56e0949",
+      "errors": []
+    },
+    {
+      "seed": "123",
+      "flag": "0",
+      "tag": "seed123-repeat",
+      "view": "strategic",
+      "stats": "RENDERER\nExport\n2 fps \u00b7 avg 1 \u00b7 p95 3624.5 ms \u00b7 p99 3624.5 ms\nFrame max 3624.5 ms \u00b7 >50 ms 2 \u00b7 CPU render p95 31.70 ms \u00b7 GPU n/a\n609 calls \u00b7 1,157,331 tris \u00b7 719 materials\n323 geometries \u00b7 34 textures \u00b7 1.8 MB texture est.\n9217.0 ms init \u00b7 1 scene init \u00b7 5 terrain builds \u00b7 0 cache hits\nReconcile 0 ms \u00b7 dispatch 0.00 ms \u00b7 save 1.30 ms",
+      "width": 509,
+      "height": 382,
+      "stateHash": "597f95f98ae9b4d609bfe1db67fb349750458ba9fd22d1b47bf7cb0d30d224c9",
+      "worldHash": "6a872e7328b878470249018f1e30322c0a94d14ffcd2e337adfbd8ca34221428",
+      "imageHash": "4f1ee60b9c13a03f93a615a93f569e1255f764c91f1113ca9269de6c4def22d8",
+      "errors": []
+    },
+    {
+      "seed": "789",
+      "flag": "0",
+      "tag": "seed789-base",
+      "view": "strategic",
+      "stats": "RENDERER\nExport\n2 fps \u00b7 avg 1 \u00b7 p95 3308.2 ms \u00b7 p99 3308.2 ms\nFrame max 3308.2 ms \u00b7 >50 ms 2 \u00b7 CPU render p95 46.30 ms \u00b7 GPU n/a\n616 calls \u00b7 1,152,447 tris \u00b7 745 materials\n326 geometries \u00b7 42 textures \u00b7 1.8 MB texture est.\n7789.8 ms init \u00b7 1 scene init \u00b7 5 terrain builds \u00b7 0 cache hits\nReconcile 0 ms \u00b7 dispatch 0.00 ms \u00b7 save 1.20 ms",
+      "width": 509,
+      "height": 382,
+      "stateHash": "6adffc6bfc99ff8bd04de89df6bacf192d579cd8a3de95f8862b19f832eab638",
+      "worldHash": "ecf5fc43595c6e49a60c6fdcd3d187ddae111098c0a5d3d215fcf689470352de",
+      "imageHash": "828e4ffdad55df2c1c8d9931830852d37c3dedd7ff614db8c0ab715d30a72c5f",
+      "errors": []
+    },
+    {
+      "seed": "789",
+      "flag": "1",
+      "tag": "seed789-natural",
+      "view": "strategic",
+      "stats": "RENDERER\nExport\n2 fps \u00b7 avg 1 \u00b7 p95 4005.6 ms \u00b7 p99 4005.6 ms\nFrame max 4005.6 ms \u00b7 >50 ms 2 \u00b7 CPU render p95 17.20 ms \u00b7 GPU n/a\n616 calls \u00b7 1,154,476 tris \u00b7 745 materials\n326 geometries \u00b7 42 textures \u00b7 1.8 MB texture est.\n8512.7 ms init \u00b7 1 scene init \u00b7 5 terrain builds \u00b7 0 cache hits\nReconcile 0 ms \u00b7 dispatch 0.00 ms \u00b7 save 1.80 ms",
+      "width": 509,
+      "height": 382,
+      "stateHash": "6adffc6bfc99ff8bd04de89df6bacf192d579cd8a3de95f8862b19f832eab638",
+      "worldHash": "ecf5fc43595c6e49a60c6fdcd3d187ddae111098c0a5d3d215fcf689470352de",
+      "imageHash": "c36c6c9726663745f3f282001cd1088265d884fdcba1c7003d062895bb6ccbb8",
+      "errors": []
+    }
+  ],
+  "imageComparisons": [
+    {
+      "a": "seed123-base",
+      "b": "seed123-repeat",
+      "rgbMeanAbsoluteDifference": 0.04331457842602784,
+      "pixelsAnyChannelOver15Percent": 0.1224040568201689
+    },
+    {
+      "a": "seed123-base",
+      "b": "seed123-natural",
+      "rgbMeanAbsoluteDifference": 0.9204973650555276,
+      "pixelsAnyChannelOver15Percent": 2.171900554418375
+    },
+    {
+      "a": "seed789-base",
+      "b": "seed789-natural",
+      "rgbMeanAbsoluteDifference": 1.0825421642545867,
+      "pixelsAnyChannelOver15Percent": 2.677974470011006
+    },
+    {
+      "a": "mobile-base",
+      "b": "mobile-natural",
+      "rgbMeanAbsoluteDifference": 0.6203676783509672,
+      "pixelsAnyChannelOver15Percent": 1.4553759159303408
+    },
+    {
+      "a": "close-base",
+      "b": "close-natural",
+      "rgbMeanAbsoluteDifference": 1.4773569638308013,
+      "pixelsAnyChannelOver15Percent": 3.5173165739207355
+    }
+  ],
+  "actions": [
+    {
+      "seed": "123",
+      "flag": "1",
+      "tag": "action-desktop-retry",
+      "motion": "full",
+      "view": "desktop",
+      "roll": [
+        4,
+        2
+      ],
+      "stateHash": "597f95f98ae9b4d609bfe1db67fb349750458ba9fd22d1b47bf7cb0d30d224c9",
+      "worldHash": "6a872e7328b878470249018f1e30322c0a94d14ffcd2e337adfbd8ca34221428",
+      "rolledHash": "6a96475b9e21d0f2f0db04a4c31b8d909379948f31ed7da4e805c30f49d97f34",
+      "placedHash": "5243f48d2e1a53e0e9d339797e8e37836303f6bcf1631529296b0808baebfeb1",
+      "road": "perimeter:v:-2,0|v:-4,0",
+      "expectedHash": "5243f48d2e1a53e0e9d339797e8e37836303f6bcf1631529296b0808baebfeb1",
+      "observed": {
+        "rollAt": 21357.200000000186,
+        "placementAt": 100572.90000000014,
+        "events": [
+          {
+            "key": "2:false",
+            "id": "2",
+            "at": 21484.200000000186,
+            "ready": false,
+            "label": "Wheat resource card",
+            "classes": "world-resource-flight ",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "key": "2:true",
+            "id": "2",
+            "at": 21628,
+            "ready": true,
+            "label": "Wheat resource card",
+            "classes": "world-resource-flight flight-ready",
+            "animation": "resource-card-flight",
+            "duration": "1.4s"
+          },
+          {
+            "key": "4:false",
+            "id": "4",
+            "at": 100972.90000000014,
+            "ready": false,
+            "label": "Wood resource card",
+            "classes": "world-resource-flight world-resource-flight-spend",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "key": "5:false",
+            "id": "5",
+            "at": 100972.90000000014,
+            "ready": false,
+            "label": "Brick resource card",
+            "classes": "world-resource-flight world-resource-flight-spend",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "key": "4:true",
+            "id": "4",
+            "at": 101275,
+            "ready": true,
+            "label": "Wood resource card",
+            "classes": "world-resource-flight world-resource-flight-spend flight-ready",
+            "animation": "resource-spend-flight",
+            "duration": "0.82s"
+          },
+          {
+            "key": "5:true",
+            "id": "5",
+            "at": 101275,
+            "ready": true,
+            "label": "Brick resource card",
+            "classes": "world-resource-flight world-resource-flight-spend flight-ready",
+            "animation": "resource-spend-flight",
+            "duration": "0.82s"
+          }
+        ],
+        "samples": [
+          {
+            "at": 21314,
+            "hud": "1"
+          },
+          {
+            "at": 21314,
+            "dice": "dice-result-bottom "
+          },
+          {
+            "at": 21401.5,
+            "hud": "2"
+          },
+          {
+            "at": 21484.200000000186,
+            "dice": "dice-result-bottom dice-bounce"
+          },
+          {
+            "at": 27881.200000000186,
+            "dice": "dice-result-bottom "
+          }
+        ],
+        "dimensions": [
+          800,
+          600,
+          800
+        ]
+      },
+      "stats": "RENDERER\nExport\n7 fps \u00b7 avg 0 \u00b7 p95 19454.8 ms \u00b7 p99 44001.1 ms\nFrame max 44001.1 ms \u00b7 >50 ms 6 \u00b7 CPU render p95 95.20 ms \u00b7 GPU n/a\n679 calls \u00b7 1,167,596 tris \u00b7 842 materials\n434 geometries \u00b7 72 textures \u00b7 1.8 MB texture est.\n9699.4 ms init \u00b7 1 scene init \u00b7 5 terrain builds \u00b7 0 cache hits\nReconcile 0 ms \u00b7 dispatch 4.40 ms \u00b7 save 11.20 ms",
+      "errors": []
+    },
+    {
+      "seed": "789",
+      "flag": "1",
+      "tag": "action-mobile",
+      "motion": "reduced",
+      "view": "mobile",
+      "roll": [
+        3,
+        1
+      ],
+      "stateHash": "6adffc6bfc99ff8bd04de89df6bacf192d579cd8a3de95f8862b19f832eab638",
+      "worldHash": "ecf5fc43595c6e49a60c6fdcd3d187ddae111098c0a5d3d215fcf689470352de",
+      "rolledHash": "5643c5841a2a52a1c52a339a482943a68fa856acd2dd2c0448d2d98d3353b637",
+      "placedHash": "4d517d544c2fead6be2f5cc15c19245e90c456b2c289c0c9769d1f815b710faf",
+      "road": "perimeter:v:-7,1|v:-8,0",
+      "expectedHash": "4d517d544c2fead6be2f5cc15c19245e90c456b2c289c0c9769d1f815b710faf",
+      "observed": {
+        "rollAt": 20757.5,
+        "placementAt": 63923.40000000037,
+        "events": [
+          {
+            "key": "2:false",
+            "id": "2",
+            "at": 20843.100000000093,
+            "ready": false,
+            "label": "Wheat resource card",
+            "classes": "world-resource-flight ",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "key": "4:false",
+            "id": "4",
+            "at": 64188.200000000186,
+            "ready": false,
+            "label": "Wood resource card",
+            "classes": "world-resource-flight world-resource-flight-spend",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "key": "5:false",
+            "id": "5",
+            "at": 64188.200000000186,
+            "ready": false,
+            "label": "Brick resource card",
+            "classes": "world-resource-flight world-resource-flight-spend",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "key": "4:true",
+            "id": "4",
+            "at": 64220.5,
+            "ready": true,
+            "label": "Wood resource card",
+            "classes": "world-resource-flight world-resource-flight-spend flight-ready",
+            "animation": "none",
+            "duration": "0s"
+          },
+          {
+            "key": "5:true",
+            "id": "5",
+            "at": 64220.5,
+            "ready": true,
+            "label": "Brick resource card",
+            "classes": "world-resource-flight world-resource-flight-spend flight-ready",
+            "animation": "none",
+            "duration": "0s"
+          }
+        ],
+        "samples": [
+          {
+            "at": 20404.5,
+            "hud": "1"
+          },
+          {
+            "at": 20404.5,
+            "dice": "dice-result-bottom "
+          },
+          {
+            "at": 20837.200000000186,
+            "hud": "2"
+          },
+          {
+            "at": 20843.100000000093,
+            "dice": "dice-result-bottom dice-bounce"
+          },
+          {
+            "at": 21624.80000000028,
+            "dice": "dice-result-bottom dice-wobble"
+          },
+          {
+            "at": 21980,
+            "dice": "dice-result-bottom "
+          }
+        ],
+        "dimensions": [
+          844,
+          390,
+          844
+        ]
+      },
+      "stats": "RENDERER\nExport\n1 fps \u00b7 avg 1 \u00b7 p95 4474.6 ms \u00b7 p99 26752.1 ms\nFrame max 26752.1 ms \u00b7 >50 ms 1 \u00b7 CPU render p95 1805.70 ms \u00b7 GPU 1273.84 ms\n667 calls \u00b7 1,158,112 tris \u00b7 796 materials\n377 geometries \u00b7 42 textures \u00b7 1.8 MB texture est.\n11138.6 ms init \u00b7 1 scene init \u00b7 5 terrain builds \u00b7 0 cache hits\nReconcile 0 ms \u00b7 dispatch 3.90 ms \u00b7 save 3.00 ms",
+      "errors": []
+    }
+  ]
+}
