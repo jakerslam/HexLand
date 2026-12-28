@@ -162,3 +162,14 @@ blend enabled, the largest adjacent column brightness jump at the edge
 fell from 4.95 to 0.25 on a 255-level scale.
 [Before](assets/environment/water-reflection/before.png) ·
 [After](assets/environment/water-reflection/after.png).
+
+## Playable natural landscape profile preview (2026-12-28)
+
+The development-only `?landscapeBlendPreview=1` comparison reuses the existing
+Terrain Studio natural transition profile for softer forest/foothill edges.
+Matched actual Classic game captures for seeds 123 and 789, a landscape
+mobile emulation and a closer board view retain identical world and save
+identities. Draw counts are unchanged; board triangle differences are below
+0.2% in the strategic comparisons. Subtle edge integration, not new mountain
+silhouettes or a demonstrated frame-rate gain. Keep the classic default and
+existing art approval status. See [reproduction and limitations](../experiments/threejs-landscape-preview/README.md).
