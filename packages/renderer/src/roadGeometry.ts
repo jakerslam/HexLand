@@ -1,4 +1,4 @@
-import {roadRiverSpans} from './riverChannel';
+import {roadRiverSpans,type RiverChannelProfile} from './riverChannel';
 import * as THREE from 'three';
 import type {Road,Structure} from '@hexlands/engine';
 import type {WorldGraph} from '@hexlands/world';
@@ -13,7 +13,7 @@ export function distanceToSegment(px:number,py:number,ax:number,ay:number,bx:num
 
 export function roadElevation(world:WorldGraph,connectionId:string,structures:Record<string,Structure>={},placementOptions:TerrainPlacementOptions={}){return roadSurfaceHeight(world,connectionId,.5,structures,placementOptions);}
 
-export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,players:{id:string;color:string}[],width:number=ROAD_ART.width,structures:Record<string,Structure>={},placementOptions:TerrainPlacementOptions={},networkRoads:Record<string,Road>=roads,showPlayerColors=true,profileId:RoadProfileId='cobblestone',showOutlines=false){
+export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,players:{id:string;color:string}[],width:number=ROAD_ART.width,structures:Record<string,Structure>={},placementOptions:TerrainPlacementOptions={},networkRoads:Record<string,Road>=roads,showPlayerColors=true,profileId:RoadProfileId='cobblestone',showOutlines=false,riverProfile:RiverChannelProfile='classic',riverCourses?:readonly (readonly string[])[]){
  const positions:number[]=[],colors:number[]=[],uvs:number[]=[],half=width/2;
  const pushTriangle=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,color:THREE.Color)=>{for(const point of [a,b,c]){positions.push(point.x,point.y,point.z);colors.push(color.r,color.g,color.b);uvs.push(point.x*4.2,point.y*4.2);}};
  const pushQuad=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,d:THREE.Vector3,color:THREE.Color)=>{pushTriangle(a,b,c,color);pushTriangle(a,c,d,color);};
@@ -27,7 +27,7 @@ export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,pl
   const nx=-dy/length,ny=dx/length,ownerColor=new THREE.Color(showPlayerColors?(players.find(player=>player.id===road.ownerId)?.color??'#66513a'):'#998a78');
   let hash=2166136261;for(const character of connection.id)hash=Math.imul(hash^character.charCodeAt(0),16777619);const random=()=>{hash=(hash+0x6d2b79f5)|0;let value=hash;value=Math.imul(value^(value>>>15),value|1);value^=value+Math.imul(value^(value>>>7),value|61);return((value^(value>>>14))>>>0)/4294967296;};
   const trim=(nodeId:string)=>structures[nodeId]?.level===2?.2:structures[nodeId]?.level===1?.135:0,bendRadius=Math.min(length*.24,width*ROAD_ART.junctionRadiusScale),startBend=bendAt(connection.fromNodeId,road),endBend=bendAt(connection.toNodeId,road),trimStart=Math.min(length*.28,Math.max(trim(connection.fromNodeId),startBend?bendRadius:0)),trimEnd=Math.min(length*.28,Math.max(trim(connection.toNodeId),endBend?bendRadius:0));
-  const spans=roadRiverSpans(world,a,b).filter(([lo,hi])=>hi>trimStart/length&&lo<1-trimEnd/length);
+  const spans=roadRiverSpans(world,a,b,riverProfile,riverCourses).filter(([lo,hi])=>hi>trimStart/length&&lo<1-trimEnd/length);
   const startT=trimStart/length,endT=1-trimEnd/length;
   const cuts=[...new Set([...Array.from({length:7},(_,i)=>startT+(endT-startT)*i/6),
    ...spans.flatMap(([lo,hi])=>[Math.max(startT,lo),Math.min(endT,hi)])])].filter(t=>t>=startT&&t<=endT).sort((x,y)=>x-y);

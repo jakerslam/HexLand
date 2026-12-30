@@ -1,0 +1,12 @@
+{
+  "seed": 42851,
+  "connectionId": "perimeter:v:-2,-2|v:-4,-2",
+  "natural": false,
+  "viewport": [
+    1440,
+    1000
+  ],
+  "quality": "high",
+  "stateHash": "9cfdefdb5b3c5bf6e6d67a91d0596f3274414b30b0f468bcad76bc9c7da0fc45",
+  "errors": []
+}

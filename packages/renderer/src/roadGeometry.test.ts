@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {createGame} from '@hexlands/engine';
 import {createRoadGeometry} from './roadGeometry';
 import {roadRiverSpans} from './riverChannel';
+import {createBridgePresentation} from './riverPresentation';
 import {roadSurfaceHeight} from './terrain/terrainPlacement';
 import {ROAD_ART} from './visualConfiguration';
+import * as THREE from 'three';
 
 test('river-crossing roads form an arched deck no wider than their road footprint',()=>{
  const game=createGame({seed:42}),world=game.world,connection=Object.values(world.connections)[0]!;
@@ -27,4 +29,19 @@ test('river-crossing roads form an arched deck no wider than their road footprin
  assert.ok(archPeak>abutment+.04,'the bridge rises above both abutments');
  assert.ok(outermost<=half+.027,'the bridge and shoulders stay close to the existing road footprint');
  geometry.dispose();
+});
+
+test('all authored seed 42851 bridge sites cross the rendered natural channel',()=>{
+ const game=createGame({seed:42851,ruleset:'tradersBarbarians',tradersScenario:'rivers'});
+ for(const connectionId of game.rivers!.bridgeSiteIds){
+  const edge=game.world.connections[connectionId]!,a=game.world.nodes[edge.fromNodeId]!,b=game.world.nodes[edge.toNodeId]!;
+  const spans=roadRiverSpans(game.world,a,b,'natural',game.rivers!.courses);
+  assert.equal(spans.length,1,`${connectionId} has one visible wet crossing`);
+  assert.ok(spans[0]![0]<.5&&spans[0]![1]>.5,'the channel crosses inside the legal bridge edge');
+  const bridge=createBridgePresentation(game.world,connectionId,()=>0,'#398de8');
+  assert.equal(bridge.group.children.length,9,'the gameplay bridge deck is built across the canonical edge');
+  const bounds=new THREE.Box3().setFromObject(bridge.group),center=bounds.getCenter(new THREE.Vector3());
+  assert.ok(Math.hypot(center.x-(a.x+b.x)/2,center.y-(a.y+b.y)/2)<.03,'deck stays centered over the wet crossing');
+  bridge.geometries.forEach(geometry=>geometry.dispose());bridge.materials.forEach(material=>material.dispose());
+ }
 });

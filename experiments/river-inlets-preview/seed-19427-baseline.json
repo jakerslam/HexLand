@@ -1,0 +1,27 @@
+{
+  "seed": 19427,
+  "scenario": "rivers",
+  "courses": [
+    [
+      "-1,-1",
+      "-1,0",
+      "-1,1",
+      "-1,2"
+    ],
+    [
+      "1,-1",
+      "1,0",
+      "1,1"
+    ]
+  ],
+  "preview": false,
+  "viewport": [
+    1440,
+    1000
+  ],
+  "quality": "high",
+  "worldHash": "e35d912d2d587c9531040688b44fffb21fed03f720502352353e4c465712f075",
+  "initialStateHash": "ca8a5e9a701aab08e3cc8871f425b3a7e3feb1fd9f147129ff61673b214491c8",
+  "savedStateHash": "ca8a5e9a701aab08e3cc8871f425b3a7e3feb1fd9f147129ff61673b214491c8",
+  "errors": []
+}
