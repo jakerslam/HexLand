@@ -1,0 +1,21 @@
+{
+  "seed": 42851,
+  "scenes": [
+    "developed19 · Village beside city",
+    "single · City hall"
+  ],
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "deviceScaleFactor": 1,
+  "reducedMotion": "reduce",
+  "graphics": "low",
+  "lighting": "bright daylight",
+  "readings": {
+    "baseline": "LIVE RENDERER · *ESTIMATED TEXTURE BASE LEVEL\nFPS\n60\nFrame\n16.7 ms\nCalls\n138\nTriangles\n1,002,586\nGPU geometry\n119\nTextures\n23\nCPU P95\n6.70 ms\nInit\n1653 ms\nTexture mem*\n2.01 MB\nTiles\n19\nTree instances\n56\nSpecies\n26 / 15 / 15\nScene build\nDeveloped network · 19 hexes",
+    "study": "LIVE RENDERER · *ESTIMATED TEXTURE BASE LEVEL\nFPS\n60\nFrame\n16.7 ms\nCalls\n138\nTriangles\n1,002,586\nGPU geometry\n121\nTextures\n23\nCPU P95\n7.10 ms\nInit\n797 ms\nTexture mem*\n2.01 MB\nTiles\n19\nTree instances\n56\nSpecies\n26 / 15 / 15\nScene build\nDeveloped network · 19 hexes",
+    "city-baseline": "LIVE RENDERER · *ESTIMATED TEXTURE BASE LEVEL\nFPS\n60\nFrame\n16.7 ms\nCalls\n53\nTriangles\n105,970\nGPU geometry\n89\nTextures\n14\nCPU P95\n2.50 ms\nInit\n410 ms\nTexture mem*\n1.01 MB\nTiles\n1\nTree instances\n9\nSpecies\n4 / 4 / 1\nScene build\nSingle hex",
+    "city-study": "LIVE RENDERER · *ESTIMATED TEXTURE BASE LEVEL\nFPS\n60\nFrame\n16.7 ms\nCalls\n53\nTriangles\n105,970\nGPU geometry\n89\nTextures\n14\nCPU P95\n2.50 ms\nInit\n11 ms\nTexture mem*\n1.01 MB\nTiles\n1\nTree instances\n9\nSpecies\n4 / 4 / 1\nScene build\nSingle hex"
+  }
+}

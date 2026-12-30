@@ -1,5 +1,17 @@
 # Graphical quality registry
 
+Use the [PVD Studio Playbook](world-art-studio.md#studio-playbook--progressive-visual-development) for new passes. Each checkpoint should record the primary discipline, target, seed, camera, viewport, lighting and weather, matched evidence, independent review, performance, development effort and remaining scenes to inspect. Keep effect toggles and approval status explicit.
+
+## PVD checkpoint — building contact shading
+
+Discipline 4, illumination. The study follows the existing foundation bounds and replaces the oval shadow with a rounded rectangle. The target is more even contact at building corners, using the existing shadow geometry system. The [Art Studio](world-art-studio.md) **Building contact study** toggle controls the effect.
+
+Matched captures use seed 42851, bright daylight, reduced motion, a 1440 × 900 viewport and Low graphics. [Developed baseline](evidence/pvd-building-contact/baseline.png) · [Developed study](evidence/pvd-building-contact/study.png) · [City baseline](evidence/pvd-building-contact/city-baseline.png) · [City study](evidence/pvd-building-contact/city-study.png) · [Settings and readings](evidence/pvd-building-contact/settings.json).
+
+The developed scene stayed at 138 draw calls and 1,002,586 triangles. CPU P95 was 6.70 ms for the baseline and 7.10 ms for the study in this single browser session. The city scene stayed at 53 calls and 105,970 triangles. These readings are capped at 60 FPS and do not establish a GPU performance difference. Development time was not measured.
+
+Side by side inspection found the change subtle at the fitted camera. The corner improvement remains unconfirmed at strategic scale. Status is **Needs refinement** pending close views on sloped terrain and human creative review. The study remains off by default. Reproduce with `node scripts/pvd-building-contact-capture.mjs` against the local dev server on port 47863, with `CHROMIUM_PATH` set if needed.
+
 Human creative approval is required. Scores are 0 missing, 1 placeholder,
 2 prototype, 3 competent indie, 4 AA target, and 5 exceptional.
 A dash means unreviewed. Scores are recorded independently and never averaged.

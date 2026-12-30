@@ -16,6 +16,8 @@
 
 - New functionality must preserve existing artistic quality unless a demonstrably superior replacement has been implemented and approved. Before substantial visual changes, capture the baseline and compare matching seeds, camera angles and lighting. Keep approved implementations available until human artistic approval. Technical simplification alone does not establish visual improvement.
 - Optional environmental effects must fail gracefully without blocking gameplay loading. Record visual evidence and unresolved regressions in the graphical quality registry.
+- For visual work, follow Progressive Visual Development in the [Studio Playbook](docs/world-art-studio.md#studio-playbook--progressive-visual-development). Record matched evidence and approval status in the [quality registry](docs/graphical-quality-registry.md). Disciplines can advance independently.
+- AutoDev should select one primary PVD discipline per pass, preserve a baseline, use existing assets where suitable, and record matched captures, cost and review status. Keep unapproved effects opt-in and carry unresolved findings into the next pass.
 
 ## Long-term world and client development
 

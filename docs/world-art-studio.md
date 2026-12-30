@@ -1,5 +1,26 @@
 # HexLand World Art and Art Studio
 
+## Studio Playbook — Progressive Visual Development
+
+Progressive Visual Development (PVD) is the standing method for visual work. The eight disciplines can advance independently. Their numbering describes scope, not a required sequence.
+
+| Discipline | Review focus |
+| --- | --- |
+| 0 · Geographic integrity | Terrain, topology, coastlines, placement and contact |
+| 1 · Form and geometry | Silhouettes, proportions and readable shapes |
+| 2 · Surface and materials | Color, texture, roughness and material response |
+| 3 · Population and environmental composition | Density, spacing and relationships between objects |
+| 4 · Illumination | Sun, ambient light, shadows and contact shading |
+| 5 · Atmosphere | Fog, clouds, weather and depth |
+| 6 · Environmental life and animation | Motion, timing, wildlife and wind |
+| 7 · Presentation and post-processing | Camera, framing, effects and strategic readability |
+
+For each substantial pass, identify the primary discipline and inspect its dependencies. Capture a reproducible baseline, then record an artistic target from concept art, paintovers or professional references. Review existing assets and tools for reuse before creating new ones.
+
+Implement one focused change. Capture the result with the same seed, camera, viewport and environmental settings. Compare the images and motion independently, record performance and development effort, and review additional representative scenes. Use effect toggles for controlled comparisons where practical.
+
+Retain approved checkpoints and record evidence and limitations in the [quality registry](graphical-quality-registry.md). Keep experiments opt-in until creative approval. Ship approved results through the existing release process. Favor improvements that preserve gameplay, strategic readability and temporal stability at a reasonable rendering and development cost.
+
 ## Scope
 
 This pass improves the miniature-world presentation, building and road integration, camera defaults, and internal art iteration tools. It does not change the game engine, world generation rules, construction legality, resource production, or other gameplay behavior.
