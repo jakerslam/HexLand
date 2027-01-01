@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {generateWorld} from '@hexlands/world';
 import {fogPresentationWorld} from './fogIslands';
-import {overlapsConcealedTile} from './concealedDetails';
+import {concealmentMask,overlapsConcealedTile} from './concealedDetails';
 
 test('concealed terrain never contributes its relief, resources or gold to presentation',()=>{
  const world=generateWorld(42,2,{terrainCounts:{forest:4,pasture:4,mountain:3,clay:3,lake:1},productivityWeights:{5:1}});
@@ -20,4 +20,12 @@ test('shore props are excluded throughout concealed hexes and their margin',()=>
  assert.equal(overlapsConcealedTile(1.1,0,fog),false);
  assert.equal(overlapsConcealedTile(1.1,0,fog,.15),true);
  assert.equal(overlapsConcealedTile(2,0,fog,.15),false);
+});
+
+test('moving objects use the same fog footprint and margin as static props',()=>{
+ const tile={id:'0,0',q:0,r:0,terrainId:'lake' as const,deposits:[]},fog={'0,0':tile};
+ const mask=concealmentMask(fog);
+ for(const [x,y,margin] of [[0,0,0],[1.1,0,0],[1.1,0,.15],[2,0,.15],[.3,.8,.1]])
+  assert.equal(mask(x!,y!,margin),overlapsConcealedTile(x!,y!,fog,margin));
+ assert.equal(concealmentMask(undefined)(0,0),false);
 });

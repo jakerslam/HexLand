@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {coastalHabitat,hexHabitat,habitatSamples,type Habitat,type AquaticPoint} from './habitat';
 import {spawnShoal,stepShoal,type SwimmingFish} from './swimming';
-import type {WorldGraph} from '@hexlands/world';
+import type {WorldGraph,HexTile} from '@hexlands/world';
+import {concealmentMask} from '../terrain/concealedDetails';
 import type {NavigableWater} from '../nautical/navigation';
 import type {FishingState} from '@hexlands/engine';
 import {createSmallWaterRipples} from '../nautical/waterDisturbance';
@@ -41,6 +42,7 @@ export function createAquaticShoals(scene:THREE.Scene,world:WorldGraph,water:Nav
  const sites=new Map<string,Site>(),used=new Set<string>(),meshes:THREE.InstancedMesh[]=[];
  const owned:THREE.Material[]=[],geometries:THREE.BufferGeometry[]=[],strokes=new THREE.InstancedBufferAttribute(new Float32Array(256),1),dummy=new THREE.Object3D(),color=new THREE.Color();
  let disposed=false,loading=false,active=true,accumulator=0,simulationTime=0,debugKey='';
+ let isConcealed=concealmentMask(undefined);
  const add=(id:string,h:Habitat,number?:number)=>{
   if(sites.has(id))return;
   const fish=spawnShoal(h,hash(id)^world.seed);
@@ -134,14 +136,15 @@ export function createAquaticShoals(scene:THREE.Scene,world:WorldGraph,water:Nav
   let index=0;
   for(const site of sites.values()){
    const first=site.fish[0];
-   if(first){
+   if(first&&!isConcealed(first.x,first.y,.12)){
     const phase=(hash(site.id)%1300)/100,age=(time+phase)%13;
     if(age<2.2){
      if(!site.ripple)site.ripple={x:first.x,y:first.y,z:PORT_DOCK.waterline+surface(first.x,first.y)};
-     ripplePoints.push({...site.ripple,phase});
+     if(!isConcealed(site.ripple.x,site.ripple.y,.16))ripplePoints.push({...site.ripple,phase});
     }else site.ripple=undefined;
    }
    for(const f of site.fish){
+    if(isConcealed(f.x,f.y,.14))continue;
     if(index>=256)break;
     strokes.setX(index,f.stroke);
     if(debug){
@@ -168,14 +171,14 @@ export function createAquaticShoals(scene:THREE.Scene,world:WorldGraph,water:Nav
  function groundAt(p:AquaticPoint){
   let best:string|undefined,dist=.42;
   for(const site of sites.values()){
-   if(site.id.startsWith('mission:')||site.id.startsWith('lake:'))continue;
+   if(site.id.startsWith('mission:')||site.id.startsWith('lake:')||isConcealed(site.habitat.x,site.habitat.y,.1))continue;
    const d=Math.hypot(p.x-site.habitat.x,p.y-site.habitat.y);
    if(d<dist){dist=d;best=site.id;}
   }
   return best;
  }
  function highlight(id?:string){
-  const h=id?sites.get(id)?.habitat:undefined;outline.visible=!!h;
+  const h=id?sites.get(id)?.habitat:undefined;outline.visible=!!h&&!isConcealed(h.x,h.y,.1);
   if(h)outline.position.set(h.x,h.y,.045);
  }
  function describe(id:string){
@@ -185,9 +188,10 @@ export function createAquaticShoals(scene:THREE.Scene,world:WorldGraph,water:Nav
  function projectLabels(project:(x:number,y:number,z:number)=>{x:number;y:number},scale:number){
   for(const site of sites.values())if(site.label){
    const {element,x,y}=site.label,point=project(x,y,.04);
+   element.style.visibility=isConcealed(x,y,.1)?'hidden':'';
    element.style.left=point.x+'px';element.style.top=point.y+'px';
    element.style.setProperty('--label-scale',String(scale));
   }
  }
- return {group,update,projectLabels,syncMissions,groundAt,highlight,describe,dispose(){disposed=true;active=false;ripples.dispose();outlineGeometry.dispose();outlineMaterial.dispose();debugMaterial.dispose();pathGeometry.dispose();debugGeometries.forEach(g=>g.dispose());for(const site of [...sites.values()])remove(site);group.removeFromParent();geometries.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());meshes.forEach(m=>m.dispose());}};
+ return {group,update,projectLabels,syncMissions,groundAt,highlight,describe,setFog(tiles:Record<string,HexTile>|undefined){isConcealed=concealmentMask(tiles);},dispose(){disposed=true;active=false;ripples.dispose();outlineGeometry.dispose();outlineMaterial.dispose();debugMaterial.dispose();pathGeometry.dispose();debugGeometries.forEach(g=>g.dispose());for(const site of [...sites.values()])remove(site);group.removeFromParent();geometries.forEach(g=>g.dispose());owned.forEach(m=>m.dispose());meshes.forEach(m=>m.dispose());}};
 }

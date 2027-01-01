@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import {GLTFLoader,type GLTF} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneRig} from 'three/addons/utils/SkeletonUtils.js';
-import {seededRandom,type WorldGraph} from '@hexlands/world';
+import {seededRandom,type WorldGraph,type HexTile} from '@hexlands/world';
+import {concealmentMask} from '../terrain/concealedDetails';
 import {isNavigablePoint,type NavigableWater} from '../nautical/navigation';
 import {PORT_DOCK} from '../nautical/portDock';
 import {advancePatrol,largeSwimmerDistance,patrolClearsWater,patrolPose,type OceanFormationMember,type OceanPatrol} from './oceanPatrol';
@@ -139,6 +140,7 @@ export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:Nav
  const ndc=new THREE.Vector2(),hit=new THREE.Vector3(),projected=new THREE.Vector3();
  const assets:Partial<Record<Species,GLTF>>={};
  const sightings=new Map<Species,Sighting>();
+ let isConcealed=concealmentMask(undefined);
  let retryAt=0;
  const ripples=createSmallWaterRipples(scene,32);
  const splashGeo=new THREE.IcosahedronGeometry(.022,0);
@@ -154,7 +156,7 @@ export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:Nav
   return Math.abs(projected.x)<1-margin&&Math.abs(projected.y)<1-margin&&Math.abs(projected.z)<1;
  }
  function safe(p:Point,clearance:number){
-  return !lakes.some(lake=>Math.hypot(lake.x-p.x,lake.y-p.y)<1.12)
+  return !isConcealed(p.x,p.y,clearance+.15)&&!lakes.some(lake=>Math.hypot(lake.x-p.x,lake.y-p.y)<1.12)
    &&isNavigablePoint(water,p,clearance);
  }
  function findPatrol(camera:THREE.Camera,footprint:OceanFormationMember,pod:boolean,avoid:readonly Point[]){
@@ -201,6 +203,7 @@ export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:Nav
   }
  }
  return {
+  setFog(tiles:Record<string,HexTile>|undefined){isConcealed=concealmentMask(tiles);},
   update(delta:number,camera:THREE.Camera,sampleWave:(x:number,y:number)=>number,paused:boolean){
    camera.layers.enable(OCEAN_WILDLIFE_LAYER);
    droplets.visible=!paused;
@@ -260,6 +263,7 @@ export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:Nav
      const depth=animal.swimDepth+drift;
      const z=surface-depth+(dolphin?.lift??0);
      animal.root.position.set(x,y,z);
+     animal.root.visible=!isConcealed(x,y,dimensions[species]*.5+.1);
      animal.root.rotation.z=dolphin?.heading??pose.heading;
      animal.body.rotation.y=dolphin?.pitch??0;
      animal.body.rotation.x=dolphin?.bank??Math.sin(age*1.1+animal.phase*6.28)*.045;
@@ -267,7 +271,7 @@ export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:Nav
      const onScreen=inView(camera,x,y,z,-.12);
      animal.mixer.update(delta);
      const above=z-surface>(animal.leapingAboveWater?-.025:.025);
-     if(!paused&&pod&&above!==animal.leapingAboveWater&&onScreen){
+     if(!paused&&pod&&animal.root.visible&&above!==animal.leapingAboveWater&&onScreen){
       splashes.push({x,y,at:time});
       if(splashes.length>14)splashes.shift();
      }
@@ -276,7 +280,7 @@ export function createOceanWildlife(scene:THREE.Scene,world:WorldGraph,water:Nav
    }
    while(splashes[0]&&time-splashes[0].at>2.2)splashes.shift();
    let count=0;
-   const rings=splashes.map(splash=>{
+   const rings=splashes.filter(splash=>!isConcealed(splash.x,splash.y,.2)).map(splash=>{
     const age=time-splash.at,surface=PORT_DOCK.waterline+sampleWave(splash.x,splash.y);
     if(age<.66)for(let i=0;i<7&&count<96;i++){
      const angle=i*2.39996+splash.at,distance=age*(.25+(i%3)*.14);

@@ -672,8 +672,9 @@ const showWeather=!gallery||oceanLab;let weatherField=showWeather?tryWeatherPres
   const duckWater=fogTiles?{...buildNavigableWater(presentationWorld),docks:navigableWater.docks}:navigableWater;
   const shoreDucks=createShoreDucks(presentationWorld,duckWater,fogTiles,runtimeState.rivers?.courses,
    (x,y,id)=>terrainSurfaceHeight(runtimeState.world,x,y,[id],runtimeState.structures,placementOptions));scene.add(shoreDucks.mesh);
-  const oceanWildlife=!gallery&&!cinematicCamera&&oceanSurface?createOceanWildlife(scene,presentationWorld,navigableWater):null;
+  const oceanWildlife=!gallery&&(!cinematicCamera||ambientOceanFish)&&oceanSurface?createOceanWildlife(scene,presentationWorld,navigableWater):null;
   const aquaticShoals=createAquaticShoals(scene,runtimeState.world,navigableWater,runtimeState.fishing,showIndicators&&showProductivity,new URLSearchParams(window.location.search).get('aquaticDebug')==='1',labelLayer,ambientOceanFish);
+  aquaticShoals.setFog(fogTiles);oceanWildlife?.setFog(fogTiles);
   const fishPointerWorld=new THREE.Vector3();
   const portLanterns=createPortLanterns(),portCargo=createPortCargo(),portLampGroups:THREE.Group[]=[];
   const portShips=new Map<string,THREE.Group>(),portShipAnimations:{group:THREE.Group;from:THREE.Vector3;control:THREE.Vector3;to:THREE.Vector3;targetRotation:number;startedAt:number;duration:number;fades:{material:THREE.Material;opacity:number;transparent:boolean;depthWrite:boolean}[]}[]=[];
@@ -1511,6 +1512,7 @@ const showWeather=!gallery||oceanLab;let weatherField=showWeather?tryWeatherPres
    meadowWildlife.setHidden(new Set(Object.keys(nextState.expansion?.fogTiles??{})));
    woodlandBirds.setHidden(new Set(Object.keys(nextState.expansion?.fogTiles??{})));
    const hiddenDetails=new Set(Object.keys(nextState.expansion?.fogTiles??{}));
+   aquaticShoals.setFog(nextState.expansion?.fogTiles);oceanWildlife?.setFog(nextState.expansion?.fogTiles);
    if(previousState.roads!==nextState.roads||oldStructureSignature!==JSON.stringify(Object.values(nextState.structures).map(item=>[item.nodeId,item.ownerId,item.level]))){landscapeDetails.rebuild(showInfrastructure?nextState.structures:{},showInfrastructure?nextState.roads:{});settlementWildlife.sync(showInfrastructure?nextState.structures:{},showInfrastructure?nextState.roads:{});}
    landscapeDetails.setHidden(hiddenDetails,showInfrastructure?nextState.structures:{},showInfrastructure?nextState.roads:{});
    settlementWildlife.setHidden(hiddenDetails,showInfrastructure?nextState.structures:{},showInfrastructure?nextState.roads:{});
