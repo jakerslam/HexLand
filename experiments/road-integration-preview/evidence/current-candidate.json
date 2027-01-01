@@ -1,0 +1,19 @@
+{
+  "candidate": "64316162621acf8978db28274de916db0802f247",
+  "base": "1cc981b3aba1c2bdc6d2ee073ea8251f06f1f91e",
+  "renderer": "production Three.js WorldView",
+  "captureBackend": "headless Chrome software WebGL",
+  "viewport": [1440, 1000],
+  "canvas": [1224, 850],
+  "quality": "low",
+  "lighting": "fixed midday",
+  "seed": 42851,
+  "worldHash": "330e0d011fd7b278c6f2c4c5162c93d40b182fd777c3e7374c884b0ba7213fe7",
+  "stateHash": "b36b2833ab2d4745d842dcc4e03fe3671da7c637d461c79338f91cf5c6e0bafb",
+  "roadsBefore": 10,
+  "roadsAfterLegalPlacement": 11,
+  "legalConnectionId": "perimeter:v:-5,-3|v:-7,-3",
+  "oracleStateHash": "5ba0284bcb96ad03cba47608e025bbb5be39fb79de0e572a95ad46d7e38bb259",
+  "repeatedPlacementStateHash": "5ba0284bcb96ad03cba47608e025bbb5be39fb79de0e572a95ad46d7e38bb259",
+  "browserErrors": []
+}

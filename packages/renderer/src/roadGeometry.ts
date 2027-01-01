@@ -13,20 +13,21 @@ export function distanceToSegment(px:number,py:number,ax:number,ay:number,bx:num
 
 export function roadElevation(world:WorldGraph,connectionId:string,structures:Record<string,Structure>={},placementOptions:TerrainPlacementOptions={}){return roadSurfaceHeight(world,connectionId,.5,structures,placementOptions);}
 
-export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,players:{id:string;color:string}[],width:number=ROAD_ART.width,structures:Record<string,Structure>={},placementOptions:TerrainPlacementOptions={},networkRoads:Record<string,Road>=roads,showPlayerColors=true,profileId:RoadProfileId='cobblestone',showOutlines=false,riverProfile:RiverChannelProfile='classic',riverCourses?:readonly (readonly string[])[]){
+export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,players:{id:string;color:string}[],width:number=ROAD_ART.width,structures:Record<string,Structure>={},placementOptions:TerrainPlacementOptions={},networkRoads:Record<string,Road>=roads,showPlayerColors=true,profileId:RoadProfileId='cobblestone',showOutlines=false,smoothJunctions=false,riverProfile:RiverChannelProfile='classic',riverCourses?:readonly (readonly string[])[]){
  const positions:number[]=[],colors:number[]=[],uvs:number[]=[],half=width/2;
  const pushTriangle=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,color:THREE.Color)=>{for(const point of [a,b,c]){positions.push(point.x,point.y,point.z);colors.push(color.r,color.g,color.b);uvs.push(point.x*4.2,point.y*4.2);}};
  const pushQuad=(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,d:THREE.Vector3,color:THREE.Color)=>{pushTriangle(a,b,c,color);pushTriangle(a,c,d,color);};
  const tint=(color:THREE.Color,factor:number)=>color.clone().multiplyScalar(factor);
  const roadsAtNode=(nodeId:string,ownerId:string)=>Object.values(networkRoads).filter(candidate=>candidate.ownerId===ownerId&&(()=>{const edge=world.connections[candidate.connectionId];return edge?.fromNodeId===nodeId||edge?.toNodeId===nodeId;})());
  const bendAt=(nodeId:string,road:Road)=>{if(structures[nodeId])return null;const touching=roadsAtNode(nodeId,road.ownerId);if(touching.length!==2||!touching.some(item=>item.connectionId===road.connectionId))return null;const partner=touching.find(item=>item.connectionId!==road.connectionId),edge=partner&&world.connections[partner.connectionId],otherNodeId=edge&&(edge.fromNodeId===nodeId?edge.toNodeId:edge.fromNodeId),otherNode=otherNodeId&&world.nodes[otherNodeId],node=world.nodes[nodeId];return partner&&edge&&node&&otherNode?{partner,edge,otherNode}:null;};
+ const branchAt=(nodeId:string,road:Road)=>{if(!smoothJunctions||structures[nodeId])return null;const touching=roadsAtNode(nodeId,road.ownerId);return touching.length>=3&&touching.some(item=>item.connectionId===road.connectionId)?touching:null;};
  for(const road of Object.values(roads)){
   const connection=world.connections[road.connectionId];if(!connection)continue;
   const a=world.nodes[connection.fromNodeId],b=world.nodes[connection.toNodeId];if(!a||!b)continue;
   const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);if(!length)continue;
   const nx=-dy/length,ny=dx/length,ownerColor=new THREE.Color(showPlayerColors?(players.find(player=>player.id===road.ownerId)?.color??'#66513a'):'#998a78');
   let hash=2166136261;for(const character of connection.id)hash=Math.imul(hash^character.charCodeAt(0),16777619);const random=()=>{hash=(hash+0x6d2b79f5)|0;let value=hash;value=Math.imul(value^(value>>>15),value|1);value^=value+Math.imul(value^(value>>>7),value|61);return((value^(value>>>14))>>>0)/4294967296;};
-  const trim=(nodeId:string)=>structures[nodeId]?.level===2?.2:structures[nodeId]?.level===1?.135:0,bendRadius=Math.min(length*.24,width*ROAD_ART.junctionRadiusScale),startBend=bendAt(connection.fromNodeId,road),endBend=bendAt(connection.toNodeId,road),trimStart=Math.min(length*.28,Math.max(trim(connection.fromNodeId),startBend?bendRadius:0)),trimEnd=Math.min(length*.28,Math.max(trim(connection.toNodeId),endBend?bendRadius:0));
+  const trim=(nodeId:string)=>structures[nodeId]?.level===2?.2:structures[nodeId]?.level===1?.135:0,bendRadius=Math.min(length*.24,width*ROAD_ART.junctionRadiusScale),startBend=bendAt(connection.fromNodeId,road),endBend=bendAt(connection.toNodeId,road),startBranch=branchAt(connection.fromNodeId,road),endBranch=branchAt(connection.toNodeId,road),hubRadius=width*.58,trimStart=Math.min(length*.28,Math.max(trim(connection.fromNodeId),startBend?bendRadius:0,startBranch?hubRadius:0)),trimEnd=Math.min(length*.28,Math.max(trim(connection.toNodeId),endBend?bendRadius:0,endBranch?hubRadius:0));
   const spans=roadRiverSpans(world,a,b,riverProfile,riverCourses).filter(([lo,hi])=>hi>trimStart/length&&lo<1-trimEnd/length);
   const startT=trimStart/length,endT=1-trimEnd/length;
   const cuts=[...new Set([...Array.from({length:7},(_,i)=>startT+(endT-startT)*i/6),
@@ -137,6 +138,26 @@ export function createRoadGeometry(world:WorldGraph,roads:Record<string,Road>,pl
     cobbles(from,to);
     for(const side of [-1,1]){if(showOutlines)pushQuad(pts(from,side*(half-railWidth*.35)),pts(from,side*(half-railWidth*1.35)),pts(to,side*(half-railWidth*1.35)),pts(to,side*(half-railWidth*.35)),tint(curveColor,1));if(showOutlines)pushQuad(pts(from,side*.034),pts(from,side*.022),pts(to,side*.022),pts(to,side*.034),tint(track,.92));}
    }
+  }
+  // Three-road branches do not have a two-edge bend connector. Fill their
+  // shared center once, owned by the lexically first connection, so the
+  // incoming strips meet as one paved hub instead of ending in overlapping
+  // square corners. Occupied nodes keep their building footprint clear.
+  for(const nodeId of [connection.fromNodeId,connection.toNodeId]){
+   const touching=branchAt(nodeId,road);
+   if(!touching||touching.some(item=>item.connectionId.localeCompare(connection.id)<0))continue;
+   const node=world.nodes[nodeId];if(!node)continue;
+   const centerZ=roadNodeHeight(world,nodeId,structures,placementOptions)+ROAD_ART.surfaceLift,radius=hubRadius,segments=12;
+   const center=new THREE.Vector3(node.x,node.y,centerZ);
+   for(let segment=0;segment<segments;segment++){
+    const a=segment/segments*Math.PI*2,b=(segment+1)/segments*Math.PI*2;
+    pushTriangle(center,new THREE.Vector3(node.x+Math.cos(a)*radius,node.y+Math.sin(a)*radius,centerZ),new THREE.Vector3(node.x+Math.cos(b)*radius,node.y+Math.sin(b)*radius,centerZ),mortar);
+   }
+   // A center stone and two staggered rings continue the cobble pattern
+   // across the trimmed branch mouths without stacking three road meshes.
+   const stones:{x:number;y:number;r:number}[]=[],spacing=width*.145;
+   for(let row=-4;row<=4;row++)for(let column=-4;column<=4;column++){const x=column*spacing+(Math.abs(row)%2?spacing*.5:0),y=row*spacing*.86;if(Math.hypot(x,y)<radius-.018)stones.push({x,y,r:width*.058});}
+   for(const stone of stones){const color=stonePalette[Math.floor(random()*stonePalette.length)]!,top=centerZ+.011+random()*.002;for(let index=0;index<8;index++){const a=index/8*Math.PI*2,b=(index+1)/8*Math.PI*2;pushTriangle(new THREE.Vector3(node.x+stone.x,node.y+stone.y,top),new THREE.Vector3(node.x+stone.x+Math.cos(a)*stone.r,node.y+stone.y+Math.sin(a)*stone.r,top),new THREE.Vector3(node.x+stone.x+Math.cos(b)*stone.r,node.y+stone.y+Math.sin(b)*stone.r,top),color);}}
   }
  }
  if(!positions.length)return null;

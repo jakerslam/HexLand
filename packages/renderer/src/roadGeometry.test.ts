@@ -45,3 +45,15 @@ test('all authored seed 42851 bridge sites cross the rendered natural channel',(
   bridge.geometries.forEach(geometry=>geometry.dispose());bridge.materials.forEach(material=>material.dispose());
  }
 });
+
+test('three-road junctions receive one shared paving hub',()=>{
+ const game=createGame({seed:42}),world=game.world,ownerId=game.players[game.activePlayerIndex]!.id;
+ const node=Object.values(world.nodes).filter(candidate=>Object.values(world.connections).filter(edge=>edge.fromNodeId===candidate.id||edge.toNodeId===candidate.id).length>=3).sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y))[0]!;
+ const touching=Object.values(world.connections).filter(edge=>edge.fromNodeId===node.id||edge.toNodeId===node.id).slice(0,3).map(edge=>({id:`road:${edge.id}`,connectionId:edge.id,ownerId}));
+ assert.equal(touching.length,3);
+ const canonical=touching.sort((a,b)=>a.connectionId.localeCompare(b.connectionId))[0]!,network=Object.fromEntries(touching.map(road=>[road.id,road]));
+ const plain=createRoadGeometry(world,{[canonical.id]:canonical},game.players),joined=createRoadGeometry(world,{[canonical.id]:canonical},game.players,undefined,{}, {},network,true,'cobblestone',false,true);
+ assert.ok(plain&&joined);
+ assert.ok(joined!.getAttribute('position').count<plain!.getAttribute('position').count,'the shared hub replaces the three overlapping stone runs near the node');
+ plain!.dispose();joined!.dispose();
+});
