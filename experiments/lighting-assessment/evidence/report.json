@@ -1,0 +1,16 @@
+{
+  "scene": "Flagship environment",
+  "seed": 42851,
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "quality": "low",
+  "lighting": [
+    "midday",
+    "golden",
+    "overcast",
+    "night"
+  ],
+  "errors": []
+}
