@@ -36,6 +36,19 @@ test('crossings reject roads and bridges spend resources and award gold',()=>{
  assert.equal(state.rivers!.gold[p.id],before+3);assert.equal(state.players.find(x=>x.id===p.id)!.resources.brick,2);
  assert.equal(dispatch(state,bridge).ok,false);
 });
+test('seed 42851 keeps its legal river bridge ID through a save round trip',()=>{
+ let state=setup(42851);state.turnStep='actions';
+ const player=state.players[state.activePlayerIndex]!;player.resources.brick=3;player.resources.wood=2;
+ const connectionId='perimeter:v:-2,-2|v:-4,-2',bridge=legalActions(state).find(action=>action.type==='buildBridge'&&action.connectionId===connectionId);
+ assert.ok(bridge,'the authored crossing is legal after normal setup');
+ state=run(state,bridge);
+ assert.equal(state.roads[connectionId]?.bridge,true);
+ const restored=JSON.parse(JSON.stringify(state)) as GameState;
+ assert.equal(restored.roads[connectionId]?.connectionId,connectionId);
+ assert.equal(restored.roads[connectionId]?.bridge,true);
+ assert.equal(legalActions(restored).some(action=>action.type==='buildBridge'&&action.connectionId===connectionId),false);
+ assert.equal(dispatch(restored,bridge).ok,false,'a repeated bridge action is rejected after reload');
+});
 test('gold purchases are limited and wealth follows current balances',()=>{
  let state=setup();state.turnStep='actions';const id=state.players[state.activePlayerIndex]!.id,r=state.rivers!;
  r.gold=Object.fromEntries(state.players.map(p=>[p.id,p.id===id?6:0]));r.supply=94;

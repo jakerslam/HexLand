@@ -1,4 +1,4 @@
-import {riverCurve,channelWidth} from './riverChannel';
+import {riverCurve,channelWidth,riverWidthPhase,type RiverChannelProfile} from './riverChannel';
 import {cachedRiverMouths} from './terrain/transitions/riverMouths';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -13,7 +13,7 @@ export function riverCourseCurve(world:WorldGraph,course:readonly string[]){
 /** A surface ribbon follows each authored river course. Terrain sampling keeps
  * the water visible over the same elevation used by the rest of the board. */
 export function createRiverPresentation(world:WorldGraph,courses:readonly (readonly string[])[],
- height:(x:number,y:number,tileId:string)=>number,oceanShallowColor='#64c3c4'){
+ height:(x:number,y:number,tileId:string)=>number,oceanShallowColor='#64c3c4',channelProfile:RiverChannelProfile='classic'){
  const group=new THREE.Group(),geometries:THREE.BufferGeometry[]=[],materials:THREE.Material[]=[];
  group.name='Rivers of Catan';
  const bank=new THREE.MeshStandardMaterial({color:'#777e62',roughness:.92,side:THREE.DoubleSide,transparent:true,depthWrite:false});
@@ -77,11 +77,13 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
  const bankSites:{x:number;y:number;z:number;angle:number;scale:number}[]=[];
  const rapids:{x:number;y:number;z:number;dx:number;dy:number;slope:number;phase:number;direction:number}[]=[];
  const plungePools:{x:number;y:number;z:number;angle:number;phase:number}[]=[];
- const leaves:{curve:THREE.CatmullRomCurve3;course:readonly string[];phase:number}[]=[];
- for(const course of courses){
+ const leaves:{curve:THREE.CatmullRomCurve3;course:readonly string[];phase:number;direction:number}[]=[];
+ for(const [courseIndex,course] of courses.entries()){
   if(course.length<2)continue;
-  const {curve,mouth}=riverCurve(world,course);
+  const {curve,mouth,mouthAtStart}=riverCurve(world,course,channelProfile==='natural');
+  const widthPhase=riverWidthPhase(world.seed,courseIndex);
   const random=seededRandom((world.seed^course.join(',').split('').reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261))>>>0);
+  const leafPhases:number[]=[];
   const bankCount=Math.ceil(curve.getLength()*2);
   const nearestTile=(x:number,y:number)=>course.reduce((best,id)=>{
    const a=world.tiles[best]!,b=world.tiles[id]!,pa=axialToWorld(a.q,a.r),pb=axialToWorld(b.q,b.r);
@@ -93,7 +95,7 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
     const side=random()<.5?-1:1,offset=.12+random()*.07,x=p.x-d.y*offset*side,y=p.y+d.x*offset*side;
     bankSites.push({x,y,z:height(x,y,nearestTile(x,y))+.025,angle:random()*Math.PI*2,scale:.7+random()*.5});
    }
-   if(i%5===0)leaves.push({curve,course,phase:t});
+   if(i%5===0)leafPhases.push(t);
   }
   const samples=course.length*18,curveLength=curve.getLength();
   const surfaceAt=(t:number)=>{
@@ -101,6 +103,7 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
    return height(p.x,p.y,id);
   };
   const direction=surfaceAt(0)>=surfaceAt(1)?1:-1;
+  for(const phase of leafPhases)leaves.push({curve,course,phase,direction});
   const strengths=Array.from({length:samples+1},(_,i)=>{
    const t=i/samples,lo=Math.max(0,t-.018),hi=Math.min(1,t+.018);
    const a=curve.getPoint(lo),b=curve.getPoint(hi);
@@ -140,7 +143,7 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
     },course[0]!);
     const alongMouth=mouth?(p.x-mouth.x)*mouth.dx+(p.y-mouth.y)*mouth.dy:-10;
     const mouthBlend=mouth?THREE.MathUtils.smoothstep(alongMouth,-.42,.48):0;
-    const w=channelWidth(t,p,mouth,material===bank);
+    const w=channelWidth(t,p,mouth,material===bank,channelProfile,widthPhase,mouthAtStart);
     for(const sign of [-1,1]){
      const x=p.x-sign*d.y*w,y=p.y+sign*d.x*w;
      const z=THREE.MathUtils.lerp(height(x,y,tileId)+offset,-.17, mouth?THREE.MathUtils.smoothstep(alongMouth,.02,.35):0);
@@ -212,8 +215,8 @@ export function createRiverPresentation(world:WorldGraph,courses:readonly (reado
   });
   poolFoam.instanceMatrix.needsUpdate=true;
 
-  leaves.forEach(({curve,course,phase},i)=>{
-   const t=Math.min(.98,Math.max(.02,(phase+time*.008)%1)),p=curve.getPoint(t),tileId=course[Math.min(course.length-1,Math.floor(t*course.length))]!;
+  leaves.forEach(({curve,course,phase,direction},i)=>{
+   const t=Math.min(.98,Math.max(.02,((phase+time*.008*direction)%1+1)%1)),p=curve.getPoint(t),tileId=course[Math.min(course.length-1,Math.floor(t*course.length))]!;
    dummy.position.set(p.x,p.y,height(p.x,p.y,tileId)+.06);dummy.rotation.set(0,0,time*.12+i);dummy.scale.setScalar(1);dummy.updateMatrix();floatingLeaves.setMatrixAt(i,dummy.matrix);
   });floatingLeaves.instanceMatrix.needsUpdate=true;
  };

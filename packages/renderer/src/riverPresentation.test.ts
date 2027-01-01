@@ -53,14 +53,60 @@ test('vegetation clearance tracks the visible channel rather than the carved val
  assert.equal(riverVisualOccupies(game.world,p.x-d.y*outside,p.y+d.x*outside),false);
 });
 
+test('natural presentation profile tapers at sources and widens gradually inside the classic bound',async()=>{
+ const {channelWidth}=await import('./riverChannel');
+ const sample=(t:number)=>channelWidth(t,{x:0,y:0},undefined,false,'natural',.83);
+ assert.equal(sample(0),0,'headwater starts at a fine point');
+ assert.ok(sample(.08)>0&&sample(.08)<sample(.3));
+ assert.ok(sample(.3)<sample(.8),'the channel grows downstream');
+ for(const t of [0,.08,.16,.3,.5,.8,1])assert.ok(sample(t)<=channelWidth(t,{x:0,y:0}),`natural channel remains inside the existing bound at ${t}`);
+});
+
+test('reversed course keeps the headwater taper, signed flow UVs, and floating leaves downstream',async()=>{
+ const {channelWidth,riverCurve}=await import('./riverChannel');
+ const game=createGame({seed:42851,ruleset:'tradersBarbarians',tradersScenario:'rivers'}),course=[...game.rivers!.courses[0]!].reverse(),{curve,mouth,mouthAtStart}=riverCurve(game.world,course,true);
+ assert.equal(mouthAtStart,true);
+ const nearMouth=channelWidth(0,curve.getPoint(0),mouth,false,'natural',.6,mouthAtStart),atHeadwater=channelWidth(1,curve.getPoint(1),mouth,false,'natural',.6,mouthAtStart);
+ assert.ok(nearMouth>atHeadwater&&atHeadwater===0,'width tapers at the reversed course headwater');
+ const river=createRiverPresentation(game.world,[course],(x,y)=>-y,'#64c3c4','natural'),water=river.group.children.find(child=>child.type==='Mesh'&&(child as import('three').Mesh).geometry.getAttribute('mouth')) as import('three').Mesh;
+ const uv=water.geometry.getAttribute('uv');assert.ok(uv.getX(0)>uv.getX(uv.count-2),'signed UVs increase in the physical downstream direction');
+ const leaves=river.group.children.find(child=>child.type==='Mesh'&&((child as import('three').InstancedMesh).material as import('three').Material&{color?:import('three').Color}).color?.getHexString()==='8b9951') as import('three').InstancedMesh;
+ assert.ok(leaves&&leaves.count>0);
+ const foam=river.group.children.find(child=>child.type==='Mesh'&&((child as import('three').InstancedMesh).material as import('three').Material&{color?:import('three').Color}).color?.getHexString()==='e1f3ed'&&(child as import('three').InstancedMesh).count>0) as import('three').InstancedMesh;
+ assert.ok(foam&&foam.count>0,'steep river reaches have visible flow flecks');
+ const matrix=new (await import('three')).Matrix4(),position=new (await import('three')).Vector3();
+ const closestT=(x:number,y:number)=>{let best=Infinity,at=0;for(let i=0;i<=400;i++){const t=i/400,p=curve.getPoint(t),distance=(p.x-x)**2+(p.y-y)**2;if(distance<best){best=distance;at=t;}}return at;};
+ leaves.getMatrixAt(0,matrix);position.setFromMatrixPosition(matrix);const before=closestT(position.x,position.y);
+ river.update(5);leaves.getMatrixAt(0,matrix);position.setFromMatrixPosition(matrix);const after=closestT(position.x,position.y);
+ assert.ok(after<before,'floating leaf moves toward the mouth when the route is reversed');
+ const foamStart=Array.from({length:Math.min(16,foam.count)},(_,i)=>{foam.getMatrixAt(i,matrix);position.setFromMatrixPosition(matrix);return closestT(position.x,position.y);});
+ river.update(1);
+ const foamEnd=foamStart.map((_,i)=>{foam.getMatrixAt(i,matrix);position.setFromMatrixPosition(matrix);return closestT(position.x,position.y);});
+ assert.ok(foamEnd.some((t,i)=>t<foamStart[i]!),'animated foam follows the reversed physical flow toward the mouth');
+ river.disposeInstances();river.geometries.forEach(g=>g.dispose());river.materials.forEach(m=>m.dispose());
+});
+
 test('road bridges span only the river crossing and ignore parallel roads',async()=>{
  const {roadRiverSpans}=await import('./riverChannel');
  const game=createGame({seed:42851});
  game.world.geographicalRivers=[{width:.32,points:[{x:0,y:-1,height:0},{x:0,y:1,height:-.1}]}];
  const spans=roadRiverSpans(game.world,{x:-.7,y:0},{x:.7,y:0});
  assert.equal(spans.length,1);
+ assert.ok(Math.abs(spans[0]![0]-11/28)<1e-10&&Math.abs(spans[0]![1]-17/28)<1e-10,'classic crossing interval retains the original .055 edge tolerance');
  assert.ok(spans[0]![0]>0&&spans[0]![0]<.5&&spans[0]![1]>.5&&spans[0]![1]<1);
  assert.deepEqual(roadRiverSpans(game.world,{x:.5,y:-.5},{x:.5,y:.5}),[]);
+});
+
+test('natural river profile keeps bridge abutments aligned to the visible channel',async()=>{
+ const {roadRiverSpans}=await import('./riverChannel');
+ const game=createGame({seed:42851});
+ game.world.geographicalRivers=[{width:.32,points:[{x:0,y:-1,height:0},{x:0,y:1,height:-.1}]}];
+ const road={x0:-.7,y0:0,x1:.7,y1:0};
+ const classic=roadRiverSpans(game.world,{x:road.x0,y:road.y0},{x:road.x1,y:road.y1});
+ const natural=roadRiverSpans(game.world,{x:road.x0,y:road.y0},{x:road.x1,y:road.y1},'natural');
+ assert.equal(natural.length,1);
+ assert.ok(natural[0]![0]>classic[0]![0]&&natural[0]![1]<classic[0]![1]);
+ assert.deepEqual(roadRiverSpans(game.world,{x:.5,y:-.5},{x:.5,y:.5},'natural'),[]);
 });
 
 test('river mouth reaches open water with a continuous shallow-water blend',async()=>{

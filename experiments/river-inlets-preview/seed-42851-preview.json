@@ -1,0 +1,24 @@
+{
+  "seed": 42851,
+  "scenario": "rivers",
+  "courses": [
+    [
+      "-1,-1",
+      "-1,0",
+      "-1,1",
+      "-1,2"
+    ],
+    [
+      "1,-1",
+      "1,0",
+      "1,1"
+    ]
+  ],
+  "preview": true,
+  "viewport": [
+    1440,
+    1000
+  ],
+  "quality": "high",
+  "errors": []
+}
